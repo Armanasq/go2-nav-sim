@@ -1,0 +1,50 @@
+{
+  "id": "11.03",
+  "title": "Foothold estimate",
+  "status": "verified",
+  "metrics": {
+    "h": 0.05,
+    "h_detected": 0.049298910028028144,
+    "res_m": 0.02,
+    "n_valid_top": 5077,
+    "n_true_valid_seen": 3714,
+    "foothold_precision": 0.9980303328737443,
+    "foothold_recall": 0.981421647819063,
+    "min_valid_edge_margin_m": 0.033906417988996934,
+    "min_valid_side_margin_m": 0.0164850337190674,
+    "n_valid_top_true_grid": 5259,
+    "top_area_valid_m2": 2.0308,
+    "top_area_seen_m2": 1.588,
+    "n_filled": 2136,
+    "n_seen": 5321,
+    "floor_tilt_removed_deg": 0.1424091475955915,
+    "top_height_p5_p95_m": [
+      0.04899064824634714,
+      0.049568780486091826
+    ]
+  },
+  "acceptance": "foothold_precision >= 0.99; min_valid_edge_margin_m >= 0.022; foothold_recall >= 0.8. Basis: One 5 cm step, edge normal +10 deg, edge 1.1 m ahead. Depth points (3 images) in the world with the planar ground-truth pose of that instant (this isolates the perception error; 11.04 adds the odometry), 2 cm cells holding the mean height of at least 3 points, module 14 foothold_cost (slope 20 deg, roughness 2 cm, edge margin 3 cm). Valid top cells are compared with the true top: precision = valid cells whose centre lies on the true top at least the foot radius (0.022 m) from its edges; margin = smallest distance of a valid top cell to the true near edge (a foot sphere must fit); recall = valid cells among the true top cells that the camera saw (at least 3 points) and that lie 0.03 m or more from the edges.",
+  "checks": {
+    "foothold_precision": {
+      "value": 0.9980303328737443,
+      "rule": ">= 0.99",
+      "passed": true
+    },
+    "min_valid_edge_margin_m": {
+      "value": 0.033906417988996934,
+      "rule": ">= 0.022",
+      "passed": true
+    },
+    "foothold_recall": {
+      "value": 0.981421647819063,
+      "rule": ">= 0.8",
+      "passed": true
+    }
+  },
+  "outputs": [
+    "figures/11.03_footholds.png"
+  ],
+  "command": "/usr/bin/python3 tasks/s11_perceptive-locomotion/run.py 11.03",
+  "wall_s": 9.9,
+  "load_avg_1min": 14.4
+}

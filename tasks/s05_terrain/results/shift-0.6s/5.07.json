@@ -1,0 +1,118 @@
+{
+  "id": "5.07",
+  "command": "python run.py 5.07",
+  "measured": {
+    "step_height_m": 0.05,
+    "n_trials": 5,
+    "transfer_success_rate": 1.0,
+    "share_stand": [
+      0.49652944112704145,
+      0.49652944112704145,
+      0.49652944112704145,
+      0.49652944112704145,
+      0.49652944112704145
+    ],
+    "share_before": [
+      0.31976785523487894,
+      0.31885007740451443,
+      0.3180325087180741,
+      0.3169225500382013,
+      0.330184026213024
+    ],
+    "share_after": [
+      0.4957973922114786,
+      0.49582156126473725,
+      0.495848410227359,
+      0.4958638794526521,
+      0.4957619934978045
+    ],
+    "max_share_change_from_standing": 0.0007674476292369725,
+    "min_three_leg_margin_m": 0.036430409211885395,
+    "planned_rear_stop_m": 0.08,
+    "rear_stop_distances_m": [
+      0.07995526307384987,
+      0.07986035097726263,
+      0.07979567362692264,
+      0.07977476010447992,
+      0.07999118977922426
+    ],
+    "max_rear_stop_error_m": 0.00022523989552007684,
+    "max_roll_error_deg": 1.2803632444912139,
+    "max_pitch_error_deg": 0.735507564135626,
+    "max_abs_roll_deg": 1.4253595194853963,
+    "max_abs_pitch_deg": 8.471822241308864,
+    "max_torque_fraction": 0.37437564927238604,
+    "n_other_contacts_max": 0,
+    "n_other_contact_samples": 0,
+    "max_stance_slip_m": 0.0049270537338851,
+    "max_placement_error_m": 0.005479160435493281,
+    "max_placement_error_body_m": 0.002493144899716464,
+    "min_edge_clearance_m": 0.055000000000000125,
+    "min_landing_edge_distance_m": 0.07724329578525424
+  },
+  "outputs": [
+    "figures/5-07_forces.png"
+  ],
+  "title": "Transfer the weight forward",
+  "status": "verified",
+  "checks": {
+    "transfer_success_rate": {
+      "value": 1.0,
+      "rule": "min 0.8",
+      "passed": true
+    },
+    "max_share_change_from_standing": {
+      "value": 0.0007674476292369725,
+      "rule": "max 0.1",
+      "passed": true
+    },
+    "min_three_leg_margin_m": {
+      "value": 0.036430409211885395,
+      "rule": "min 0.02",
+      "passed": true
+    },
+    "max_rear_stop_error_m": {
+      "value": 0.00022523989552007684,
+      "rule": "max 0.029",
+      "passed": true
+    },
+    "max_roll_error_deg": {
+      "value": 1.2803632444912139,
+      "rule": "max 5.0",
+      "passed": true
+    },
+    "max_pitch_error_deg": {
+      "value": 0.735507564135626,
+      "rule": "max 5.0",
+      "passed": true
+    },
+    "max_torque_fraction": {
+      "value": 0.37437564927238604,
+      "rule": "max 0.8",
+      "passed": true
+    },
+    "max_stance_slip_m": {
+      "value": 0.0049270537338851,
+      "rule": "max 0.01",
+      "passed": true
+    },
+    "n_other_contacts_max": {
+      "value": 0,
+      "rule": "equals 0",
+      "passed": true
+    },
+    "min_edge_clearance_m": {
+      "value": 0.055000000000000125,
+      "rule": "min 0.005",
+      "passed": true
+    },
+    "min_landing_edge_distance_m": {
+      "value": 0.07724329578525424,
+      "rule": "min 0.022",
+      "passed": true
+    }
+  },
+  "mujoco": "3.17.0",
+  "wall_s": 0.4,
+  "load_avg_1min": 35.5
+}

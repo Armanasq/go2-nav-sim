@@ -1,0 +1,22 @@
+{
+ "id": "9.05",
+ "status": "verified",
+ "metrics": {
+  "slam_end_m": 0.0417,
+  "slam_end_deg": 0.08,
+  "odom_end_m": 0.0384,
+  "odom_end_deg": 8.67,
+  "slam_rmse_m": 0.0514,
+  "walked_m": 27.47,
+  "slam_max_deg": 8.04,
+  "odom_max_deg": 13.59,
+  "return_at_s": 71.5,
+  "map_to_odom_yaw_end_deg": -8.75
+ },
+ "acceptance": "slam_end_m <= 0.1; slam_end_deg <= 2.0",
+ "checks": {
+  "slam_end_m": true,
+  "slam_end_deg": true
+ },
+ "command": "python3 run.py 9.05  (scores the 9.04 run: results/runs/rooms.csv)"
+}

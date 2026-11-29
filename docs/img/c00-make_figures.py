@@ -417,7 +417,7 @@ def fig_tf_tree():
     node('map', 0.3, 0.94); node('odom', 0.3, 0.78); node('base_footprint', 0.3, 0.62); node('base_link', 0.3, 0.46)
     edge('map', 'odom', 'AMCL', C['est2'])
     edge('odom', 'base_footprint', 'EKF (lidar odometry + IMU)\nor gt_odom.py with odom:=gt', C['est'])
-    edge('base_footprint', 'base_link', "CHAMP base_to_footprint_ekf\n(constant here: z = 0.426 m)")
+    edge('base_footprint', 'base_link', "trunk_tf.py: IMU roll, pitch\nand the height from the feet\n(about 0.227 m standing)", C['est'])
     node('lidar_link', 0.06, 0.3); node('camera_link', 0.24, 0.3); node('chase_cam', 0.4, 0.3); node('trunk', 0.62, 0.3)
     node('camera_optical', 0.24, 0.14); node('imu_link', 0.52, 0.14)
     for c in ('trunk', 'lidar_link', 'camera_link', 'chase_cam'):
@@ -436,28 +436,35 @@ def fig_tf_tree():
 
 
 def fig_footprint_offset():
-    fig, ax = fs.diagram(6.6, 3.2, (-0.55, 0.75), (-0.27, 0.36))
+    """Chapter 1, task 4.2: where base_footprint lies with the default base_tf:=legs and with base_tf:=champ.
+    Measured in chapter 1, task 4.2 (domain 91, robot standing at A): tf2_echo base_footprint base_link z 0.228 m,
+    /odom_gt z 0.2156 m; with base_tf:=champ tf2_echo prints the constant 0.426 m."""
+    zt, tf_legs, tf_champ = 0.2156, 0.228, 0.426
+    fig, ax = fs.diagram(7.8, 3.4, (-0.62, 1.12), (-0.27, 0.36))
     ax.axhline(0, color=C['ink'], lw=1)
-    ax.add_patch(Rectangle((-0.55, -0.27), 1.3, 0.27, fc=C['fill'], ec='none'))
-    ax.text(0.73, 0.01, 'floor', ha='right', va='bottom', fontsize=8, color=C['muted'])
-    zt = 0.217
+    ax.add_patch(Rectangle((-0.62, -0.27), 1.74, 0.27, fc=C['fill'], ec='none'))
+    ax.text(1.1, 0.01, 'floor', ha='right', va='bottom', fontsize=8, color=C['muted'])
     ax.add_patch(FancyBboxPatch((-0.19, zt - 0.045), 0.38, 0.09, boxstyle='round,pad=0,rounding_size=0.02', fc='white', ec=C['ink'], lw=1))
     for xh in (-0.19, 0.19):
         ax.plot([xh, xh - 0.06, xh], [zt, zt / 2, 0.012], color=LEGS['FL'], lw=2.4)
         ax.add_patch(Circle((xh, 0.012), 0.012, fc=C['ink']))
     ax.plot(0, zt, 'o', color=C['ink'], ms=4)
     ax.text(0.03, zt + 0.012, 'base_link', fontsize=8, family='DejaVu Sans Mono')
-    zf = zt - 0.426
-    ax.plot([-0.3, 0.3], [zf, zf], color=C['bad'], lw=1.2, ls='--')
-    ax.plot(0, zf, 'o', color=C['bad'], ms=4)
-    ax.text(0.03, zf + 0.012, 'base_footprint', fontsize=8, color=C['bad'], family='DejaVu Sans Mono')
+    zl = zt - tf_legs                                       # -0.012: Gazebo's foot spheres sink 12 mm (research/stack-improvements.md)
+    ax.plot([-0.3, 0.3], [zl, zl], color=C['est'], lw=1.4)
+    ax.text(-0.31, zl - 0.004, 'base_footprint, base_tf:=legs (default)', fontsize=7.6, color=C['est'], ha='right', va='top',
+            family='DejaVu Sans Mono')
+    zc = zt - tf_champ
+    ax.plot([-0.3, 0.3], [zc, zc], color=C['bad'], lw=1.2, ls='--')
+    ax.text(-0.31, zc, 'base_footprint, base_tf:=champ', fontsize=7.6, color=C['bad'], ha='right', va='center', family='DejaVu Sans Mono')
     def dim(x, a, b, t, col=C['ink']):
         ax.annotate('', xy=(x, b), xytext=(x, a), arrowprops=dict(arrowstyle='<|-|>', color=col, lw=0.8, mutation_scale=7))
-        ax.text(x + 0.015, (a + b) / 2, t, fontsize=7.8, va='center', color=col)
-    dim(0.36, 0, zt, 'trunk about 0.217 m\nabove the floor')
-    dim(-0.36, zf, zt, '0.426 m in TF\n(0.213 + 0.213,\nlegs straight)', C['bad'])
-    ax.texts[-1].set_ha('right'); ax.texts[-1].set_position((-0.375, -0.12))
-    dim(0.36, zf, 0, '0.209 m below\nthe floor', C['bad'])
+        ax.text(x + 0.015, (a + b) / 2, t, fontsize=7.6, va='center', color=col)
+    dim(0.30, 0, zt, f'trunk {zt:.3f} m above\nthe floor (/odom_gt)')
+    dim(0.74, zl, zt, f'{tf_legs:.3f} m in TF, from the\nfeet: 1.2 cm too high\n(feet sink 12 mm)', C['est'])
+    dim(0.30, zc, zt, '', C['bad'])
+    ax.text(0.33, (zc + 0.0) / 2 - 0.02, f'{tf_champ:.3f} m constant\n(0.213 + 0.213, legs straight):\nbase_footprint {tf_champ - zt:.3f} m\nbelow the floor',
+            fontsize=7.6, va='center', color=C['bad'])
     save(fig, '01-footprint-offset')
 
 
@@ -682,7 +689,7 @@ def fig_scoring_pipeline():
     usage lines of bag_metrics.py, render_dashboard.py and export_run.py."""
     fig, ax = fs.diagram(7.8, 3.5, (0, 1.66), (0, 0.72), equal=False)
     box(ax, 0.01, 0.42, 0.25, 0.2, 'running stack\n(scripts/up.sh)', 'sim', fs_=8)
-    box(ax, 0.36, 0.42, 0.25, 0.2, 'scripts/record_bag.sh\nros2 bag record\nMCAP, zstd, 10.5 MiB\nper simulated second', 'ours', fs_=7.4)
+    box(ax, 0.36, 0.42, 0.25, 0.2, 'scripts/record_bag.sh\nros2 bag record\nMCAP, zstd\n9.9 to 11.4 MiB per\nsimulated second', 'ours', fs_=7.2)
     box(ax, 0.71, 0.42, 0.2, 0.2, 'bags/<name>/\none MCAP bag', 'upstream', fs_=7.6)
     outs = [(0.56, 'bag_metrics.py', 'results/run_wN.json\nATE, RPE, AMCL RMSE, goal error'),
             (0.32, 'render_dashboard.py', 'dashboard video (1080p)\nmedia/go2_a2b_dashboard.mp4'),
@@ -737,61 +744,67 @@ def fig_final_approach():
 
 def fig_route():
     """Chapter 0, task 2.1: the route as cumulative hours (the table in 00-overview.md; * = estimate not in gap-plan;
-    ~ = not yet published, no README.md in its folder or no chapter file)."""
+    ~ = not yet published, no README.md in its folder or no chapter file; None = README gives no time, left out of the sum)."""
     steps = [('0  What you will build', 0.5), ('1  Legged robot foundations', 1.5), ('2, 3  Prerequisites, install', 2),
              ('4  ROS 2 from scratch', 4), ('p01  First steps', 2), ('5  Frames and TF2', 2.5), ('6  Import the Go2', 2),
              ('7  Make it walk', 2), ('p02  Teleop and safety', 3), ('p03  Move in shapes', 2), ('p04  Go to pose *', 2),
-             ('8  Robot and sensors', 2), ('p05  Sense and stop ~', 2), ('9, 11  Estimation, record', 4),
-             ('10  Mapping and navigation', 4.5), ('p11  Command arbitration *', 2), ('p12  Tune Nav2 ~', 2.5),
-             ('p13  Behaviour trees', 1.5), ('p14  Test the stack', 1.5), ('13  Toward the real Go2', 2.5),
-             ('p  Capstone ~', 3)]
-    t0 = np.cumsum([0] + [h for _, h in steps])
-    assert t0[-1] == 49 and t0[5] == 10
-    fig, ax = plt.subplots(figsize=(7.6, 4.8))
+             ('8  Robot and sensors', 2), ('p05  Sense and stop', 2), ('p06  Avoid obstacles', None),
+             ('9, 11  Estimation, record', 4), ('10  Mapping and navigation', 4.5), ('p07  Build a map', None),
+             ('p08  Navigate with Nav2', 1), ('p09  See and reach', 1), ('p11  Command arbitration', 2), ('p12  Tune Nav2', 2.5),
+             ('p13  Behaviour trees', 1.5), ('p10  Autonomous patrol (capstone)', 2), ('p14  Test the stack', 1.5),
+             ('13  Toward the real Go2', 2.5)]
+    t0 = np.cumsum([0] + [h or 0 for _, h in steps])
+    assert t0[-1] == 50 and t0[5] == 10
+    fig, ax = plt.subplots(figsize=(7.6, 5.2))
     for i, ((name, h), s) in enumerate(zip(steps, t0)):
         proj = name.startswith('p')
-        ax.barh(i, h, left=s, height=0.7, color=C['plan'] if proj else C['est'], alpha=0.3 if '~' in name else 0.85,
-                hatch='///' if '*' in name else None, edgecolor='white', lw=0.5)
-        ax.text(s - 0.4, i, name.replace(' ~', '').replace('p  ', ''), ha='right', va='center', fontsize=7.2,
+        if h is None:
+            ax.plot(s, i, marker='D', ms=4, color=C['plan'], mfc='white', mew=1)
+            ax.text(s + 0.6, i, 'no time given in its README', va='center', fontsize=6.8, color=C['muted'])
+        else:
+            ax.barh(i, h, left=s, height=0.7, color=C['plan'] if proj else C['est'], alpha=0.3 if '~' in name else 0.85,
+                    hatch='///' if '*' in name else None, edgecolor='white', lw=0.5)
+        ax.text(s - (0.9 if h is None else 0.4), i, name.replace(' ~', '').replace('p  ', ''), ha='right', va='center', fontsize=7.2,
                 color=C['muted'] if '~' in name else C['ink'])
     ax.axvspan(0, 10, color=C['good'], alpha=0.07, lw=0)
     ax.text(5, -1.3, 'first 10 h: a running stack you can inspect and drive', ha='center', fontsize=7.4, color=C['good'])
-    ax.set_ylim(len(steps) - 0.4, -1.8); ax.set_yticks([]); ax.set_xlim(-19, 50)
-    ax.set_xticks(range(0, 50, 5)); ax.set_xlabel('cumulative hours (49 h; the gap plan\'s 45 h without the two * steps)')
+    ax.set_ylim(len(steps) - 0.4, -1.8); ax.set_yticks([]); ax.set_xlim(-19, 51)
+    ax.set_xticks(range(0, 51, 5))
+    ax.set_xlabel('cumulative hours (50 h; p06 and p07 give no time and are not counted)')
     ax.spines['left'].set_visible(False); ax.grid(axis='y', visible=False)
+    from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
     ax.legend(handles=[Patch(color=C['est'], label='chapter'), Patch(color=C['plan'], label='project'),
                        Patch(fc=C['plan'], ec='white', hatch='///', label='* hours estimated by comparison'),
-                       Patch(color=C['gt'], alpha=0.3, label='not yet published')],
+                       Line2D([], [], marker='D', ms=4, color=C['plan'], mfc='white', lw=0, label='no time given')],
               loc='upper right', fontsize=7.2)
     save(fig, '00-route')
 
 
 def fig_scan_band():
-    """Chapter 1 exercise: the /scan height band of scan.yaml in base_footprint, next to the floor that sits 0.209 m above it."""
-    floor, base = 0.426 - 0.217, 0.426                    # tf2_echo 0.426 m; trunk 0.217 m above the floor (chapter 1, task 4.2)
-    fig, ax = plt.subplots(figsize=(6.6, 3.8))
-    ax.axhspan(-0.1, floor, color=C['fill'], lw=0); ax.axhline(floor, color=C['ink'], lw=1.2)
-    ax.axhline(0, color=C['bad'], lw=1, ls='--')
-    ax.text(3.95, 0.0 - 0.025, 'base_footprint (z = 0)', color=C['bad'], fontsize=7.4, ha='right', va='top', family='DejaVu Sans Mono')
-    ax.text(3.95, floor + 0.012, f'real floor, z = {floor:.3f} m', fontsize=7.4, ha='right', va='bottom')
-    # robot sketch: trunk at base_link, two legs to the floor
-    ax.add_patch(FancyBboxPatch((0.15, base - 0.04), 0.9, 0.08, boxstyle='round,pad=0,rounding_size=0.02', fc='white', ec=C['ink'], lw=0.9))
-    ax.text(0.6, base, 'base_link 0.426', fontsize=7, ha='center', va='center', family='DejaVu Sans Mono')
-    for x in (0.25, 0.95):
-        ax.plot([x, x - 0.1, x], [base - 0.04, (base + floor) / 2, floor + 0.01], color=LEGS['FL'], lw=2.5)
-    cols = [(1.5, 0.30, 0.90, 'scan.yaml\nmin_height 0.30', C['est']), (2.8, 0.05, 0.90, 'min_height 0.05\n(wheeled default)', C['bad'])]
-    for x, lo, hi, name, col in cols:
-        ax.add_patch(Rectangle((x, lo), 0.9, hi - lo, fc=col, alpha=0.15, ec=col, lw=1))
-        ax.text(x + 0.45, hi + 0.02, name, ha='center', va='bottom', fontsize=7.4, color=col)
-        span = f'{lo - floor:.2f} to {hi - floor:.2f} m' if lo > floor else f'{floor - lo:.2f} m below to\n{hi - floor:.2f} m'
-        ax.text(x + 0.45, (max(lo, floor) + hi) / 2, f'{span}\nabove the floor',
-                ha='center', va='center', fontsize=7.2, color=C['ink'])
-    ax.plot([2.8, 3.7], [floor, floor], color=C['bad'], lw=3)
-    ax.text(3.25, (0.05 + floor) / 2, 'floor inside the band:\nevery floor return is\nan obstacle in /scan', ha='center', va='center',
-            fontsize=7.0, color=C['bad'])
-    ax.set_xlim(0, 4.0); ax.set_ylim(-0.1, 1.05); ax.set_xticks([])
-    ax.set_ylabel('height in base_footprint [m]'); ax.spines['bottom'].set_visible(False); ax.grid(axis='x', visible=False)
+    """Chapter 1 exercise: three height bands drawn against the real floor. The band is set in base_footprint, so where it lands
+    above the floor depends on where TF puts that frame (chapter 1, task 4.2: 0.012 m under the floor with base_tf:=legs,
+    0.211 m under it with base_tf:=champ, from tf2_echo 0.227 / 0.426 m against /odom_gt 0.215 m)."""
+    off_legs, off_champ = 0.227 - 0.215, 0.426 - 0.215        # how far base_footprint lies under the floor
+    fig, ax = plt.subplots(figsize=(7.2, 3.9))
+    ax.axhspan(-0.25, 0, color=C['fill'], lw=0); ax.axhline(0, color=C['ink'], lw=1.2)
+    ax.text(5.95, 0.012, 'real floor', fontsize=7.4, ha='right', va='bottom')
+    cols = [(0.2, 0.09, 0.69, off_legs, 'scan.yaml 0.09-0.69\nbase_tf:=legs (default)', C['est']),
+            (2.1, 0.05, 0.69, off_legs, 'min_height 0.05\nbase_tf:=legs', C['plan']),
+            (4.0, 0.09, 0.69, off_champ, 'scan.yaml 0.09-0.69, but\nsim.launch.py base_tf:=champ', C['bad'])]
+    for x, lo, hi, off, name, col in cols:
+        a, b = lo - off, hi - off                           # band edges above the real floor
+        ax.add_patch(Rectangle((x, a), 1.6, b - a, fc=col, alpha=0.15, ec=col, lw=1))
+        ax.plot([x, x + 1.6], [-off, -off], color=col, lw=1, ls='--')
+        ax.text(x + 0.8, -off - 0.012, 'base_footprint', fontsize=6.8, color=col, ha='center', va='top', family='DejaVu Sans Mono')
+        ax.text(x + 0.8, b + 0.02, name, ha='center', va='bottom', fontsize=7.2, color=col)
+        ax.text(x + 0.8, (max(a, 0) + b) / 2, f'{a:+.3f} to {b:.3f} m\nabove the floor', ha='center', va='center', fontsize=7.2,
+                color=C['ink'])
+    ax.plot([4.0, 5.6], [0, 0], color=C['bad'], lw=3)
+    ax.text(4.8, -0.06, 'floor inside the band:\nfloor returns become\nobstacles in /scan', ha='center', va='top', fontsize=6.8,
+            color=C['bad'])
+    ax.set_xlim(0, 6.0); ax.set_ylim(-0.25, 0.86); ax.set_xticks([])
+    ax.set_ylabel('height above the real floor [m]'); ax.spines['bottom'].set_visible(False); ax.grid(axis='x', visible=False)
     save(fig, '01-scan-band')
 
 

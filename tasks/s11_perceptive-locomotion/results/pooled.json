@@ -1,0 +1,32 @@
+{
+ "_about": "Batches of a repeated test on the code it tests (run.py pooled()). A task is verified only when every run on record passed; a task with some passes and some failures is failed and flaky (curriculum/spec.md). run.py adds each new batch. Empty a task's list when the code under test changes, and say so in acceptance.json changes.",
+ "11.10": {
+  "batches": [
+   {
+    "passed": 3,
+    "runs": 5,
+    "source": "batch a, results/11.10_batch_a.txt (result file not written): two 'no path', 1.36 and 1.22 m before the goal"
+   },
+   {
+    "passed": 5,
+    "runs": 5,
+    "source": "batch b, results/11.10_batch_b.json"
+   },
+   {
+    "passed": 5,
+    "runs": 5,
+    "source": "batch c, results/11.10_batch_c.json (was results/11.10.json)"
+   },
+   {
+    "passed": 5,
+    "runs": 5,
+    "source": "run.py 11.10 in a separate copy of this stage, ROS domain 94, 2026-11-29 (files not kept): 0.08 to 0.15 m from the goal, 34.6 to 40.6 s, no view skipped, load average about 17"
+   },
+   {
+    "passed": 5,
+    "runs": 5,
+    "source": "results/11.10.json of run.py 11.10, 2026-11-29 08:12"
+   }
+  ]
+ }
+}

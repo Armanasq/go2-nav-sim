@@ -4,7 +4,7 @@
 |---|---|
 | Goal | A machine with Ubuntu 22.04, ROS 2 Humble, Gazebo Classic 11 and every package the stack loads, each version checked. |
 | Time | 0.5 h of work, plus the download time of the packages. Chapters 2 and 3 together: 2 h. |
-| Before you start | Ubuntu 22.04 with ROS 2 Humble installed from the ROS apt repository (`ros-humble-desktop`), and sudo for apt. On any other Linux host: Docker, and task 2.4 instead of 2.1 to 2.3. |
+| Before you start | Ubuntu 22.04 with ROS 2 Humble installed from the ROS apt repository (`ros-humble-desktop`), and sudo for apt. On any other Linux host: Docker, and task 2.4 instead of 2.1 to 2.3. The image build and running the stack in the container are untested on the test machine; only the `docker run` line with the base image was tried. |
 | You will learn | which packages the stack needs and why; how to check a version; how to get the same packages in a dev container with RViz on your desktop; the two environment settings that `env.sh` makes and what fails without them. |
 
 Tested on Ubuntu 22.04.5 with ROS 2 Humble and Gazebo 11.10.2, on a laptop with an RTX 4090 and 32 threads. The stack ran at
@@ -34,16 +34,16 @@ nvidia-smi --query-gpu=name,driver_version --format=csv,noheader   # only on NVI
 Ubuntu 22.04.5 LTS
 32
                total        used        free      shared  buff/cache   available
-Mem:              62          17          31           1          14          43
-/dev/nvme0n1p2  1.9T  1.5T  287G  84% /
+Mem:              62          31           3           3          28          27
+/dev/nvme1n1p2  1.9T  1.5T  281G  85% /
 NVIDIA GeForce RTX 4090 Laptop GPU, 580.196.07
 ```
 
-Check: Ubuntu 22.04; 8 or more threads from `nproc`; about 5 GB free plus 0.6 GB per simulated minute you plan to record
-([chapter 0](00-overview.md), task 2.2, has the measured bag size).
-
 The cameras and the GPU lidar need an OpenGL context, so the machine needs a display (a desktop session, or a virtual one such
 as Xvfb; only a desktop session was tested). Gazebo itself runs without a window.
+
+Check: Ubuntu 22.04; 8 or more threads from `nproc`; about 5 GiB free plus 0.7 GiB per simulated minute you plan to record
+([chapter 0](00-overview.md), task 2.2, has the measured bag size).
 
 ## Task 2: Install the packages
 
@@ -60,10 +60,10 @@ sudo apt install \
   python3-colcon-common-extensions python3-numpy python3-scipy python3-opencv python3-pil ffmpeg git
 ```
 
-Check: apt ends without an `E:` line.
-
 Without sudo, skip `ros-humble-gazebo-ros-pkgs`; `scripts/setup.sh` downloads the three packages that carry the Gazebo sensor
 plugins with `apt-get download` and unpacks them into `overlay/`. Everything else in the list must already be installed.
+
+Check: apt ends without an `E:` line.
 
 ### 2.2 Check the versions
 
@@ -104,13 +104,13 @@ ros-humble-xacro 2.1.1-1jammy.20261031.125215
 python ok
 ```
 
-Check: Gazebo 11.x, one line per package, `python ok`. Your version strings will be newer or older; the major and minor
-numbers (Nav2 1.1, slam_toolbox 2.6, ros2_control 2.x) are what matter.
-
 Common mistakes: `dpkg-query: no packages found matching ros-humble-...` names the missing package; install it and repeat. The
 check lists the ros2_control packages one by one (`controller-manager`, `joint-state-broadcaster`,
 `joint-trajectory-controller`), because those are what the launch files load; the machine above has them without the
 `ros-humble-ros2-control` and `ros-humble-ros2-controllers` metapackages.
+
+Check: Gazebo 11.x, one line per package, `python ok`. Your version strings will be newer or older; the major and minor
+numbers (Nav2 1.1, slam_toolbox 2.6, ros2_control 2.x) are what matter.
 
 ### 2.3 Check the sensor plugins
 
@@ -132,10 +132,12 @@ Check: either the path or the message. Both work; [chapter 3](03-install-and-fir
 
 Objective: get the same packages on any Linux host with Docker, and open RViz from inside the container.
 
+The image build and running the stack in the container are untested on the test machine; only the `docker run` line with the
+base image was tried. Building the image downloads the apt packages, which was not done there.
+
 `.devcontainer/Dockerfile` starts from `osrf/ros:humble-desktop-full-jammy` (ROS 2 Humble, Gazebo 11 and RViz) and installs
 the apt list of 2.1. It adds a user `dev` with your user and group ID, so that files the build writes into the repository
-belong to you. `.devcontainer/devcontainer.json` holds the same settings for an editor that opens dev containers. Build the
-image once, from the clone of [chapter 0](00-overview.md), task 1.1:
+belong to you. Build the image once, from the clone of [chapter 0](00-overview.md), task 1.1:
 
 ```bash
 cd go2-nav-sim
@@ -143,20 +145,30 @@ docker build -t go2-nav-sim --build-arg USER_UID=$(id -u) --build-arg USER_GID=$
 ```
 
 Start a shell in it. The repository is mounted, so the build and the bags stay on the host. RViz draws on your desktop
-through the X socket, your X cookie and `/dev/dri`; `--net=host` lets the cookie match and keeps DDS on the host's loopback:
+through the X socket, your X cookie and `/dev/dri`; `--net=host` lets the cookie match and keeps DDS on the host's loopback.
+`XAUTHORITY` is unset on some X11 sessions, which keep the cookie in `~/.Xauthority`; the line falls back to that file, because
+with an empty value docker stops with `invalid spec: :/tmp/.Xauthority:ro: empty section between colons`:
 
 ```bash
 docker run --rm -it --net=host --device /dev/dri \
   -e DISPLAY -e XAUTHORITY=/tmp/.Xauthority \
-  -v /tmp/.X11-unix:/tmp/.X11-unix -v "$XAUTHORITY":/tmp/.Xauthority:ro \
+  -v /tmp/.X11-unix:/tmp/.X11-unix -v "${XAUTHORITY:-$HOME/.Xauthority}":/tmp/.Xauthority:ro \
   -v "$PWD":/home/dev/go2-nav-sim go2-nav-sim bash
 ```
+
+`.devcontainer/devcontainer.json` holds the same settings for an editor that opens dev containers, with two differences: it
+builds with `USER_UID` and `USER_GID` fixed at 1000 instead of your IDs (check yours with `id -u; id -g` and change the two
+values if they differ), and it mounts `${localEnv:XAUTHORITY}` without the fallback, so it needs `XAUTHORITY` set.
 
 Inside the container:
 
 ```bash
 rviz2
 ```
+
+The output below and the Check come from the base image `osrf/ros:humble-desktop-full-jammy`, not from the `go2-nav-sim`
+image: on the test machine the `docker run` line above was run with the base image in place of `go2-nav-sim` and
+`--user $(id -u):$(id -g) -e HOME=/tmp` added, because the base image has no `dev` user.
 
 ```
 QStandardPaths: XDG_RUNTIME_DIR not set, defaulting to '/tmp/runtime-'
@@ -165,13 +177,12 @@ QStandardPaths: XDG_RUNTIME_DIR not set, defaulting to '/tmp/runtime-'
 [INFO] [...] [rviz2]: Stereo is NOT SUPPORTED
 ```
 
+Common mistakes: in one of five starts on the test machine, rviz2 stopped with
+`Unable to create the rendering window after 100 tries` after repeated `Window with name 'OgreWindow(0)' already exists`
+errors. The next four starts ran without that error.
+
 Check: an empty RViz window opens on your desktop and its status bar says `RViz is ready`. `Global Status` shows `No tf data`
 because nothing publishes yet. Close the window, then continue with task 3 and chapter 3 inside the container.
-
-What was tested: the `docker run` line above on the Ubuntu 22.04 test machine, with the base image
-`osrf/ros:humble-desktop-full-jammy` in place of `go2-nav-sim` and `--user $(id -u):$(id -g) -e HOME=/tmp` added, because the
-base image has no `dev` user. RViz opened with OpenGL 4.6. The `docker build` step and running the stack
-inside the container were not tried, because the build downloads the apt packages.
 
 ## Task 3: Avoid the two environment traps
 
@@ -213,8 +224,6 @@ which python3
 /usr/bin/python3
 ```
 
-Check: `/usr/bin/python3`.
-
 Common mistakes: the repository's own module environment, `.venv-modules` (from `modules/setup.sh`), does not match `/.venv/`,
 so `env.sh` leaves it on `PATH`. With it active, `colcon build` of `champ_msgs` stopped with
 `ModuleNotFoundError: No module named 'em'`. Run `deactivate` before `source env.sh`.
@@ -222,6 +231,8 @@ so `env.sh` leaves it on `PATH`. With it active, `colcon build` of `champ_msgs` 
 ![Two panels: a virtualenv python shadowing the system python during the build, and a lifecycle service reply lost under Fast DDS](img/c00-02-env-traps.png)
 
 *How each trap fails and the `env.sh` line that prevents it. The error messages are the ones listed in [chapter 12](12-troubleshooting.md).*
+
+Check: `/usr/bin/python3`.
 
 ## Exercise
 

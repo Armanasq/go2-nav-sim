@@ -43,10 +43,10 @@ The scripts need no build: `python3 projects/p11_command-arbitration/<script>.py
 | `config/arbitration.rviz` | RViz in `base_footprint`: robot, `/scan`, both polygons |
 | `arbitration_check.py` | reads the two YAML files without ROS: zone geometry, mux order, helpers for `measure.py` |
 | `tests/test_arbitration.py` | 6 unit tests on the configs and helpers, no ROS |
-| `measure.py` | the three measurements: `override`, `estop`, `box` |
+| `measure.py` | the three measurements: `override`, `estop`, `box`; before a goal it prints how far `/odom` has drifted |
 | `zones_snapshot.py` | top view of the zones and the current scan (the figure in task 4) |
 | `plot.py` | the figure with one run of each measurement |
-| `results/` | my CSVs and logs behind every number below; your runs go to `~/p11_runs` |
+| `results/` | my CSVs and logs behind every number below (`results/recheck/`: the planner-failure runs); your runs go to `~/p11_runs` |
 
 ## Task 1: Check the configuration
 
@@ -111,6 +111,7 @@ Leave the launch running in this terminal. Among its output:
 [lifecycle_manager_monitor]: Managed nodes are active
 [lifecycle_manager_localization]: Managed nodes are active
 [cmd_safety]: teleop/cmd_vel -> cmd_vel  v_max [0.5, 0.5, 1.0]  a_max [100.0, 100.0, 100.0]  timeout 0.6 s  20.0 Hz
+[lifecycle_manager_navigation]: Managed nodes are active
 ```
 
 Check: `Managed nodes are active` appears three times (the monitor, localisation, navigation).
@@ -161,8 +162,8 @@ Node namespace: /
 
 `/cmd_vel_nav` still runs from `controller_server` to `velocity_smoother`, as in the stock stack.
 
-Check: `/cmd_vel` has exactly one publisher, `cmd_safety`. In the stack from `scripts/up.sh` it had seven, all from Nav2
-(project 2, step 4).
+Check: `/cmd_vel` has exactly one publisher, `cmd_safety`. In project 2, step 4 (the stack from `scripts/up.sh` plus project 2's
+dead-man) it had seven: `cmd_safety`, `velocity_smoother` and five `behavior_server` entries.
 
 ## Task 3: Override and lock
 
@@ -199,35 +200,43 @@ the mux ignores it.
 
 Objective: measure the delay from a key event to each topic in the chain.
 
-Stop the keyboard (Ctrl-C) and the goal if it still runs. `measure.py override` starts a goal, waits until Nav2 has walked the
-robot at more than 0.15 m/s for 3 s, starts `teleop_twist_keyboard` on a pseudo-terminal and types `j` 30 times a second for
-2 simulated seconds:
+Stop the keyboard (Ctrl-C) and wait for the goal of 3.1 to end; the robot then stands on marker B. `measure.py override`
+starts a goal, waits until Nav2 has walked the robot at more than 0.15 m/s for 3 s, starts `teleop_twist_keyboard` on a
+pseudo-terminal and types `j` 30 times a second for 2 simulated seconds. Its default goal is B, so send this one to marker A:
 
 ```bash
-python3 projects/p11_command-arbitration/measure.py override --csv ~/p11_runs/override_1.csv
+python3 projects/p11_command-arbitration/measure.py override --goal -4.5 -3.5 3.14 --csv ~/p11_runs/override_1.csv
 ```
 
-Expected (my first run; the goal is marker B):
+Expected (my last run, `results/recheck/runs.txt`):
 
 ```
-key -> teleop/cmd_vel      0 ms
-key -> cmd_vel_mux         1 ms
-key -> cmd_vel_cm         31 ms
-key -> cmd_vel            42 ms
-Nav2 back on cmd_vel 0.66 s (simulated) after the last key event
-Nav2 kept publishing during the override: 41 messages in 2.0 s
-nav2: RESULT SUCCEEDED  sim_time 93.2 s  ground-truth final error 0.20 m  final pos (3.90, 2.82)
+odometry drift since scripts/up.sh: 0.14 m, 14 deg
+key -> teleop/cmd_vel      1 ms
+key -> cmd_vel_mux         2 ms
+key -> cmd_vel_cm         32 ms
+key -> cmd_vel            96 ms
+Nav2 back on cmd_vel 0.63 s (simulated) after the last key event
+Nav2 kept publishing during the override: 60 messages in 2.0 s
+nav2: RESULT SUCCEEDED  sim_time 88.9 s  ground-truth final error 0.28 m  final pos (-4.28, -3.33)
 ```
+
+The first line compares `/odom` with `/odom_gt`; both start at 0 on A after `scripts/up.sh`. Above 0.5 m or 25 degrees it adds
+`WARNING: restart the stack before measuring`, because a drifted `/odom` is what made goals fail in this project (see
+[If it goes wrong](#if-it-goes-wrong)). Between my expected line and the warning the goal can still succeed: 3.2 as the
+second goal on one stack read 0.28 m and 4 degrees in my last run, and 0.27 m and 18 degrees for a second tester, and both
+goals succeeded. Keep such a measurement, and restart before the next one. With my goal B the default goal of `measure.py` met a robot that already stood on B:
+Nav2 had nothing to walk, and the script stopped with `timeout after 120 s simulated: Nav2 walking`.
 
 The delays are wall-clock, measured from the moment the script writes the key. `cmd_vel_cm` is the Collision Monitor's output.
 The message count depends on how fast the simulator runs: `velocity_smoother` publishes 20 times per wall-clock second, so
-2 simulated seconds give about 40 messages divided by the real-time factor. I counted 41 to 45 at a factor of 0.93 to 1.03 and
-52 at 0.78. The last line may read `RESULT FAILED` (see [If it goes wrong](#if-it-goes-wrong)); the lines above it are still
-valid. For the next run, send the robot back with `--goal -4.5 -3.5 3.14` (marker A).
+2 simulated seconds give about 40 messages divided by the real-time factor. I counted 41 to 45 at a factor of 0.93 to 1.03,
+52 at 0.78, 60 to 76 in the recheck tries of `results/recheck/runs.txt`, and 42 in my last run there. The last line may read `RESULT FAILED` (see
+[If it goes wrong](#if-it-goes-wrong)); the lines above it are still valid.
 
-Check: the delay to `cmd_vel` is below 0.15 s, and "Nav2 back" is just over the teleop timeout of 0.6 s. My four runs gave
-39 to 63 ms; a second tester measured 102 ms at a load average of 83, because the dead-man's 50 ms timer tick and a loaded
-machine add up.
+Check: "Nav2 back" is just over the teleop timeout of 0.6 s, and the delay to `cmd_vel` is below about 0.2 s. It depends on
+the load: my four runs at load averages of 38 to 60 gave 39 to 63 ms, a second tester measured 102 ms at 83, and my runs at
+76 to 106 gave 96, 171 and 181 ms. My last run, at 60, gave 15 ms. The dead-man's 50 ms timer tick and a loaded machine add up.
 
 ### 3.3 Lock the robot by hand
 
@@ -257,25 +266,32 @@ stopped by itself once the publisher ended.
 
 Objective: measure the time from the lock to standstill.
 
+Restart first: Ctrl-C the launch, then `scripts/up.sh`, `scripts/stop.sh nav` and the launch of 2.1. The robot then stands on
+A, so this goal goes to the default, marker B. A second tester who ran 3.4 on the stack of 3.1 to 3.3 got
+`odometry drift since scripts/up.sh: 0.52 m, 11 deg  WARNING: restart the stack before measuring`, then
+`timeout after 120 s simulated: Nav2 walking` and 15 `failed to create plan` lines in the launch log
+([Why the planner failed](#why-the-planner-failed)); after the restart the same run succeeded.
+
 ```bash
-python3 projects/p11_command-arbitration/measure.py estop --goal -4.5 -3.5 3.14 --csv ~/p11_runs/estop_1.csv
+python3 projects/p11_command-arbitration/measure.py estop --csv ~/p11_runs/estop_1.csv
 ```
 
-The script locks the mux once Nav2 walks, holds the lock for 8 s, then releases it. Expected (my fourth run):
+The script locks the mux once Nav2 walks, holds the lock for 8 s, then releases it. Expected (my last run, on a fresh stack):
 
 ```
-lock at 136.78 s: standstill 1.02 s after the lock, 0.19 m walked; 8 messages on cmd_vel from 0.5 s after the lock on
-unlock: Nav2 command reaches cmd_vel again 0.07 s later
-nav2: RESULT SUCCEEDED  sim_time 116.5 s  ground-truth final error 0.27 m  final pos (-4.24, -3.44)
+odometry drift since scripts/up.sh: 0.05 m, 0 deg
+lock at 49.42 s: standstill 0.95 s after the lock, 0.17 m walked; 7 messages on cmd_vel from 0.5 s after the lock on
+unlock: Nav2 command reaches cmd_vel again 0.08 s later
+nav2: RESULT SUCCEEDED  sim_time 74.8 s  ground-truth final error 0.29 m  final pos (3.89, 2.73)
 ```
 
 Standstill is the first time from which the true speed, over a 0.5 s window, stays below 0.02 m/s (`stop_time` from project 2).
-The 8 messages are the dead-man's zeros (see [the dead-man link](#the-dead-man-link)). The unlock line is the first command
+The 7 messages are the dead-man's zeros (see [the dead-man link](#the-dead-man-link)). The unlock line is the first command
 above 0.05 m/s on `cmd_vel`, not motion on `/odom_gt`. As in 3.2, the goal may end `RESULT FAILED`; the lock and unlock lines
 are still valid.
 
 Check: standstill comes within about 1.1 s of the lock: the dead-man's 0.6 s plus CHAMP's stop of up to 0.39 s, plus up to one
-50 ms tick. I measured 0.80 to 1.02 s.
+50 ms tick. I measured 0.80 to 1.02 s in eight runs (`results/runs.txt`, `results/recheck/runs.txt`).
 
 ## Task 4: Stop before a box
 
@@ -283,19 +299,12 @@ Check: standstill comes within about 1.1 s of the lock: the dead-man's 0.6 s plu
 
 Objective: put the robot on marker A facing +x, with 2.5 m of free floor ahead.
 
-After 3.4 the robot stands on A facing -x, towards the wall. Turn it:
+After 3.4 the robot stands on B. Restart: Ctrl-C the launch, then `scripts/up.sh`, `scripts/stop.sh nav` and the launch of
+2.1. The robot then stands on A facing +x, and from there there is room for three box runs in a row. (In my first session I
+sent the robot back with `python3 src/go2_nav_sim/scripts/go_to_goal.py -4.5 -3.5 0.0`, which also works while the odometry
+has not drifted: `RESULT SUCCEEDED  sim_time 95.6 s  ground-truth final error 0.18 m` from A facing -x.)
 
-```bash
-python3 src/go2_nav_sim/scripts/go_to_goal.py -4.5 -3.5 0.0
-```
-
-```
-RESULT SUCCEEDED  sim_time 95.6 s  ground-truth final error 0.18 m  final pos (-4.57, -3.34)
-```
-
-Right after `scripts/up.sh` and task 2 the robot already faces +x on A; from there there is room for three box runs in a row.
-
-Check: the line reads `RESULT SUCCEEDED`.
+Check: `Managed nodes are active` three times in the launch output, as in 2.1.
 
 ### 4.2 Walk at the box
 
@@ -408,7 +417,7 @@ e_stop         (lock, 255)    --+
 
 On every message, `twist_mux` passes it on only if no input with a higher priority has sent a message within its own timeout,
 and no lock with a higher priority is set. An input counts as gone `timeout` seconds after its last message. That is why Nav2
-came back 0.62 to 0.66 s after the last key in every run: 0.6 s of teleop timeout, plus the wait for Nav2's next message. A lock
+came back 0.62 to 0.68 s after the last key in all seven runs: 0.6 s of teleop timeout, plus the wait for Nav2's next message. A lock
 with priority 255 blocks every input below 255, so even the keyboard. With `timeout: 0.0` the lock keeps its last value; with
 a positive timeout it would also engage when its publisher went quiet, which turns it into a heartbeat that a sender must keep
 alive.
@@ -484,7 +493,8 @@ less than from 0.3 m/s, because Nav2 was walking at 0.075 to 0.25 m/s when the l
 ### `measure.py`
 
 One node subscribes to every topic of the chain and to `/odom_gt`, logging each message with its wall-clock and simulated
-time. The override test detects the key by its shape (`is_key` in `arbitration_check.py`): `linear.x` 0 and `angular.z` 1.0,
+time. Before it sends a goal it compares `/odom` with `/odom_gt` and prints the drift line, and it waits for the goal's
+`RESULT` for up to 240 s of simulated time. The override test detects the key by its shape (`is_key` in `arbitration_check.py`): `linear.x` 0 and `angular.z` 1.0,
 or 0.3 when the slowdown zone has scaled it. A first version looked for `angular.z > 0.9` and reported 1724 ms in one run,
 because the key reached CHAMP at 0.3 rad/s inside the slowdown zone and only counted once the robot had turned away from the wall.
 
@@ -504,7 +514,9 @@ Override of a live Nav2 goal by the `j` key (`measure.py override`; wall-clock d
 | 3 | B | 2 ms | 39 ms | 39 ms | 0.64 s | 45 | 0.93 |
 | 4 | B | 1 ms | 32 ms | 55 ms | 0.65 s | 52 | 0.78 |
 
-The mux adds 1 to 2 ms. The Collision Monitor adds 20 to 37 ms, and the dead-man up to one 50 ms tick of its timer (0 to 42 ms).
+The mux adds 0 to 1 ms: the key reached `teleop/cmd_vel` 0 to 2 ms after it was written and `cmd_vel_mux` 1 to 2 ms after
+(`results/runs.txt`). The Collision Monitor adds 20 to 37 ms, and the dead-man up to one 50 ms tick of its timer (0 to 42 ms).
+At load averages of 76 to 106 (`results/recheck/runs.txt`) the monitor added 30 to 91 ms and the dead-man 64 to 95 ms.
 The real-time factor is 2.0 simulated seconds over the wall-clock span of Nav2's messages in the CSV; Nav2 published at 20.0 Hz
 wall clock in all four runs. Runs 1, 3 and 4 reached the goal (0.20, 0.37 and 0.21 m from it); run 2 ended `FAILED` 0.40 m from
 marker A, after the override.
@@ -524,7 +536,8 @@ cylinder and the west end of the pallet: after the unlock the planner logged `Gr
 (`results/estop_2_nav2.log`). An earlier session, with the whole-body stop zone below, a lock run to B failed at (-3.00, -1.31)
 with the same planner message (`results/exercises/full_body_zone_estop.csv`). Of my 8 override and lock goals with this
 configuration, 2 ended `FAILED`; a second tester's lock run to A (standstill 1.01 s, 0.19 m walked) also ended `FAILED` at
-(-4.35, -2.21), with the planner message 16 times in the launch log. I did not find the cause.
+(-4.35, -2.21), with the planner message 16 times in the launch log. I later reproduced the failure and found the cause in the
+odometry, not in the arbitration chain ([Why the planner failed](#why-the-planner-failed)).
 
 Stop before a box (`measure.py box`, box face 2.0 m ahead, 0.3 m/s forward):
 
@@ -542,6 +555,35 @@ at such a small command.
 ![Left: the key's yaw rate (dashed) replaces Nav2's (amber) on cmd_vel (blue) at once; from 1.7 s the slowdown zone scales it to 0.3, and Nav2's command is back on cmd_vel 0.66 s after the last key. Middle: after the lock, cmd_vel holds the last command for 0.6 s, then the dead-man sends zeros, and the true speed reaches zero 0.89 s after the lock; after the unlock Nav2's command reaches cmd_vel again and the true speed follows. Right: true speed against distance walked; it drops to about 0.05 m/s where the box face enters the slowdown zone and to zero where it enters the stop zone, 0.28 m before the body would touch the box](figures/arbitration_runs.png)
 
 The figure is run 1 of each table (`python3 projects/p11_command-arbitration/plot.py`).
+
+### Why the planner failed
+
+I ran tasks 2 and 3 three times, each from a fresh stack, at load averages of 76 to 129 (`results/recheck/runs.txt`):
+
+- Try 1, 3.2 to B and 3.4 to A: both goals succeeded and the planner did not fail.
+- Try 2, 3.1 to B, then 3.2 with the default goal B, as this page then said. The robot already stood on B, so Nav2 had nothing
+  to walk and `measure.py` stopped after 120 s simulated; the robot had stood on B for about 4 minutes of wall-clock time by
+  then. The next goal, to A, failed with `GridBased: failed to create plan with tolerance 0.30` 15 times.
+- Try 3, 3.1 to B, 3.2 to A, 3.3, 3.4 to B: the lock run failed with the same message 15 times.
+
+Both failures started in the odometry, not in the mux, the monitor or the dead-man:
+
+1. `/odom` drifted. In try 2 the pose of `lidar_odom` (in the log of `scripts/up.sh`) moved from (8.22, 6.18, 32 deg) to
+   (3.69, 6.06, 101 deg) while the robot stood still on B. Before the failing goal of try 3, `/odom` was 0.72 m and 50 degrees
+   from ground truth (the drift line).
+2. AMCL followed it. In try 2 it moved 5.1 m away from the standing robot, and `go_to_goal.py` put it back on the true pose
+   before each goal (`results/recheck/run2_amcl_vs_gt.csv`). In try 3 it was 0.29 m off and then 4.14 m off one second
+   later, 9 s after the unlock (`run3_amcl_vs_gt.csv`).
+3. While AMCL was off, the obstacle layer of the global costmap painted every scan at the wrong pose, and those cells stay
+   until a recovery clears the costmap.
+
+![Global costmap at the first planner failure. Left, try 2: AMCL back on the robot at B, but the arena crossed by bands of obstacles, walls painted at wrong poses, with no free path from B to A. Right, try 3: AMCL 4.1 m from the true pose, in a pocket of free space that does not connect to B](figures/planner_failure_costmaps.png)
+
+The goal that failed in try 2 never reached its override, because Nav2 never started walking; in try 3 the drift was there
+before the lock. The two runs that followed, 3.1 and 3.2 to A on one fresh stack and 3.4 to B on another, as this page now says, printed
+drift lines of 0.14 m and 14 degrees and of 0.05 m and 0 degrees, and both goals succeeded. Both failures came at load averages
+above 100 and after minutes of running; why the odometry drifts that much is a question for chapter 9's estimator, which I
+did not take apart here. For this project the remedy is a fresh stack before each measurement and the drift line as a check.
 
 ### Without the Collision Monitor
 
@@ -593,7 +635,9 @@ only silences inputs needs a link after it that stops the robot on silence.
 | Symptom | Cause | Fix |
 |---|---|---|
 | Two `twist_mux` or `collision_monitor` nodes in `ros2 node list`, and the launch log shows `Failed to change state for node: collision_monitor` and `Aborting bringup` | An older launch was still running. I had started it with `&` from a script, so it ignored SIGINT, and `scripts/stop.sh` does not stop these nodes | Stop the old launch with Ctrl-C in its terminal (or `kill -TERM` on its process), check `ros2 node list`, then start one launch |
-| `measure.py override` or `estop` ends with `nav2: RESULT FAILED`, and the launch log shows `GridBased: failed to create plan with tolerance 0.30` many times (15 and 16 in two runs) | Not found. It happened in 3 of 9 override and lock goals with this configuration (2 of my 8, one of a second tester's), always after the override or the lock | The measured lines above the `RESULT` line are still valid. Before the next run, put the robot back on A: Ctrl-C the launch, `scripts/stop.sh`, then `scripts/up.sh`, `scripts/stop.sh nav` and the launch of 2.1 |
+| `measure.py override` or `estop` ends with `nav2: RESULT FAILED`, and the launch log shows `GridBased: failed to create plan with tolerance 0.30` many times (15 and 16 in two runs) | `/odom` had drifted, AMCL followed it off the robot, and the global costmap filled with obstacles painted at the wrong pose ([Why the planner failed](#why-the-planner-failed)). Before the failing goal of my third try the drift line read 0.72 m and 50 degrees; in the second, `lidar_odom` had moved 4.5 m and 69 degrees while the robot stood still | The measured lines above the `RESULT` line are still valid. Restart before the next measurement: Ctrl-C the launch, `scripts/stop.sh`, then `scripts/up.sh`, `scripts/stop.sh nav` and the launch of 2.1. Do this whenever `measure.py` prints the drift `WARNING`, and do not leave the robot standing for minutes between goals |
+| `measure.py` prints `odometry drift since scripts/up.sh: ... WARNING` | `/odom` is more than 0.5 m or 25 degrees from ground truth. In my runs that stayed healthy the line read 0.05 to 0.28 m and 0 to 14 degrees; a second tester's goal succeeded at 0.27 m and 18 degrees | Restart as in the row above, then measure |
+| `nav2: no RESULT line (go_to_goal.py did not finish)` | An older `measure.py` waited 240 s of wall-clock time for the goal; in try 3 of `results/recheck/runs.txt` (load average 100.49 at its start) the goal to A took longer | The current `measure.py` waits 240 s of simulated time |
 | `measure.py override` or `estop` ends with `timeout after 120 s simulated: Nav2 walking`, and the launch log shows `GridBased: failed to create plan` for every goal | I had restarted `arbitration.launch.py` with the robot away from marker A; all three goals of the next batch failed this way | Restart from `scripts/up.sh`, `scripts/stop.sh nav` and 2.1, with the robot on A |
 | The delay to `cmd_vel` in 3.2 is above 0.1 s | The dead-man forwards on a 50 ms timer, and a loaded machine delays every process (102 ms at a load average of 83 in one run) | Expected on a busy machine. Above 0.15 s, check `uptime` and `gz stats` before you look for a fault |
 | The keyboard turns the robot at 0.3 rad/s instead of 1.0 (`ros2 topic echo /cmd_vel --field angular.z`) | An obstacle is inside the slowdown zone, and the monitor scales every component of the twist by 0.3 | Expected behaviour. Walk away from the obstacle, or lower the zone's reach |

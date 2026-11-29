@@ -283,17 +283,17 @@
         "Body pose and velocity tracking",
         "MPC, whole-body control, trajectory optimization"
       ],
-      "status": "planned",
-      "here": "Not implemented.",
-      "next": "Convex MPC on single-rigid-body dynamics, velocity-tracking error as the metric.",
+      "status": "partial",
+      "here": "modules/m10_mpc: convex MPC on a single-rigid-body model with its own ADMM QP solver, replacing module 09's stance QP; a minimal whole-body QP below it (module 05 mass matrix); trajectory optimisation of a fast body shift. Joint and foot trajectories are module 09's. 43 of 44 criteria met; the whole-body controller misses its roll criterion at 0.5 m/s.",
+      "next": "Touchdown detected instead of scheduled (feet land 24 ms early at 2 m/s); an MPC model with the leg momentum, so the whole-body controller stops executing a planned roll sway; integral action against unmodelled forces.",
       "refs": [
         "Di Carlo et al., Dynamic locomotion in the MIT Cheetah 3 through convex model-predictive control (IROS 2018)"
       ],
       "current": "Convex MPC on single-rigid-body dynamics is the established model-based baseline; whole-body MPC and learned policies build on it.",
       "level_status": [
-        "planned",
-        "planned",
-        "planned"
+        "partial",
+        "validated",
+        "partial"
       ]
     },
     {
@@ -402,19 +402,20 @@
         "Terrain-aware and kinodynamic planning"
       ],
       "status": "validated",
-      "here": "Nav2 NavFn with A*, inflation tuned after a narrow-gap failure; Regulated Pure Pursuit. No footholds.",
+      "here": "modules/m14_planning: own map reader, exact EDT, inflation tied to the measured 0.742 × 0.328 m footprint, Dijkstra / A* / weighted A* equal to scipy's Dijkstra on 20 random pairs (A* expands a median 15.6% of Dijkstra's cells). DWA with a footprint check, scored by the exact rectangle-to-cell distance: a 5 cm margin on the interpolated clearance kept only 37.5 mm, so the planner keeps 7 cm and holds at least 54.5 mm; pure pursuit hits an unknown box; a back-up and A* replan gets round an unknown wall. Footholds scored on module 12's elevation map (slope, roughness, edge distance): none selected within a foot radius of a true edge, against 6.8% of nominal ones. A statically stable crawl is checked for reach, contact forces (LP margin with friction and torque limits) and swing clearance; failures feed back into the crawl's margin, body height and pitch, and the plans run in MuJoCo over blocks, stairs and a slope without a fall. 27 of 27 checks pass. The ROS 2 stack still uses Nav2 NavFn and Regulated Pure Pursuit, without footholds.",
       "chapters": [
         "10-mapping-and-navigation"
       ],
-      "next": "Foothold scoring on the elevation map.",
+      "next": "Check the chosen DWA rollout against the exact footprint distance (the braking variant kept 46.8 mm); a route search over a traversability cost instead of the fixed straight crawl line; plan on module 13's SLAM map instead of the reference map.",
       "refs": [
         "Macenski et al., The Marathon 2: a navigation system (IROS 2020)",
-        "Wermelinger et al., Navigation planning for legged robots in challenging terrain (IROS 2016)"
+        "Wermelinger et al., Navigation planning for legged robots in challenging terrain (IROS 2016)",
+        "Fox, Burgard, Thrun, The dynamic window approach to collision avoidance (IEEE RAM 1997)"
       ],
       "level_status": [
         "validated",
-        "planned",
-        "planned"
+        "validated",
+        "partial"
       ]
     },
     {
@@ -458,9 +459,9 @@
         "Reinforcement learning, imitation learning",
         "Hybrid model-based and learned control"
       ],
-      "status": "planned",
-      "here": "Not started, on purpose: model-based baselines come first.",
-      "next": "A learned velocity-tracking policy compared against the MPC baseline on the same metric.",
+      "status": "validated",
+      "here": "modules/m16_learning, numpy only: the velocity-tracking task as an MDP (42-number observation including module 09's command integrator, copied exactly; bounded reward), an MLP with hand-written backpropagation (central differences 1.05e-9) and Adam. Behaviour cloning of module 09 falls on 10 of 10 commands at a per-joint error near 1 N m; six DAgger rounds give 0 falls on 10 fixed commands and 10 random profiles, mean speed error 0.0145 m/s against module 09's 0.0143 and module 10's 0.0035, at 9.9 µs per call against module 09's 2156 µs. Hybrid: CEM on four gait parameters of module 09 raises the return 1.44 times, cuts the mean speed error to 0.0030 m/s and removes all 3 falls of a 21-run friction sweep. 23 of 24 checks pass; miss: the ES residual on the student raised its training return by 2.9% against a 20% threshold.",
+      "next": "Position-target actions with a joint PD loop; train with module 11's estimator in the loop instead of simulator state; a learned residual on module 09 with more rollouts than the probe here.",
       "refs": [
         "Ha et al., Learning-based legged locomotion: state of the art and future perspectives (IJRR, doi:10.1177/02783649241312698)",
         "Hwangbo et al., Learning agile and dynamic motor skills for legged robots (Science Robotics 2019)",
@@ -468,9 +469,9 @@
       ],
       "current": "Policies trained in massively parallel simulation; MuJoCo Playground (MJX) trains Go2 locomotion on one GPU.",
       "level_status": [
-        "planned",
-        "planned",
-        "planned"
+        "validated",
+        "partial",
+        "partial"
       ]
     },
     {
@@ -486,20 +487,20 @@
         "Failure analysis, domain randomization, sim-to-real assessment"
       ],
       "status": "validated",
-      "here": "Unit tests without ROS, three recorded missions scored against ground truth, a link-and-browser check of this site in CI, and written root-cause analyses of every failure.",
+      "here": "modules/m17_validation: a domain-randomised harness around module 15's MuJoCo stack (trunk mass ±10 %, foot friction 0.4 to 1.2, sensor noise ×1 to ×3, torque delay 0 to 12 ms, never told to the software), 20 paired missions per condition with Wilson and Clopper-Pearson intervals and McNemar tests: mass, friction and noise 20/20, latency 9/20, all four 12/20. With the stock controller, every failure below 16 ms except one QP fault at 12 ms with μ 0.44 (seed 1006, lost only with both the low friction and the delay) is a goal miss from leg odometry under slip, shown by the signed slip of the anchored feet (slope 0.90, R² 0.993 against the along-track error) and by an intervention (true foot velocity into the InEKF at 12 ms: 8 of 8 failures to 0 of 8). Losses start between 12 and 16 ms; two explanations of that onset were refuted and are kept. Sim-to-real: nine assumptions assessed, one tested sim-to-sim (delay on the sensor path at 4 to 16 ms: the same loss onset, 12 to 16 ms, and the same failure bracket, 4 to 8 ms, with more failures at 8 ms). 34 of 40 pre-registered checks pass (35 of 41 with 1 post-hoc). The ROS side keeps its unit tests, recorded missions and site link check (chapters 11 and 12).",
       "chapters": [
         "11-record-and-visualise",
         "12-troubleshooting"
       ],
       "evidence": "evidence.html",
-      "next": "Randomise friction, mass and sensor noise; report success rate over 20 runs.",
+      "next": "Find why delay makes the stance feet slide backwards (tangential force against the friction cone per foot); run the harness on module 16's learned policy; move the navigator out of the control tick; repeat the latency test on hardware with a measured round-trip distribution.",
       "refs": [
         "Sturm et al., A benchmark for the evaluation of RGB-D SLAM systems (IROS 2012): the ATE and RPE definitions used here"
       ],
       "level_status": [
         "validated",
         "partial",
-        "planned"
+        "partial"
       ]
     },
     {
@@ -512,21 +513,22 @@
         "DDS tuning, real-time scheduling, ros2_control hardware interfaces, multi-machine"
       ],
       "level_status": [
-        "partial",
-        "partial",
-        "planned"
+        "validated",
+        "validated",
+        "partial"
       ],
-      "status": "partial",
-      "here": "Used throughout the stack; chapters 4 and 5 teach it from scratch with a node the learner writes. Two DDS problems and a callback-group bug were found and fixed (chapter 12).",
+      "status": "validated",
+      "here": "modules/m18_ros2: a MuJoCo-to-ROS 2 bridge package (src/go2_mujoco_bridge) that runs module 09's controller behind /clock, /joint_states, /imu/data, /odom_gt, /tf, /tf_static, /cmd_vel and a DriveOnHeading action, with a lifecycle variant and a launch file. Measured: stamps, frames and QoS; the real-time factor from the mean tick time (E-cores 0.862 predicted, 0.863 measured); tf2 lookups on simulated and wall time; a bag recorded without loss and replayed at 1x and 2x on simulated time, and the --clock pitfall; the GIL wait between the sim and executor threads; an action cancel answered after 3056 ms with one executor thread and 2.8 ms with two. 50 of 51 checks pass. Level 3: CPU pinning only; SCHED_FIFO is not permitted for this user, and DDS tuning, ros2_control and multi-machine are not done. Chapters 4 and 5 teach the basics with a node the learner writes; two DDS problems and a callback-group bug were found and fixed in the stack (chapter 12).",
       "chapters": [
         "04-ros2-from-scratch",
         "05-frames-and-tf2",
         "12-troubleshooting"
       ],
-      "next": "A ros2_control hardware interface for a simulated joint, and an executor timing measurement under load.",
+      "next": "A ros2_control hardware interface in C++ for the simulated joints; SCHED_FIFO on isolated cores for the control thread, measured against the pinned CFS thread; replay with delayed or shifted stamps to test module 11's estimators.",
       "refs": [
         "ROS 2 Humble documentation, docs.ros.org/en/humble",
-        "REP-103 and REP-105 (units and coordinate frames for mobile platforms)"
+        "REP-103 and REP-105 (units and coordinate frames for mobile platforms)",
+        "Lindley, The theory of queues with a single server (Proc. Camb. Phil. Soc. 1952): the lag recursion of the pacer"
       ]
     }
   ],

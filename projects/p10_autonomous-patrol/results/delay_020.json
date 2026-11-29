@@ -1,0 +1,53 @@
+{
+ "name": "delay_020",
+ "map": "arena_slam.yaml",
+ "map_pose": [
+  -4.498,
+  -3.513,
+  0.010297442586766544
+ ],
+ "box": false,
+ "chain": {
+  "/cmd_vel": [
+   "cmd_safety"
+  ],
+  "/nav/cmd_vel": [
+   "behavior_server",
+   "behavior_server",
+   "behavior_server",
+   "behavior_server",
+   "behavior_server",
+   "velocity_smoother"
+  ]
+ },
+ "localised": true,
+ "result": "CANCELED",
+ "missed_waypoints": [],
+ "time_s": 45.1,
+ "leg_times_s": [
+  36.2,
+  8.9
+ ],
+ "path_m": 9.13,
+ "final_error_m": 8.13,
+ "amcl_rmse_m": 0.025,
+ "amcl_max_m": 0.064,
+ "amcl_rmse_no_frame_fix_m": 5.663,
+ "plans": 45,
+ "cmd": {
+  "n_in": 943,
+  "n_out": 924,
+  "vx_max_in": 0.25,
+  "vx_max_out": 0.25,
+  "wz_max_in": 0.39,
+  "wz_max_out": 0.39,
+  "age_ms_median": 20.0,
+  "age_ms_p95": 45.0,
+  "age_ms_max": 50.0
+ },
+ "t_start": 37.620000000000005,
+ "arrivals": [
+  73.805
+ ],
+ "t_end": 82.74000000000001
+}

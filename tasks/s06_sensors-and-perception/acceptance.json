@@ -29,7 +29,8 @@
     "max": 0.02
    }
   },
-  "basis": "turn in place at a commanded 0.5 rad/s for 8 s; gyro z against the /odom_gt angular rate, steady window = last 5 s of the turn, gyro interpolated to the 50 Hz ground-truth stamps"
+  "basis": "turn in place at a commanded 0.5 rad/s for 8 s; gyro z against the /odom_gt angular rate, steady window = last 5 s of the turn, gyro interpolated to the 50 Hz ground-truth stamps",
+  "runs": 5
  },
  "6.03": {
   "title": "IMU noise and bias",
@@ -44,7 +45,8 @@
     "max": 2.0
    }
   },
-  "basis": "60 s standing. Configured gyro noise sigma = 2e-4 rad/s at 100 Hz (go2_description gazebo.xacro), so N = sigma * sqrt(dt) = 2e-5 rad/s/sqrt(Hz); N estimated as sigma_Allan(tau) * sqrt(tau) at tau = 0.1 s on each axis; ratio = estimate / configured. Accelerometer numbers are reported, not checked: chapter 8 measured a standing z spread of 0.7 to 1.0 m/s2 against a configured 0.017"
+  "basis": "60 s standing. Configured gyro noise sigma = 2e-4 rad/s at 100 Hz (go2_description gazebo.xacro), so N = sigma * sqrt(dt) = 2e-5 rad/s/sqrt(Hz); N estimated as sigma_Allan(tau) * sqrt(tau) at tau = 0.1 s on each axis; ratio = estimate / configured. Accelerometer numbers are reported, not checked: chapter 8 measured a standing z spread of 0.7 to 1.0 m/s2 against a configured 0.017",
+  "runs": 5
  },
  "6.04": {
   "title": "Integrate the gyro for heading",
@@ -274,12 +276,14 @@
    "date": "2026-11-28",
    "tasks": [
     "6.01",
+    "6.02",
+    "6.03",
     "6.06",
     "6.17"
    ],
    "old_rule": "one run; the status was that of the last run",
    "new_rule": "5 runs, each on a fresh simulator; verified only when all 5 pass",
-   "reason": "the verdicts of these three tasks changed between runs with the same code (6.01 gyro mean 2 passes in 5 runs, 6.06 see above, 6.17 far edge 0.093 m in 1 of 3 runs), so the status of a single run depended on which run happened last. Thresholds unchanged."
+   "reason": "the verdicts of these three tasks changed between runs with the same code (6.01 gyro mean 2 passes in 5 runs, 6.06 see above, 6.17 far edge 0.093 m in 1 of 3 runs), so the status of a single run depended on which run happened last. Thresholds unchanged. Added later the same day: 6.02 (single runs gave sample RMS 0.02002, failed, and 0.0182, passed, against the 0.02 limit) and 6.03 (the numbers vary from run to run while the verdict stays the same), for the same reason."
   }
  }
 }

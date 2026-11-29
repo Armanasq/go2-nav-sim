@@ -1,0 +1,86 @@
+{
+  "id": "5.09",
+  "command": "python run.py 5.09",
+  "measured": {
+    "step_height_m": 0.05,
+    "n_trials": 5,
+    "n_descents_tried": 5,
+    "descent_success_rate": 1.0,
+    "max_successful_descent_height_m": 0.11,
+    "descent_rate_by_height": {
+      "50mm": 1.0,
+      "70mm": 1.0,
+      "90mm": 1.0,
+      "110mm": 1.0,
+      "130mm": 0.0
+    },
+    "falls": 0,
+    "failure_reasons_by_height": {
+      "50mm": [],
+      "70mm": [],
+      "90mm": [],
+      "110mm": [],
+      "130mm": []
+    },
+    "max_roll_error_deg": 3.5703969014737575,
+    "max_pitch_error_deg": 1.076272908343348,
+    "max_abs_roll_deg": 3.5698001491086244,
+    "max_abs_pitch_deg": 8.373644491726386,
+    "max_torque_fraction": 0.4070793356409826,
+    "n_other_contacts_max": 0,
+    "n_other_contact_samples": 0,
+    "max_stance_slip_m": 0.018705542157174966,
+    "max_placement_error_m": 0.006368851479051208,
+    "max_placement_error_body_m": 0.005532242098627602,
+    "min_edge_clearance_m": 0.017058597200792426,
+    "min_landing_edge_distance_m": 0.046993928868260926
+  },
+  "outputs": [],
+  "title": "Descend one step",
+  "status": "failed",
+  "checks": {
+    "descent_success_rate": {
+      "value": 1.0,
+      "rule": "min 0.8",
+      "passed": true
+    },
+    "max_roll_error_deg": {
+      "value": 3.5703969014737575,
+      "rule": "max 5.0",
+      "passed": true
+    },
+    "max_pitch_error_deg": {
+      "value": 1.076272908343348,
+      "rule": "max 5.0",
+      "passed": true
+    },
+    "max_torque_fraction": {
+      "value": 0.4070793356409826,
+      "rule": "max 0.8",
+      "passed": true
+    },
+    "max_stance_slip_m": {
+      "value": 0.018705542157174966,
+      "rule": "max 0.01",
+      "passed": false
+    },
+    "n_other_contacts_max": {
+      "value": 0,
+      "rule": "equals 0",
+      "passed": true
+    },
+    "min_edge_clearance_m": {
+      "value": 0.017058597200792426,
+      "rule": "min 0.005",
+      "passed": true
+    },
+    "min_landing_edge_distance_m": {
+      "value": 0.046993928868260926,
+      "rule": "min 0.022",
+      "passed": true
+    }
+  },
+  "mujoco": "3.17.0",
+  "wall_s": 0.0,
+  "load_avg_1min": 35.5
+}

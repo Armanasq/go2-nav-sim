@@ -1,0 +1,20 @@
+{
+ "id": "9.09",
+ "status": "failed",
+ "metrics": {
+  "timeouts": 0,
+  "amcl_rmse_m": 0.1515,
+  "amcl_max_m": 0.53,
+  "amcl_max_deg": 24.25,
+  "end_m": 0.0465,
+  "walked_m": 28.19,
+  "sim_time_s": 149.9
+ },
+ "acceptance": "timeouts <= 0; amcl_rmse_m <= 0.15; amcl_max_m <= 0.3",
+ "checks": {
+  "timeouts": true,
+  "amcl_rmse_m": false,
+  "amcl_max_m": false
+ },
+ "command": "python3 run.py 9.09  (up.sh loc rooms; loc.py init; drive.py rooms --steer slam)"
+}

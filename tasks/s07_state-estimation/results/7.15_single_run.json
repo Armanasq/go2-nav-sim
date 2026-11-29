@@ -1,0 +1,57 @@
+{
+  "id": "7.15",
+  "title": "Diagnose failure in a feature-poor corridor",
+  "status": "verified",
+  "metrics": {
+    "true_walked_m": 2.8964616698536716,
+    "prior": {
+      "along_m": -3.231718029405598,
+      "across_m": -0.0032244000544259244,
+      "rejected": 0,
+      "reported_sd_along_m": 0.011765828932980442
+    },
+    "no_prior": {
+      "along_m": -2.7147256259644585,
+      "across_m": 0.014466075095821207,
+      "rejected": 60,
+      "reported_sd_along_m": 0.023461942465585462
+    },
+    "ekf": {
+      "along_m": -3.2315011579161323,
+      "across_m": -9.346444148583544e-05,
+      "rejected": 0,
+      "reported_sd_along_m": 0.08414361534809596
+    },
+    "degenerate_fraction": 0.98,
+    "max_min_info_per_point": 0.06085113593057203,
+    "across_error_prior_m": 0.0032244000544259244,
+    "along_error_prior_m": 3.231718029405598,
+    "along_error_noprior_m": 2.7147256259644585,
+    "across_error_noprior_m": 0.014466075095821207,
+    "along_over_across_ratio": 1002.2695617343228
+  },
+  "acceptance": "degenerate_fraction >= 0.9; across_error_prior_m <= 0.05; along_over_across_ratio >= 10.0. Basis: worlds/corridor.world: two flat parallel walls 2 m apart, closed more than 12 m (the lidar_odom.py range crop) from every robot position. Walk 12 s at 0.25 m/s along it. Degenerate = smallest translation information per matched point below 0.02 (the threshold in registration.py), per consecutive cloud pair; errors of /lidar_odom (prior on) and a second lidar_odom.py with trans_prior:=0 against /odom_gt at the end, anchored on the walk start, split along and across the corridor; ratio = along error over across error with the prior",
+  "checks": {
+    "degenerate_fraction": {
+      "value": 0.98,
+      "rule": ">= 0.9",
+      "passed": true
+    },
+    "across_error_prior_m": {
+      "value": 0.0032244000544259244,
+      "rule": "<= 0.05",
+      "passed": true
+    },
+    "along_over_across_ratio": {
+      "value": 1002.2695617343228,
+      "rule": ">= 10.0",
+      "passed": true
+    }
+  },
+  "outputs": [
+    "figures/7.15_corridor.png"
+  ],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.15",
+  "world": "corridor",
+  "wall_s": 46.6
+}

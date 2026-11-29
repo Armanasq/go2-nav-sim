@@ -10,6 +10,12 @@ R = 0.33                                                           # circumscrib
 
 p('amcl').update(base_frame_id='base_footprint', scan_topic='scan', set_initial_pose=True, initial_pose=dict(x=A[0], y=A[1], z=0.0, yaw=0.0), laser_max_range=10.0, max_beams=120,
                  update_min_d=0.05, update_min_a=0.1, robot_model_type='nav2_amcl::DifferentialMotionModel')
+# Odometry noise for /odom with ekf_yaw:=lidar (estimation.launch.py). alpha3 = twice the worst RPE (2.4 %) per metre at
+# update_min_d = 0.05 m: 0.048^2 / 0.05 = 0.046 -> 0.05. alpha1, alpha2, alpha4: chosen by hand, a tenth of the stock 0.2; alpha2
+# is wide (twice the measured heading drift, 0.0026 rad/m median, would give about 3e-4). The stock 0.2 was 6.9 cm AMCL RMSE /
+# 15.4 cm max against 6.9 / 14.0 cm (9 missions each). With ekf_yaw:=imu these values let the EKF heading drift through and AMCL
+# reached 18.3 cm RMSE (stack-improvements.md).
+p('amcl').update(alpha1=0.02, alpha2=0.02, alpha3=0.05, alpha4=0.02)
 p('bt_navigator').update(robot_base_frame='base_footprint', odom_topic='/odom')
 
 c = p('controller_server')

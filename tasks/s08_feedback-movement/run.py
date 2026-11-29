@@ -15,8 +15,10 @@ import signal
 import subprocess
 import sys
 import time
+from typing import Any, Optional, cast
 
 import rclpy
+import rclpy.parameter
 import yaml
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
@@ -31,7 +33,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = m.ROOT
 ACC = json.loads((HERE / 'acceptance.json').read_text())
-PUSH = yaml.safe_load((HERE / 'params/push.yaml').read_text())
+PUSH = cast(dict[str, Any], yaml.safe_load((HERE / 'params/push.yaml').read_text()))  # PyYAML has no stubs: safe_load is inferred as a union; push.yaml is a mapping
 RES, FIG, MEDIA = HERE / 'results', HERE / 'figures', HERE / 'media'
 TIMEOUT = 240.0                                   # s of simulated time per run
 RESCORE = False                                   # --rescore: score and draw the logged CSVs again, no simulator
@@ -80,7 +82,10 @@ class Driver(Node):
     def __init__(self, ctl, push=False):
         super().__init__('s08_driver', parameter_overrides=[rclpy.parameter.Parameter('use_sim_time', value=True)])
         self.ctl, self.push = ctl, push
-        self.odom = self.gt = self.t0 = self.t_push = None
+        self.odom: Optional[tuple[float, float, float, float]] = None   # (x, y, yaw, z) from pose_of
+        self.gt: Optional[tuple[float, float, float, float]] = None
+        self.t0: Optional[float] = None
+        self.t_push: Optional[float] = None
         self.rows, self.done = [], False
         self.pub = self.create_publisher(Twist, 'cmd_vel', 10)
         self.create_subscription(Odometry, 'odom', lambda msg: setattr(self, 'odom', pose_of(msg)), 10)
@@ -118,7 +123,7 @@ class Driver(Node):
         self.rows.append(dict(t=t - self.t0, label=label, v=v, w=w, x=x, y=y, yaw=yaw, gx=gx, gy=gy, gyaw=gyaw, gz=self.gt[3]))
 
 
-def load(name):
+def load(name) -> tuple[list[dict[str, Any]], Any]:
     rows = [{k: (v if k == 'label' else float(v) if v else None) for k, v in r.items()} for r in csv.DictReader(open(RES / f'{name}.csv'))]
     return rows, rows[0].get('t_push')
 

@@ -321,10 +321,19 @@ def t602(n):
         if wz == 0:
             continue
         s = (G[:, 0] >= t1 - 5) & (G[:, 0] <= t1)                         # last 5 s of the turn: steady
+        si = (I[:, 0] >= t1 - 5) & (I[:, 0] <= t1)                        # the same window at the 100 Hz gyro stamps
         gt_mean, imu_mean = G[s, 7].mean(), gz_at_gt[s].mean()
+        roll, pitch = (np.interp(I[si, 0], G[:, 0], G[:, c]) for c in (4, 5))
+        tilt_term = (np.sin(roll) * I[si, 2] + np.cos(roll) * I[si, 3]) / np.cos(pitch) - I[si, 3]   # 7.01 Euler-rate yaw - gyro z
         win.append(dict(commanded=wz, gt_mean=float(gt_mean), gyro_mean=float(imu_mean),
                         rel_error=float(abs(imu_mean - gt_mean) / abs(gt_mean)),
-                        rms_diff=float(np.sqrt(np.mean((gz_at_gt[s] - G[s, 7]) ** 2)))))
+                        rms_diff=float(np.sqrt(np.mean((gz_at_gt[s] - G[s, 7]) ** 2))),
+                        rms_diff_imu_stamps=float(np.sqrt(np.mean((I[si, 3] - np.interp(I[si, 0], G[:, 0], G[:, 7])) ** 2))),
+                        tilt_term_mean=float(tilt_term.mean()), tilt_max_deg=float(np.degrees(np.abs(G[s, 4:6]).max()))))
+    # the same residual with no turn: the stands, from 0.5 s after each one starts
+    st = np.zeros(len(G), bool)
+    for t0, t1, wz in marks:
+        st |= (wz == 0) & (G[:, 0] >= t0 + 0.5) & (G[:, 0] <= t1)
     fig, ax = plt.subplots(figsize=(6.4, 3.0))
     t0 = G[0, 0]
     ax.plot(I[:, 0] - t0, I[:, 3], color=fs.C['est'], lw=0.8, label='gyro z (/imu/data)')
@@ -335,7 +344,11 @@ def t602(n):
     ax.set_title('6.02 turn in place at +-0.5 rad/s')
     out = save(fig, '6.02_turn_rate')
     return dict(windows=win, mean_rate_rel_error=max(w['rel_error'] for w in win), rms_rate_diff_rads=max(w['rms_diff'] for w in win),
-                achieved_over_commanded=[w['gt_mean'] / w['commanded'] for w in win]), [out]
+                achieved_over_commanded=[w['gt_mean'] / w['commanded'] for w in win],
+                rms_standing_rads=float(np.sqrt(np.mean((gz_at_gt[st] - G[st, 7]) ** 2))),
+                rms_rate_diff_imu_stamps_rads=max(w['rms_diff_imu_stamps'] for w in win),
+                tilt_term_abs_max_rads=max(abs(w['tilt_term_mean']) for w in win),
+                tilt_max_deg=max(w['tilt_max_deg'] for w in win)), [out]
 
 
 @task('6.04')

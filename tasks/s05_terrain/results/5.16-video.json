@@ -1,0 +1,43 @@
+{
+  "id": "5.16-video",
+  "command": "python run.py 5.16-video",
+  "measured": {
+    "recovered": {
+      "impulse_Ns": 16,
+      "impulse_applied_Ns": 15.680000000000009,
+      "recovered": true,
+      "fell": null,
+      "feet_in_contact_end": 4,
+      "n_other_contacts_max": 0,
+      "attitude_error_end_deg": 0.1862202533535211,
+      "base_speed_end_m_s": 0.00025367960142646525,
+      "peak_roll_deg": 17.343675349736916,
+      "peak_pitch_deg": 0.41421506539320824,
+      "base_displacement_m": 0.011675611263799957,
+      "max_foot_slip_m": 0.017432734326919712,
+      "min_foot_fz_N": 0.0
+    },
+    "failed": {
+      "impulse_Ns": 18,
+      "impulse_applied_Ns": 17.63999999999999,
+      "recovered": false,
+      "fell": "body contact: base",
+      "feet_in_contact_end": 0,
+      "n_other_contacts_max": 10,
+      "attitude_error_end_deg": 179.99999762213497,
+      "base_speed_end_m_s": 2.7569444297720984e-09,
+      "peak_roll_deg": 179.9999976633499,
+      "peak_pitch_deg": 1.310545654078832,
+      "base_displacement_m": 0.6198730611554658,
+      "max_foot_slip_m": 0.020314269065347064,
+      "min_foot_fz_N": 0.0
+    }
+  },
+  "outputs": [
+    "media/5-16_push_lateral.mp4",
+    "media/5-16_push_lateral.png"
+  ],
+  "mujoco": "3.17.0",
+  "wall_s": 23.4,
+  "load_avg_1min": 3.4
+}

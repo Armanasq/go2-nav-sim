@@ -2,28 +2,31 @@
  "mode": "goto",
  "world": "room",
  "localise": [
-  "RESULT SUCCEEDED  sim_time 1.9 s  ground-truth final error 0.05 m  final pos (-4.45, -3.49)"
+  "RESULT SUCCEEDED  sim_time 1.0 s  ground-truth final error 0.05 m  final pos (-4.45, -3.49)"
  ],
  "legs": [
   {
+   "timed_out": false,
    "result": "SUCCEEDED",
    "status": 4,
    "status_name": "SUCCEEDED",
-   "sim_time_s": 22.71,
-   "t_start": 22.525000000000002,
-   "t_end": 45.230000000000004,
+   "sim_time_s": 23.14,
+   "t_start": 19.75,
+   "t_end": 42.89,
    "goal": [
     -0.5,
     -0.5,
     0.6435
    ],
-   "final_error_m": 0.287,
-   "path_m": 4.7,
+   "final_error_m": 0.324,
+   "path_m": 4.69,
    "straight_m": 4.96,
-   "min_clearance_m": 1.402,
-   "max_displacement_m": 4.686,
-   "amcl_rmse_m": 0.082,
-   "amcl_max_m": 0.124
+   "min_clearance_m": 1.401,
+   "final_yaw_error_deg": 2.1,
+   "max_displacement_m": 4.679,
+   "amcl_rmse_m": 0.114,
+   "amcl_max_m": 0.2,
+   "odom_end_error_m": 0.2
   }
  ],
  "after_end_walked_m": 0.009

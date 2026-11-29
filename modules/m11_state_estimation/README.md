@@ -1,4 +1,7 @@
-# Module 11 · State estimation: the scan registration step
+# Module 11 appendix · The scan registration step of lidar_odom.py
+
+This page is an appendix to [module 11, state estimation](../m11_estimation/README.md): it derives the registration that the
+ROS 2 stack runs on every scan, while module 11 builds the leg-inertial filters.
 
 ## Objective
 

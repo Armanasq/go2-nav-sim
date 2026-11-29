@@ -1,0 +1,151 @@
+{
+  "id": "6.03",
+  "title": "IMU noise and bias",
+  "status": "failed",
+  "metrics": {
+    "duration_s": 60.347,
+    "n_samples": 6031,
+    "dt_s": 0.00999999999999801,
+    "dropped_samples": 0,
+    "gyro_bias_rads": [
+      -0.0034153062160107907,
+      0.008606728132621599,
+      0.0007254753601801551
+    ],
+    "gyro_bias_abs_max_rads": 0.008606728132621599,
+    "gyro_std_rads": [
+      0.09639695630122459,
+      0.03894374692056651,
+      0.017046930290735344
+    ],
+    "gyro_N_est": [
+      0.008280663857450467,
+      0.005931382262953127,
+      0.0021004578946186136
+    ],
+    "gyro_N_configured": 1.9999999999998013e-05,
+    "gyro_white_noise_ratio": [
+      414.0331928725645,
+      296.5691131476858,
+      105.02289473094112
+    ],
+    "gyro_white_noise_ratio_min": 105.02289473094112,
+    "gyro_white_noise_ratio_max": 414.0331928725645,
+    "gyro_z_minus_gt_std_rads": 0.020212178905876385,
+    "accel_bias_ms2": [
+      0.050456108397714444,
+      0.002166029634949268,
+      7.147986952737995e-05
+    ],
+    "accel_std_ms2": [
+      0.2839207281600943,
+      0.3648313493141048,
+      0.798856099903228
+    ],
+    "accel_N_est": [
+      0.029010664783877656,
+      0.03219445258686781,
+      0.07309405724615527
+    ],
+    "accel_N_configured": 0.001699999999999831,
+    "allan_min_gyro_z": 0.0005494344059382065,
+    "allan_min_tau_gyro_z_s": 6.705222222222222
+  },
+  "acceptance": "gyro_bias_abs_max_rads <= 0.001; gyro_white_noise_ratio_min >= 0.5; gyro_white_noise_ratio_max <= 2.0; in each of 5 runs, each on a fresh simulator. Basis: 60 s standing. Configured gyro noise sigma = 2e-4 rad/s at 100 Hz (go2_description gazebo.xacro), so N = sigma * sqrt(dt) = 2e-5 rad/s/sqrt(Hz); N estimated as sigma_Allan(tau) * sqrt(tau) at tau = 0.1 s on each axis; ratio = estimate / configured. Accelerometer numbers are reported, not checked: chapter 8 measured a standing z spread of 0.7 to 1.0 m/s2 against a configured 0.017",
+  "checks": {
+    "gyro_bias_abs_max_rads": {
+      "value": 0.008606728132621599,
+      "rule": "<= 0.001",
+      "passed": false
+    },
+    "gyro_white_noise_ratio_min": {
+      "value": 105.02289473094112,
+      "rule": ">= 0.5",
+      "passed": true
+    },
+    "gyro_white_noise_ratio_max": {
+      "value": 414.0331928725645,
+      "rule": "<= 2.0",
+      "passed": false
+    }
+  },
+  "runs_passed": 0,
+  "runs_total": 5,
+  "per_run": [
+    {
+      "duration_s": 60.319,
+      "n_samples": 6030,
+      "dt_s": 0.00999999999999801,
+      "dropped_samples": 0,
+      "gyro_bias_abs_max_rads": 0.008425212898341155,
+      "gyro_N_configured": 1.9999999999998013e-05,
+      "gyro_white_noise_ratio_min": 102.80356541962051,
+      "gyro_white_noise_ratio_max": 419.9223281627692,
+      "gyro_z_minus_gt_std_rads": 0.01644424992878753,
+      "accel_N_configured": 0.001699999999999831,
+      "allan_min_gyro_z": 0.00040001265975505,
+      "allan_min_tau_gyro_z_s": 5.354957770316751
+    },
+    {
+      "duration_s": 60.294000000000004,
+      "n_samples": 6028,
+      "dt_s": 0.00999999999999801,
+      "dropped_samples": 0,
+      "gyro_bias_abs_max_rads": 0.006926126882625888,
+      "gyro_N_configured": 1.9999999999998013e-05,
+      "gyro_white_noise_ratio_min": 91.46878359438509,
+      "gyro_white_noise_ratio_max": 336.98624075558143,
+      "gyro_z_minus_gt_std_rads": 0.014423342659786335,
+      "accel_N_configured": 0.001699999999999831,
+      "allan_min_gyro_z": 0.0003126393745603533,
+      "allan_min_tau_gyro_z_s": 6.699333333333334
+    },
+    {
+      "duration_s": 60.29900000000001,
+      "n_samples": 6029,
+      "dt_s": 0.00999999999999801,
+      "dropped_samples": 0,
+      "gyro_bias_abs_max_rads": 0.0024384507830129683,
+      "gyro_N_configured": 1.9999999999998013e-05,
+      "gyro_white_noise_ratio_min": 87.64779380334404,
+      "gyro_white_noise_ratio_max": 304.0252905913889,
+      "gyro_z_minus_gt_std_rads": 0.016380936964112313,
+      "accel_N_configured": 0.001699999999999831,
+      "allan_min_gyro_z": 0.000370303500561178,
+      "allan_min_tau_gyro_z_s": 6.699888888888888
+    },
+    {
+      "duration_s": 60.304,
+      "n_samples": 6030,
+      "dt_s": 0.00999999999999801,
+      "dropped_samples": 0,
+      "gyro_bias_abs_max_rads": 0.005069574919037821,
+      "gyro_N_configured": 1.9999999999998013e-05,
+      "gyro_white_noise_ratio_min": 89.13375859943694,
+      "gyro_white_noise_ratio_max": 335.31938219454014,
+      "gyro_z_minus_gt_std_rads": 0.014098816750154725,
+      "accel_N_configured": 0.001699999999999831,
+      "allan_min_gyro_z": 0.0003309096965722906,
+      "allan_min_tau_gyro_z_s": 6.700444444444446
+    },
+    {
+      "duration_s": 60.347,
+      "n_samples": 6031,
+      "dt_s": 0.00999999999999801,
+      "dropped_samples": 0,
+      "gyro_bias_abs_max_rads": 0.008606728132621599,
+      "gyro_N_configured": 1.9999999999998013e-05,
+      "gyro_white_noise_ratio_min": 105.02289473094112,
+      "gyro_white_noise_ratio_max": 414.0331928725645,
+      "gyro_z_minus_gt_std_rads": 0.020212178905876385,
+      "accel_N_configured": 0.001699999999999831,
+      "allan_min_gyro_z": 0.0005494344059382065,
+      "allan_min_tau_gyro_z_s": 6.705222222222222
+    }
+  ],
+  "outputs": [],
+  "command": "python3 tasks/s06_sensors-and-perception/run.py 6.03",
+  "world": "arena",
+  "wall_s": 406.5,
+  "note": "second batch of 6.03, run 2026-11-29 with the same code and thresholds; figure not kept (figures/6.03_allan.png shows run 5 of results/6.03.json)"
+}

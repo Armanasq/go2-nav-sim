@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Walk the Go2 along the mapping route in route.py with project 4's polar controller, steering on /odom, and log the run.
-usage: python3 projects/p07_build-a-map/explore.py [--name NAME]
-The waypoints are in the world frame. /odom_gt is read once at the start, to place the odom frame in the world (the same
-shortcut as project 6); after that the robot steers on /odom only, and /odom_gt is only logged.
+"""Walk the Go2 along the mapping route in route.py with project 4's polar controller, steering on slam_toolbox's pose
+(TF map -> base_footprint), and log the run.
+usage: python3 projects/p07_build-a-map/explore.py [--name NAME] [--steer slam|odom]
+--steer odom steers on /odom instead, as project 4 does. Its heading drifts by a different amount in every run; in the run
+where it drifted most the robot walked into the north brick box, in others it reached every waypoint (Try this 1, README).
+The waypoints are in the world frame. /odom_gt is read once at the start, to place the steering frame in the world (the same
+shortcut as project 6); after that the robot steers on the estimate only, and /odom_gt is only logged.
 Each 20 Hz tick is one row of projects/p07_build-a-map/results/NAME.csv (default my_map): the command, /odom, the true pose
-(world frame) and slam_toolbox's estimate (TF map -> base_footprint, nan until slam_toolbox publishes it).
+(world frame) and slam_toolbox's estimate (TF map -> base_footprint).
 A leg that takes longer than 90 s of simulated time is given up and the next one starts.
 Ctrl-C or kill -TERM stops the robot: the node sends zero velocity before it exits."""
 import argparse, csv, math, pathlib, signal, sys
+from typing import Optional
 import rclpy
+import rclpy.parameter
+import rclpy.utilities
 from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
@@ -36,10 +42,13 @@ def pose_of(m):
 
 
 class Explorer(Node):
-    def __init__(self, name):
+    def __init__(self, name, steer):
         super().__init__('explore', parameter_overrides=[rclpy.parameter.Parameter('use_sim_time', value=True)])
-        self.odom = self.gt = self.anchor = None
-        self.goals, self.ctl, self.leg, self.done = [], None, 0, False
+        self.odom: Optional[tuple[float, float, float]] = None      # (x, y, yaw); set by the subscriptions below
+        self.gt: Optional[tuple[float, float, float]] = None
+        self.anchor: Optional[tuple[float, float, float]] = None
+        self.ctl: Optional[polar.GoToPose] = None
+        self.goals, self.leg, self.done, self.steer = [], 0, False, steer
         self.pub = self.create_publisher(Twist, 'cmd_vel', 10)
         self.create_subscription(Odometry, 'odom', lambda m: setattr(self, 'odom', pose_of(m)), 10)
         self.create_subscription(Odometry, 'odom_gt', self.on_gt, 10)
@@ -71,19 +80,25 @@ class Explorer(Node):
         if self.done or self.odom is None or self.gt is None:
             return
         t = self.get_clock().now().nanoseconds * 1e-9
-        if self.anchor is None:                                    # once: where the odom frame sits in the world
-            self.anchor, self.t0 = reactive.compose(self.gt, reactive.inverse(self.odom)), t
+        slam = self.slam()
+        pose = slam if self.steer == 'slam' else self.odom
+        if math.isnan(pose[0]):                                    # wait for slam_toolbox's first TF
+            self.get_logger().info('waiting for TF map -> base_footprint (is slam_toolbox running?)', throttle_duration_sec=5.0)
+            return
+        if self.anchor is None:                                    # once: where the steering frame sits in the world
+            self.anchor, self.t0 = reactive.compose(self.gt, reactive.inverse(pose)), t
             self.goals = route.legs(self.gt[:2])
             self.get_logger().info(f'start at world ({self.gt[0]:.2f}, {self.gt[1]:.2f}); {len(route.WAYPOINTS)} waypoints, '
                                    f'{route.length(self.gt[:2]):.1f} m')
             self.start_leg(t)
-        v, w, phase = self.ctl.step(*self.odom)
+        assert self.ctl is not None                                # set by start_leg on the first tick
+        v, w, phase = self.ctl.step(*pose)
         if phase != 'done' and t - self.t_leg > TIMEOUT:
             v, w, phase = 0.0, 0.0, 'timeout'
         tw = Twist(); tw.linear.x, tw.angular.z = float(v), float(w)
         self.pub.publish(tw)
         self.log.writerow([f'{t - self.t0:.3f}', self.leg, phase, f'{v:.3f}', f'{w:.3f}',
-                           *(f'{c:.4f}' for c in self.odom + self.gt + self.slam())])
+                           *(f'{c:.4f}' for c in self.odom + self.gt + slam)])
         if phase in ('done', 'timeout'):
             if self.leg % 2:                                       # odd legs are the walks; even legs the turns
                 self.get_logger().info(f'waypoint {self.leg // 2 + 1}/{len(route.WAYPOINTS)} {phase} at {t - self.t0:.0f} s, '
@@ -103,10 +118,11 @@ class Explorer(Node):
 def main():
     ap = argparse.ArgumentParser(usage=__doc__)
     ap.add_argument('--name', default='my_map')
+    ap.add_argument('--steer', choices=('slam', 'odom'), default='slam')
     args = ap.parse_args(rclpy.utilities.remove_ros_args()[1:])
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)     # project 4 explains why: zero twist on Ctrl-C
     signal.signal(signal.SIGTERM, signal.default_int_handler)
-    node = Explorer(args.name)
+    node = Explorer(args.name, args.steer)
     try:
         while not node.done:
             rclpy.spin_once(node, timeout_sec=0.1)

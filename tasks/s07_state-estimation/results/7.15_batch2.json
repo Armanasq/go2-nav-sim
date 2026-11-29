@@ -1,0 +1,116 @@
+{
+  "id": "7.15",
+  "title": "Diagnose failure in a feature-poor corridor",
+  "status": "verified",
+  "metrics": {
+    "true_walked_m": 2.909138242276182,
+    "prior": {
+      "along_m": -3.0698908002935568,
+      "across_m": -0.0011592769232229294,
+      "rejected": 0,
+      "reported_sd_along_m": 0.011460157623856241
+    },
+    "no_prior": {
+      "along_m": -4.391939093652295,
+      "across_m": 0.08443081244543649,
+      "rejected": 69,
+      "reported_sd_along_m": 0.06192005497149754
+    },
+    "ekf": {
+      "along_m": -3.077218801173257,
+      "across_m": 6.911342375293117e-06,
+      "rejected": 0,
+      "reported_sd_along_m": 0.03404499941737563
+    },
+    "degenerate_fraction": 1.0,
+    "max_min_info_per_point": 0.004714289708412494,
+    "across_error_prior_m": 0.0011592769232229294,
+    "along_error_prior_m": 3.0698908002935568,
+    "along_error_noprior_m": 4.391939093652295,
+    "across_error_noprior_m": 0.08443081244543649,
+    "along_over_across_ratio": 2648.1082636915526,
+    "rejected_noprior": 69,
+    "reported_sd_along_prior_m": 0.011460157623856241,
+    "prior_speed_stand_m_s": 0.003631829554332625,
+    "prior_speed_walk_first_2s_m_s": 0.005729529573277464,
+    "prior_speed_walk_last_2s_m_s": -0.0979121128893627,
+    "true_speed_walk_m_s": 0.2415224775654779
+  },
+  "acceptance": "degenerate_fraction >= 0.9; across_error_prior_m <= 0.05; along_over_across_ratio >= 10.0; in each of 3 runs. Basis: worlds/corridor.world: two flat parallel walls 2 m apart, closed more than 12 m (the lidar_odom.py range crop) from every robot position. Walk 12 s at 0.25 m/s along it. Degenerate = smallest translation information per matched point below 0.02 (the threshold in registration.py), per consecutive cloud pair; errors of /lidar_odom (prior on) and a second lidar_odom.py with trans_prior:=0 against /odom_gt at the end, anchored on the walk start, split along and across the corridor; ratio = along error over across error with the prior",
+  "checks": {
+    "degenerate_fraction": {
+      "value": 1.0,
+      "rule": ">= 0.9",
+      "passed": true
+    },
+    "across_error_prior_m": {
+      "value": 0.0011592769232229294,
+      "rule": "<= 0.05",
+      "passed": true
+    },
+    "along_over_across_ratio": {
+      "value": 2648.1082636915526,
+      "rule": ">= 10.0",
+      "passed": true
+    }
+  },
+  "runs_passed": 3,
+  "runs_total": 3,
+  "per_run": [
+    {
+      "true_walked_m": 2.8881031375150235,
+      "degenerate_fraction": 1.0,
+      "max_min_info_per_point": 0.004240947619985971,
+      "across_error_prior_m": 0.0012263887725563194,
+      "along_error_prior_m": 2.8162822669547367,
+      "along_error_noprior_m": 9.137788907756109,
+      "across_error_noprior_m": 0.30894644143074856,
+      "along_over_across_ratio": 2296.40251931237,
+      "rejected_noprior": 53,
+      "reported_sd_along_prior_m": 0.013225368258795044,
+      "prior_speed_stand_m_s": -0.007104870030308542,
+      "prior_speed_walk_first_2s_m_s": -0.014831126442770752,
+      "prior_speed_walk_last_2s_m_s": 0.02883623430648578,
+      "true_speed_walk_m_s": 0.2398756758733408
+    },
+    {
+      "true_walked_m": 2.8791707262920285,
+      "degenerate_fraction": 1.0,
+      "max_min_info_per_point": 0.004212319518362068,
+      "across_error_prior_m": 0.0017877494166129715,
+      "along_error_prior_m": 3.019267356164325,
+      "along_error_noprior_m": 2.4625156634354717,
+      "across_error_noprior_m": 0.16448295775277888,
+      "along_over_across_ratio": 1688.8649651384358,
+      "rejected_noprior": 73,
+      "reported_sd_along_prior_m": 0.013631437538217613,
+      "prior_speed_stand_m_s": -0.006134230233062031,
+      "prior_speed_walk_first_2s_m_s": -0.0239562744324384,
+      "prior_speed_walk_last_2s_m_s": -0.031745509326856734,
+      "true_speed_walk_m_s": 0.239930893857669
+    },
+    {
+      "true_walked_m": 2.909138242276182,
+      "degenerate_fraction": 1.0,
+      "max_min_info_per_point": 0.004714289708412494,
+      "across_error_prior_m": 0.0011592769232229294,
+      "along_error_prior_m": 3.0698908002935568,
+      "along_error_noprior_m": 4.391939093652295,
+      "across_error_noprior_m": 0.08443081244543649,
+      "along_over_across_ratio": 2648.1082636915526,
+      "rejected_noprior": 69,
+      "reported_sd_along_prior_m": 0.011460157623856241,
+      "prior_speed_stand_m_s": 0.003631829554332625,
+      "prior_speed_walk_first_2s_m_s": 0.005729529573277464,
+      "prior_speed_walk_last_2s_m_s": -0.0979121128893627,
+      "true_speed_walk_m_s": 0.2415224775654779
+    }
+  ],
+  "outputs": [
+    "figures/7.15_corridor.png"
+  ],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.15",
+  "world": "corridor",
+  "wall_s": 113.3,
+  "note": "second 3-run batch of 7.15, run 2026-11-29 with the same code and thresholds; figure not kept (figures/7.15_corridor.png shows run 3 of results/7.15.json)"
+}

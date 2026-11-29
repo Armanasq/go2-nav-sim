@@ -1,0 +1,50 @@
+{
+ "source": "scripts/run_mission.sh bags/n2 on 2026-11-29, default launch arguments; scored with bag_metrics.py (/odom), bag_metrics.py --odom /lidar_odom and trunk_eval.py",
+ "mission": "RESULT SUCCEEDED  sim_time 54.5 s  ground-truth final error 0.25 m  final pos (3.79, 2.85)",
+ "odom": {
+  "duration_s": 67.1,
+  "path_m": 11.42,
+  "mean_speed_ms": 0.17,
+  "odom_ate_aligned_cm": 2.2,
+  "odom_ate_anchored_cm": 2.3,
+  "odom_final_err_cm": 8.3,
+  "odom_drift_pct": 0.72,
+  "odom_yaw_rmse_deg": 0.87,
+  "odom_yaw_final_deg": 1.59,
+  "odom_rpe_1m_pct": 1.87,
+  "amcl_rmse_cm": 4.7,
+  "amcl_max_cm": 10.1,
+  "amcl_updates": 164,
+  "amcl_along_mean_cm": -2.23,
+  "amcl_across_mean_cm": 1.95,
+  "amcl_x_mean_cm": -2.71,
+  "amcl_y_mean_cm": -0.17,
+  "amcl_yaw_rmse_deg": 0.96,
+  "amcl_rmse_first2m_cm": 7.9,
+  "goal_error_m": 0.24,
+  "goal_tolerance_m": 0.25
+ },
+ "lidar_odom": {
+  "odom_ate_aligned_cm": 2.2,
+  "odom_ate_anchored_cm": 2.3,
+  "odom_final_err_cm": 9.0,
+  "odom_drift_pct": 0.8,
+  "odom_yaw_rmse_deg": 0.49,
+  "odom_yaw_final_deg": 1.67,
+  "odom_rpe_1m_pct": 1.91
+ },
+ "trunk": {
+  "tf_samples": 3354,
+  "height_tf_mean_m": 0.225,
+  "height_gt_mean_m": 0.213,
+  "height_err_mean_cm": 1.2,
+  "height_err_rmse_cm": 1.2,
+  "roll_err_rmse_deg": 0.1,
+  "pitch_err_rmse_deg": 0.07,
+  "gt_tilt_rms_deg": 1.0,
+  "scan_on_map_pct": 78.58,
+  "scan_points": 604508,
+  "gyro_bias_rad_s": null,
+  "gyro_bias_still_s": null
+ }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "7.10",
+  "title": "Simple Kalman filter",
+  "status": "failed",
+  "metrics": {
+    "kf_rmse_m": 0.44676010931897403,
+    "meas_rmse_m": 2.879708424394487,
+    "dead_reckoning_rmse_m": 0.07961703069948493,
+    "kf_rmse_over_meas_rmse": 0.15514074464428243,
+    "measurement_sd_m": 0.04893080597771418,
+    "q": 0.1,
+    "kf_speed_ms": 0.35266240786812003,
+    "true_speed_ms": 0.2472438269548134,
+    "speed_error_pct_abs": 42.63749765229652,
+    "nis_mean_used": 0.7636451132830271,
+    "gated": 76,
+    "updates": 100,
+    "short_ranges": 1,
+    "short_ranges_gated": 1,
+    "valid_gated": 75,
+    "pitch_deg_at_short": [
+      1.3870757763025252
+    ],
+    "pitch_deg_range_other": [
+      -3.0726649273716102,
+      0.9989569331481791
+    ],
+    "start_range_m": 6.748380041122436
+  },
+  "acceptance": "kf_rmse_over_meas_rmse <= 1.0; speed_error_pct_abs <= 5.0. Basis: stand 2 s on A facing the east wall, walk 10 s at 0.25 m/s. Measurement = start range minus the median of the 5 /scan beams around 0 deg; constant-velocity Kalman filter [p, v] written in estimation.py, v0 = the commanded speed, R from the standing range spread, q = 0.1 m2/s3. Position errors against the /odom_gt displacement along x while walking; speed = filter v averaged over the last 5 s against the true mean speed there",
+  "checks": {
+    "kf_rmse_over_meas_rmse": {
+      "value": 0.15514074464428243,
+      "rule": "<= 1.0",
+      "passed": true
+    },
+    "speed_error_pct_abs": {
+      "value": 42.63749765229652,
+      "rule": "<= 5.0",
+      "passed": false
+    }
+  },
+  "outputs": [],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.10",
+  "world": "arena",
+  "wall_s": 34.7,
+  "note": "second run: gated filter, measurement still the /scan beam straight ahead; the standing start range itself was a floor return (6.75 m against about 10.3 m), so most valid ranges were gated out"
+}

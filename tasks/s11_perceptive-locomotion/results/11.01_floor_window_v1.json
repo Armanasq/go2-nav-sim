@@ -1,0 +1,182 @@
+{
+  "id": "11.01",
+  "title": "Detect a step (RGB-D or lidar)",
+  "status": "verified",
+  "metrics": {
+    "trials": [
+      {
+        "h": 0.03,
+        "yaw_deg": 12.0,
+        "ahead": 1.2,
+        "side": 0.0,
+        "depth": {
+          "detected": true,
+          "height": 0.02979734039067711,
+          "height_err": -0.00020265960932288815,
+          "offset": 1.1732830593944952,
+          "offset_err": 0.000391569739361719,
+          "yaw_err_deg": 0.02125614327121861,
+          "edge_src": "riser",
+          "n_top": 38721,
+          "n_face": 3222,
+          "true_offset": 1.1728914896551335,
+          "true_yaw_deg": 11.975834818387337,
+          "sigma_h": 1.3218531079168963e-05
+        },
+        "lidar": {
+          "detected": true,
+          "height": 0.029475175246691056,
+          "height_err": -0.0005248247533089431,
+          "offset": 1.1675164210542077,
+          "offset_err": -0.005169757245825135,
+          "yaw_err_deg": 3.0427716527287028,
+          "edge_src": "riser",
+          "n_top": 65,
+          "n_face": 23,
+          "true_offset": 1.1726861783000329,
+          "true_yaw_deg": 11.978929982388923,
+          "sigma_h": 0.00024105795976600705
+        }
+      },
+      {
+        "h": 0.05,
+        "yaw_deg": -8.0,
+        "ahead": 1.2,
+        "side": 0.1,
+        "depth": {
+          "detected": true,
+          "height": 0.04962079109555991,
+          "height_err": -0.0003792089044400912,
+          "offset": 1.1732045412726075,
+          "offset_err": 8.85291992358539e-05,
+          "yaw_err_deg": -0.014578583564696877,
+          "edge_src": "riser",
+          "n_top": 36161,
+          "n_face": 8616,
+          "true_offset": 1.1731160120733717,
+          "true_yaw_deg": -7.947552190503042,
+          "sigma_h": 1.419085699800757e-05
+        },
+        "lidar": {
+          "detected": true,
+          "height": 0.04812292816424096,
+          "height_err": -0.0018770718357590394,
+          "offset": 1.1774456762098238,
+          "offset_err": 0.004329664136452083,
+          "yaw_err_deg": 0.31832985415171366,
+          "edge_src": "riser",
+          "n_top": 78,
+          "n_face": 26,
+          "true_offset": 1.1731160120733717,
+          "true_yaw_deg": -7.947552190503042,
+          "sigma_h": 0.0005844301593763122
+        }
+      },
+      {
+        "h": 0.08,
+        "yaw_deg": 15.0,
+        "ahead": 1.0,
+        "side": -0.1,
+        "depth": {
+          "detected": true,
+          "height": 0.07554437617565087,
+          "height_err": -0.004455623824349136,
+          "offset": 0.9401816693515911,
+          "offset_err": 5.5635609923831986e-05,
+          "yaw_err_deg": 0.0032990842767262104,
+          "edge_src": "riser",
+          "n_top": 49471,
+          "n_face": 19446,
+          "true_offset": 0.9401260337416673,
+          "true_yaw_deg": 15.060591562734446,
+          "sigma_h": 1.4641705860182957e-05
+        },
+        "lidar": {
+          "detected": true,
+          "height": 0.07738147857183389,
+          "height_err": -0.0026185214281661123,
+          "offset": 0.9753554982713406,
+          "offset_err": 0.03522946452967335,
+          "yaw_err_deg": 7.256290322464015,
+          "edge_src": "riser",
+          "n_top": 116,
+          "n_face": 14,
+          "true_offset": 0.9401260337416673,
+          "true_yaw_deg": 15.060591562734446,
+          "sigma_h": 0.0004883901480685325
+        }
+      },
+      {
+        "h": 0.12,
+        "yaw_deg": 0.0,
+        "ahead": 1.6,
+        "side": 0.0,
+        "depth": {
+          "detected": true,
+          "height": 0.11975919439070767,
+          "height_err": -0.00024080560929232164,
+          "offset": 1.5979992900228552,
+          "offset_err": 9.603580173545012e-06,
+          "yaw_err_deg": -0.007898575436190028,
+          "edge_src": "riser",
+          "n_top": 11283,
+          "n_face": 12632,
+          "true_offset": 1.5979896864426817,
+          "true_yaw_deg": 0.041499432696293095,
+          "sigma_h": 3.592818987793237e-05
+        },
+        "lidar": {
+          "detected": true,
+          "height": 0.11952498771947416,
+          "height_err": -0.00047501228052583555,
+          "offset": 2.3123374364854525,
+          "offset_err": 0.7143477500427708,
+          "yaw_err_deg": -1.7672803995889108,
+          "edge_src": "top",
+          "n_top": 87,
+          "n_face": 0,
+          "true_offset": 1.5979896864426817,
+          "true_yaw_deg": 0.041499432696293095,
+          "sigma_h": 0.0001502624845608812
+        }
+      }
+    ],
+    "depth_detect_rate": 1.0,
+    "depth_max_height_err_m": 0.004455623824349136,
+    "depth_max_offset_err_m": 0.000391569739361719,
+    "depth_max_yaw_err_deg": 0.02125614327121861,
+    "lidar_detect_rate": 1.0,
+    "lidar_max_height_err_m": 0.0026185214281661123,
+    "lidar_max_offset_err_m": 0.7143477500427708,
+    "lidar_max_yaw_err_deg": 7.256290322464015
+  },
+  "acceptance": "depth_detect_rate >= 1.0; depth_max_height_err_m <= 0.01; depth_max_offset_err_m <= 0.03; depth_max_yaw_err_deg <= 3.0. Basis: 4 steps spawned in front of the robot standing on A: heights 0.03, 0.05, 0.08, 0.12 m, edge normal yaw +12, -8, +15, 0 deg, edge 1.2, 1.2, 1.0, 1.6 m ahead. Depth: median of 3 images. Offset = distance from base_footprint to the edge line along its normal; yaw = direction of that normal in base_footprint. 1 cm height: the s05 step sweep moves in 2 cm increments and a foothold needs the height to well under one increment; 3 cm and 3 deg: the stop-distance budget of the s05 single-step sequence (max_stop_distance_error_m 0.029). The lidar runs the same detector on one cloud; its errors are measured and compared, not judged.",
+  "checks": {
+    "depth_detect_rate": {
+      "value": 1.0,
+      "rule": ">= 1.0",
+      "passed": true
+    },
+    "depth_max_height_err_m": {
+      "value": 0.004455623824349136,
+      "rule": "<= 0.01",
+      "passed": true
+    },
+    "depth_max_offset_err_m": {
+      "value": 0.000391569739361719,
+      "rule": "<= 0.03",
+      "passed": true
+    },
+    "depth_max_yaw_err_deg": {
+      "value": 0.02125614327121861,
+      "rule": "<= 3.0",
+      "passed": true
+    }
+  },
+  "outputs": [
+    "figures/11.01_step_detect.png"
+  ],
+  "command": "/usr/bin/python3 tasks/s11_perceptive-locomotion/run.py 11.01",
+  "wall_s": 53.4,
+  "load_avg_1min": 31.7
+}

@@ -1,0 +1,143 @@
+{
+  "id": "11.10",
+  "title": "Mixed-terrain environment",
+  "status": "verified",
+  "metrics": {
+    "outcome": "arrived",
+    "goal_dist_m": 0.01355037520132293,
+    "max_true_step_on_path_m": 0.025,
+    "max_tilt_deg": 6.167408893997097,
+    "fell": false,
+    "contacts": 0,
+    "time_s": 37.625,
+    "path_length_m": 6.5617113824287205,
+    "n_replans": 18,
+    "tilt_removed_deg_median": 0.17982049279260665,
+    "tilt_removed_deg_max": 2.159163458447939,
+    "n_views": 18,
+    "n_views_skipped": 2,
+    "n_lethal_cells": 7597,
+    "reached_goal": true,
+    "runs": [
+      {
+        "outcome": "arrived",
+        "goal_dist_m": 0.01355037520132293,
+        "max_true_step_on_path_m": 0.025,
+        "max_tilt_deg": 6.167408893997097,
+        "fell": false,
+        "contacts": 0,
+        "time_s": 37.625,
+        "path_length_m": 6.5617113824287205,
+        "n_replans": 18,
+        "tilt_removed_deg_median": 0.17982049279260665,
+        "tilt_removed_deg_max": 2.159163458447939,
+        "n_views": 18,
+        "n_views_skipped": 2,
+        "n_lethal_cells": 7597,
+        "reached_goal": true
+      },
+      {
+        "outcome": "arrived",
+        "goal_dist_m": 0.04526493070381443,
+        "max_true_step_on_path_m": 0.025,
+        "max_tilt_deg": 10.935829023319975,
+        "fell": false,
+        "contacts": 0,
+        "time_s": 45.17,
+        "path_length_m": 7.837150870742462,
+        "n_replans": 21,
+        "tilt_removed_deg_median": 0.1940002364907673,
+        "tilt_removed_deg_max": 0.5076048150136301,
+        "n_views": 21,
+        "n_views_skipped": 0,
+        "n_lethal_cells": 8423,
+        "reached_goal": true
+      },
+      {
+        "outcome": "arrived",
+        "goal_dist_m": 0.11723675096131304,
+        "max_true_step_on_path_m": 0.025,
+        "max_tilt_deg": 6.360342429892478,
+        "fell": false,
+        "contacts": 0,
+        "time_s": 59.08499999999998,
+        "path_length_m": 8.532864791150518,
+        "n_replans": 21,
+        "tilt_removed_deg_median": 0.19617057234985635,
+        "tilt_removed_deg_max": 0.6029646895813824,
+        "n_views": 21,
+        "n_views_skipped": 0,
+        "n_lethal_cells": 8423,
+        "reached_goal": true
+      },
+      {
+        "outcome": "arrived",
+        "goal_dist_m": 0.07432258668466418,
+        "max_true_step_on_path_m": 0.0,
+        "max_tilt_deg": 9.009903127846563,
+        "fell": false,
+        "contacts": 0,
+        "time_s": 87.09,
+        "path_length_m": 9.591440618076856,
+        "n_replans": 20,
+        "tilt_removed_deg_median": 0.2586072624421727,
+        "tilt_removed_deg_max": 2.562382607997491,
+        "n_views": 20,
+        "n_views_skipped": 3,
+        "n_lethal_cells": 8494,
+        "reached_goal": true
+      },
+      {
+        "outcome": "arrived",
+        "goal_dist_m": 0.13212522227837206,
+        "max_true_step_on_path_m": 0.0195251021118584,
+        "max_tilt_deg": 7.865039553159682,
+        "fell": false,
+        "contacts": 0,
+        "time_s": 51.84499999999997,
+        "path_length_m": 7.4250220127019055,
+        "n_replans": 12,
+        "tilt_removed_deg_median": 0.24802767760955574,
+        "tilt_removed_deg_max": 1.7400128393673797,
+        "n_views": 12,
+        "n_views_skipped": 1,
+        "n_lethal_cells": 8840,
+        "reached_goal": true
+      }
+    ],
+    "n_runs": 5,
+    "n_reached": 5,
+    "n_falls": 0,
+    "high_block_contacts": 0,
+    "limit_m": 0.03
+  },
+  "acceptance": "reached_goal == True; max_true_step_on_path_m <= 0.03 (limit_m, acceptance.json); n_falls == 0; high_block_contacts == 0. Basis: Course 5.5 m long from A: a 0.025 m bar, a rough patch (blocks up to 0.02 m), a 0.15 m block on the direct line, and the lane walls of the arena. Same planner and follower as 11.09, no knowledge of the course. Scored as 11.09; contact as 11.07. The course runs 5 times, each from A on a fresh estimation (changes); reached_goal holds when every run reached the goal, max_true_step_on_path_m is the largest over the runs, n_falls and high_block_contacts are summed.",
+  "checks": {
+    "reached_goal": {
+      "value": true,
+      "rule": "== True",
+      "passed": true
+    },
+    "max_true_step_on_path_m": {
+      "value": 0.025,
+      "rule": "<= 0.03 (limit_m, acceptance.json)",
+      "passed": true
+    },
+    "n_falls": {
+      "value": 0,
+      "rule": "== 0",
+      "passed": true
+    },
+    "high_block_contacts": {
+      "value": 0,
+      "rule": "== 0",
+      "passed": true
+    }
+  },
+  "outputs": [
+    "figures/11.10_mixed.png"
+  ],
+  "command": "/usr/bin/python3 tasks/s11_perceptive-locomotion/run.py 11.10",
+  "wall_s": 457.2,
+  "load_avg_1min": 88.5
+}

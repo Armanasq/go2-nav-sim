@@ -6,7 +6,7 @@ only recorded to score the run, so every run ends with numbers as well as a vide
 
 | | |
 |---|---|
-| Goal | Know what the finished stack does, how its result is scored, and which chapters and projects to do in which order. |
+| Goal | Know what the finished stack does, how its result is scored, which chapters and projects to do in which order, and where the optional task stages fit. |
 | Time | 0.5 h |
 | Before you start | Nothing. Task 1 reads files in a clone of the repository; no ROS needed. |
 | You will learn | what each part of the stack does; how a run is scored against ground truth; the core path and the optional deep dives, with hours. |
@@ -36,9 +36,9 @@ python3 -c "import json; r = json.load(open('results/run_w2.json')); print({k: r
 
 The file was written by `bag_metrics.py` from the rosbag of run w2. `duration_s` is the length of the recording in simulated
 time, `path_m` the distance the robot really walked, `odom_ate_aligned_cm` the odometry error and `amcl_rmse_cm` the AMCL error,
-both against ground truth, and `goal_error_m` how far from B the robot really stopped.
-
-Check: `goal_error_m` (0.21) is smaller than `goal_tolerance_m` (0.25).
+both against ground truth, and `goal_error_m` how far from B the robot really stopped. Run w2 is the run in the video, made
+before the stack's last changes to the trunk transform, the EKF heading and AMCL; the same script on the current defaults gives
+AMCL errors of 4.2 to 5.3 cm instead of 10.8 cm (the README's table, files in `docs/runs/`).
 
 ![Top view of the arena with obstacles, start A, goal B and the ground-truth path](img/c00-00-arena.png)
 
@@ -47,6 +47,8 @@ Check: `goal_error_m` (0.21) is smaller than `goal_tolerance_m` (0.25).
 ![Pipeline after a run: record_bag.sh writes one MCAP bag; bag_metrics.py, render_dashboard.py and export_run.py read it into the metrics file, the dashboard video and the website data](img/c00-00-scoring-pipeline.png)
 
 *How a run becomes numbers, a video and website data, from the usage lines of the three scripts and the topic list in `scripts/record_bag.sh`. `/odom_gt` is in the bag only so that it can be scored.*
+
+Check: `goal_error_m` (0.21) is smaller than `goal_tolerance_m` (0.25).
 
 ### 1.2 Read the stack
 
@@ -72,12 +74,12 @@ bag_metrics.py export_run.py go_to_goal.py gt_odom.py lidar_odom.py make_arena.p
 | Written for this project | the lidar odometry (`lidar_odom.py` and `registration.py`), the launch and bring-up scripts, the evaluation and the dashboard. The registration has unit tests that run without ROS. |
 | Shortcuts | AMCL is started from the true pose, and navigation uses a map that is known in advance. [Chapter 10](10-mapping-and-navigation.md) explains both. |
 
-Check: `lidar_odom.py` and `registration.py` are in the list; there is no gait or planner code, because those come from CHAMP
-and Nav2.
-
 ![ROS 2 graph of the stack: Gazebo, CHAMP, lidar odometry, EKF, AMCL, slam_toolbox, Nav2 and the topics between them](img/c00-00-ros-graph.png)
 
 *The nodes and topics of the running stack, read from `src/go2_nav_sim/launch/*.py`; the fill says where each node comes from. `scripts/record_bag.sh` records the sensor, odometry, map, plan and command topics.*
+
+Check: `lidar_odom.py` and `registration.py` are in the list; there is no gait or planner code, because those come from CHAMP
+and Nav2.
 
 ## Task 2: Plan your route
 
@@ -104,11 +106,17 @@ docs/09-state-estimation.md
 docs/10-mapping-and-navigation.md
 docs/11-record-and-visualise.md
 docs/12-troubleshooting.md
+docs/13-toward-the-real-go2.md
 projects/p01_first-steps/
 projects/p02_teleop-and-safety/
 projects/p03_move-in-shapes/
 projects/p04_go-to-pose/
 projects/p05_sense-and-stop/
+projects/p06_avoid-obstacles/
+projects/p07_build-a-map/
+projects/p08_navigate-with-nav2/
+projects/p09_see-and-reach/
+projects/p10_autonomous-patrol/
 projects/p11_command-arbitration/
 projects/p12_tune-nav2/
 projects/p13_behaviour-trees/
@@ -118,15 +126,22 @@ projects/p02_teleop-and-safety/README.md
 projects/p03_move-in-shapes/README.md
 projects/p04_go-to-pose/README.md
 projects/p05_sense-and-stop/README.md
+projects/p06_avoid-obstacles/README.md
+projects/p07_build-a-map/README.md
+projects/p08_navigate-with-nav2/README.md
+projects/p09_see-and-reach/README.md
+projects/p10_autonomous-patrol/README.md
+projects/p11_command-arbitration/README.md
 projects/p12_tune-nav2/README.md
 projects/p13_behaviour-trees/README.md
 projects/p14_test-the-stack/README.md
 ```
 
-Thirteen chapters and nine project folders. p01 to p05 and p11 to p14 have a `README.md`; the other folders hold code and results
-without instructions yet, so the table marks them as not yet published. Work through the steps in this
-order. Hours are estimates for a beginner from `research/gap-plan.md`; two marked * were not in that plan and are my estimates:
-p04 by comparison with p03, p11 from its measured runs (about 9 min of wall-clock time in my session) plus reading and typing.
+Fourteen chapters and fourteen project folders, each with a `README.md`. Work through the steps in this order. The Learn path on
+the website has the same order, except that it moves the optional chapter 11 to the end and adds the task stages. Hours are estimates for a beginner from `research/gap-plan.md`. The one marked * was not in
+that plan and is my estimate: p04, by comparison with p03. p08, p09, p10 and p11 were not in the plan either; their 1, 1, 2 and
+2 h are the times their own READMEs give. p10 is the capstone; the plan had budgeted 3 h for one. p06 and p07 give no time in
+their README, so they have no hours here and are left out of the totals.
 
 | Step | Chapter or project | You end with | Hours | Total |
 |---|---|---|---|---|
@@ -142,42 +157,50 @@ p04 by comparison with p03, p11 from its measured runs (about 9 min of wall-cloc
 | 10 | [p03 Move in shapes](../projects/p03_move-in-shapes/README.md) | open loop vs closed loop, scored | 2 | 21.5 |
 | 11 | [p04 Go to pose](../projects/p04_go-to-pose/README.md) | a polar-coordinate pose controller | 2* | 23.5 |
 | 12 | [8. Robot and sensors](08-robot-and-sensors.md) | lidar, RGB-D and IMU checked in their frames | 2 | 25.5 |
-| 13 | p05 Sense and stop (`projects/p05_sense-and-stop`): not yet published | a stop in front of an obstacle from `/scan` | 2 | 27.5 |
-| 14 | [9. State estimation](09-state-estimation.md) and [11. Record and visualise](11-record-and-visualise.md) | odometry scored against ground truth; a bag and its dashboard | 4 | 31.5 |
-| 15 | [10. Mapping and navigation](10-mapping-and-navigation.md) | Nav2 driving A to B, a map built alongside | 4.5 | 36 |
-| 16 | p06 to p10 | no such folders yet | | |
-| 17 | [p11 Command arbitration](../projects/p11_command-arbitration/README.md) | teleop above Nav2 through `twist_mux`, a Collision Monitor and an e-stop lock | 2* | 38 |
-| 18 | p12 Tune Nav2 (`projects/p12_tune-nav2`): not yet published | Nav2 settings justified by measured runs | 2.5 | 40.5 |
-| 19 | [p13 Behaviour trees](../projects/p13_behaviour-trees/README.md) | a recovery reordered in Nav2's tree, and a waypoint patrol | 1.5 | 42 |
-| 20 | [p14 Test the stack](../projects/p14_test-the-stack/README.md) | a ROS-level smoke test | 1.5 | 43.5 |
-| 21 | [13. Toward the real Go2](13-toward-the-real-go2.md) | the network recipe, the safety page and a `cmd_vel` bridge whose clamp and timeout logic is tested with pure-Python unit tests (`unitree_mujoco` has no sport-mode service, so it cannot test the bridge); no hardware needed | 2.5 | 46 |
-| 22 | Capstone: not yet published | three goals reached while mapping, with a moved obstacle and a new start, over 3 runs | 3 | 49 |
+| 13 | [p05 Sense and stop](../projects/p05_sense-and-stop/README.md) | a stop in front of an obstacle from `/scan` | 2 | 27.5 |
+| 14 | [p06 Avoid obstacles](../projects/p06_avoid-obstacles/README.md) | A to B without a map, by potential field and by free corridor | not given | 27.5 |
+| 15 | [9. State estimation](09-state-estimation.md) and [11. Record and visualise](11-record-and-visualise.md) | odometry scored against ground truth; a bag and its dashboard | 4 | 31.5 |
+| 16 | [10. Mapping and navigation](10-mapping-and-navigation.md) | Nav2 driving A to B, a map built alongside | 4.5 | 36 |
+| 17 | [p07 Build a map](../projects/p07_build-a-map/README.md) | a slam_toolbox map of the arena, scored against the true map | not given | 36 |
+| 18 | [p08 Navigate with Nav2](../projects/p08_navigate-with-nav2/README.md) | goals and a waypoint patrol sent from Python, with a detour round a new box | 1 | 37 |
+| 19 | [p09 See and reach](../projects/p09_see-and-reach/README.md) | a goal found in the camera image and walked to, five trials scored on ground truth | 1 | 38 |
+| 20 | [p11 Command arbitration](../projects/p11_command-arbitration/README.md) | teleop above Nav2 through `twist_mux`, a Collision Monitor and an e-stop lock | 2 | 40 |
+| 21 | [p12 Tune Nav2](../projects/p12_tune-nav2/README.md) | Nav2 settings justified by measured runs | 2.5 | 42.5 |
+| 22 | [p13 Behaviour trees](../projects/p13_behaviour-trees/README.md) | a recovery reordered in Nav2's tree, and a waypoint patrol | 1.5 | 44 |
+| 23 | [p10 Autonomous patrol](../projects/p10_autonomous-patrol/README.md) | the capstone: a patrol on your own map through your safety node, round a box that is not on the map, scored from a bag | 2 | 46 |
+| 24 | [p14 Test the stack](../projects/p14_test-the-stack/README.md) | a ROS-level smoke test | 1.5 | 47.5 |
+| 25 | [13. Toward the real Go2](13-toward-the-real-go2.md) | the network recipe, the safety page and a `cmd_vel` bridge whose clamp and timeout logic is tested with pure-Python unit tests (`unitree_mujoco` has no sport-mode service, so it cannot test the bridge); no hardware needed | 2.5 | 50 |
 | any | [12. Troubleshooting](12-troubleshooting.md) | a lookup table, not read front to back | | |
 
-The plan's 45 h are steps 1 to 22 without the two starred projects; with them the route is 49 h. Steps 13, 18 and 22, 7.5 h, have
-no instructions yet.
+The plan's 45 h are these steps without p04, p08, p09, p11, p06 and p07, and with its 3 h capstone in place of p10's 2 h; with
+the projects that give hours the route is 50 h.
 
-![The core path as bars on a cumulative-hours axis, chapters in blue and projects in amber, the first 10 h shaded, the steps without instructions pale](img/c00-00-route.png)
+![The core path as bars on a cumulative-hours axis, chapters in blue and projects in amber, the first 10 h shaded, p06 and p07 as markers without hours](img/c00-00-route.png)
 
-*The table above on one time axis. Hatched: the two estimates marked \*. Pale: not yet published.*
+*The table above on one time axis. Hatched: the estimate marked \*. Diamonds: p06 and p07, whose README gives no time.*
+
+The website (`PATH` in `site/build.py`) also places the optional task stages of `tasks/` between these steps; they give no
+hours for the learner and are outside the 50 h. `tasks/` is still being written, so the stages are not listed here; the
+website shows the ones that are published.
 
 Deep dives are outside these hours and no core chapter depends on them. Each [module](../modules/README.md) solves one problem
 on the Go2 model in MuJoCo and checks the result against an established library: [m00 maths](../modules/m00_math/README.md),
 [m01 anatomy](../modules/m01_anatomy/README.md), [m04 kinematics](../modules/m04_kinematics/README.md). The derivations the
 chapters skip live there.
 
-Check: `ls projects/*/README.md` lists the four projects that the table links; the route adds up to 49 h. Steps 1 to 5
-(10 h) already give you a running stack that you can inspect and drive.
+Check: `ls projects/*/README.md` lists fourteen projects, p01 to p14, and the table links each of them; the hours add up to
+50 h. Steps 1 to 5 (10 h) already give you a running stack that you can inspect and drive.
 
 ### 2.2 Check the hardware
 
 Objective: know before installing whether your machine can run the stack.
 
-You need about 5 GB of disk, 8 or more CPU threads, and a GPU for the cameras and the GPU lidar. A recording
-needs about 10.5 MiB per simulated second, about 0.6 GiB per simulated minute. One run of `scripts/run_mission.sh`
-([chapter 3](03-install-and-first-run.md), task 3) wrote a 710.2 MiB bag (`ros2 bag info`) for 67.7 s of simulated time
-(`duration_s` of `bag_metrics.py`) and 112.7 s of wall-clock time, a real-time factor of 0.60. Per wall-clock second that is
-6.3 MiB/s, and that rate falls when the machine is slower.
+You need about 5 GB of disk, 8 or more CPU threads, and a GPU for the cameras and the GPU lidar. Ten recorded runs from A
+to B (w1 to w3 and four runs of `scripts/run_mission.sh` on the earlier stack, and my three runs n1 to n3 on the current
+defaults, [chapter 3](03-install-and-first-run.md), task 3) wrote 9.9 to 11.4 MiB per simulated second: bag size from
+`ros2 bag info` over `duration_s` from `bag_metrics.py`. The largest bag, w3, is 909.7 MiB for 91.7 s (9.9 MiB/s;
+`ros2 bag info` gives its duration in wall-clock time, 137.9 s). The highest rate, 752.1 MiB for 66.0 s in run n1, is 0.67 GiB
+per simulated minute; n2 and n3 wrote 761.7 MiB in 67.1 s and 743.9 MiB in 65.7 s. Plan for 0.7 GiB per simulated minute.
 
 ```bash
 nproc; df -h . | tail -1
@@ -187,11 +210,11 @@ On the test machine:
 
 ```
 32
-/dev/nvme1n1p2  1.9T  1.5T  288G  84% /
+/dev/nvme1n1p2  1.9T  1.5T  281G  85% /
 ```
 
-Check: `nproc` prints 8 or more, and the fourth column of `df` (free space) is above 5 GB plus 0.6 GB for each simulated minute
-you plan to record. With fewer than 8 threads the simulator runs slower than real time. Every rate and time in this course is
+Check: `nproc` prints 8 or more, and the fourth column of `df` (free space, in GiB) is above 5 G plus 0.7 G for each simulated
+minute you plan to record. With fewer than 8 threads the simulator runs slower than real time. Every rate and time in this course is
 in simulated time, so results stay comparable; only the wall-clock wait grows. [Chapter 2](02-prerequisites.md), task 1,
 checks the operating system and the GPU.
 

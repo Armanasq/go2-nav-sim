@@ -1,0 +1,104 @@
+{
+  "id": "7.11",
+  "title": "Fuse IMU and lidar",
+  "status": "failed",
+  "metrics": {
+    "odom_rate_hz": 50.00171945390144,
+    "lidar_odom_rate_hz": 10.000000000000002,
+    "ekf_ate_cm": 5.426717001115201,
+    "lidar_ate_cm": 4.433425736758757,
+    "ekf_minus_lidar_ate_cm": 0.9932912643564447,
+    "scan_yaw_ate_cm": 0.9058178157577137,
+    "yaw_rmse_deg": {
+      "ekf": 1.4269015928220838,
+      "lidar_odom": 1.2743518035160115,
+      "scan_yaw": 0.08921793462231961,
+      "gyro_alone": 1.167108212154014
+    },
+    "final_yaw_error_deg": {
+      "ekf": 3.5668359645346674,
+      "scan_yaw": 0.135451634653778,
+      "gyro_alone": 1.485562797228847
+    },
+    "ekf_yaw_rmse_deg": 1.4269015928220838,
+    "gyro_yaw_rmse_deg": 1.167108212154014,
+    "ekf_final_yaw_error_deg": 3.5668359645346674,
+    "lidar_max_step_cm": 3.5925530138776205,
+    "lidar_max_step_at_s": 55.388,
+    "rtf": 0.6847055670909298,
+    "follower_finished": true
+  },
+  "acceptance": "odom_rate_hz >= 45.0; ekf_ate_cm <= 5.0; ekf_minus_lidar_ate_cm <= 1.0; in each of 3 runs. Basis: one lap of the 1.8 m square as in 7.09. /odom (robot_localization EKF, src/go2_nav_sim/config/ekf.yaml) and /lidar_odom, each anchored on its start pose, RMSE against /odom_gt interpolated at the estimate stamps. A second lidar_odom.py with fix_yaw:=false (yaw from the scans) is reported, not checked",
+  "checks": {
+    "odom_rate_hz": {
+      "value": 50.00171945390144,
+      "rule": ">= 45.0",
+      "passed": true
+    },
+    "ekf_ate_cm": {
+      "value": 5.426717001115201,
+      "rule": "<= 5.0",
+      "passed": false
+    },
+    "ekf_minus_lidar_ate_cm": {
+      "value": 0.9932912643564447,
+      "rule": "<= 1.0",
+      "passed": true
+    }
+  },
+  "runs_passed": 1,
+  "runs_total": 3,
+  "per_run": [
+    {
+      "odom_rate_hz": 50.0068596515297,
+      "lidar_odom_rate_hz": 10.0,
+      "ekf_ate_cm": 4.883739060501141,
+      "lidar_ate_cm": 4.575309669880372,
+      "ekf_minus_lidar_ate_cm": 0.3084293906207687,
+      "scan_yaw_ate_cm": 0.3923493712610495,
+      "ekf_yaw_rmse_deg": 4.1135395999834214,
+      "gyro_yaw_rmse_deg": 0.8589818255846646,
+      "ekf_final_yaw_error_deg": 7.824423439361447,
+      "lidar_max_step_cm": 3.6440704003786193,
+      "lidar_max_step_at_s": 44.122,
+      "rtf": 0.5709866574482876,
+      "follower_finished": true
+    },
+    {
+      "odom_rate_hz": 49.99570188257543,
+      "lidar_odom_rate_hz": 9.99982788592279,
+      "ekf_ate_cm": 11.912902996214013,
+      "lidar_ate_cm": 11.653716883656667,
+      "ekf_minus_lidar_ate_cm": 0.2591861125573455,
+      "scan_yaw_ate_cm": 0.5395979051541125,
+      "ekf_yaw_rmse_deg": 4.533794808247909,
+      "gyro_yaw_rmse_deg": 2.30946077358962,
+      "ekf_final_yaw_error_deg": 0.21409327346705653,
+      "lidar_max_step_cm": 3.3337188076237276,
+      "lidar_max_step_at_s": 28.619999999999997,
+      "rtf": 0.6763237689954377,
+      "follower_finished": true
+    },
+    {
+      "odom_rate_hz": 50.00171945390144,
+      "lidar_odom_rate_hz": 10.000000000000002,
+      "ekf_ate_cm": 5.426717001115201,
+      "lidar_ate_cm": 4.433425736758757,
+      "ekf_minus_lidar_ate_cm": 0.9932912643564447,
+      "scan_yaw_ate_cm": 0.9058178157577137,
+      "ekf_yaw_rmse_deg": 1.4269015928220838,
+      "gyro_yaw_rmse_deg": 1.167108212154014,
+      "ekf_final_yaw_error_deg": 3.5668359645346674,
+      "lidar_max_step_cm": 3.5925530138776205,
+      "lidar_max_step_at_s": 55.388,
+      "rtf": 0.6847055670909298,
+      "follower_finished": true
+    }
+  ],
+  "outputs": [
+    "figures/7.11_fusion.png"
+  ],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.11",
+  "world": "arena",
+  "wall_s": 379.8
+}

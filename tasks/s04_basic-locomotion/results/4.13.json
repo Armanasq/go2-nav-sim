@@ -3,28 +3,28 @@
   "title": "Accelerate and decelerate",
   "status": "verified",
   "metrics": {
-    "steady_speed_m_s": 0.2917456976262641,
-    "steady_ratio": 0.9724856587542138,
-    "rise_time_s": 0.34815551475899364,
-    "fall_time_s": 0.3559661315139122,
-    "delay_on_s": 0.05953897060889757,
-    "delay_off_s": -0.05272718047801739,
+    "steady_speed_m_s": 0.29847175915813967,
+    "steady_ratio": 0.9949058638604656,
+    "rise_time_s": 0.3561537438715012,
+    "fall_time_s": 0.3908545481958159,
+    "delay_on_s": 0.08376287501352886,
+    "delay_off_s": -0.054984889790079094,
     "window_note": "0.5 s centred window: a perfect step would show a 0.4 s 10-90 % time"
   },
   "acceptance": "rise_time_s <= 1.5; fall_time_s <= 1.0; 0.9 <= steady_ratio <= 1.1",
   "checks": {
     "rise_time_s": {
-      "value": 0.34815551475899364,
+      "value": 0.3561537438715012,
       "rule": "rise_time_s <= 1.5",
       "passed": true
     },
     "fall_time_s": {
-      "value": 0.3559661315139122,
+      "value": 0.3908545481958159,
       "rule": "fall_time_s <= 1.0",
       "passed": true
     },
     "steady_ratio": {
-      "value": 0.9724856587542138,
+      "value": 0.9949058638604656,
       "rule": "0.9 <= steady_ratio <= 1.1",
       "passed": true
     }
@@ -34,5 +34,5 @@
     "figures/4-13_accel.png"
   ],
   "gait": "default",
-  "wall_s": 8.9
+  "wall_s": 9.6
 }

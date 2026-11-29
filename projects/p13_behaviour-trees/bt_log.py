@@ -7,6 +7,7 @@ usage:  python3 bt_log.py [--gt results/patrol_gt.csv]       Ctrl-C to stop.
 import argparse, sys
 import rclpy
 import rclpy.parameter
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from nav2_msgs.msg import BehaviorTreeLog
 from nav_msgs.msg import Odometry
@@ -49,7 +50,7 @@ def main():
     rclpy.init(); node = BtLog(a.gt)
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):   # Ctrl-C: rclpy's own SIGINT handler may shut the context first
         pass
     print('bt_log: stopped', file=sys.stderr)
 

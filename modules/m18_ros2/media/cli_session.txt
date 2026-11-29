@@ -1,0 +1,265 @@
+$ ros2 node list --no-daemon
+/bridge_probe
+/mujoco_bridge
+
+$ ros2 node info /mujoco_bridge --no-daemon
+/mujoco_bridge
+  Subscribers:
+    /cmd_vel: geometry_msgs/msg/Twist
+  Publishers:
+    /clock: rosgraph_msgs/msg/Clock
+    /imu/data: sensor_msgs/msg/Imu
+    /joint_states: sensor_msgs/msg/JointState
+    /odom_gt: nav_msgs/msg/Odometry
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+    /rosout: rcl_interfaces/msg/Log
+    /tf: tf2_msgs/msg/TFMessage
+    /tf_static: tf2_msgs/msg/TFMessage
+  Service Servers:
+    /mujoco_bridge/describe_parameters: rcl_interfaces/srv/DescribeParameters
+    /mujoco_bridge/get_parameter_types: rcl_interfaces/srv/GetParameterTypes
+    /mujoco_bridge/get_parameters: rcl_interfaces/srv/GetParameters
+    /mujoco_bridge/list_parameters: rcl_interfaces/srv/ListParameters
+    /mujoco_bridge/set_parameters: rcl_interfaces/srv/SetParameters
+    /mujoco_bridge/set_parameters_atomically: rcl_interfaces/srv/SetParametersAtomically
+  Service Clients:
+
+  Action Servers:
+    /mujoco_bridge/drive_on_heading: nav2_msgs/action/DriveOnHeading
+  Action Clients:
+
+$ ros2 topic list -t --no-daemon
+/clock [rosgraph_msgs/msg/Clock]
+/cmd_vel [geometry_msgs/msg/Twist]
+/imu/data [sensor_msgs/msg/Imu]
+/joint_states [sensor_msgs/msg/JointState]
+/odom_gt [nav_msgs/msg/Odometry]
+/parameter_events [rcl_interfaces/msg/ParameterEvent]
+/rosout [rcl_interfaces/msg/Log]
+/tf [tf2_msgs/msg/TFMessage]
+/tf_static [tf2_msgs/msg/TFMessage]
+
+$ ros2 topic info -v /imu/data --no-daemon
+Type: sensor_msgs/msg/Imu
+
+Publisher count: 1
+
+Node name: mujoco_bridge
+Node namespace: /
+Topic type: sensor_msgs/msg/Imu
+Endpoint type: PUBLISHER
+GID: 01.10.30.b4.d8.77.93.e4.b3.a6.39.d9.00.00.15.03.00.00.00.00.00.00.00.00
+QoS profile:
+  Reliability: BEST_EFFORT
+  History (Depth): KEEP_LAST (5)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
+Subscription count: 2
+
+Node name: bridge_probe
+Node namespace: /
+Topic type: sensor_msgs/msg/Imu
+Endpoint type: SUBSCRIPTION
+GID: 01.10.d9.f0.5d.62.28.51.3b.a2.e4.86.00.00.16.04.00.00.00.00.00.00.00.00
+QoS profile:
+  Reliability: BEST_EFFORT
+  History (Depth): KEEP_LAST (5)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
+Node name: bridge_probe
+Node namespace: /
+Topic type: sensor_msgs/msg/Imu
+Endpoint type: SUBSCRIPTION
+GID: 01.10.d9.f0.5d.62.28.51.3b.a2.e4.86.00.00.1a.04.00.00.00.00.00.00.00.00
+QoS profile:
+  Reliability: RELIABLE
+  History (Depth): KEEP_LAST (10)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
+$ ros2 topic info -v /cmd_vel --no-daemon
+Type: geometry_msgs/msg/Twist
+
+Publisher count: 1
+
+Node name: bridge_probe
+Node namespace: /
+Topic type: geometry_msgs/msg/Twist
+Endpoint type: PUBLISHER
+GID: 01.10.d9.f0.5d.62.28.51.3b.a2.e4.86.00.00.1b.03.00.00.00.00.00.00.00.00
+QoS profile:
+  Reliability: RELIABLE
+  History (Depth): KEEP_LAST (10)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
+Subscription count: 1
+
+Node name: mujoco_bridge
+Node namespace: /
+Topic type: geometry_msgs/msg/Twist
+Endpoint type: SUBSCRIPTION
+GID: 01.10.30.b4.d8.77.93.e4.b3.a6.39.d9.00.00.1a.04.00.00.00.00.00.00.00.00
+QoS profile:
+  Reliability: BEST_EFFORT
+  History (Depth): KEEP_LAST (1)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
+$ ros2 param get /mujoco_bridge use_sim_time --no-daemon
+Boolean value is: False
+
+$ ros2 param get /bridge_probe use_sim_time --no-daemon
+Boolean value is: True
+
+$ ros2 topic echo --once /odom_gt --no-daemon
+header:
+  stamp:
+    sec: 14
+    nanosec: 664000000
+  frame_id: odom
+child_frame_id: base_link
+pose:
+  pose:
+    position:
+      x: -0.004867230574110833
+      y: 0.00031148439780044206
+      z: 0.29664737417159726
+    orientation:
+      x: -0.000515446324507882
+      y: 0.008847127789573094
+      z: -0.0017893936983142005
+      w: 0.9999591295223791
+  covariance:
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+twist:
+  twist:
+    linear:
+      x: 0.0027756598300788865
+      y: -0.0132243380988208
+      z: -0.007619045014691025
+    angular:
+      x: 0.12071283792949238
+      y: 0.07405978127922605
+      z: 0.015295942508844407
+  covariance:
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+---
+
+$ ros2 topic hz /imu/data -w 1000
+average rate: 250.028
+	min: 0.003s max: 0.005s std dev: 0.00022s window: 252
+average rate: 250.013
+	min: 0.003s max: 0.005s std dev: 0.00021s window: 502
+average rate: 250.015
+	min: 0.002s max: 0.006s std dev: 0.00032s window: 753
+average rate: 250.004
+	min: 0.002s max: 0.006s std dev: 0.00032s window: 1000
+average rate: 250.007
+	min: 0.002s max: 0.006s std dev: 0.00031s window: 1000
+average rate: 250.005
+	min: 0.002s max: 0.006s std dev: 0.00033s window: 1000
+average rate: 249.990
+	min: 0.003s max: 0.006s std dev: 0.00032s window: 1000
+average rate: 250.002
+	min: 0.003s max: 0.006s std dev: 0.00031s window: 1000
+average rate: 249.955
+	min: 0.002s max: 0.015s std dev: 0.00097s window: 1000
+
+$ ros2 topic bw /joint_states
+Subscribed to [/joint_states]
+71.72 KB/s from 100 messages
+	Message size mean: 0.57 KB min: 0.57 KB max: 0.57 KB
+71.76 KB/s from 100 messages
+	Message size mean: 0.57 KB min: 0.57 KB max: 0.57 KB
+71.74 KB/s from 100 messages
+	Message size mean: 0.57 KB min: 0.57 KB max: 0.57 KB
+71.84 KB/s from 100 messages
+	Message size mean: 0.57 KB min: 0.57 KB max: 0.57 KB

@@ -73,6 +73,21 @@ def box_sdf(name, side=BOX):
             "<material><ambient>0.9 0.4 0.1 1</ambient><diffuse>0.9 0.4 0.1 1</diffuse></material></visual></link></model></sdf>")
 
 
+GAP = (1.2, 2.0, -2.0, -1.1)   # x0, x1, y0, y1: the diagonal gap between the brick box (1.0, 0.0) and the pallet (2.5, -2.5)
+
+
+def through_gap(xy, gap=GAP):
+    """True if the plan xy (N, 2) passes through the gap; False if it goes round the pallet along the south wall."""
+    xy = np.asarray(xy, float)
+    return bool(np.any((xy[:, 0] > gap[0]) & (xy[:, 0] < gap[1]) & (xy[:, 1] > gap[2]) & (xy[:, 1] < gap[3])))
+
+
+def route_string(plans):
+    """'G' (gap) or 'S' (south) per plan, and the number of switches between them."""
+    s = ''.join('G' if through_gap(xy) else 'S' for xy in plans)
+    return s, sum(a != b for a, b in zip(s, s[1:]))
+
+
 def leg_times(t_start, arrivals, t_end):
     """Durations of the legs from the times the follower moved on (arrivals, one per waypoint but the last) and the end."""
     t = [t_start, *arrivals, t_end]

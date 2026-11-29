@@ -4,26 +4,26 @@
   "status": "verified",
   "metrics": {
     "target_m": 1.0,
-    "along_m": 0.9182313259020417,
-    "distance_ratio": 0.9182313259020417,
-    "max_cross_track_m": 0.017883989774482183,
-    "cross_track_over_distance": 0.017883989774482183,
-    "heading_change_deg": 0.26979411542053117
+    "along_m": 0.9254584495693097,
+    "distance_ratio": 0.9254584495693097,
+    "max_cross_track_m": 0.01287709906517729,
+    "cross_track_over_distance": 0.01287709906517729,
+    "heading_change_deg": 0.30162390764380714
   },
   "acceptance": "0.7 <= distance_ratio <= 1.3; cross_track_over_distance <= 0.1; |heading_change_deg| <= 5.0",
   "checks": {
     "distance_ratio": {
-      "value": 0.9182313259020417,
+      "value": 0.9254584495693097,
       "rule": "0.7 <= distance_ratio <= 1.3",
       "passed": true
     },
     "cross_track_over_distance": {
-      "value": 0.017883989774482183,
+      "value": 0.01287709906517729,
       "rule": "cross_track_over_distance <= 0.1",
       "passed": true
     },
     "heading_change_deg": {
-      "value": 0.26979411542053117,
+      "value": 0.30162390764380714,
       "rule": "|heading_change_deg| <= 5.0",
       "passed": true
     }
@@ -33,5 +33,5 @@
     "figures/4-04_translations.png"
   ],
   "gait": "default",
-  "wall_s": 8.3
+  "wall_s": 8.9
 }

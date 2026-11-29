@@ -164,6 +164,23 @@ def main():
             print(f'| {shape} | {label} | {dt:.2f} | {vc:.2f} | {dist / dt:.3f} | {v_ss:.3f} | {dist:.3f} | {wc:.2f} | '
                   f'{dyaw / dt:.3f} | {w_ss:.3f} | {math.degrees(dyaw):.1f} |')
 
+    # the same over every uncalibrated open-loop run, so a run of your own can be compared with a range instead of one run
+    print('\nOpen loop, commanded vs achieved over all runs (results/<shape>_open.csv, results/repeats/<shape>_open_N.csv): min to max')
+    print('| Run | Segment | Runs | v mean, m/s | v steady, m/s | distance, m | w mean, rad/s | w steady, rad/s | turned, deg |')
+    print('|---|---|---|---|---|---|---|---|---|')
+    for shape in ('square', 'figure8'):
+        names = [f'{shape}_open'] + [f'repeats/{f.stem}' for f in sorted((HERE / 'results').glob(f'repeats/{shape}_open_[0-9]*.csv'))]
+        segs = {}                              # square: side0..side3 pooled as "side"; figure-eight: each lobe on its own
+        for name in names:
+            for label, dt, _, dist, _, dyaw, v_ss, w_ss in achieved(load(name)):
+                kind = label.rstrip('0123456789') if shape == 'square' else label
+                segs.setdefault(kind, []).append((dist / dt, v_ss, dist, dyaw / dt, w_ss, math.degrees(dyaw)))
+        for kind, vals in segs.items():
+            if kind != 'stop':
+                cols = zip(*vals)
+                print(f'| {shape} | {kind} | {len(names)} | ' + ' | '.join(
+                    f'{min(c):{f}} to {max(c):{f}}' for c, f in zip(cols, ['.3f'] * 5 + ['.1f'])) + ' |')
+
     # commanded vs achieved speed over time, open-loop square (0.5 s windows of ground truth)
     r = load('square_open')
     t, n = r['t'], 10

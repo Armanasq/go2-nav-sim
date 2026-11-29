@@ -85,6 +85,10 @@
  "stairs_inner_step_median_true_m": 0.09857142857142867,
  "stairs_inner_step_min_true_m": 0.09428571428571403,
  "stairs_inner_step_max_true_m": 0.10714285714285723,
+ "true_grid_rough_inner_cells": 476,
+ "true_grid_rough_inner_step_min_m": 0.03672133957740773,
+ "true_grid_rough_inner_step_max_m": 0.07075420214109587,
+ "true_grid_rough_inner_step_frac_gt_5p5cm": 0.4012605042016807,
  "trav_t_rmse_inner": 0.07816712986989152,
  "trav_step_rmse_inner_m": 0.017279833927169343,
  "trav_t_rmse_boundary": 0.06428177974684895,
@@ -100,6 +104,17 @@
  },
  "label_recall_min_interior": 0.48186528497409326,
  "label_acc_true_grid_interior": 1.0,
+ "label_acc_true_grid_interior_all": 0.9954954954954955,
+ "label_true_grid_interior_wrong_cells": 16,
+ "label_true_grid_interior_wrong_as": {
+  "obstacle": 16
+ },
+ "label_true_grid_interior_wrong_xy_range_m": [
+  3.7750000000000004,
+  3.825,
+  0.875,
+  1.0250000000000001
+ ],
  "label_confusion_rows_true_cols_pred": [
   [
    603,
@@ -176,7 +191,7 @@
  ],
  "media_mp4_under_6MB": 1.0,
  "media_bytes": 4085909,
- "wall_time_s": 185.44868755340576,
+ "wall_time_s": 183.8550341129303,
  "checks": {
   "true_height_vs_mj_ray_max_m": true,
   "slab_vs_multiray_hit_mismatch": true,

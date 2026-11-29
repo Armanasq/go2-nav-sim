@@ -18,16 +18,17 @@ python3 tasks/s06_sensors-and-perception/run.py all                  # every tas
 `run.py` starts the simulator and the estimation launch (for `/scan`) when they are not running, with logs in `logs/`, and
 restarts them when a task needs the robot fresh on marker A or the platform world. Nav2 is not needed. Each task writes
 `results/<id>.json` with its metrics, the thresholds from `acceptance.json` (written before the first run, never loosened)
-and the verdict. Three tasks whose verdict changed between runs of the same code (6.01, 6.06, 6.17) run 5 times, each on a
-fresh simulator, and count as verified only when all 5 pass; their results list every run under `per_run`. Stop the stack
+and the verdict. Four tasks whose verdict changed between runs of the same code (6.01, 6.02, 6.06, 6.17) run 5 times, each on
+a fresh simulator, and count as verified only when all 5 pass; 6.03, whose numbers vary but whose verdict has not, also runs 5
+times. Their results list every run under `per_run`. Stop the stack
 with `bash scripts/stop.sh`. The video for 6.14 is recorded only with
 `flock /tmp/go2_render.lock python3 tasks/s06_sensors-and-perception/run.py 6.14 --video`.
 
 | Id | Capability | Status | Key number | Where it lives |
 |---|---|---|---|---|
 | 6.01 | stationary IMU | failed | 3 of 5 runs passed: tilt within 0.01 deg of truth in all, gyro mean up to 0.0103 rad/s against 0.005 | `run.py`, [chapter 8, 2.5](../../docs/08-robot-and-sensors.md#25-imu-gravity-points-up) |
-| 6.02 | angular rate while turning | failed | mean rate within 0.28 %, but sample RMS 0.0200 rad/s against 0.02 | `run.py` |
-| 6.03 | IMU noise and bias | failed | gyro white noise 139 to 495 times the configured value | `run.py`, `perception.allan_deviation` |
+| 6.02 | angular rate while turning | failed | 2, 2 and 4 of 5 runs passed in three batches; in the 17 recorded runs mean rate within 0.13 to 0.62 %, sample RMS 0.0173 to 0.0215 rad/s against 0.02; the same residual standing still was 0.013 to 0.017 rad/s (batch 3) | `run.py` |
+| 6.03 | IMU noise and bias | failed | 0 of 5 runs passed, twice: gyro white noise about 90 to 500 times the configured value, bias 1.6 to 13 times the limit | `run.py`, `perception.allan_deviation` |
 | 6.04 | heading from the gyro | failed | 0.75 deg after the turns; 1.45 to 6.5 deg drift in 30 s standing over five runs | `run.py` |
 | 6.05 | RGB camera | verified | fx = 467.74 px, as 320 / tan(0.6) | `run.py`, [chapter 8, 2.4](../../docs/08-robot-and-sensors.md#24-camera-and-depth-grid-and-distance) |
 | 6.06 | depth camera | verified | 5 of 5 runs passed: floor depth 1.16 to 1.44 % off the model (worst of 5 frames per run) | `run.py`, `perception.floor_depth` |
@@ -90,26 +91,69 @@ My inference, not checked: vibration above the IMU's 50 Hz Nyquist rate folds do
 **Prerequisites.** 6.01; stage 4 turning.
 
 **Theory.** For a level body the gyro z axis measures $\dot\psi$. The commanded rate is not what CHAMP delivers, so the
-reference is `/odom_gt` (angular velocity in the world frame, 50 Hz); the gyro is interpolated to those stamps.
+reference is `/odom_gt` (angular velocity in the world frame, 50 Hz); the gyro is interpolated to those stamps. The trunk is
+not quite level while it turns: in batch 3 roll or pitch reached 2.9 to 3.3 deg, and the exact Euler-rate yaw of
+[7.01](../s07_state-estimation/README.md#701-rotation-from-the-gyro) differed from gyro z by at most 0.0005 rad/s on average over
+a turn (`tilt_term_abs_max_rads`), 0.1 % of the rate, so gyro z is the right signal to compare here.
 
 **Implementation.** `t602`: stand 2 s, $\omega_z = +0.5$ rad/s for 8 s, stand 2 s, $-0.5$ rad/s for 8 s; statistics over
 the last 5 s of each turn.
 
-**Execution.** `python3 tasks/s06_sensors-and-perception/run.py 6.02`
+**Execution.** `python3 tasks/s06_sensors-and-perception/run.py 6.02` (5 runs, each on a fresh simulator).
 
 **Demonstration.**
 
-![Gyro z and true yaw rate during two turns in place: both oscillate between about -0.3 and 1.5 rad/s around the commanded 0.5, and the two lines lie on top of each other](figures/6.02_turn_rate.png)
+![Gyro z and true yaw rate during two turns in place, run 5: around the commanded +0.5 rad/s both swing between about -0.3 and 1.5 rad/s, around -0.5 between about -1.3 and 0.3, and the two lines lie on top of each other](figures/6.02_turn_rate.png)
 
-**Measurement.** Mean rate: true 0.4964 and gyro 0.4950 rad/s (+0.5 commanded), true -0.4873 and gyro -0.4866 rad/s (-0.5
-commanded). RMS of sample differences 0.0200 and 0.0170 rad/s. CHAMP delivered 99.3 % and 97.5 % of the command.
+**Measurement.** Five runs on fresh simulators (`per_run` in `results/6.02.json`). Each check takes the worse of the two turns.
 
-**Acceptance.** Mean relative error $\le 1$ %: 0.28 %, passed. Sample RMS $\le 0.02$ rad/s: 0.02002, failed. An earlier run
-gave 0.0182 and passed.
+| Run | Mean rate error | Sample RMS | Verdict |
+|---|---|---|---|
+| 1 | 0.40 % | 0.02012 rad/s | failed |
+| 2 | 0.44 % | 0.01726 rad/s | passed |
+| 3 | 0.45 % | 0.02012 rad/s | failed |
+| 4 | 0.52 % | 0.02145 rad/s | failed |
+| 5 | 0.13 % | 0.01896 rad/s | passed |
 
-**Failure analysis.** The yaw rate swings by about ±1 rad/s with every step, so linear interpolation between 20 ms
-ground-truth samples leaves a residual of the same size as the threshold. The 0.02 threshold was too tight for that
-reference, not for the sensor; I keep it, and the task stays failed.
+Run 5 (the figure): mean rate true 0.4814 and gyro 0.4807 rad/s (+0.5 commanded), true -0.4941 and gyro -0.4937 rad/s (-0.5
+commanded); RMS of sample differences 0.0190 and 0.0176 rad/s; CHAMP delivered 96.3 % and 98.8 % of the command. Two single
+runs before the 5-run rule gave 0.02002 (failed, `results/6.02_single_run.json`) and 0.0182 rad/s (passed).
+
+**Acceptance.** Mean relative error $\le 1$ % and sample RMS $\le 0.02$ rad/s, in each of 5 runs. Failed: 2 of 5 runs passed.
+The mean check passed in every run; all three failures were on the RMS. A second batch of 5 with the same code
+(`results/6.02_rerun.json`) also passed 2 of 5: RMS 0.0206, 0.0201, 0.0173, 0.0178, 0.0202 rad/s, mean error 0.15 to 0.38 %.
+A third batch (`results/6.02_batch3.json`) passed 4 of 5: RMS 0.0183, 0.0193, 0.0183, 0.0209, 0.0189 rad/s, mean error 0.19 to
+0.62 %. In the 17 recorded runs the RMS was 0.0173 to 0.0215 rad/s, from 14 % below the limit to 7 % above it, and 8 of the 15
+batch runs passed, so a single run lands on either side by chance; another batch will give other numbers near that range. The threshold is the one in
+`acceptance.json` before the first run; requiring 5 passing runs makes the test stricter, not looser.
+
+**Failure analysis.** The comparison is made at the 50 Hz `/odom_gt` stamps: `t602` interpolates the 100 Hz gyro linearly to
+those stamps (`np.interp(G[:, 0], I[:, 0], I[:, 3])`, run.py line 318) and takes the RMS of the difference over the last 5 s of
+each turn. Most of that residual is there with no turn at all. The third batch also records the same RMS over the three
+stands, from 0.5 s into each (`rms_standing_rads`):
+
+| Batch 3 run | Turning RMS $t$ | Standing RMS $s$ | $s / t$ | Left for the turn, $\sqrt{t^2 - s^2}$ |
+|---|---|---|---|---|
+| 1 | 0.0183 rad/s | 0.0149 rad/s | 0.81 | 0.0106 rad/s |
+| 2 | 0.0193 rad/s | 0.0158 rad/s | 0.82 | 0.0112 rad/s |
+| 3 | 0.0183 rad/s | 0.0175 rad/s | 0.96 | 0.0053 rad/s |
+| 4 | 0.0209 rad/s | 0.0127 rad/s | 0.61 | 0.0166 rad/s |
+| 5 | 0.0189 rad/s | 0.0147 rad/s | 0.78 | 0.0119 rad/s |
+
+6.03 measured the same thing over 60 s of standing: gyro z minus the true yaw rate had a standard deviation of 0.014 to 0.020
+rad/s over its 11 recorded runs (`gyro_z_minus_gt_std_rads` in `results/6.03.json`, `6.03_rerun.json`, `6.03_single_run.json`).
+So 37 to 91 % of the squared residual (61 to 96 % of the RMS) is the stance vibration of 6.01, which the gyro sees and the
+50 Hz pose of the trunk does not resolve. Subtracting it in quadrature, which assumes the two parts are uncorrelated, leaves
+0.005 to 0.017 rad/s for the turning itself.
+
+The comparison scheme changes the number too. Interpolating the true rate to the 100 Hz gyro stamps instead gave 0.0252 to
+0.0261 rad/s in the same runs (`rms_rate_diff_imu_stamps_rads`), about 35 % more. I did not separate why; two candidates are
+that half of the gyro samples fall between ground-truth stamps, where the interpolated true rate is least accurate, and that
+interpolating the gyro to a stamp between two of its samples averages them. Either way the number depends on the comparison
+as much as on the sensor. So the 0.02 limit was too tight for a
+reference that cannot see the vibration, not for the sensor's turn-rate measurement; the mean-rate check, which averages it
+away, passed in all 16 runs that have a result file (largest error 0.62 %). I keep the threshold, and the task stays failed until the reference changes (for example ground
+truth at the IMU rate, or a residual taken after both signals are low-pass filtered below the gait frequencies).
 
 **Next task.** 6.04 integrates the same signal.
 
@@ -119,25 +163,84 @@ reference, not for the sensor; I keep it, and the task stays failed.
 
 **Prerequisites.** 6.01.
 
-**Theory.** With $\theta_k$ the integrated rate and $m = \tau / \Delta t$, the overlapping Allan variance is
-$$\sigma^2(\tau) = \frac{1}{2\tau^2 (N - 2m)} \sum_k (\theta_{k+2m} - 2\theta_{k+m} + \theta_k)^2 .$$
-White noise of density $N$ gives $\sigma(\tau) = N / \sqrt{\tau}$. The simulated gyro has $\sigma = 2 \times 10^{-4}$ rad/s
-per sample at 100 Hz (`go2_description` `gazebo.xacro`), so $N = \sigma \sqrt{\Delta t} = 2 \times 10^{-5}$ rad/s/√Hz.
+**Theory.** The picture: average a gyro that sits still over a window of $\tau$ seconds. White noise shrinks as you average
+more samples; a constant bias does not shrink at all, it is just the mean. The Allan deviation $\sigma(\tau)$ is the typical
+difference between two neighbouring window averages, plotted against $\tau$. Its slope on a log-log plot tells you what kind
+of error dominates at that time scale, and its value at $\tau$ = 1 s is the white-noise density.
+
+Model the samples as $y_i = \omega + b + w_i$, taken every $\Delta t$, with $\omega + b$ constant and $w_i$ independent, zero
+mean, variance $\sigma_w^2$. Average $m$ consecutive samples, so $\tau = m\,\Delta t$:
+
+$$\bar y_k = \frac{1}{m}\sum_{i=km}^{km+m-1} y_i, \qquad \operatorname{Var}(\bar y_k) = \frac{1}{m^2}\sum_{i} \operatorname{Var}(w_i) = \frac{m\,\sigma_w^2}{m^2} = \frac{\sigma_w^2}{m}.$$
+
+The Allan variance is half the mean square difference of neighbouring averages. The constant $\omega + b$ cancels in the
+difference, and the two averages use different samples, so their variances add:
+
+$$\sigma^2(\tau) = \tfrac12\,E\big[(\bar y_{k+1} - \bar y_k)^2\big] = \tfrac12\left(\frac{\sigma_w^2}{m} + \frac{\sigma_w^2}{m}\right) = \frac{\sigma_w^2}{m} = \frac{\sigma_w^2\,\Delta t}{\tau}.$$
+
+Write $N^2 = \sigma_w^2\,\Delta t$. Then
+
+$$\sigma(\tau) = \frac{N}{\sqrt{\tau}}, \qquad N = \sigma_w\sqrt{\Delta t},$$
+
+a line of slope $-1/2$ on a log-log plot that passes through $N$ at $\tau$ = 1 s. Units: rad/s times $\sqrt{\text{s}}$, written
+rad/s/√Hz (the same number in rad/√s is the angle random walk). A constant bias contributes nothing to $\sigma(\tau)$; this test
+reads it as the mean.
+
+The code does not form the window averages directly. With $\theta_k = \Delta t \sum_{i<k} y_i$ the integrated rate,
+$\theta_{k+m} - \theta_k = \tau\,\bar y$ over that window, so $\theta_{k+2m} - 2\theta_{k+m} + \theta_k = \tau\,(\bar y_\text{second} - \bar y_\text{first})$.
+Averaging its square over every start sample $k$ (overlapping windows, $L$ samples in the record) and dividing by $2\tau^2$
+gives the same $\sigma^2(\tau)$ with more terms in the mean:
+
+$$\sigma^2(\tau) = \frac{1}{2\tau^2 (L - 2m)} \sum_{k=0}^{L-2m-1} (\theta_{k+2m} - 2\theta_{k+m} + \theta_k)^2 .$$
+
+Worked numbers. The simulated gyro has $\sigma_w = 2 \times 10^{-4}$ rad/s per sample at 100 Hz (`go2_description`
+`gazebo.xacro`), so $N = 2 \times 10^{-4} \times \sqrt{0.01} = 2 \times 10^{-5}$ rad/s/√Hz. At $\tau$ = 0.1 s that is
+$2 \times 10^{-5} / \sqrt{0.1} = 6.3 \times 10^{-5}$ rad/s, and at the longest $\tau$ tested, 6.7 s, $7.7 \times 10^{-6}$ rad/s.
+The code estimates $N$ as $\sigma(0.1\ \text{s}) \times \sqrt{0.1}$, which assumes the $-1/2$ slope holds there.
 
 **Implementation.** `t603`: 60 s standing, `perception.allan_deviation` (tested on synthetic white noise in `tests/`).
 
-**Execution.** `python3 tasks/s06_sensors-and-perception/run.py 6.03`
+**Execution.** `python3 tasks/s06_sensors-and-perception/run.py 6.03` (5 runs, each on a fresh simulator).
 
 **Demonstration.**
 
-![Allan deviation of the three gyro and three accelerometer axes against the configured white-noise line: the gyro curves sit about two to 2.6 decades above it, the accelerometer curves 0.7 to 1.8 decades](figures/6.03_allan.png)
+![Allan deviation of the three gyro and three accelerometer axes against the configured white-noise line, run 5: the gyro curves sit about 1.8 to 2.6 decades above it, the accelerometer curves 0.6 to 1.8 decades](figures/6.03_allan.png)
 
-**Measurement.** $N$ at $\tau = 0.1$ s: 0.0099, 0.0087, 0.0028 rad/s/√Hz for x, y, z. Means 0.0023, 0.0047, 0.0005 rad/s.
-The z curve reaches its lowest value, 0.00055 rad/s, at the longest $\tau$ tested (6.7 s). Accelerometer $N$: 0.048, 0.042,
-0.101 m/s²/√Hz against 0.0017 configured.
+**Measurement.** Five runs on fresh simulators (`per_run` in `results/6.03.json`) and the single run made before the 5-run
+rule (`results/6.03_single_run.json`). $N$ is the estimate divided by the configured $2 \times 10^{-5}$ rad/s/√Hz, on the
+least and the most affected axis; the bias is the largest absolute gyro mean.
 
-**Acceptance.** Bias $\le 0.001$ rad/s and $N$ within a factor of 2 of the configured value. Failed: $N$ is 139 to 495 times
-too large and the bias 4.7 times the limit.
+| Run | $N$, lowest axis | $N$, highest axis | Bias | Bias / limit |
+|---|---|---|---|---|
+| single | 139 × | 495 × | 0.0047 rad/s | 4.7 |
+| 1 | 116 × | 442 × | 0.0131 rad/s | 13.1 |
+| 2 | 111 × | 439 × | 0.0035 rad/s | 3.5 |
+| 3 | 115 × | 409 × | 0.0039 rad/s | 3.9 |
+| 4 | 112 × | 418 × | 0.0016 rad/s | 1.6 |
+| 5 | 123 × | 473 × | 0.0046 rad/s | 4.6 |
+
+Run 5 (the figure): $N$ at $\tau = 0.1$ s 0.0084, 0.0095, 0.0025 rad/s/√Hz for x, y, z; means -0.0011, 0.0046, -0.00004
+rad/s. In the five runs of `6.03.json` and the single run the z curve reached its lowest value (0.00039 to 0.00055 rad/s) at
+the longest $\tau$ tested (6.7 s); in the second batch (`6.03_rerun.json`) the minima were 0.00031 to 0.00055 rad/s, and in its
+run 1 the lowest point was at $\tau$ = 5.35 s. So in 10 of the 11 recorded runs the curve was still falling at the end of a 60 s
+record, and no bias-instability floor shows.
+
+Sanity check of the white-noise reading, run 5, gyro z. The per-sample standard deviation was 0.0156 rad/s (`gyro_std_rads`).
+White noise of that size would give $\sigma(0.1\ \text{s}) = 0.0156/\sqrt{10} = 0.0049$ rad/s; the record gave
+$0.0025/\sqrt{0.1} = 0.0078$ rad/s, so over 0.1 s the vibration averages down more slowly than white noise. At 6.7 s the white
+line through the measured $N$ predicts $0.0025/\sqrt{6.7} = 0.00095$ rad/s; the record gave 0.00044, so over seconds it averages
+down faster. Between the two the slope was $-0.68$, not $-0.5$. A disturbance that is correlated over a fraction of a second
+behaves like this: short windows do not average it out, and the average of a bounded oscillation falls as $1/\tau$ once the
+window spans many periods. My inference, not checked with a spectrum: most of this "noise" is the stance controller's vibration
+(6.01), and $N$ read at 0.1 s is a label for its size, not a white-noise density. Check the slope before you read $N$ off any
+Allan plot.
+Accelerometer $N$ in run 5: 0.052, 0.035, 0.109 m/s²/√Hz against 0.0017 configured.
+
+**Acceptance.** Bias $\le 0.001$ rad/s and $N$ within a factor of 2 of the configured value, in each of 5 runs. Failed: 0 of 5
+runs passed, and the single run failed too. A second batch of 5 (`results/6.03_rerun.json`) failed all 5 the same way: $N$
+88 to 105 times on the lowest axis and 304 to 420 times on the highest, bias 0.0024 to 0.0086 rad/s (2.4 to 8.6 times the
+limit). Over the 11 recorded runs $N$ was about 90 to 500 times the configured value (88 to 495) and the bias 1.6 to 13.1
+times the limit, so a re-run will give other numbers in that range and the same verdict.
 
 **Failure analysis.** The robot cannot be still in this simulation: CHAMP holds it in stance and the trunk vibrates (6.01).
 The record measures that vibration, not the sensor. Measuring the sensor needs the IMU off the robot, or the robot lying
@@ -194,8 +297,8 @@ $W = 640$ and $\alpha = 1.2$ rad (`sensors.xacro`) that is 467.74 px.
 
 ![The onboard RGB view from A: floor grid, the pallet 6 m ahead, a brick box on the left and the arena wall on the right](figures/6.05_rgb.png)
 
-**Measurement.** 640 × 360, `rgb8`, frame `camera_optical`, $f_x = f_y = 467.74$, $c = (320.5, 180.5)$, 10.0 Hz of simulated
-time, pixel standard deviation 70.9 (the image is not blank).
+**Measurement.** 640 × 360, `rgb8`, frame `camera_optical`, $f_x = f_y = 467.74$, $c = (320.5, 180.5)$, 9.1 Hz of simulated
+time, pixel standard deviation 71.1 (the image is not blank).
 
 **Acceptance.** All checks passed: verified.
 

@@ -1,0 +1,37 @@
+{
+  "id": "7.12",
+  "title": "Publish odometry and TF",
+  "status": "verified",
+  "metrics": {
+    "sign_tests_passed": 3,
+    "odom_rate_hz": 49.99004182433778,
+    "output": [
+      "odom  forward: moved +0.89 m along its heading, mean body forward velocity +0.20 m/s",
+      "gt    forward: moved +0.90 m along its heading, mean body forward velocity +0.23 m/s",
+      "odom  ccw turn: yaw changed +1.88 rad, mean twist.angular.z +0.47 rad/s",
+      "gt    ccw turn: yaw changed +1.88 rad, mean twist.angular.z +0.47 rad/s",
+      "imu   ccw turn: mean angular_velocity.z +0.47 rad/s",
+      "parents of base_footprint: ['odom']; /odom publishers: ['odom_ekf']; odom->base_footprint transforms 601, not matching an /odom pose 0",
+      "3 passed in 13.73s"
+    ],
+    "transforms": 601,
+    "unmatched": 0
+  },
+  "acceptance": "sign_tests_passed == 3; odom_rate_hz >= 45.0. Basis: src/go2_nav_sim/test/test_rep103_signs.py live (forward walk raises x, counter-clockwise turn raises yaw, odom -> base_footprint published only by the EKF and equal to /odom within 1 mm and 1 mrad); /odom rate over 5 s of simulated time",
+  "checks": {
+    "sign_tests_passed": {
+      "value": 3,
+      "rule": "== 3",
+      "passed": true
+    },
+    "odom_rate_hz": {
+      "value": 49.99004182433778,
+      "rule": ">= 45.0",
+      "passed": true
+    }
+  },
+  "outputs": [],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.12",
+  "world": "arena",
+  "wall_s": 42.5
+}

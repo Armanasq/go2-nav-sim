@@ -369,7 +369,7 @@ Thresholds were fixed in `validate.ACCEPT` before the first full run; `test_anat
 | other region / forward loop rotation, $|$ratio $- 1|$ | 0.194 | > 0.1 | `reorient_other_region_rel_diff` |
 | all MP4 files < 6 MB | 4 files, largest 2.3 MB | all | `media_mp4_under_6MB` |
 
-All 30 checks pass in the run that wrote results.json. The last row was added after an independent review pointed out that
+All 30 checks pass in the run that wrote results.json. The last row was added later, because
 the third Stokes prediction had no test; its threshold, three times the 3% speed effect, was set before the run that measured it.
 
 ### Flight: the motors turn the base but cannot move the centre of mass

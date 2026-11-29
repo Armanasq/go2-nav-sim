@@ -1,0 +1,46 @@
+{
+ "id": "9.11",
+ "status": "failed",
+ "metrics": {
+  "worlds": {
+   "room": {
+    "iou_placed": 0.3041,
+    "iou_fitted": 0.3924,
+    "precision_1cell_fitted": 0.9988,
+    "recall_1cell_fitted": 1.0,
+    "fit_shift_m": 0.0421,
+    "fit_rms_m": 0.0371
+   },
+   "rooms": {
+    "iou_placed": 0.2566,
+    "iou_fitted": 0.33,
+    "precision_1cell_fitted": 0.9906,
+    "recall_1cell_fitted": 1.0,
+    "fit_shift_m": 0.0527,
+    "fit_rms_m": 0.0388
+   },
+   "corridor": {
+    "iou_placed": 0.3007,
+    "iou_fitted": 0.4382,
+    "precision_1cell_fitted": 1.0,
+    "recall_1cell_fitted": 1.0,
+    "fit_shift_m": 0.0485,
+    "fit_rms_m": 0.0353
+   },
+   "one_wall": {
+    "iou_placed": 0.0808,
+    "iou_fitted": 0.5723,
+    "precision_1cell_fitted": 0.9424,
+    "recall_1cell_fitted": 0.8689,
+    "fit_shift_m": 2.6476,
+    "fit_rms_m": 0.036
+   }
+  },
+  "min_iou_fitted": 0.33
+ },
+ "acceptance": "min_iou_fitted >= 0.5",
+ "checks": {
+  "min_iou_fitted": false
+ },
+ "command": "python3 run.py 9.11  (analysis.score_map on results/maps/*.yaml against worlds/*.yaml)"
+}

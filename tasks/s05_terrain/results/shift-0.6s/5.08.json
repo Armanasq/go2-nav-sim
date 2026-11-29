@@ -1,0 +1,120 @@
+{
+  "id": "5.08",
+  "command": "python run.py 5.08",
+  "measured": {
+    "step_height_m": 0.05,
+    "n_trials": 5,
+    "ascent_success_rate": 1.0,
+    "max_successful_height_m": 0.11,
+    "heights_tried_m": [
+      0.05,
+      0.07,
+      0.09,
+      0.11,
+      0.13
+    ],
+    "ascent_rate_by_height": {
+      "50mm": 1.0,
+      "70mm": 1.0,
+      "90mm": 1.0,
+      "110mm": 1.0,
+      "130mm": 0.0
+    },
+    "falls": 0,
+    "failure_reasons_by_height": {
+      "50mm": [],
+      "70mm": [],
+      "90mm": [],
+      "110mm": [],
+      "130mm": [
+        "rejected: too_far: RR foot at [-0.4107 -0.1817 -0.3116] m in the body frame",
+        "rejected: too_far: RR foot at [-0.411  -0.1811 -0.3113] m in the body frame",
+        "rejected: too_far: RR foot at [-0.4121 -0.1823 -0.3112] m in the body frame",
+        "rejected: too_far: RR foot at [-0.4131 -0.1832 -0.3112] m in the body frame",
+        "rejected: too_far: RR foot at [-0.4136 -0.1835 -0.3112] m in the body frame"
+      ]
+    },
+    "max_roll_error_deg": 2.85215585470224,
+    "max_pitch_error_deg": 1.3288416667155745,
+    "max_abs_roll_deg": 2.850303189078712,
+    "max_abs_pitch_deg": 8.471822241308864,
+    "max_torque_fraction": 0.41254469042311004,
+    "n_other_contacts_max": 0,
+    "n_other_contact_samples": 0,
+    "max_stance_slip_m": 0.01210404910524976,
+    "max_placement_error_m": 0.006277786960476166,
+    "max_placement_error_body_m": 0.003521164813659027,
+    "min_edge_clearance_m": 0.037588786536805405,
+    "min_landing_edge_distance_m": 0.07724329578525424,
+    "at_max_height": {
+      "max_roll_error_deg": 2.85215585470224,
+      "max_pitch_error_deg": 1.3138165196534504,
+      "max_abs_roll_deg": 2.850303189078712,
+      "max_abs_pitch_deg": 17.486959736517203,
+      "max_torque_fraction": 0.6141329248456912,
+      "n_other_contacts_max": 0,
+      "n_other_contact_samples": 0,
+      "max_stance_slip_m": 0.01210404910524976,
+      "max_placement_error_m": 0.006835870257651917,
+      "max_placement_error_body_m": 0.004062058152937831,
+      "min_edge_clearance_m": 0.03758187542674772,
+      "min_landing_edge_distance_m": 0.07704137565489683
+    }
+  },
+  "outputs": [
+    "figures/5-08_side_view.png",
+    "figures/5-08_sweep.png"
+  ],
+  "title": "Rear feet onto the platform (single-step ascent)",
+  "status": "failed",
+  "checks": {
+    "ascent_success_rate": {
+      "value": 1.0,
+      "rule": "min 0.8",
+      "passed": true
+    },
+    "max_successful_height_m": {
+      "value": 0.11,
+      "rule": "min 0.05",
+      "passed": true
+    },
+    "max_roll_error_deg": {
+      "value": 2.85215585470224,
+      "rule": "max 5.0",
+      "passed": true
+    },
+    "max_pitch_error_deg": {
+      "value": 1.3288416667155745,
+      "rule": "max 5.0",
+      "passed": true
+    },
+    "max_torque_fraction": {
+      "value": 0.41254469042311004,
+      "rule": "max 0.8",
+      "passed": true
+    },
+    "max_stance_slip_m": {
+      "value": 0.01210404910524976,
+      "rule": "max 0.01",
+      "passed": false
+    },
+    "n_other_contacts_max": {
+      "value": 0,
+      "rule": "equals 0",
+      "passed": true
+    },
+    "min_edge_clearance_m": {
+      "value": 0.037588786536805405,
+      "rule": "min 0.005",
+      "passed": true
+    },
+    "min_landing_edge_distance_m": {
+      "value": 0.07724329578525424,
+      "rule": "min 0.022",
+      "passed": true
+    }
+  },
+  "mujoco": "3.17.0",
+  "wall_s": 0.6,
+  "load_avg_1min": 35.5
+}

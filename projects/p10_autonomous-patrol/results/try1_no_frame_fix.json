@@ -1,0 +1,62 @@
+{
+ "name": "try1_no_frame_fix",
+ "map": "arena_slam.yaml",
+ "map_pose": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "box": true,
+ "chain": {
+  "/cmd_vel": [
+   "cmd_safety"
+  ],
+  "/nav/cmd_vel": [
+   "behavior_server",
+   "behavior_server",
+   "behavior_server",
+   "behavior_server",
+   "behavior_server",
+   "velocity_smoother"
+  ]
+ },
+ "localised": true,
+ "result": "SUCCEEDED",
+ "missed_waypoints": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "time_s": 80.8,
+ "leg_times_s": [
+  18.1,
+  22.2,
+  17.8,
+  22.7
+ ],
+ "path_m": 4.36,
+ "final_error_m": 0.5,
+ "amcl_rmse_m": 1.826,
+ "amcl_max_m": 3.459,
+ "amcl_rmse_no_frame_fix_m": 1.826,
+ "plans": 0,
+ "cmd": {
+  "n_in": 441,
+  "n_out": 1026,
+  "vx_max_in": 0.05,
+  "vx_max_out": 0.05,
+  "wz_max_in": 1.0,
+  "wz_max_out": 0.5,
+  "age_ms_median": 50.0,
+  "age_ms_p95": 95.0,
+  "age_ms_max": 450.0
+ },
+ "t_start": 51.585,
+ "arrivals": [
+  69.64,
+  91.86,
+  109.68
+ ],
+ "t_end": 132.345
+}

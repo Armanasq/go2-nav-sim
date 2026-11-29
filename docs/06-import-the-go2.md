@@ -117,7 +117,7 @@ Objective: see the URDF with no simulator running, using the config every later 
 | Map | `/map` | Reliable, Transient Local | `map_server` publishes the map once, Transient Local |
 | GlobalCostmap, LocalCostmap | `/global_costmap/costmap`, `/local_costmap/costmap` | Reliable, Transient Local | as published by Nav2 |
 | Plan | `/plan` | Reliable | global path, amber |
-| Footprint | `/local_costmap/published_footprint` | Reliable | the 0.33 m circle Nav2 plans with |
+| Footprint | `/local_costmap/published_footprint` | Reliable | the circle of radius 0.33 m that Nav2 plans with (`robot_radius` in `nav2_params.yaml`) |
 
 The QoS of each publisher was read with `ros2 topic info <topic> -v` on the running stack (started as in
 [chapter 10](10-mapping-and-navigation.md)). The fixed frame is `map`, the camera orbits `base_link`, and the tool bar
@@ -144,10 +144,12 @@ rviz2 -d src/go2_nav_sim/rviz/go2.rviz -f base_link
 Expect `got segment trunk` and the other links in the first terminal, `Centering` in the second, and an RViz window with
 `Global Status: Ok`:
 
-![RViz render of the Go2 URDF in its default joint pose: four legs with the lower legs pointing backwards, lidar cylinder on top](img/c06-rviz-model.png)
+![RViz render of the Go2 URDF in its default joint pose: four vertical thighs with the lower legs pointing forwards and slightly up, lidar cylinder on top](img/c06-rviz-model.png)
 
-*`go2.rviz` with fixed frame `base_link` and the TF display switched off. The lower legs point backwards because the slider
-window starts every knee at the middle of its range (next sub-task).*
+*`go2.rviz` with fixed frame `base_link` and the TF display switched off. The lower legs point forwards and slightly up,
+because the slider window starts every knee at the middle of its range (-1.78 rad) with the thigh vertical (next sub-task).
+With these values `tf2_echo base_link` put `lf_lower_leg_link` at x 0.193, z -0.213 m and `lf_foot_link` at x 0.402,
+z -0.169 m: the foot is 0.21 m in front of the knee and 4.4 cm above it.*
 
 Check: RobotModel has a blue tick in the Displays panel and the robot is drawn.
 
@@ -213,10 +215,11 @@ ros2 run joint_state_publisher_gui joint_state_publisher_gui --ros-args \
 `/joint_states` then carried `0.59983616`, `0.4998596500000001` and `-0.8377599999999998` for the three left front joints (the
 slider rounds to its step).
 
-![The Go2 with the left front leg swung out by the hip, the thigh forward and the knee straightened to its limit](img/c06-rviz-leg.png)
+![The Go2 with the left front leg swung out by the hip, the thigh swung back and the knee straightened to its limit](img/c06-rviz-leg.png)
 
 *Left front leg at hip 0.6, upper leg 0.5 and knee -0.838 rad, the knee's upper limit; the other three legs are at the slider
-defaults.*
+defaults. A positive `lf_upper_leg_joint` swings the thigh back: `tf2_echo base_link lf_lower_leg_link` gave x 0.091 m, behind
+the hip joint at x 0.193 m.*
 
 Check: the `lf_lower_leg_joint` slider stops at -0.84 and cannot straighten the knee further.
 
@@ -332,7 +335,7 @@ In another terminal:
 
 ```bash
 ros2 run tf2_tools view_frames 2>&1 | grep "Generating graph"
-grep -o '"base_link" -> "rear_cam_link"' frames_*.gv
+grep -o '"base_link" -> "rear_cam_link"' $(ls -t frames_*.gv | head -1)
 ros2 run tf2_ros tf2_echo base_link rear_cam_link
 ```
 
@@ -346,7 +349,8 @@ At time 0.0
 - Rotation: in RPY (degree) [0.000, -0.000, 180.000]
 ```
 
-`frames_<date>.pdf` shows `rear_cam_link` under `base_link`, published by `default_authority` (the static broadcaster) with
+`view_frames` writes a new `frames_<date>.gv` on every run and chapter 5 ran it too, so the `grep` reads only the newest
+file (`ls -t`). `frames_<date>.pdf` shows `rear_cam_link` under `base_link`, published by `default_authority` (the static broadcaster) with
 "Most recent transform: 0.0": fixed joints go to `/tf_static` once. The moving leg frames update at about 10 Hz (10.187 and
 10.203 Hz in two runs), the slider window's rate. `tf2_echo` may print `Invalid frame ID "base_link"` once before the first transform arrives.
 
@@ -555,8 +559,9 @@ Objective: know what has to happen before the legs take commands.
 
 1. `robot_state_publisher` publishes the URDF on `/robot_description`.
 2. `gzserver` starts with the arena world and the `gazebo_ros` init and factory plugins.
-3. `spawn_entity.py -entity go2 -topic /robot_description -x -4.5 -y -3.5 -z 0.275 -Y 0.0` inserts the robot 0.275 m above the
-   floor at marker A. It drops onto its feet.
+3. `spawn_entity.py -entity go2 -topic /robot_description -x -4.5 -y -3.5 -z 0.275 -Y 0.0` inserts the robot with `base_link` 0.275 m
+   above the floor at marker A. It drops about 0.06 m onto its feet: standing, `/odom_gt` z read 0.215 m
+   ([chapter 7](07-make-it-walk.md), Task 4.4).
 4. The `gazebo_ros2_control` plugin inside the model fetches the URDF from `robot_state_publisher`, creates the four leg systems
    and starts a controller manager at `/controller_manager`.
 5. Two `controller_manager` spawner nodes load and activate `joint_states_controller` and `joint_group_effort_controller`.

@@ -1,0 +1,74 @@
+{
+  "id": "11.09",
+  "title": "Traversability-aware route",
+  "status": "failed",
+  "metrics": {
+    "outcome": "arrived",
+    "goal_dist_m": 0.05015574917895787,
+    "max_true_step_on_path_m": 0.025,
+    "max_tilt_deg": 15.299478267605076,
+    "fell": false,
+    "contacts": 1,
+    "time_s": 38.07999999999993,
+    "path_length_m": 5.983672026195329,
+    "n_replans": 18,
+    "tilt_removed_deg_median": 0.3272356159758207,
+    "tilt_removed_deg_max": 6.411525070514533,
+    "n_views": 18,
+    "n_views_skipped": 2,
+    "n_lethal_cells": 6188,
+    "reached_goal": true,
+    "n_falls": 0,
+    "limit_m": 0.03,
+    "planar_plan_found": true,
+    "planar_plan_max_true_height_m": 0.08,
+    "planar_plan_length_m": 4.016568542494924,
+    "high_slab_contacts": 1,
+    "route_costs": {
+      "planner_choice": {
+        "length_m": 5.207838379715738,
+        "cost": 6.718307500287031,
+        "max_height_m": 0.025
+      },
+      "no_north_object_choice": {
+        "length_m": 5.7363665171395954,
+        "cost": 5.7363665171395954,
+        "max_height_m": 0.0
+      },
+      "no_north_object_around_low_slab": {
+        "length_m": 5.759797974644672,
+        "cost": 5.759797974644672,
+        "max_height_m": 0.0
+      }
+    }
+  },
+  "acceptance": "reached_goal == True; max_true_step_on_path_m <= 0.03 (limit_m, acceptance.json); n_falls == 0; high_slab_contacts == 0. Basis: An 0.08 m slab (1.0 m deep, 1.6 m wide) across the lane 1.2 m ahead of A and a 0.025 m slab beside it; goal 4.0 m ahead of A. The robot plans with the stage's A* on the 2.5D grid from depth and lidar, step cost and lethal cells above the limit, replanning every second, and follows the path on /odom. Scored with ground truth: reached = base within 0.25 m of the goal; max true step on path = largest true height jump under the four feet along the executed trajectory. The plan from the 2D scan (the 0.09 to 0.69 m height band Nav2 sees) is computed on the same grid for comparison. Contact as 11.07 (feet within the foot radius or trunk footprint overlapping the 0.08 m slab), added 2026-11-29 (changes).",
+  "checks": {
+    "reached_goal": {
+      "value": true,
+      "rule": "== True",
+      "passed": true
+    },
+    "max_true_step_on_path_m": {
+      "value": 0.025,
+      "rule": "<= 0.03 (limit_m, acceptance.json)",
+      "passed": true
+    },
+    "n_falls": {
+      "value": 0,
+      "rule": "== 0",
+      "passed": true
+    },
+    "high_slab_contacts": {
+      "value": 1,
+      "rule": "== 0",
+      "passed": false
+    }
+  },
+  "outputs": [
+    "figures/11.09_route.png"
+  ],
+  "command": "/usr/bin/python3 tasks/s11_perceptive-locomotion/run.py 11.09",
+  "wall_s": 63.1,
+  "load_avg_1min": 38.9
+}

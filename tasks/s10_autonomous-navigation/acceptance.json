@@ -1,44 +1,284 @@
 {
-  "_about": "Pass/fail thresholds for stage 10, written 2026-11-28 before run.py was first executed. Each check compares one key of results/<id>.json 'metrics' with max (value <= x), min (value >= x) or equals. A run 'succeeds' when Nav2 returns SUCCEEDED and the true final position is within final_error_m of the goal. Thresholds are not loosened to make a task pass; a changed threshold keeps its old value and the reason under 'changes'.",
-  "_common": {"final_error_m": 0.5, "clearance_m": 0.25,
-    "basis": "final error: Nav2 stops when AMCL's estimate is inside xy_goal_tolerance 0.25 m, and AMCL was 0.08-0.19 m off in the arena runs (README), so 0.5 m. Clearance: distance from the true base centre to the nearest obstacle surface; the body half-width is 0.15 m, 0.10 m margin on top. It rules out side contact, not a corner of the 0.65 m long body clipping an edge."},
-  "10.01": {"title": "A to B in an empty room", "world": "room", "runs": 3,
-    "checks": {"success_rate": {"min": 1.0}, "max_final_error_m": {"max": 0.5}, "min_clearance_m": {"min": 0.25}}},
-  "10.02": {"title": "Around one obstacle", "world": "one_obstacle", "runs": 3,
-    "checks": {"success_rate": {"min": 1.0}, "max_final_error_m": {"max": 0.5}, "min_clearance_m": {"min": 0.25}}},
-  "10.03": {"title": "Through several obstacles", "world": "obstacles", "runs": 3,
-    "checks": {"success_rate": {"min": 1.0}, "max_final_error_m": {"max": 0.5}, "min_clearance_m": {"min": 0.25}}},
-  "10.04": {"title": "Through a narrow passage", "world": "narrow_passage", "runs": 3,
-    "checks": {"success_rate": {"min": 1.0}, "max_final_error_m": {"max": 0.5}, "min_clearance_m": {"min": 0.25}},
-    "basis": "1.0 m wide, 1.6 m long passage; footprint diameter 0.66 m"},
-  "10.05": {"title": "Through a doorway", "world": "doorway", "runs": 3,
-    "checks": {"success_rate": {"min": 1.0}, "max_final_error_m": {"max": 0.5}, "min_clearance_m": {"min": 0.25}}},
-  "10.06": {"title": "Around a corner", "world": "corner", "runs": 3,
-    "checks": {"success_rate": {"min": 1.0}, "max_final_error_m": {"max": 0.5}, "min_clearance_m": {"min": 0.25}}},
-  "10.07": {"title": "Across connected rooms", "world": "rooms", "runs": 3,
-    "checks": {"success_rate": {"min": 1.0}, "max_final_error_m": {"max": 0.5}, "min_clearance_m": {"min": 0.25}}},
-  "10.08": {"title": "Replan when the path is blocked", "world": "room", "runs": 3,
-    "checks": {"success_rate": {"min": 1.0}, "all_plans_blocked_at_spawn": {"equals": true}, "max_replan_s": {"max": 3.0}, "min_box_clearance_m": {"min": 0.25}},
-    "basis": "box 0.3 x 1.6 x 0.8 m spawned on the plan 1.5 m ahead of the robot; at 0.25 m/s the robot needs 6 s to reach it, so a plan around it within 3 s leaves 0.75 m"},
-  "10.09": {"title": "Reject an unreachable goal", "world": "one_obstacle", "runs": 1,
-    "checks": {"all_aborted": {"equals": true}, "max_time_to_abort_s": {"max": 60.0}, "max_displacement_m": {"max": 0.6}},
-    "basis": "two goals: the centre of the 1 m box and (8, 8), outside the map. Status 6 = ABORTED. The default tree runs its recoveries before it gives up (p13: 16.4 s, a 0.30 m back-up), hence 0.6 m"},
-  "10.10": {"title": "Cancel a goal", "world": "room", "runs": 3,
-    "checks": {"all_canceled": {"equals": true}, "max_stop_s": {"max": 2.0}, "max_walked_after_cancel_m": {"max": 0.3}},
-    "basis": "cancel after 0.8 m of walking; 0.25 m/s braked at the velocity smoother's 0.8 m/s^2 takes 0.3 s, plus the gait settling; three cancels on one stack"},
-  "10.11": {"title": "Manual override", "world": "arena", "runs": 1,
-    "checks": {"key_to_cmd_vel_ms": {"max": 500}, "nav2_back_s": {"max": 2.0}, "goal_succeeded": {"equals": true}},
-    "basis": "project 11's twist_mux chain re-run unchanged: teleop priority 100 over Nav2 10; 500 ms is twist_mux's Nav2 timeout, 2.0 s covers the 0.6 s teleop timeout plus one controller cycle"},
-  "10.12": {"title": "Follow waypoints", "world": "obstacles", "runs": 3,
-    "checks": {"success_rate": {"min": 1.0}, "max_waypoint_error_m": {"max": 0.5}, "min_clearance_m": {"min": 0.25}},
-    "basis": "three waypoints (-4.5, -0.8), (-0.4, -3.8), B; no waypoint missed"},
-  "10.13": {"title": "Patrol", "world": "arena", "runs": 1,
-    "checks": {"patrol_succeeded": {"equals": true}, "final_error_m": {"max": 0.5}},
-    "basis": "project 13's patrol tree re-run unchanged: A, W1, W2, A, twice"},
-  "10.14": {"title": "Go and return", "world": "obstacles", "runs": 3,
-    "checks": {"success_rate": {"min": 1.0}, "max_return_error_m": {"max": 0.5}, "min_clearance_m": {"min": 0.25}},
-    "basis": "a run succeeds when both legs (A to B, B to A) succeed"},
-  "10.15": {"title": "Repeat in a modified environment", "world": "obstacles_mod", "map": "obstacles", "runs": 3,
-    "checks": {"success_rate": {"min": 1.0}, "max_final_error_m": {"max": 0.5}, "min_clearance_m": {"min": 0.25}},
-    "basis": "the 10.03 task on obstacles.yaml while the world has one obstacle added and two moved"}
+ "_about": "Pass/fail thresholds for stage 10, written 2026-11-28 before run.py was first executed. Each check compares one key of results/<id>.json 'metrics' with max (value <= x), min (value >= x) or equals. A run 'succeeds' when Nav2 returns SUCCEEDED and the true final position is within final_error_m of the goal. Thresholds are not loosened to make a task pass; a changed threshold keeps its old value and the reason under 'changes'.",
+ "_common": {
+  "final_error_m": 0.5,
+  "clearance_m": 0.25,
+  "basis": "final error: Nav2 stops when AMCL's estimate is inside xy_goal_tolerance 0.25 m, and AMCL was 0.08-0.19 m off in the arena runs (README), so 0.5 m. Clearance: distance from the true base centre to the nearest obstacle surface; the body half-width is 0.15 m, 0.10 m margin on top. It rules out side contact, not a corner of the 0.65 m long body clipping an edge."
+ },
+ "10.01": {
+  "title": "A to B in an empty room",
+  "world": "room",
+  "runs": 3,
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "max_final_error_m": {
+    "max": 0.5
+   },
+   "min_clearance_m": {
+    "min": 0.25
+   }
+  }
+ },
+ "10.02": {
+  "title": "Around one obstacle",
+  "world": "one_obstacle",
+  "runs": 3,
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "max_final_error_m": {
+    "max": 0.5
+   },
+   "min_clearance_m": {
+    "min": 0.25
+   }
+  }
+ },
+ "10.03": {
+  "title": "Through several obstacles",
+  "world": "obstacles",
+  "runs": 3,
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "max_final_error_m": {
+    "max": 0.5
+   },
+   "min_clearance_m": {
+    "min": 0.25
+   }
+  }
+ },
+ "10.04": {
+  "title": "Through a narrow passage",
+  "world": "narrow_passage",
+  "runs": 3,
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "max_final_error_m": {
+    "max": 0.5
+   },
+   "min_clearance_m": {
+    "min": 0.25
+   }
+  },
+  "basis": "1.0 m wide, 1.6 m long passage; footprint diameter 0.66 m"
+ },
+ "10.05": {
+  "title": "Through a doorway",
+  "world": "doorway",
+  "runs": 3,
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "max_final_error_m": {
+    "max": 0.5
+   },
+   "min_clearance_m": {
+    "min": 0.25
+   }
+  }
+ },
+ "10.06": {
+  "title": "Around a corner",
+  "world": "corner",
+  "runs": 6,
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "max_final_error_m": {
+    "max": 0.5
+   },
+   "min_clearance_m": {
+    "min": 0.25
+   }
+  }
+ },
+ "10.07": {
+  "title": "Across connected rooms",
+  "world": "rooms",
+  "runs": 3,
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "max_final_error_m": {
+    "max": 0.5
+   },
+   "min_clearance_m": {
+    "min": 0.25
+   }
+  }
+ },
+ "10.08": {
+  "title": "Replan when the path is blocked",
+  "world": "room",
+  "runs": 3,
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "all_plans_blocked_at_spawn": {
+    "equals": true
+   },
+   "max_replan_s": {
+    "max": 3.0
+   },
+   "min_box_clearance_m": {
+    "min": 0.25
+   }
+  },
+  "basis": "box 0.3 x 1.6 x 0.8 m spawned on the plan 1.5 m ahead of the robot; at 0.25 m/s the robot needs 6 s to reach it, so a plan around it within 3 s leaves 0.75 m"
+ },
+ "10.09": {
+  "title": "Reject an unreachable goal",
+  "world": "one_obstacle",
+  "runs": 1,
+  "checks": {
+   "all_aborted": {
+    "equals": true
+   },
+   "max_time_to_abort_s": {
+    "max": 60.0
+   },
+   "max_displacement_m": {
+    "max": 0.6
+   }
+  },
+  "basis": "two goals: the centre of the 1 m box and (8, 8), outside the map. Status 6 = ABORTED. The default tree runs its recoveries before it gives up (p13: 16.4 s, a 0.30 m back-up), hence 0.6 m"
+ },
+ "10.10": {
+  "title": "Cancel a goal",
+  "world": "room",
+  "runs": 3,
+  "checks": {
+   "all_canceled": {
+    "equals": true
+   },
+   "max_stop_s": {
+    "max": 2.0
+   },
+   "max_walked_after_cancel_m": {
+    "max": 0.3
+   }
+  },
+  "basis": "cancel after 0.8 m of walking; 0.25 m/s braked at the velocity smoother's 0.8 m/s^2 takes 0.3 s, plus the gait settling; three cancels on one stack"
+ },
+ "10.11": {
+  "title": "Manual override",
+  "world": "arena",
+  "runs": 1,
+  "checks": {
+   "key_to_cmd_vel_ms": {
+    "max": 500
+   },
+   "nav2_back_s": {
+    "max": 2.0
+   },
+   "goal_succeeded": {
+    "equals": true
+   }
+  },
+  "basis": "project 11's twist_mux chain re-run unchanged: teleop priority 100 over Nav2 10; 500 ms is twist_mux's Nav2 timeout, 2.0 s covers the 0.6 s teleop timeout plus one controller cycle"
+ },
+ "10.12": {
+  "title": "Follow waypoints",
+  "world": "obstacles",
+  "runs": 3,
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "max_waypoint_error_m": {
+    "max": 0.5
+   },
+   "min_clearance_m": {
+    "min": 0.25
+   }
+  },
+  "basis": "three waypoints (-4.5, -0.8), (-0.4, -3.8), B; no waypoint missed"
+ },
+ "10.13": {
+  "title": "Patrol",
+  "world": "arena",
+  "runs": 3,
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "patrol_succeeded": {
+    "equals": true
+   },
+   "final_error_m": {
+    "max": 0.5
+   }
+  },
+  "basis": "project 13's patrol tree re-run unchanged: A, W1, W2, A, twice"
+ },
+ "10.14": {
+  "title": "Go and return",
+  "world": "obstacles",
+  "runs": 3,
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "max_return_error_m": {
+    "max": 0.5
+   },
+   "min_clearance_m": {
+    "min": 0.25
+   }
+  },
+  "basis": "a run succeeds when both legs (A to B, B to A) succeed"
+ },
+ "10.15": {
+  "title": "Repeat in a modified environment",
+  "world": "obstacles_mod",
+  "map": "obstacles",
+  "runs": 3,
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "max_final_error_m": {
+    "max": 0.5
+   },
+   "min_clearance_m": {
+    "min": 0.25
+   }
+  },
+  "basis": "the 10.03 task on obstacles.yaml while the world has one block added at (-0.6, -3.6) and one pillar moved from (-1.9, -3.4) to (-2.3, -4.2)"
+ },
+ "_changes": [
+  "2026-11-28: no threshold changed. Between attempts the Nav2 parameters changed (params/make_params.py, README 'Nav2 parameters'); attempt 1 and 2 results are kept in results/runs/attempt1, attempt2.",
+  "10.11: the first run's verdict was failed because run.py looked for 'nav:' while project 11 prints 'nav2:'; the verdict was recomputed from the recorded output (results/runs/10.11_override.txt), not re-run.",
+  "2026-11-28, 10.06: runs 3 -> 6 (old value 3), thresholds unchanged. A blind re-run in another ROS domain with the same parameters gave 2/3 (one ABORTED after AMCL jumped about 2.2 m), so 3 runs did not measure the success rate; 6 runs with success_rate >= 1.0 is stricter than 3. The earlier 3/3 runs are kept in results/runs/attempt3/.",
+  "2026-11-28, 10.11: re-run with run.py (no threshold changed); the recomputed verdict is kept in results/runs/attempt3/10.11_recomputed.json.",
+  "2026-11-28, 10.15: 'basis' text corrected (one block added, one pillar moved, as make_worlds.py builds it); threshold unchanged.",
+  {
+   "date": "2026-11-29",
+   "task": "10.13",
+   "what": "3 patrols, each on a fresh stack, instead of 1; success_rate >= 1.0 added; patrol_succeeded must hold for every run and final_error_m is the largest of the runs (final_error_m <= 0.5 unchanged)",
+   "old": "{\"title\": \"Patrol\", \"world\": \"arena\", \"runs\": 1, \"checks\": {\"patrol_succeeded\": {\"equals\": true}, \"final_error_m\": {\"max\": 0.5}}, \"basis\": \"project 13's patrol tree re-run unchanged: A, W1, W2, A, twice\"}",
+   "new": "runs 3, checks success_rate >= 1.0, patrol_succeeded == true (all runs), final_error_m <= 0.5 (worst run)",
+   "reason": "A reviewer's rerun in ROS domain 85 failed the patrol that had passed once here: lap 1 succeeded (AtHome SUCCESS at 117.11 s), then LegW1 of lap 2 went to FAILURE at 184.57 s after 2 'Controller patience exceeded', 9 'Resulting plan has 0 poses' and one 'GridBased failed to generate a valid path to (0.50, -3.50)': RESULT FAILED, final error 1.74 m. Project 13 itself measured 10 of 12. One run cannot tell those apart, so the task now runs 3 times, as 10.01 to 10.07 do. The single run is kept in results/runs/10.13_one_run/. Written before the 3-run test ran."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "10.13",
+   "what": "verdict judged over every patrol on record in results/pooled.json (run.py pooled()), not only the latest invocation; no threshold or check changed",
+   "old": "verdict of the latest 3-run batch alone: results/10.13.json status verified (3 of 3, worst final error 0.36 m)",
+   "new": "verified only when every patrol on record passed; otherwise failed, with pooled_passed, pooled_runs and flaky in results/10.13.json. Now failed, 7 of 8",
+   "reason": "The patrols run by this task's harness passed 7 of 8: the single patrol 1 of 1, the single patrol in ROS domain 85 0 of 1 (RESULT FAILED, final error 1.74 m), results/10.13.json 3 of 3, and a 3-run batch in a separate copy of this stage 3 of 3 (0.35, 0.33, 0.34 m). The latest batch alone published 10.13 as verified while the record held a failure; curriculum/spec.md: a flaky task is failed, with its pass count. Project 13's 10 of 12 is not pooled (different bring-up, and AMCL alpha1 to alpha4 were 0.2 before config/nav2_params.yaml changed on 2026-11-29 00:43); see results/pooled.json, _scope."
+  }
+ ]
 }

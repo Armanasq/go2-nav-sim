@@ -1,0 +1,42 @@
+{
+  "id": "4.17",
+  "title": "Change foot clearance",
+  "status": "verified",
+  "metrics": {
+    "default": {
+      "period_s": 0.5,
+      "stride_m": 0.09386993882831267,
+      "peak_clearance_m": 0.02120849557418323,
+      "speed_m_s": 0.18624038537767854,
+      "duty": 0.639999999999997
+    },
+    "swing008": {
+      "period_s": 0.5,
+      "stride_m": 0.09421193563213934,
+      "peak_clearance_m": 0.06232556311370598,
+      "speed_m_s": 0.18938776954226838,
+      "duty": 0.5799999999999983
+    },
+    "clearance_increase_m": 0.04111706753952275,
+    "changed_clearance_m": 0.06232556311370598
+  },
+  "acceptance": "clearance_increase_m >= 0.03; changed_clearance_m <= 0.095",
+  "checks": {
+    "clearance_increase_m": {
+      "value": 0.04111706753952275,
+      "rule": "clearance_increase_m >= 0.03",
+      "passed": true
+    },
+    "changed_clearance_m": {
+      "value": 0.06232556311370598,
+      "rule": "changed_clearance_m <= 0.095",
+      "passed": true
+    }
+  },
+  "command": "python3 run.py 4.17",
+  "outputs": [
+    "figures/4-17_clearance.png"
+  ],
+  "gait": "default",
+  "wall_s": 59.3
+}

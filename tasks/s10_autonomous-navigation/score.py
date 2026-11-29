@@ -27,6 +27,7 @@ def leg(gt, amcl, t0, t1, goal, world):
                path_m=round(path_length(xy), 2),
                straight_m=round(math.hypot(goal[0] - xy[0][0], goal[1] - xy[0][1]), 2),
                min_clearance_m=round(min(mw.clearance(world, x, y) for x, y in xy), 3),
+               final_yaw_error_deg=round(abs(math.degrees(math.remainder(end[3] - goal[2], 2 * math.pi))), 1) if len(goal) > 2 else None,
                max_displacement_m=round(max(math.hypot(x - xy[0][0], y - xy[0][1]) for x, y in xy), 3))
     T = np.array([r[0] for r in gt])
     e = [math.hypot(x - gt[int(np.argmin(abs(T - t)))][1], y - gt[int(np.argmin(abs(T - t)))][2])
@@ -56,10 +57,12 @@ def replan(plans, gt, box, size, t_end, radius=0.33):
                 if track else None)
 
 
-def stop(gt, t_cancel):
-    """Time from the cancel to standstill (p02's rule) and distance walked from the cancel to the end of the track."""
+def stop(gt, t_cancel, window=6.0):
+    """Time from the cancel to standstill (p02's rule) and distance walked from the cancel to standstill, both within
+    `window` s after the cancel (the next goal may start after that)."""
     sys.path.insert(0, str(P02))
     from measure_stop import stop_time      # p02: first time the 0.5 s windowed true speed stays below 0.02 m/s (imports rclpy)
+    gt = [r for r in gt if r[0] <= t_cancel + window]
     rows = [r[:3] for r in gt]
     t_stop, _ = stop_time(rows, t_cancel)
     g0 = next(r for r in gt if r[0] >= t_cancel)

@@ -13,7 +13,7 @@ a = ap.parse_args()
 SITE = pathlib.Path(a.site).resolve(); fails = 0
 # Chrome cancels a video download once it has the metadata it needs; that is not an error (a missing file still fails the link check).
 MEDIA_ABORT = lambda r: r.failure == 'net::ERR_ABORTED' and urllib.parse.urlparse(r.url).path.endswith(('.mp4', '.webm'))
-SHOTS = ['index.html', 'tutorial/04-*.html', 'projects/*/index.html', 'tasks/index.html', 'tasks/s*/index.html', 'modules/index.html', 'reference.html']
+SHOTS = ['index.html', 'tutorial/04-*.html', 'tutorial/10-*.html', 'projects/*/index.html', 'tasks/index.html', 'tasks/s04*/index.html', 'modules/index.html', 'reference.html']
 
 # 1. links -----------------------------------------------------------------------------------------------------------------
 pages = sorted(SITE.rglob('*.html')); ids = {}
@@ -41,7 +41,10 @@ shot_pages = [p for p in shot_pages if p]
 
 # 2. browser ---------------------------------------------------------------------------------------------------------------
 from playwright.sync_api import sync_playwright  # noqa: E402
-handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(SITE)); handler.log_message = lambda *x: None
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):          # one line per request would bury the results
+        pass
+handler = functools.partial(Quiet, directory=str(SITE))
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler); threading.Thread(target=srv.serve_forever, daemon=True).start()
 base = f'http://127.0.0.1:{srv.server_address[1]}/'
 shots = pathlib.Path(a.shots) if a.shots else None

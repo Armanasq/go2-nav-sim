@@ -1,0 +1,52 @@
+{
+  "id": "11.10",
+  "title": "Mixed-terrain environment",
+  "status": "verified",
+  "metrics": {
+    "outcome": "arrived",
+    "goal_dist_m": 0.12810389142342882,
+    "max_true_step_on_path_m": 0.025,
+    "max_tilt_deg": 10.179747266480277,
+    "fell": false,
+    "contacts": 0,
+    "time_s": 68.08500000000004,
+    "path_length_m": 9.250691646889242,
+    "n_replans": 20,
+    "tilt_removed_deg_median": 0.18337647682968491,
+    "tilt_removed_deg_max": 3.3785072571046486,
+    "n_lethal_cells": 4806,
+    "reached_goal": true,
+    "n_falls": 0,
+    "high_block_contacts": 0,
+    "limit_m": 0.03
+  },
+  "acceptance": "reached_goal == True; max_true_step_on_path_m <= 0.03 (limit, 11.02); n_falls == 0; high_block_contacts == 0. Basis: Course 5.5 m long from A: a 0.025 m bar, a rough patch (blocks up to 0.02 m), a 0.15 m block on the direct line, and the lane walls of the arena. Same planner and follower as 11.09, no knowledge of the course. Scored as 11.09; contact as 11.07.",
+  "checks": {
+    "reached_goal": {
+      "value": true,
+      "rule": "== True",
+      "passed": true
+    },
+    "max_true_step_on_path_m": {
+      "value": 0.025,
+      "rule": "<= 0.03 (limit, 11.02)",
+      "passed": true
+    },
+    "n_falls": {
+      "value": 0,
+      "rule": "== 0",
+      "passed": true
+    },
+    "high_block_contacts": {
+      "value": 0,
+      "rule": "== 0",
+      "passed": true
+    }
+  },
+  "outputs": [
+    "figures/11.10_mixed.png"
+  ],
+  "command": "/usr/bin/python3 tasks/s11_perceptive-locomotion/run.py 11.10",
+  "wall_s": 106.9,
+  "load_avg_1min": 75.3
+}

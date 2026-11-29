@@ -1,0 +1,47 @@
+{
+ "id": "10.07",
+ "status": "failed",
+ "metrics": {
+  "runs": [
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 156.84,
+    "final_error_m": 0.476,
+    "path_m": 11.81,
+    "straight_m": 7.07,
+    "min_clearance_m": 0.443,
+    "amcl_rmse_m": 0.099
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 76.28,
+    "final_error_m": 0.367,
+    "path_m": 10.75,
+    "straight_m": 7.06,
+    "min_clearance_m": 0.451,
+    "amcl_rmse_m": 0.096
+   },
+   {
+    "status_name": "CANCELED",
+    "sim_time_s": 240.06,
+    "final_error_m": 0.38,
+    "path_m": 13.52,
+    "straight_m": 7.06,
+    "min_clearance_m": 0.453,
+    "amcl_rmse_m": 0.156
+   }
+  ],
+  "n_runs": 3,
+  "success_rate": 0.667,
+  "max_final_error_m": 0.476,
+  "min_clearance_m": 0.443,
+  "mean_sim_time_s": 157.7
+ },
+ "acceptance": "success_rate >= 1.0; max_final_error_m <= 0.5; min_clearance_m >= 0.25",
+ "checks": {
+  "success_rate": false,
+  "max_final_error_m": true,
+  "min_clearance_m": true
+ },
+ "command": "python3 run.py 10.07  (up.sh rooms ; nav.py goto 0.0 2.0 3.1416) x 3"
+}

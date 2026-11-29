@@ -1,0 +1,293 @@
+{
+  "id": "11.05",
+  "title": "Climb one step autonomously",
+  "status": "verified",
+  "metrics": {
+    "h": 0.02,
+    "limit_m": 0.03,
+    "trials": [
+      {
+        "h": 0.02,
+        "yaw_deg": -10.0,
+        "decision": "traversable",
+        "h_detected": 0.01995043663744746,
+        "edge_belief_err_m": 0.031465761682191756,
+        "front_dist_before_climb_m": 0.06650922296783432,
+        "walked": true,
+        "on_top": true,
+        "success": true,
+        "tilt_end_deg": 0.3689519112099921,
+        "tilt_max_deg": 7.547880038258891,
+        "fell": false,
+        "feet_past_edge": [
+          0.7534057789428263,
+          0.7421243843820867,
+          0.36518900669141724,
+          0.3559299648751876
+        ],
+        "feet_z_rel": [
+          0.01950319497911264,
+          0.01984297839055313,
+          0.020079886282099654,
+          0.020105070370128098
+        ]
+      },
+      {
+        "h": 0.02,
+        "yaw_deg": -5.0,
+        "decision": "traversable",
+        "h_detected": 0.01865390744905625,
+        "edge_belief_err_m": 0.005801996152864142,
+        "front_dist_before_climb_m": 0.10462570206752242,
+        "walked": true,
+        "on_top": true,
+        "success": true,
+        "tilt_end_deg": 0.3666024448165962,
+        "tilt_max_deg": 7.971982481270578,
+        "fell": false,
+        "feet_past_edge": [
+          0.7084927050211561,
+          0.6967948796069756,
+          0.32012555067903264,
+          0.308918833970818
+        ],
+        "feet_z_rel": [
+          0.019446548163094268,
+          0.019478836708649416,
+          0.0190163861812776,
+          0.020026042313665116
+        ]
+      },
+      {
+        "h": 0.02,
+        "yaw_deg": 0.0,
+        "decision": "traversable",
+        "h_detected": 0.019318774705230204,
+        "edge_belief_err_m": 0.01769259798409728,
+        "front_dist_before_climb_m": 0.07930071220200519,
+        "walked": true,
+        "on_top": true,
+        "success": true,
+        "tilt_end_deg": 0.3886106344019756,
+        "tilt_max_deg": 7.887525788265251,
+        "fell": false,
+        "feet_past_edge": [
+          0.7358250916921952,
+          0.7494399536407064,
+          0.3483339683988767,
+          0.36159830434362644
+        ],
+        "feet_z_rel": [
+          0.019020792627538398,
+          0.020496022005274124,
+          0.019139238683263456,
+          0.020401767909033634
+        ]
+      },
+      {
+        "h": 0.02,
+        "yaw_deg": 5.0,
+        "decision": "traversable",
+        "h_detected": 0.019588918952201197,
+        "edge_belief_err_m": -0.017117506907190105,
+        "front_dist_before_climb_m": 0.09370816280542654,
+        "walked": true,
+        "on_top": true,
+        "success": true,
+        "tilt_end_deg": 0.2405529999742404,
+        "tilt_max_deg": 7.760424659059067,
+        "fell": false,
+        "feet_past_edge": [
+          0.7039689745253351,
+          0.6923480997270833,
+          0.3170178690693059,
+          0.3053153326418882
+        ],
+        "feet_z_rel": [
+          0.020228194973308924,
+          0.019909668340125627,
+          0.019235777184729602,
+          0.0201769016826725
+        ]
+      },
+      {
+        "h": 0.02,
+        "yaw_deg": 10.0,
+        "decision": "traversable",
+        "h_detected": 0.019755821903193624,
+        "edge_belief_err_m": -0.030974878425338276,
+        "front_dist_before_climb_m": 0.12264386198687502,
+        "walked": true,
+        "on_top": true,
+        "success": true,
+        "tilt_end_deg": 0.5526510215632118,
+        "tilt_max_deg": 8.406457497852193,
+        "fell": false,
+        "feet_past_edge": [
+          0.6712771560321098,
+          0.6757108742614553,
+          0.28239885599162384,
+          0.289163210468863
+        ],
+        "feet_z_rel": [
+          0.0203807988584327,
+          0.01980105109712458,
+          0.019340492262846433,
+          0.019574576700942196
+        ]
+      }
+    ],
+    "climb_success_rate": 1.0,
+    "max_standing_tilt_deg": 0.5526510215632118,
+    "n_falls": 0,
+    "mujoco_path": {
+      "ran": true,
+      "what": "s05 lib_step.cross_edge in MuJoCo, true step h, planned on the perceived height and edge",
+      "x_e_m": 0.49,
+      "length_m": 0.7,
+      "n": 5,
+      "n_success": 5,
+      "trials": [
+        {
+          "h": 0.02,
+          "h_hat": 0.01995043663744746,
+          "edge_err": 0.031465761682191756,
+          "up": "done",
+          "on_top": true,
+          "success": true,
+          "feet_z_minus_h": [
+            0.009240077149339044,
+            0.009213695450749976,
+            0.009172109619381186,
+            0.009232130167889391
+          ],
+          "feet_x_past_edge": [
+            0.49788077971291245,
+            0.5009711364361957,
+            0.1206878154460086,
+            0.11706791304660302
+          ],
+          "z_stand": 0.009214417858178038,
+          "max_tilt_deg": 3.397034061701095,
+          "sim_time_s": 69.00000000002059
+        },
+        {
+          "h": 0.02,
+          "h_hat": 0.01865390744905625,
+          "edge_err": 0.005801996152864142,
+          "up": "done",
+          "on_top": true,
+          "success": true,
+          "feet_z_minus_h": [
+            0.00929037816857924,
+            0.009174781624942108,
+            0.009112290340236435,
+            0.009285246764127581
+          ],
+          "feet_x_past_edge": [
+            0.47210388880472975,
+            0.47541160550670947,
+            0.09506109206980395,
+            0.09137860488595617
+          ],
+          "z_stand": 0.009214417858178038,
+          "max_tilt_deg": 3.4259063319402583,
+          "sim_time_s": 69.00000000002059
+        },
+        {
+          "h": 0.02,
+          "h_hat": 0.019318774705230204,
+          "edge_err": 0.01769259798409728,
+          "up": "done",
+          "on_top": true,
+          "success": true,
+          "feet_z_minus_h": [
+            0.00926486871901851,
+            0.009194357340461385,
+            0.009142209402456598,
+            0.00925828585863316
+          ],
+          "feet_x_past_edge": [
+            0.4840491815563681,
+            0.4872526579809964,
+            0.1069286050970446,
+            0.10328033421272975
+          ],
+          "z_stand": 0.009214417858178038,
+          "max_tilt_deg": 3.411129166991819,
+          "sim_time_s": 69.00000000002059
+        },
+        {
+          "h": 0.02,
+          "h_hat": 0.019588918952201197,
+          "edge_err": -0.017117506907190105,
+          "up": "done",
+          "on_top": true,
+          "success": true,
+          "feet_z_minus_h": [
+            0.009256919661275776,
+            0.009200364825477054,
+            0.00915166580267195,
+            0.009250100390645933
+          ],
+          "feet_x_past_edge": [
+            0.44926730410534055,
+            0.45242447506846917,
+            0.07212922904956887,
+            0.0684960824753883
+          ],
+          "z_stand": 0.009214417858178038,
+          "max_tilt_deg": 3.4058920278125835,
+          "sim_time_s": 69.00000000002059
+        },
+        {
+          "h": 0.02,
+          "h_hat": 0.019755821903193624,
+          "edge_err": -0.030974878425338276,
+          "up": "done",
+          "on_top": true,
+          "success": true,
+          "feet_z_minus_h": [
+            0.009248670547984662,
+            0.009206759933616793,
+            0.009161592356234944,
+            0.00924145351577323
+          ],
+          "feet_x_past_edge": [
+            0.4354342754211833,
+            0.43855401003824324,
+            0.05826239224295293,
+            0.05465224635483046
+          ],
+          "z_stand": 0.009214417858178038,
+          "max_tilt_deg": 3.4007268594664715,
+          "sim_time_s": 69.00000000002059
+        }
+      ]
+    }
+  },
+  "acceptance": "climb_success_rate >= 0.8; max_standing_tilt_deg <= 5.0; n_falls == 0. Basis: 5 trials on a step of height limit - 0.01 m (raised gait), edge normal -10, -5, 0, +5, +10 deg, 1.8 m ahead: detect, classify (must be traversable), approach and align as 11.04, then walk on /odom with the heading held on the detected normal until the base is 0.50 m past the detected edge, stand 1.5 s. Success: all four foot centres on the top (at least h/2 above their standing height on the floor, measured before the trial, and past the true edge by more than the foot radius; was 'higher than h + 0.01 m', see changes), standing roll and pitch under 5 deg. Fall: roll or pitch over 30 deg at any time. The MuJoCo path (s05 lib_step.cross_edge driven by a perceived height) is used only when results/5.08.json exists with status verified.",
+  "checks": {
+    "climb_success_rate": {
+      "value": 1.0,
+      "rule": ">= 0.8",
+      "passed": true
+    },
+    "max_standing_tilt_deg": {
+      "value": 0.5526510215632118,
+      "rule": "<= 5.0",
+      "passed": true
+    },
+    "n_falls": {
+      "value": 0,
+      "rule": "== 0",
+      "passed": true
+    }
+  },
+  "outputs": [
+    "figures/11.05_climb.png"
+  ],
+  "command": "/usr/bin/python3 tasks/s11_perceptive-locomotion/run.py 11.05",
+  "wall_s": 475.5,
+  "load_avg_1min": 40.8
+}

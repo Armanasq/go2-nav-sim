@@ -4,6 +4,7 @@ usage: python run.py <task-id>|all      e.g. python run.py 3.10
 Writes results/<id>.json (measured values, thresholds from acceptance.json, pass/fail), figures/ and, for 3.01, 3.02, 3.08 and
 3.11, media/. Wrap runs that render in `flock /tmp/go2_render.lock`; RENDER=0 skips rendering."""
 import json
+from typing import Any
 import os
 import sys
 import time
@@ -116,7 +117,8 @@ def t301():
     outputs = []
     if RENDER:
         with sim.Recorder(m, distance=1.1, azimuth=150, elevation=-10, contacts=True) as rec:
-            outputs.append(str(rec.still(d, MEDIA / '3-01_rest.png').relative_to(HERE)))
+            png = rec.still(d, MEDIA / '3-01_rest.png'); assert png is not None
+            outputs.append(str(png.relative_to(HERE)))
     fig, ax = plt.subplots(figsize=(6.4, 3.0))
     names = list(split)
     ax.bar(names, split.values(), color=[fs.LEGS.get(n, fs.C['gt']) for n in names])
@@ -488,8 +490,9 @@ def place(pose, xy, recentre=True):
 def three_leg_stats(pose, log, w, legs=('FR', 'RL', 'RR')):
     mg = margins(log, w, legs)
     rpy, p = log['rpy'][w], log['p'][w]
-    return dict(min_margin_m=float(mg.min()), stance_contact_fraction=in_contact(log, w, legs), max_stance_slip_m=slip(log, w, legs),
-                max_attitude_change_deg=float(np.abs(deg(rpy[:, :2] - rpy[0, :2])).max()), max_height_change_m=float(np.abs(p[:, 2] - p[0, 2]).max())), mg
+    st: dict[str, Any] = dict(min_margin_m=float(mg.min()), stance_contact_fraction=in_contact(log, w, legs), max_stance_slip_m=slip(log, w, legs),
+                max_attitude_change_deg=float(np.abs(deg(rpy[:, :2] - rpy[0, :2])).max()), max_height_change_m=float(np.abs(p[:, 2] - p[0, 2]).max()))
+    return st, mg
 
 
 def lift_figure(name, title, log, t0, spans, mg_t, mg):

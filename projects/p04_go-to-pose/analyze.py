@@ -18,6 +18,13 @@ import make_arena as arena  # noqa: E402  (obstacle list and marker A)
 GREY, BLUE, RED = '0.35', 'tab:blue', 'tab:red'
 
 
+def has_rows(name):
+    """False for a log that holds only the header: go_to_pose.py writes it at start-up and the first row only once
+    /odom arrives, so a Ctrl-C before the first tick leaves a header-only file."""
+    with open(HERE / 'results' / f'{name}.csv') as f:
+        return sum(1 for _ in zip(range(2), f)) > 1
+
+
 def load(name):
     with open(HERE / 'results' / f'{name}.csv') as f:
         rows = list(csv.DictReader(f))
@@ -37,24 +44,37 @@ def goals(r):
     for g in np.unique(r['goal']).astype(int):
         i = np.flatnonzero(r['goal'] == g)
         end = i[np.isin(r['phase'][i], ['done', 'timeout', 'abort'])]
-        j = i[r['phase'][i] != 'drive'][0]                      # first row after the drive phase
+        after = i[r['phase'][i] != 'drive']
         k = i[-1]                                               # the row the node printed its errors from
+        j = after[0] if len(after) else k                       # first row after the drive phase
+        cut = not len(end)                                      # log stopped by Ctrl-C or kill before this goal ended
+        if cut:
+            end = i[-1:]
         e = lambda n, p='': math.hypot(r[p + 'x'][n] - r[p + 'goal_x'][n], r[p + 'y'][n] - r[p + 'goal_y'][n])
         path = float(np.sum(np.hypot(np.diff(r['gt_x'][i]), np.diff(r['gt_y'][i]))))
         w = r['w_cmd'][i][np.abs(r['w_cmd'][i]) > 0.25]       # ignore small steering noise
-        out.append((g, r['t'][end[0]] - r['t'][i[0]], r['phase'][k], e(j), e(k), wrap_deg(r['yaw'][k] - r['goal_yaw'][k]),
+        out.append((g, r['t'][end[0]] - r['t'][i[0]], 'interrupted' if cut else r['phase'][k], e(j), e(k), wrap_deg(r['yaw'][k] - r['goal_yaw'][k]),
                     e(k, 'gt_'), wrap_deg(r['gt_yaw'][k] - r['gt_goal_yaw'][k]), path, int(np.sum(np.diff(np.sign(w)) != 0))))
     return out
 
 
 def table(name):
+    if not has_rows(name):
+        print(f'\nskipped {name}: no rows (stopped before the first tick)')
+        return
     rows = goals(load(name))
     print(f'\n{name}\n| Goal | Time, s | Outcome | /odom error at end of drive, m | /odom error, m | deg '
           '| True error, m | deg | True path, m | Turn reversals |')
     print('|---|---|---|---|---|---|---|---|---|---|')
     for g, t, ph, ed, eo, ho, eg, hg, p, n in rows:
         print(f'| {g} | {t:.1f} | {ph} | {ed:.3f} | {eo:.3f} | {ho:+.1f} | {eg:.3f} | {hg:+.1f} | {p:.2f} | {n} |')
-    t, ed, eo, ho, eg, hg, p, n = (np.array(c) for i, c in enumerate(zip(*rows)) if i not in (0, 2))
+    done = [row for row in rows if row[2] != 'interrupted']
+    if len(done) < len(rows):
+        print(f'{len(rows) - len(done)} goal(s) interrupted (Ctrl-C or kill before the goal ended): '
+              'their row shows the state at the last logged tick and is left out of "all"')
+    if not done:
+        return
+    t, ed, eo, ho, eg, hg, p, n = (np.array(c) for i, c in enumerate(zip(*done)) if i not in (0, 2))
     print(f'| all | {t.sum():.1f} | | mean {ed.mean():.3f} | mean {eo.mean():.3f} | mean abs {np.abs(ho).mean():.1f} '
           f'| mean {eg.mean():.3f} | mean abs {np.abs(hg).mean():.1f} | {p.sum():.2f} | {n.sum()} |')
 
@@ -63,6 +83,9 @@ def sway(name, t0=1.0, t1=5.0):
     """Heading sway of the trunk while walking straight to goal 1: what k_alpha multiplies even when the robot is on course."""
     r = load(name)
     m = (r['goal'] == 1) & (r['t'] > t0) & (r['t'] < t1)
+    if np.sum(m) < 20:
+        print(f'{name}: skipped the heading sway, the log has under 1 s of goal 1 between {t0:.0f} and {t1:.0f} s')
+        return
     for k, label in (('yaw', '/odom'), ('gt_yaw', 'true')):
         y = np.degrees(np.unwrap(r[k][m]))
         y -= np.polyval(np.polyfit(r['t'][m], y, 1), r['t'][m])          # remove the slow heading change
@@ -75,6 +98,9 @@ def near(name, goal=2, radius=0.3):
     r = load(name)
     i = np.flatnonzero((r['goal'] == goal) & (r['phase'] == 'drive'))
     m = np.hypot(r['goal_x'][i] - r['x'][i], r['goal_y'][i] - r['y'][i]) < radius
+    if not m.any():
+        print(f'{name}, goal {goal}: skipped, /odom never put the robot within {radius} m of it in this log')
+        return
     t = r['t'][i] - r['t'][i[0]]
     print(f'{name}, goal {goal}: within {radius} m after {t[np.argmax(m)]:.1f} s, then {np.sum(np.diff(t)[m[1:]]):.1f} s of drive '
           f'with median v {np.median(r["v_cmd"][i][m]):.2f} m/s and |w| at the 0.5 rad/s limit '
@@ -122,7 +148,7 @@ def main():
     pre = 'my_' if '--mine' in args else ''
     names = [a for a in args if a != '--mine'] or sorted(
         p.stem for p in (HERE / 'results').glob(pre + '*.csv') if pre or not p.stem.startswith('my_'))
-    have = lambda *ns: all((HERE / 'results' / f'{pre}{n}.csv').exists() for n in ns)
+    have = lambda *ns: all((HERE / 'results' / f'{pre}{n}.csv').exists() and has_rows(pre + n) for n in ns)
     for n in names:
         table(n)
     print()
@@ -139,6 +165,9 @@ def main():
         print(f'\nwrote figures/{pre}trajectories.png')
     if not have('run', 'high_gains', 'k_alpha_20'):
         print(f'skipped figures/{pre}gains.png: it needs results/{pre}run.csv, {pre}high_gains.csv and {pre}k_alpha_20.csv')
+        return
+    if not all((load(pre + n)['goal'] == 2).any() for n in ('run', 'k_alpha_20')):
+        print(f'skipped figures/{pre}gains.png: {pre}run.csv or {pre}k_alpha_20.csv stops before goal 2; record it again')
         return
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.8), gridspec_kw={'width_ratios': [1.4, 0.9, 1.1]})
     total = sum(g[1] for g in goals(load(pre + 'high_gains')))

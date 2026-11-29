@@ -43,37 +43,54 @@ for t in /lidar/points /scan /camera/image_raw /camera/depth/image_raw /imu/data
 
 ![TF frames odom, base_footprint, base_link and the sensor frames, each sensor topic linked to the frame its messages are stamped in](img/c06-sensor-frames.png)
 
-*Where each topic hangs in TF. Dashed edges are fixed joints with their offsets from `go2_nav.xacro`; to use a lidar point in `base_link`, TF applies the (0, 0, 0.10) edge.*
+*Where each topic hangs in TF. Dashed edges are fixed joints with their offsets from `go2_nav.xacro`; to use a lidar point in `base_link`, TF applies the (0, 0, 0.10) edge. Only `odom_ekf` publishes `odom` to `base_footprint` ([chapter 9](09-state-estimation.md), Task 3).*
 
 `world` is not in the TF tree. `/odom_gt` is a separate answer key from the simulator, so RViz cannot draw it; read it with
 `ros2 topic echo`.
 
-Check: five frames you can find in the figure, and `world` that you cannot.
+Check: the four frames `lidar_link`, `base_footprint`, `camera_optical` and `base_link`, which you can find in the figure, and
+`world`, which you cannot.
 
 ### 1.2 Measure the base_footprint to base_link offset
 
-Objective: see the constant that every sensor height inherits.
+Objective: see the transform that every sensor height inherits, and check it against ground truth.
 
 ```bash
 ros2 run tf2_ros tf2_echo base_footprint base_link
+ros2 topic echo --once /odom_gt --field pose.pose.position.z
 ```
 
 ```
-At time 328.720000000
-- Translation: [0.000, 0.000, 0.426]
-- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+At time 20.420000000
+- Translation: [0.000, 0.000, 0.228]
+- Rotation: in Quaternion (xyzw) [0.001, -0.002, 0.000, 1.000]
+...
+0.21562221685796693
 ```
 
-The real trunk stands 0.216 m above the floor (`/odom_gt` z in [chapter 7](07-make-it-walk.md), Task 4), so every sensor sits
-0.426 − 0.216 = 0.21 m too high in TF. CHAMP's `base_to_footprint` estimator gets no foot contacts in this setup and assumes straight legs. It also
-publishes no roll or pitch, so the trunk's tilt never reaches TF. This is a known open issue; [chapter 9](09-state-estimation.md)
-works around it.
+`trunk_tf.py` publishes this edge from the IMU's roll and pitch and the height of the two lowest feet
+([chapter 1](01-legged-robot-foundations.md#42-measure-base_footprint-to-base_link), task 4.2, derives it with these numbers).
+The trunk stands 0.216 m above the floor by ground truth, so every sensor sits 0.228 − 0.216 = 0.012 m too high in TF: the
+foot spheres sink 12 mm into Gazebo's floor and the transform assumes they do not. Over three recorded missions `trunk_eval.py`
+gave the same 1.2 cm mean height error and 0.07 to 0.11° RMSE in roll and pitch (`docs/runs/run_n*.json`, key `trunk`).
 
-![Side section of the Go2 standing on the floor with the 16 lidar beams fanning from lidar_link, the camera's vertical field of view from camera_link, the lowest beam meeting the floor 1.18 m ahead, and base_footprint drawn 0.426 m below base_link, under the floor](img/c06-sensor-mounts.png)
+What the 1.2 cm means for each sensor. A lidar return keeps its height error unchanged at any range, so the scan band sits
+1.2 cm lower above the floor than its numbers say (task 2.3). A tilt error is different: it grows with range as
+$d\tan\delta$, so the 0.1° of roll error here moves a wall return 10 m away by $10 \tan 0.1° = 1.7$ cm, the same as the
+height error, and a 1° error by 17 cm. In simulation the IMU's attitude is the true one; on a real Go2 it comes from a filter,
+and that error is the one to measure first.
+
+With `sim.launch.py base_tf:=champ` the same echo printed `Translation: [0.000, 0.000, 0.426]` and the identity rotation at
+every stamp: CHAMP's `base_to_footprint` estimator gets no foot contacts in this setup and assumes straight legs, so every
+sensor sat 0.426 − 0.216 = 0.21 m too high and the trunk's tilt never reached TF. Earlier versions of this stack ran that way,
+and chapter 9's step 1 of Task 2.2 explains what the estimator did about it.
+
+![Side section of the Go2 standing on the floor with the 16 lidar beams fanning from lidar_link, the camera's vertical field of view from camera_link, the lowest beam meeting the floor 1.18 m ahead, base_footprint 0.228 m below base_link and 1.2 cm under the floor, and with base_tf:=champ 0.426 m below base_link](img/c06-sensor-mounts.png)
 
 *Mount offsets from `go2_nav.xacro`, drawn on the MuJoCo Go2 posed by IK with `base_link` at the 0.216 m standing height of [chapter 7](07-make-it-walk.md#44-measure-how-the-trunk-moves-while-walking). Beams every 2° over ±15°. The 42.1° vertical field of view follows from 1.2 rad horizontal at 640 × 360.*
 
-Check: translation (0, 0, 0.426) and the identity rotation.
+Check: translation (0, 0, 0.22 to 0.23) with roll and pitch of a fraction of a degree while standing, and `/odom_gt` z about
+1.2 cm lower.
 
 ### 1.3 Read the camera's optical frame
 
@@ -152,9 +169,11 @@ Objective: confirm the floor rings never reach `/scan`.
 Look at LaserScan (red). It outlines the walls and the sides of boxes and cylinders that face the robot. There must be no red
 circle on open floor.
 
-The lowest beams hit the floor 1.2 m ahead. Heights in `base_footprint` read 0.21 m too high (Task 1.2), so a height band
-chosen as if that frame were on the floor keeps floor returns, and they turn into phantom walls.
-[Chapter 10](10-mapping-and-navigation.md#52-the-scan-plane) shows the band that works.
+The lowest beams hit the floor 1.2 m ahead, at +0.012 m in `base_footprint` (Task 1.2). The band of `config/scan.yaml`,
+0.09 to 0.69 m in that frame, starts 7.8 cm above the floor, so the floor rings stay out of `/scan`. A band whose frame is wrong
+keeps them: with `sim.launch.py base_tf:=champ` and the default estimation, 866 of the 901 beams of `/scan` read under 1.5 m,
+the floor ring as a circle of phantom walls ([chapter 1](01-legged-robot-foundations.md#42-measure-base_footprint-to-base_link),
+Common mistakes). [Chapter 10](10-mapping-and-navigation.md#52-the-scan-plane) derives the band.
 
 Check: red only on walls and obstacles.
 
@@ -226,7 +245,7 @@ Check: mean z between 9.6 and 10.0 while standing. A mean near -9.8 means the IM
 Objective: compare each sensor's rate with the table.
 
 ```bash
-timeout 5 gz stats -d 2 | tail -n 1
+timeout 5 gz stats -d 2 2>/dev/null | tail -n 1
 for t in /lidar/points /scan /camera/image_raw /imu/data /odom_gt /joint_states; do
   echo "$t $(timeout 12 ros2 topic hz -s $t --window 20 2>/dev/null | grep -m1 average)"; done
 ```
@@ -241,12 +260,14 @@ Factor[0.96] SimTime[145.93] RealTime[162.40] Paused[F]
 /joint_states average rate: 250.000
 ```
 
-`grep -m1` exits after the first match, and `ros2 topic hz` then prints a `BrokenPipeError` traceback as it writes its next
-line; `2>/dev/null` hides that noise. `-s` measures in simulation time. The lidar, IMU and ground truth keep their nominal
-rates. The camera did not: this run shared the machine and its GPU with six other simulators (load average 62 on 32 threads),
-and the camera, which is rendered, fell to 5.0 Hz; an earlier run beside seven simulators read 1.6 Hz (my reading of the cause;
-on an idle machine it publishes at 10 Hz). On that earlier run, a wall-clock measurement at a real-time factor of 0.87 read
-6.8 Hz for the lidar, 0.9 Hz for the camera and 67.5 Hz for the IMU: without `-s`, rates scale with the real-time factor.
+`gz stats` can print `Exception sending a multicast message:Network is unreachable` on stderr before the `Factor` line; it is
+harmless, and `2>/dev/null` hides it. `grep -m1` exits after the first match, and `ros2 topic hz` then prints a
+`BrokenPipeError` traceback as it writes its next line; `2>/dev/null` hides that too. `-s` measures in simulation time. The
+lidar, IMU and ground truth keep their nominal rates. The camera did not: the machine was busy
+(load average 62 on 32 threads), and the camera, which is rendered, fell to 5.0 Hz against the 10 Hz that `sensors.xacro` asks
+for.
+
+Run the same loop without `-s` and compare the rates with the `Factor` from `gz stats`: wall-clock rates scale with it.
 
 ![Tick marks for each message over 0.3 s: 250 Hz joint states, 100 Hz IMU, 50 Hz ground truth and 10 Hz lidar, RGB and depth](img/c06-sensor-rates.png)
 

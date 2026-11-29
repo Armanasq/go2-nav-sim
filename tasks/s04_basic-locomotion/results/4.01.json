@@ -1,40 +1,50 @@
 {
   "id": "4.01",
   "title": "One footstep",
-  "status": "failed",
+  "status": "verified",
   "metrics": {
-    "stepping_feet": [],
-    "stepping_pair_is_rf_lh": false,
-    "liftoffs_per_stepping_foot": 0,
-    "stepping_peak_clearance_m": 0.0,
-    "other_pair_max_clearance_m": NaN,
-    "swing_time_s": {},
-    "body_displacement_m": 0.001778973624463441
+    "stepping_feet": [
+      "lh",
+      "rf"
+    ],
+    "stepping_pair_is_rf_lh": true,
+    "liftoffs_per_stepping_foot": 1,
+    "stepping_peak_clearance_m": 0.022224173760261284,
+    "other_pair_max_clearance_m": 0.0011194213344918325,
+    "swing_time_s": {
+      "rf": [
+        0.1
+      ],
+      "lh": [
+        0.1
+      ]
+    },
+    "body_displacement_m": 0.008993850796719587
   },
   "acceptance": "stepping_pair_is_rf_lh == true; liftoffs_per_stepping_foot == 1; stepping_peak_clearance_m >= 0.01; other_pair_max_clearance_m <= 0.005; body_displacement_m <= 0.05",
   "checks": {
     "stepping_pair_is_rf_lh": {
-      "value": false,
+      "value": true,
       "rule": "stepping_pair_is_rf_lh == true",
-      "passed": false
+      "passed": true
     },
     "liftoffs_per_stepping_foot": {
-      "value": 0,
+      "value": 1,
       "rule": "liftoffs_per_stepping_foot == 1",
-      "passed": false
+      "passed": true
     },
     "stepping_peak_clearance_m": {
-      "value": 0.0,
+      "value": 0.022224173760261284,
       "rule": "stepping_peak_clearance_m >= 0.01",
-      "passed": false
+      "passed": true
     },
     "other_pair_max_clearance_m": {
-      "value": NaN,
+      "value": 0.0011194213344918325,
       "rule": "other_pair_max_clearance_m <= 0.005",
-      "passed": false
+      "passed": true
     },
     "body_displacement_m": {
-      "value": 0.001778973624463441,
+      "value": 0.008993850796719587,
       "rule": "body_displacement_m <= 0.05",
       "passed": true
     }
@@ -44,5 +54,5 @@
     "figures/4-01_footstep.png"
   ],
   "gait": "default",
-  "wall_s": 2.6
+  "wall_s": 3.8
 }

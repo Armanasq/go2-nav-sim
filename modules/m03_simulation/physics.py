@@ -8,6 +8,7 @@ strings) and to read model parameters. validate.py runs the experiments and comp
   contact       MuJoCo's soft-constraint model: solref -> stiffness and damping, solimp -> impedance d(r), regulariser R,
                 reference acceleration, steady penetration and friction creep
   models        MJCF builders for the test rigs"""
+from typing import cast
 import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
@@ -130,7 +131,7 @@ def pd_saturated_reference(t_end, inertia, b, frictionloss, kp, kd, q_des, tau_m
 
     def stop(t, y):
         return y[1] - 1e-9 * np.sign(q_des - q0)
-    stop.terminal, stop.direction = True, -np.sign(q_des - q0)
+    stop.terminal, stop.direction = True, -np.sign(q_des - q0)  # type: ignore[reportFunctionMemberAccess]  # scipy: solve_ivp reads event options as attributes of the function
     return solve_ivp(f, (0, t_end), [q0, dq0], method='DOP853', rtol=rtol, atol=1e-13, dense_output=True, events=stop,
                      max_step=1e-4)
 
@@ -203,7 +204,7 @@ def steady_penetration(f_normal, diag_a, solref, solimp, margin=0.0, h=0.002, re
     def g(u):
         d = impedance(u, solimp)
         return K * d * d * u - (1 - d) * diag_a * f_normal
-    u = brentq(g, 0.0, 1.0, xtol=1e-15, rtol=1e-14)
+    u = cast(float, brentq(g, 0.0, 1.0, xtol=1e-15, rtol=1e-14))  # type: ignore[reportArgumentType]  # scipy has no stubs: rtol type inferred from its default, return from the full_output branch
     return u - margin
 
 

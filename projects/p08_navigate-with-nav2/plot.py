@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Figure and results table from results/*.json and .npz.
 usage: python3 projects/p08_navigate-with-nav2/plot.py OUT.png RUN [RUN ...]      e.g. patrol.png patrol_1 box_1
-One panel per run; prints the results table in Markdown."""
+One panel per run; prints the results table in Markdown. OUT = - prints the table only."""
 import json, pathlib, sys
 
 import matplotlib
@@ -36,8 +36,8 @@ def plans_of(d):
 def main():
     out, names = sys.argv[1], sys.argv[2:]
     runs = [(json.loads((HERE / f'results/{n}.json').read_text()), np.load(HERE / f'results/{n}.npz')) for n in names]
-    fig, axes = plt.subplots(1, len(runs), figsize=(6.5 * len(runs), 5.6), squeeze=False); axes = axes[0]
-    for ax, (j, d) in zip(axes, runs):
+    fig, axes = plt.subplots(1, len(runs) if out != '-' else 1, figsize=(6.5 * len(runs), 5.6), squeeze=False); axes = axes[0]
+    for ax, (j, d) in zip(axes, runs if out != '-' else []):
         draw_arena(ax, j['waypoints'])
         gt = d['gt'][(d['gt'][:, 0] >= j['t_start']) & (d['gt'][:, 0] <= j['t_end'])]
         am = d['amcl'][d['amcl'][:, 0] >= j['t_start']]
@@ -58,17 +58,23 @@ def main():
             ax.plot(*b['robot'], 'x', color='black', ms=9, mew=2, label='robot when the box appeared')
         ax.set_title(f"{j['name']}: {j['result']}, missed {j['missed_waypoints']}, {j['time_s']} s", fontsize=10)
         ax.legend(loc='lower center', fontsize=8, bbox_to_anchor=(0.5, -0.3), ncol=2)
-    fig.tight_layout(); (HERE / 'figures').mkdir(exist_ok=True)
-    fig.savefig(HERE / 'figures' / out, dpi=110, bbox_inches='tight'); print('figures/' + out)
+    if out != '-':
+        fig.tight_layout(); (HERE / 'figures').mkdir(exist_ok=True)
+        fig.savefig(HERE / 'figures' / out, dpi=110, bbox_inches='tight'); print('figures/' + out)
 
-    print('| Run | Box | Result | Missed | Time (s) | Legs 0-3 (s) | Walked (m) | End error (m) | AMCL RMSE / max (m) |')
-    print('|---|---|---|---|---|---|---|---|---|')
+    print('| Run | Yaw tol (rad) | Box | Result | Missed | Time (s) | Legs 0-3 (s) | Walked (m) | End error (m) | AMCL RMSE / max (m) '
+          '| Replan after (s) | Plan before / after (m) | Plan / robot clearance to box (m) |')
+    print('|' + '---|' * 13)
     for j, _ in runs:
-        print(f"| {j['name']} | {'yes' if j['box'] else 'no'} | {j['result']} | {j['missed_waypoints']} | {j['time_s']} | "
-              f"{', '.join(map(str, j['leg_times_s']))} | {j['path_m']} | {j['final_error_m']} | {j['amcl_rmse_m']} / {j['amcl_max_m']} |")
-    for j, _ in runs:
-        if j.get('box_run'):
-            print(json.dumps({k: v for k, v in j['box_run'].items() if not k.startswith('t')}))
+        b = j.get('box_run') or {}
+        box = (f"{b['replan_after_s']} | {b['plan_before_len_m']} / {b['plan_after_len_m']} | {b['plan_after_clear_m']} / {b['robot_clear_m']}"
+               if 'replan_after_s' in b else '- | - | -')
+        print(f"| {j['name']} | {j['yaw_tol']:.2f} | {'yes' if j['box'] else 'no'} | {j['result']} | {j['missed_waypoints']} | {j['time_s']} | "
+              f"{', '.join(map(str, j['leg_times_s']))} | {j['path_m']} | {j['final_error_m']} | {j['amcl_rmse_m']} / {j['amcl_max_m']} | {box} |")
+    for j, d in runs:                                      # leg 2 (waypoint 1 to 2): gap or south route, plan by plan
+        if len(j['arrivals']) >= 3:
+            route, switches = pl.route_string([xy for t, xy in plans_of(d) if j['arrivals'][1] < t <= j['arrivals'][2]])
+            print(f"{j['name']} leg 2: {len(route)} plans, {switches} switches, {route}")
 
 
 if __name__ == '__main__':

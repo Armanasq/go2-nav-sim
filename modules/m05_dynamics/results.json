@@ -78,13 +78,13 @@
   "foot_jac_vs_mujoco_max": 1.7763568394002505e-15,
   "foot_jacdot_v_vs_mujoco_max": 4.440892098500626e-14,
   "timing_ms_per_call": {
-   "rnea": 1.820862164036953,
-   "crba": 2.3017023260254064,
-   "aba": 2.8889182840466674,
-   "fd": 4.218088260033255
+   "rnea": 1.7198444720343105,
+   "crba": 2.0420040379722195,
+   "aba": 2.7249255619790347,
+   "fd": 4.012704093929642
   },
   "total_mass_kg": 15.206408000000003,
-  "wall_s": 11.415692578000744,
+  "wall_s": 10.619475433000844,
   "M_stand": [
    [
     15.206408000000003,
@@ -493,7 +493,7 @@
   "ct_rms_friction_rad": 0.018965409267488444,
   "pdg_over_ct_rms_ratio_friction": 4.640546521109011,
   "flight_base_pos_dev_max_m": 4.3055053874407074e-16,
-  "flight_base_rot_dev_max_rad": 2.1073424255447017e-08,
+  "flight_base_rot_dev_max_rad": 1.153444131270885e-14,
   "flight_joint_dev_max_rad": 6.661338147750939e-16,
   "flight_base_rotation_final_deg": 10.746816582289016
  },
@@ -624,6 +624,8 @@
   ],
   "squat_calf_rate_max": 0.973473540314224,
   "squat_eom_residual_max": 1.6929813024481613,
+  "squat_contact_point_acc_max": 3.8476549097411303,
+  "squat_contact_point_acc_rms": 0.24304367531528615,
   "squat_rolling_normal_acc_bound": 0.020848316141221998,
   "squat_condim3_force_rms_over_mg": 0.0009360794918086033,
   "squat_condim3_force_max_over_mg": 0.018317336726667164,
@@ -636,238 +638,280 @@
   ],
   "squat_condim3_calf_rate_max": 1.003589612948243,
   "squat_condim3_eom_residual_max": 1.7763568394002505e-13,
+  "squat_condim3_contact_point_acc_max": 4.3339294550709715,
+  "squat_condim3_contact_point_acc_rms": 0.24332781388073438,
   "squat_condim3_rolling_normal_acc_bound": 0.022158226446787284
  },
  "media_bytes": {
+  "computed_torque.mp4": 364687,
   "flight.mp4": 273236,
-  "squat.mp4": 473225,
-  "computed_torque.mp4": 364687
+  "squat.mp4": 473225
  },
  "checks": {
   "leg_rnea_vs_pinocchio_max_Nm": {
    "value": 7.771561172376096e-16,
    "op": "<",
    "threshold": 1e-10,
+   "post_hoc": false,
    "passed": true
   },
   "leg_rnea_vs_mujoco_max_Nm": {
    "value": 1.1102230246251565e-15,
    "op": "<",
    "threshold": 1e-10,
+   "post_hoc": false,
    "passed": true
   },
   "leg_crba_vs_pinocchio_max": {
    "value": 2.0816681711721685e-17,
    "op": "<",
    "threshold": 1e-12,
+   "post_hoc": false,
    "passed": true
   },
   "leg_crba_vs_mujoco_max": {
    "value": 4.163336342344337e-17,
    "op": "<",
    "threshold": 1e-12,
+   "post_hoc": false,
    "passed": true
   },
   "leg_aba_vs_pinocchio_max": {
    "value": 2.2737367544323206e-13,
    "op": "<",
    "threshold": 1e-09,
+   "post_hoc": false,
    "passed": true
   },
   "leg_aba_vs_mujoco_max": {
    "value": 4.547473508864641e-13,
    "op": "<",
    "threshold": 1e-09,
+   "post_hoc": false,
    "passed": true
   },
   "leg_aba_vs_cholesky_max": {
    "value": 1.7053025658242404e-13,
    "op": "<",
    "threshold": 1e-09,
+   "post_hoc": false,
    "passed": true
   },
   "leg_M_min_eigenvalue": {
    "value": 0.012253976090600523,
    "op": ">",
    "threshold": 0.0,
+   "post_hoc": false,
    "passed": true
   },
   "lagrange_tau_vs_rnea_max_Nm": {
    "value": 4.440892098500626e-16,
    "op": "<",
    "threshold": 1e-12,
+   "post_hoc": false,
    "passed": true
   },
   "lagrange_M_vs_crba_max": {
    "value": 1.3877787807814457e-17,
    "op": "<",
    "threshold": 1e-13,
+   "post_hoc": false,
    "passed": true
   },
   "lagrange_skew_max": {
    "value": 5.7303772837968836e-11,
    "op": "<",
    "threshold": 1e-07,
+   "post_hoc": false,
    "passed": true
   },
   "float_rnea_vs_pinocchio_max": {
    "value": 1.1368683772161603e-13,
    "op": "<",
    "threshold": 1e-09,
+   "post_hoc": false,
    "passed": true
   },
   "float_rnea_vs_mujoco_max": {
    "value": 3.694822225952521e-13,
    "op": "<",
    "threshold": 1e-09,
+   "post_hoc": false,
    "passed": true
   },
   "float_crba_vs_pinocchio_max": {
    "value": 5.329070518200751e-15,
    "op": "<",
    "threshold": 1e-12,
+   "post_hoc": false,
    "passed": true
   },
   "float_crba_vs_mujoco_max": {
    "value": 2.4868995751603507e-14,
    "op": "<",
    "threshold": 1e-12,
+   "post_hoc": false,
    "passed": true
   },
   "float_aba_vs_pinocchio_max": {
    "value": 2.2737367544323206e-13,
    "op": "<",
    "threshold": 1e-08,
+   "post_hoc": false,
    "passed": true
   },
   "float_aba_vs_mujoco_max": {
    "value": 7.389644451905042e-13,
    "op": "<",
    "threshold": 1e-08,
+   "post_hoc": false,
    "passed": true
   },
   "float_aba_vs_cholesky_max": {
    "value": 3.410605131648481e-13,
    "op": "<",
    "threshold": 1e-08,
+   "post_hoc": false,
    "passed": true
   },
   "float_M_mass_block_err_kg": {
    "value": 5.329070518200751e-15,
    "op": "<",
    "threshold": 1e-12,
+   "post_hoc": false,
    "passed": true
   },
   "foot_jac_vs_mujoco_max": {
    "value": 1.7763568394002505e-15,
    "op": "<",
    "threshold": 1e-12,
+   "post_hoc": false,
    "passed": true
   },
   "foot_jacdot_v_vs_mujoco_max": {
    "value": 4.440892098500626e-14,
    "op": "<",
    "threshold": 1e-10,
+   "post_hoc": false,
    "passed": true
   },
   "traj_torque_vs_pinocchio_max_Nm": {
    "value": 1.1102230246251565e-15,
    "op": "<",
    "threshold": 1e-10,
+   "post_hoc": false,
    "passed": true
   },
   "traj_torque_vs_mujoco_max_Nm": {
    "value": 2.6645352591003757e-15,
    "op": "<",
    "threshold": 1e-10,
+   "post_hoc": false,
    "passed": true
   },
   "ct_rms_no_friction_rad": {
    "value": 0.009781470739342994,
    "op": "<",
    "threshold": 0.001,
+   "post_hoc": false,
    "passed": false
   },
   "ct_rms_friction_rad": {
    "value": 0.018965409267488444,
    "op": "<",
    "threshold": 0.02,
+   "post_hoc": false,
    "passed": true
   },
   "pdg_over_ct_rms_ratio_friction": {
    "value": 4.640546521109011,
    "op": ">=",
    "threshold": 3.0,
+   "post_hoc": false,
    "passed": true
   },
   "ct_error_order_in_dt": {
    "value": 0.9977310620869624,
    "op": ">=",
    "threshold": 0.9,
+   "post_hoc": true,
    "passed": true
   },
   "flight_base_pos_dev_max_m": {
    "value": 4.3055053874407074e-16,
    "op": "<",
    "threshold": 1e-08,
+   "post_hoc": false,
    "passed": true
   },
   "flight_joint_dev_max_rad": {
    "value": 6.661338147750939e-16,
    "op": "<",
    "threshold": 1e-08,
+   "post_hoc": false,
    "passed": true
   },
   "kkt_vs_schur_max_N": {
    "value": 8.847089727481716e-14,
    "op": "<",
    "threshold": 1e-09,
+   "post_hoc": false,
    "passed": true
   },
   "stand_kkt_vs_mujoco_max_N": {
    "value": 0.020957838406630458,
    "op": "<",
    "threshold": 0.1,
+   "post_hoc": false,
    "passed": true
   },
   "stand_weight_ratio_err": {
    "value": 9.137185120988711e-05,
    "op": "<",
    "threshold": 0.001,
+   "post_hoc": false,
    "passed": true
   },
   "stand_kkt_acc_max": {
    "value": 0.01175537204087696,
    "op": "<",
    "threshold": 0.1,
+   "post_hoc": false,
    "passed": true
   },
   "squat_force_rms_over_mg": {
    "value": 0.012680855208593638,
    "op": "<",
    "threshold": 0.02,
+   "post_hoc": false,
    "passed": true
   },
   "squat_force_max_over_mg": {
    "value": 0.024593270979139766,
    "op": "<",
    "threshold": 0.1,
+   "post_hoc": false,
    "passed": true
   },
   "squat_condim3_eom_residual_max": {
    "value": 1.7763568394002505e-13,
    "op": "<",
    "threshold": 1e-09,
+   "post_hoc": true,
    "passed": true
   },
   "media_mp4_under_6MB": {
    "value": 1.0,
    "op": ">=",
    "threshold": 1.0,
+   "post_hoc": false,
    "passed": true
   }
  },
+ "not_evaluated": [],
  "passed": 36,
  "total": 37,
- "wall_s": 194.89484167099
+ "passed_pre_registered": 34,
+ "total_pre_registered": 35,
+ "wall_s": 198.92051649093628
 }

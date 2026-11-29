@@ -2,30 +2,32 @@
  "mode": "goto",
  "world": "corner",
  "localise": [
-  "RESULT SUCCEEDED  sim_time 1.7 s  ground-truth final error 0.04 m  final pos (-4.47, -3.50)"
+  "RESULT SUCCEEDED  sim_time 2.1 s  ground-truth final error 0.07 m  final pos (-4.44, -3.49)"
  ],
  "legs": [
   {
    "timed_out": false,
-   "result": "SUCCEEDED",
-   "status": 4,
-   "status_name": "SUCCEEDED",
-   "sim_time_s": 33.7,
-   "t_start": 21.64,
-   "t_end": 55.335,
+   "result": "FAILED",
+   "status": 6,
+   "status_name": "ABORTED",
+   "sim_time_s": 50.02,
+   "t_start": 20.200000000000003,
+   "t_end": 70.215,
    "goal": [
     -0.75,
     1.0,
     1.5708
    ],
-   "final_error_m": 0.261,
-   "path_m": 7.54,
-   "straight_m": 5.84,
-   "min_clearance_m": 0.633,
-   "max_displacement_m": 5.612,
-   "amcl_rmse_m": 0.077,
-   "amcl_max_m": 0.126
+   "final_error_m": 1.368,
+   "path_m": 6.74,
+   "straight_m": 5.81,
+   "min_clearance_m": 0.421,
+   "final_yaw_error_deg": 172.3,
+   "max_displacement_m": 5.013,
+   "amcl_rmse_m": 1.299,
+   "amcl_max_m": 2.985,
+   "odom_end_error_m": 0.047
   }
  ],
- "after_end_walked_m": 0.003
+ "after_end_walked_m": 0.002
 }

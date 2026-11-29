@@ -1,0 +1,103 @@
+{
+  "id": "6.02",
+  "title": "Rotate and measure angular rate",
+  "status": "failed",
+  "metrics": {
+    "windows": [
+      {
+        "commanded": 0.5,
+        "gt_mean": 0.4900823325673353,
+        "gyro_mean": 0.4875470952489646,
+        "rel_error": 0.005173084500087249,
+        "rms_diff": 0.01888816008127951,
+        "rms_diff_imu_stamps": 0.02514668762725344,
+        "tilt_term_mean": -0.00020856795898178143,
+        "tilt_max_deg": 2.87327103614534
+      },
+      {
+        "commanded": -0.5,
+        "gt_mean": -0.49167086451549236,
+        "gyro_mean": -0.4902109242574112,
+        "rel_error": 0.002969344664178608,
+        "rms_diff": 0.017953751786628537,
+        "rms_diff_imu_stamps": 0.023372384385940744,
+        "tilt_term_mean": -0.00012250902537408492,
+        "tilt_max_deg": 2.100957253841184
+      }
+    ],
+    "mean_rate_rel_error": 0.005173084500087249,
+    "rms_rate_diff_rads": 0.01888816008127951,
+    "achieved_over_commanded": [
+      0.9801646651346706,
+      0.9833417290309847
+    ],
+    "rms_standing_rads": 0.014651544566612646,
+    "rms_rate_diff_imu_stamps_rads": 0.02514668762725344,
+    "tilt_term_abs_max_rads": 0.00020856795898178143,
+    "tilt_max_deg": 2.87327103614534
+  },
+  "acceptance": "mean_rate_rel_error <= 0.01; rms_rate_diff_rads <= 0.02; in each of 5 runs, each on a fresh simulator. Basis: turn in place at a commanded 0.5 rad/s for 8 s; gyro z against the /odom_gt angular rate, steady window = last 5 s of the turn, gyro interpolated to the 50 Hz ground-truth stamps",
+  "checks": {
+    "mean_rate_rel_error": {
+      "value": 0.005173084500087249,
+      "rule": "<= 0.01",
+      "passed": true
+    },
+    "rms_rate_diff_rads": {
+      "value": 0.01888816008127951,
+      "rule": "<= 0.02",
+      "passed": true
+    }
+  },
+  "runs_passed": 4,
+  "runs_total": 5,
+  "per_run": [
+    {
+      "mean_rate_rel_error": 0.002564567934122013,
+      "rms_rate_diff_rads": 0.018261673796684016,
+      "rms_standing_rads": 0.014869941967765251,
+      "rms_rate_diff_imu_stamps_rads": 0.025602207324837575,
+      "tilt_term_abs_max_rads": 0.0001922394330909738,
+      "tilt_max_deg": 3.211722517554179
+    },
+    {
+      "mean_rate_rel_error": 0.0018612034082414637,
+      "rms_rate_diff_rads": 0.01933579889923911,
+      "rms_standing_rads": 0.01577576276156664,
+      "rms_rate_diff_imu_stamps_rads": 0.025377759008970716,
+      "tilt_term_abs_max_rads": 0.0002848032588319472,
+      "tilt_max_deg": 3.302942606929786
+    },
+    {
+      "mean_rate_rel_error": 0.006210440122885991,
+      "rms_rate_diff_rads": 0.01826507725968376,
+      "rms_standing_rads": 0.017464645954312262,
+      "rms_rate_diff_imu_stamps_rads": 0.025341162217946432,
+      "tilt_term_abs_max_rads": 0.0005231508530595322,
+      "tilt_max_deg": 3.048696781873098
+    },
+    {
+      "mean_rate_rel_error": 0.0034653285547552085,
+      "rms_rate_diff_rads": 0.0209174494115475,
+      "rms_standing_rads": 0.012708441808351761,
+      "rms_rate_diff_imu_stamps_rads": 0.02612390051886281,
+      "tilt_term_abs_max_rads": 0.0002563614933739201,
+      "tilt_max_deg": 3.337393935915694
+    },
+    {
+      "mean_rate_rel_error": 0.005173084500087249,
+      "rms_rate_diff_rads": 0.01888816008127951,
+      "rms_standing_rads": 0.014651544566612646,
+      "rms_rate_diff_imu_stamps_rads": 0.02514668762725344,
+      "tilt_term_abs_max_rads": 0.00020856795898178143,
+      "tilt_max_deg": 2.87327103614534
+    }
+  ],
+  "outputs": [
+    "figures/6.02_turn_rate.png"
+  ],
+  "command": "python3 tasks/s06_sensors-and-perception/run.py 6.02",
+  "world": "arena",
+  "wall_s": 242.2,
+  "note": "third batch of 6.02, run 2026-11-29 with the same thresholds; t602 now also records rms_standing_rads (gyro z minus true yaw rate over the stands, from 0.5 s into each), rms_rate_diff_imu_stamps_rads (true rate interpolated to the gyro stamps instead) and the tilt term of the Euler-rate yaw; figure not kept (figures/6.02_turn_rate.png shows run 5 of results/6.02.json)"
+}

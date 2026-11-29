@@ -4,8 +4,8 @@ usage: python3 nav.py <mode> --world <world> --out <run.json> [mode options]
   goto      x y yaw                one goal (10.01-10.07, 10.15)
   replan                           goal B; a box is spawned on the plan 1.5 m ahead once the robot has walked 1.0 m (10.08)
   reject    x y yaw [x y yaw ...]  goals Nav2 should refuse, one after another; reports each action status code (10.09)
-  cancel    --n 3                  goal B, cancelled after 0.8 m of walking, n times in a row (10.10)
-  waypoints x,y,yaw x,y,yaw ...    FollowWaypoints (10.12)
+  cancel    --n 3                  goal B, cancelled after 0.8 m of walking, n times in a row, 6 s apart (10.10)
+  waypoints x y yaw [x y yaw ...]  FollowWaypoints (10.12)
   return    x y yaw                go to x y yaw, then back to A (10.14)
 AMCL is first set from the true pose by go_to_goal.py, sent to the start pose (the same shortcut as every run in this repo).
 Writes <run.json> (numbers) and <run>.csv (true track: t, x, y, yaw)."""
@@ -60,7 +60,7 @@ class Log(Node):
 
     def walked_since(self, t0):
         """Straight-line distance of the true position from where it was at t0."""
-        g0 = next(g for g in self.gt if g[0] >= t0)
+        g0 = next((g for g in self.gt if g[0] >= t0), self.gt[-1])
         return math.hypot(self.gt[-1][1] - g0[1], self.gt[-1][2] - g0[2])
 
 
@@ -120,7 +120,7 @@ def main():
                          capture_output=True, text=True, timeout=240)
     rclpy.init()
     log = Log(); ex = SingleThreadedExecutor(); ex.add_node(log)
-    threading.Thread(target=ex.spin, daemon=True).start()
+    spin = threading.Thread(target=ex.spin, daemon=True); spin.start()
     nav = BasicNavigator()
     nav.set_parameters([Parameter('use_sim_time', Parameter.Type.BOOL, True)])
     nav._waitForNodeToActivate('bt_navigator')
@@ -153,7 +153,7 @@ def main():
             out['box'] = box
     elif a.mode == 'cancel':
         for k in range(a.n):
-            target = list(w['goal']) if k % 2 == 0 else [A[0], A[1], 0.0]       # alternate, so the robot stays in the room
+            target = list(w['goal'])              # 4.95 m away at the start; 0.8 m + braking per trial leaves room for 3
             state = {}
             def on_tick(t, state=state):
                 if 'cancel' not in state and log.walked_since(state.setdefault('t0', log.now())) >= 0.8:
@@ -163,7 +163,7 @@ def main():
             log.wait(6.0)                         # watch the robot stop
             legs.append(r)
     elif a.mode == 'waypoints':
-        wps = [[float(v) for v in s.split(',')] for s in a.args]
+        wps = triples
         reached = []
         def on_tick(t):
             fb = nav.getFeedback()
@@ -196,7 +196,7 @@ def main():
     print(json.dumps({k: v for k, v in out.items() if k != 'legs'}), '\n' + '\n'.join(
         f"leg {i}: {l['status_name']} {l['sim_time_s']} s, final error {l['final_error_m']} m, clearance {l['min_clearance_m']} m"
         for i, l in enumerate(legs)))
-    ex.shutdown(); nav.destroy_node(); log.destroy_node(); rclpy.try_shutdown()
+    ex.shutdown(); spin.join(5.0); nav.destroy_node(); log.destroy_node(); rclpy.try_shutdown()
 
 
 if __name__ == '__main__':

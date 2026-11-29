@@ -1,0 +1,86 @@
+{
+  "id": "11.07",
+  "title": "Step over vs go around",
+  "status": "failed",
+  "metrics": {
+    "runs": {
+      "low": {
+        "h": 0.03,
+        "h_detected": 0.03025980063568834,
+        "decision": "go_around",
+        "crossed_bar": false,
+        "outcome": "arrived",
+        "goal_dist_m": 0.10497769470319968,
+        "max_true_step_on_path_m": 0.0,
+        "max_tilt_deg": 6.731621035758327,
+        "fell": false,
+        "contacts": 0,
+        "time_s": 48.17000000000007,
+        "path_length_m": 6.173905565824082,
+        "n_replans": 15
+      },
+      "high": {
+        "h": 0.1,
+        "h_detected": 0.09898020785580645,
+        "decision": "go_around",
+        "crossed_bar": false,
+        "outcome": "arrived",
+        "goal_dist_m": 0.08634062305185723,
+        "max_true_step_on_path_m": 0.0,
+        "max_tilt_deg": 5.434964154931617,
+        "fell": false,
+        "contacts": 0,
+        "time_s": 28.059999999999945,
+        "path_length_m": 3.8041807429622123,
+        "n_replans": 9
+      }
+    },
+    "decision_low": "go_around",
+    "decision_high": "go_around",
+    "reached_low": true,
+    "reached_high": true,
+    "n_falls": 0,
+    "high_bar_contacts": 0,
+    "limit_m": 0.03
+  },
+  "acceptance": "decision_low == step_over; decision_high == go_around; reached_low == True; reached_high == True; n_falls == 0; high_bar_contacts == 0. Basis: Two bars across the lane, 0.06 m deep and 1.0 m wide, 1.2 m ahead: 0.03 m and 0.10 m high. Rule: step over when the bar height from the depth height grid plus 2 sigma (11.01) is at most the limit; otherwise go around on the stage's own A* over the 2.5D grid (terrain.step_cost, replanned every second from new depth and lidar data). Goal 1.5 m past the bar on the lane; reached = ground-truth base within 0.25 m of it. Contact = any foot centre or the trunk footprint (0.70 x 0.31 m) overlapping the 10 cm bar at any time.",
+  "checks": {
+    "decision_low": {
+      "value": "go_around",
+      "rule": "== step_over",
+      "passed": false
+    },
+    "decision_high": {
+      "value": "go_around",
+      "rule": "== go_around",
+      "passed": true
+    },
+    "reached_low": {
+      "value": true,
+      "rule": "== True",
+      "passed": true
+    },
+    "reached_high": {
+      "value": true,
+      "rule": "== True",
+      "passed": true
+    },
+    "n_falls": {
+      "value": 0,
+      "rule": "== 0",
+      "passed": true
+    },
+    "high_bar_contacts": {
+      "value": 0,
+      "rule": "== 0",
+      "passed": true
+    }
+  },
+  "outputs": [
+    "figures/11.07_low.png",
+    "figures/11.07_high.png"
+  ],
+  "command": "/usr/bin/python3 tasks/s11_perceptive-locomotion/run.py 11.07",
+  "wall_s": 140.8,
+  "load_avg_1min": 93.9
+}

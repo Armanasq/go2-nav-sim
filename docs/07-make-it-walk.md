@@ -7,12 +7,9 @@
 | Before you start | [Chapter 6](06-import-the-go2.md), including the RViz config in its Task 2.1. |
 | You will learn | how to check `ros2_control` controllers without `ros2controlcli`; the speeds CHAMP really reaches; how to command CHAMP's body pose and its limits; why gait parameters need a restart. |
 
-This chapter starts only the simulator and the gait controller: no estimation and no Nav2. Outputs in Tasks 1 and 3 are from
-one session on the test machine (32 threads) at a real-time factor of 1.00. Tasks 2, 4 and 5 were run later on the same
-machine with other simulators running, at a real-time factor of 0.81 to 0.86; Tasks 4.3 and 5 were repeated at 0.48 to 0.79
-and gave the same numbers within the spread stated there. The Task 2.1 output, the second Task 3.1 run, the parameter test in
-Task 5.1 and the Exercise come from a later session at 0.67 to 0.93. Every command runs from the repository root after
-`source env.sh`, one terminal per long-running command.
+This chapter starts only the simulator and the gait controller: no estimation and no Nav2. Outputs were recorded at
+real-time factors from 0.48 to 1.00; times and rates are in simulated time unless stated. Every command runs from the
+repository root after `source env.sh`, one terminal per long-running command.
 
 ## Task 1: Start the simulator and check the controllers
 
@@ -51,11 +48,17 @@ manager services work without it. `/joint_states` comes from the joint state bro
 trajectory topic is CHAMP's output at its 200 Hz loop rate. The `/cmd_vel` subscriber is CHAMP's `cmd_vel/smooth`, remapped by
 `bringup.launch.py`.
 
+`ros2 topic hz` measures wall-clock time. The controller manager runs on simulated time, so `/joint_states` should be about
+250 × the `gz stats` factor. CHAMP's loop is a wall timer (`create_wall_timer` in `quadruped_controller.cpp`), so the
+trajectory stays near 200 Hz at any factor. The rates above are at a factor of 1.01. At a factor of 0.74 (`gz stats` SimTime
+advanced 10.14 s in 13.74 s of RealTime during the measurement) the same two commands printed 185.459 and 199.580 Hz.
+
 ![Node graph: teleop publishes /cmd_vel to quadruped_controller_node, which publishes the joint trajectory to the controller manager inside gzserver; /joint_states, /imu/data and /odom_gt come back out to robot_state_publisher, the state estimator and gt_odom.py](img/c06-ros-graph-walk.png)
 
 *What runs after `sim.launch.py odom:=gt`, with the rates measured above. Orange is the command path, blue the joint and IMU data, grey the ground truth and the transforms built from it.*
 
-Check: both controllers `active`, `/joint_states` near 250 Hz and the trajectory near 200 Hz.
+Check: both controllers `active`, `/joint_states` about 250 × the `gz stats` factor, and the trajectory near 200 Hz at any
+factor.
 
 ## Task 2: Watch the robot in RViz
 
@@ -69,25 +72,26 @@ ros2 run tf2_ros tf2_echo odom base_link
 ```
 
 ```
-At time 8.821000000
-- Translation: [0.057, 0.012, 0.426]
-- Rotation: in Quaternion (xyzw) [0.000, 0.000, -0.006, 1.000]
-- Rotation: in RPY (radian) [0.000, 0.000, -0.012]
+At time 3.820000000
+- Translation: [0.025, -0.004, 0.229]
+- Rotation: in Quaternion (xyzw) [0.000, -0.002, 0.019, 1.000]
+- Rotation: in RPY (radian) [0.001, -0.003, 0.038]
 ```
 
-That is a robot standing where it landed after the spawn: x and y are the few centimetres it slid, and z is the constant
-0.426 m explained below. There is no map yet, so the Map, costmap, Plan and Footprint displays
+That is a robot standing where it landed after the spawn: x and y are the few centimetres it slid, z is the trunk height
+from `trunk_tf` (explained below), and the rotation is its heading plus a small tilt. There is no map yet, so the Map, costmap, Plan and Footprint displays
 warn and stay empty. LaserScan stays empty too: `/scan` comes from `estimation.launch.py`.
 
 ![RViz in the odom frame: the Go2 model with axis triads at its joints, standing above the grid, with lidar rings on the arena walls behind it](img/c07-rviz-sim.png)
 
-*`go2.rviz` with `-f odom` while a 0.35 rad body roll was commanded (Task 4). The model stands above the grid, which is the
-`odom` plane at `base_footprint` height, and the trunk is drawn level.*
+*`go2.rviz` with `-f odom` while a 0.35 rad body roll was commanded (Task 4), recorded with `base_tf:=champ` before `trunk_tf.py` existed. The model stands 0.21 m above the grid, which is the `odom` plane at `base_footprint` height, and the trunk is drawn level although it rolled. With the default `base_tf:=legs` TF carries the roll and a height 1.2 cm above the true one, so RViz draws the trunk rolled and just above the grid; I did not retake the screenshot.*
 
-`base_footprint` to `base_link` is a constant 0.426 m with no rotation here (CHAMP gets no foot contacts, so it assumes straight
-legs; [chapter 1](01-legged-robot-foundations.md#42-measure-base_footprint-to-base_link)). The real trunk stands about 0.216 m above the floor (Task 4), so RViz
-draws the robot about 0.21 m too high. `gt_odom.py` publishes `odom` to `base_footprint` with yaw only, so TF does not carry the
-trunk's roll, pitch or height. Use `/odom_gt` for those.
+`base_footprint` to `base_link` comes from `trunk_tf.py`: roll and pitch from the IMU, height from the two lowest feet
+([chapter 1](01-legged-robot-foundations.md#42-measure-base_footprint-to-base_link)). It read 0.229 m here against 0.2167 m in
+`/odom_gt` at the same moment, 1.2 cm high because Gazebo's feet sink into the floor, so RViz draws the robot 1.2 cm above the
+grid. `gt_odom.py` publishes `odom` to `base_footprint` with x, y and yaw only; the trunk's roll, pitch and height reach TF
+through `trunk_tf.py`. With `sim.launch.py base_tf:=champ` that edge is CHAMP's constant 0.426 m with no rotation (CHAMP gets no
+foot contacts and assumes straight legs), and RViz drew the robot 0.21 m above the grid.
 
 Check: the RobotModel is drawn and LidarPoints shows the walls.
 
@@ -146,8 +150,67 @@ Check: the robot in RViz walks on `i` and stops on `k`.
 
 Objective: know how far the body speed is from the command.
 
-Each command below was published at 20 Hz for 10 s of simulated time. The speed is the `/odom_gt` displacement over the
-last 7 s, expressed in the robot's heading at the start of the window, so the 3 s start-up transient is excluded.
+Save this as `cmd_speed.py`. It publishes one command at 20 Hz for 10 s of `/odom_gt` time, sends a zero twist, and prints
+the `/odom_gt` displacement over the last 7 s divided by the time, expressed in the robot's heading at the start of that
+window, so the 3 s start-up transient is excluded:
+
+```python
+"""Publish one Twist at 20 Hz for 10 s of /odom_gt time, then stop, and print the body velocity over the last 7 s,
+in the robot's heading at the start of that window.
+usage: python3 cmd_speed.py vx vy wz    (m/s, m/s, rad/s)"""
+import math, sys, rclpy
+from geometry_msgs.msg import Twist
+from nav_msgs.msg import Odometry
+
+rclpy.init()
+node = rclpy.create_node('cmd_speed')
+pub = node.create_publisher(Twist, 'cmd_vel', 1)
+odom = []                                 # (t, x, y, yaw) from /odom_gt, t in simulated seconds
+
+def on_odom(m):
+    p, o = m.pose.pose.position, m.pose.pose.orientation
+    odom.append((m.header.stamp.sec + 1e-9 * m.header.stamp.nanosec, p.x, p.y,
+                 math.atan2(2 * (o.w * o.z + o.x * o.y), 1 - 2 * (o.y * o.y + o.z * o.z))))
+node.create_subscription(Odometry, 'odom_gt', on_odom, 10)
+
+cmd = Twist()
+cmd.linear.x, cmd.linear.y, cmd.angular.z = map(float, sys.argv[1:4])
+while not odom:
+    rclpy.spin_once(node)
+t0 = last = odom[-1][0]
+pub.publish(cmd)
+while odom[-1][0] - t0 < 10.0:
+    rclpy.spin_once(node)
+    if odom[-1][0] - last >= 0.05:        # 20 Hz in simulated time
+        pub.publish(cmd); last = odom[-1][0]
+pub.publish(Twist())                      # always stop
+
+w = [s for s in odom if s[0] >= t0 + 3.0] # skip the 3 s start-up
+(ta, xa, ya, ha), (tb, xb, yb, _) = w[0], w[-1]
+dt, dx, dy = tb - ta, xb - xa, yb - ya
+turn = sum(math.remainder(b[3] - a[3], math.tau) for a, b in zip(w, w[1:]))
+print('command vx %+.2f vy %+.2f wz %+.2f -> forward %+.3f m/s  lateral %+.3f m/s  yaw rate %+.3f rad/s  (over %.1f s)'
+      % (cmd.linear.x, cmd.linear.y, cmd.angular.z, (math.cos(ha) * dx + math.sin(ha) * dy) / dt,
+         (-math.sin(ha) * dx + math.cos(ha) * dy) / dt, turn / dt, dt))
+```
+
+```bash
+for c in "0.1 0 0" "0.3 0 0" "-0.2 0 0" "0.5 0 0" "0 0 0.5" "0 0 -0.5"; do python3 cmd_speed.py $c; done
+ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist "{}"
+```
+
+```
+command vx +0.10 vy +0.00 wz +0.00 -> forward +0.063 m/s  lateral -0.003 m/s  yaw rate -0.003 rad/s  (over 7.0 s)
+command vx +0.30 vy +0.00 wz +0.00 -> forward +0.305 m/s  lateral -0.006 m/s  yaw rate +0.001 rad/s  (over 7.0 s)
+command vx -0.20 vy +0.00 wz +0.00 -> forward -0.256 m/s  lateral +0.003 m/s  yaw rate -0.002 rad/s  (over 7.0 s)
+command vx +0.50 vy +0.00 wz +0.00 -> forward +0.302 m/s  lateral -0.005 m/s  yaw rate +0.005 rad/s  (over 7.0 s)
+command vx +0.00 vy +0.00 wz +0.50 -> forward +0.004 m/s  lateral -0.025 m/s  yaw rate +0.484 rad/s  (over 7.0 s)
+command vx +0.00 vy +0.00 wz -0.50 -> forward +0.008 m/s  lateral +0.021 m/s  yaw rate -0.500 rad/s  (over 7.0 s)
+```
+
+The order keeps the robot inside the arena: it ends about 4.5 m ahead of where it started. These six runs were at a
+real-time factor of 0.61 to 0.88. The table has all nine commands from an earlier session at a factor of 1.00; the five
+linear rows above agree with it within 0.005 m/s, and wz -0.5 gave -0.500 rad/s here against -0.477 there.
 
 | Command | Actual | Side effect |
 |---|---|---|
@@ -300,11 +363,14 @@ Roll and pitch follow the command within 0.012 rad, and height within 2 mm for �
 the 0.44 rad, and the robot's heading did not come back afterwards, so the feet slid. In an earlier sweep the same two yaw
 commands gave +0.061 and -0.435 rad. Treat yaw as unreliable here.
 
-Below about -0.08 m the height stops changing. `body_controller.h` clamps the foot shift to 0.65 × 0.426 = 0.277 m, so the
-lowest commanded height is 0.426 - 0.277 = 0.149 m; the trunk sat at 0.138 m, 1.1 cm lower, which is the same sag as standing
-(0.216 m against the 0.225 m `nominal_height`).
+Below about -0.08 m the height stops changing. `body_controller.h` lets the feet move up from the straight-leg stance by at
+most 0.65 × 0.426 = 0.277 m, so the foot points come no closer than 0.426 - 0.277 = 0.149 m below `base_link`. That limit is
+measured from the foot points, while `/odom_gt` height is measured from the floor, and the foot points sit about 0.8 cm above
+the floor. To compare like with like, the foot points were read from TF (mean of the four feet over 1 s) while z -0.10 and
+-0.20 m were held: both gave -0.130 m in `base_link`, 1.9 cm short of the 0.149 m limit, against 1.6 to 1.8 cm short of
+`nominal_height` when standing (Task 4.4). `/odom_gt` read 0.138 m at the same time, 0.130 + 0.008 m.
 
-![Left: commanded roll, pitch and yaw against the measured trunk change, roll and pitch on the diagonal, yaw at about 0.28 of the command. Right: commanded z against trunk height, following the standing line from +0.075 down to -0.05 m and stopping at 0.138 m under the 0.149 m clamp](img/c06-posture-sweep.png)
+![Left: commanded roll, pitch and yaw against the measured trunk change, roll and pitch on the diagonal, yaw at about 0.28 of the command. Right: commanded z against trunk height, following the standing line from +0.075 down to -0.05 m and stopping at 0.138 m above the floor; a dashed line marks the 0.149 m clamp, which is measured from the foot points](img/c06-posture-sweep.png)
 
 *The Task 4.3 table as two plots. The shaded band above z +0.075 m is where the trunk pitched or flipped (the common mistakes below).*
 
@@ -352,10 +418,11 @@ height 0.206 to 0.219 m   roll -2.1 to 3.6 deg   pitch -2.0 to 1.9 deg
 ```
 
 Standing, the trunk is at 0.216 m with roll and pitch within about 0.5 degrees of level. Walking, the height oscillates at
-4.0 Hz at every speed tested, twice per 0.5 s stride. The trunk sits about 1.6 cm lower over its feet than `nominal_height`
-(foot at -0.209 m in `base_link` while standing, against 0.225 m commanded); the likely cause is the PID tracking error under the
-robot's weight. The trot timing and the commanded foot path behind the 4.0 Hz bounce are drawn in
-[chapter 1, Task 2](01-legged-robot-foundations.md#task-2-see-how-a-trot-moves-the-feet-and-the-trunk).
+4.0 Hz at every speed tested, twice per 0.5 s stride ([background](#background-trot)). Standing, the four foot points sat at a
+mean of -0.207 and -0.209 m in `base_link` (TF, two measurements) against the 0.225 m `nominal_height`, so the trunk sits 1.6 to
+1.8 cm lower over its feet than commanded; the likely cause is the PID tracking error under the robot's weight. `/odom_gt`
+read 0.215 and 0.216 m at the same times: it measures `base_link` above the floor, and the foot points sit about 0.8 cm above
+the floor.
 
 Check: the walking roll and pitch ranges are a few degrees, larger than the 0.5 degrees standing.
 
@@ -372,7 +439,7 @@ Objective: know what each key in `gait.yaml` does before changing one.
 | `max_linear_velocity_x` | 0.3 | forward/backward command clipped to ±0.3 m/s (`leg_controller.h`) |
 | `max_linear_velocity_y` | 0.25 | sideways clip, m/s |
 | `max_angular_velocity_z` | 0.5 | yaw clip, rad/s |
-| `stance_duration` | 0.25 | stance time per step, s; also sets the stroke: `raibertHeuristic` in `leg_controller.h` returns 0.25 / 2 × velocity and `transformLeg` doubles it, so the stroke is 0.25 × velocity. Swing time is fixed at 0.25 s in `phase_generator.h` |
+| `stance_duration` | 0.25 | stance time per step, s; also sets the stroke, 0.25 × velocity ([background](#background-trot)) |
 | `swing_height` | 0.04 | foot lift in swing, m |
 | `stance_depth` | 0.01 | how far the stance foot is pressed below nominal, m |
 | `nominal_height` | 0.225 | target height of `base_link` above the feet, m |
@@ -381,23 +448,10 @@ Objective: know what each key in `gait.yaml` does before changing one.
 | `pantograph_leg` | false | for pantograph leg mechanisms |
 | `odom_scaler` | 0.9 | scale on CHAMP's leg odometry; the controller does not read it |
 
-![Timing diagram of the four legs over 1.5 s: lf and rh in stance together, rf and lh in stance together, alternating every 0.25 s, with a hatched first 0.125 s in which no leg moves](img/c06-gait-timing.png)
-
-*Stance and swing per leg, computed by re-running the logic of `phase_generator.h` with `stance_duration` 0.25 s and its fixed 0.25 s swing. For the first 0.125 s after a command the `has_swung_` rule holds every foot; the trot then starts half-way through a stance.*
-
-![Foot paths for 0.1, 0.2 and 0.3 m/s: solid cosine dips 1 cm deep for stance, dashed Bézier loops up to 4.1 cm for swing, with a red line at the 3.1 cm mean foot travel measured in Task 5.4](img/c06-foot-trajectory.png)
-
-*The commanded foot path relative to its nominal point, from the control points in `trajectory_planner.h` scaled by `swing_height` and the stroke of 0.25 × velocity. The swing loop reaches past the stroke at both ends. The mean measured foot travel at `swing_height` 0.04 (3.1 cm, Task 5.4) is less than the commanded 4.1 + 1 cm.*
-
-<video controls muted playsinline src="../media/c06-trot-kinematic.mp4"></video>
-
-*The same gait on the MuJoCo Go2 at half speed, 0.2 m/s, with the timing strip above and a cursor. Foot paths from the two headers, joint angles from the closed-form IK in `modules/m04_kinematics`, trunk moved at the commanded speed at a fixed height. Kinematics only: no physics and no CHAMP code runs, so there is no slip and no trunk bounce. Made by `docs/img/c06-videos.py`.*
-
 The keys are read once, when the node starts. `ros2 param set /quadruped_controller_node gait.swing_height 0.10` reports
-`Set parameter successful`, and `ros2 param get` then prints `Double value is: 0.1`, but the gait did not change. In one
-session `foot_lift.py` (Task 5.2) measured 3.0 cm of travel just before the `param set` and 3.5 cm after it (3.6 cm in a
-second session), close to the 2.9 to 3.4 cm of the 0.04 m runs in Task 5.4 and far from the 7.2 cm that 0.08 gave from the
-YAML.
+`Set parameter successful`, and `ros2 param get` then prints `Double value is: 0.1`, but the gait did not change:
+`foot_lift.py` (Task 5.2) measured 2.8 cm of travel just before the `param set` and 3.0 cm after it, close to the 2.9 to
+3.4 cm of the 0.04 m runs in Task 5.4 and far from the 7.2 cm that 0.08 gave from the YAML.
 
 Check: `grep swing_height src/third_party/unitree-go2-ros2/robots/configs/go2_config/config/gait/gait.yaml` shows `0.04`.
 
@@ -525,6 +579,66 @@ foot z in base_link -0.215 to -0.164 m (travel 5.1 cm), speed 0.189 m/s
 
 The top of the swing moved up by 2.1 cm from the 0.04 m runs (-0.185 m) for the 2 cm added, and the bottom stayed near
 -0.215 m, so the gap of about 2 cm sits in the stance part of the path and does not depend on `swing_height`.
+
+<a id="background-trot"></a>
+
+## Background: how CHAMP's trot moves the feet and the trunk
+
+This section derives, from the CHAMP source and `gait.yaml`, the stroke, the swing height and the trunk bounce that Tasks 4.4
+and 5 measure. It needs no simulator.
+
+The stroke. `raibertHeuristic` in `leg_controller.h` returns (`stance_duration` / 2) × v, the distance the body travels in half
+a stance. `transformLeg` doubles it, because that is only half of the foot's path, so the stroke is 2 × (0.25 / 2) × v =
+0.25 v: 2.5 cm at 0.1 m/s, 5.0 cm at 0.2 m/s and 7.5 cm at the 0.3 m/s clip. In stance, `trajectory_planner.h` pushes the foot
+back over the stroke L along x = L/2 × (1 - 2s), z = -`stance_depth` × cos(πx/L), for the stance phase s from 0 to 1.
+
+The swing. `trajectory_planner.h` holds 12 reference control points for a Bézier curve drawn for a 0.4 m step 0.15 m high.
+`updateControlPointsLength` scales their x values by L / 0.4 and pins the first and last at -L/2 and +L/2;
+`updateControlPointsHeight` scales their heights by `swing_height` / 0.15. This evaluates the curve with the `gait.yaml` values:
+
+```bash
+python3 - <<'EOF'
+from math import comb
+RX = [-0.15, -0.2805, -0.3, -0.3, -0.3, 0.0, 0.0, 0.0, 0.3032, 0.3032, 0.2826, 0.15]                  # trajectory_planner.h
+RY = [-0.5, -0.5, -0.3611, -0.3611, -0.3611, -0.3611, -0.3611, -0.3214, -0.3214, -0.3214, -0.5, -0.5]
+h = 0.04                                                        # gait.yaml swing_height
+for v in (0.1, 0.2, 0.3):
+    L = 0.25 * v                                                # stroke
+    cx = [-L / 2] + [r * L / 0.4 for r in RX[1:-1]] + [L / 2]
+    cz = [(r + 0.5) * h / 0.15 for r in RY]                     # height above the nominal foot point
+    B = [[comb(11, i) * (k / 1000) ** i * (1 - k / 1000) ** (11 - i) for i in range(12)] for k in range(1001)]
+    xs = [sum(b * c for b, c in zip(row, cx)) for row in B]
+    zs = [sum(b * c for b, c in zip(row, cz)) for row in B]
+    print(f"{v} m/s: stroke {100 * L:.2f} cm, swing x {100 * min(xs):.2f} to {100 * max(xs):.2f} cm, peak {100 * max(zs):.2f} cm")
+EOF
+```
+
+```
+0.1 m/s: stroke 2.50 cm, swing x -1.71 to 1.63 cm, peak 4.13 cm
+0.2 m/s: stroke 5.00 cm, swing x -3.42 to 3.25 cm, peak 4.13 cm
+0.3 m/s: stroke 7.50 cm, swing x -5.13 to 4.88 cm, peak 4.13 cm
+```
+
+The peak, 4.13 cm, is the same at every speed, because only the x values depend on the stroke. The swing overshoots the
+stroke at both ends: at 0.2 m/s it reaches 0.92 cm behind and 0.75 cm in front of the ±2.5 cm stroke ends, because the inner
+control points sit at up to 0.3 / 0.4 = 0.75 of the stroke from the middle. With the 1 cm `stance_depth` dip, the commanded
+foot moves 5.13 cm up and down; Task 5.4 measured 2.9 to 3.4 cm.
+
+The trunk. `phase_generator.h` fixes the swing at 0.25 s, so one stride is 0.25 s of stance plus 0.25 s of swing, 0.5 s.
+The diagonal pairs lf + rh and rf + lh are half a stride apart, so a pair touches down and takes the weight every 0.25 s, twice
+per stride. The trunk height follows those touchdowns: 2 / 0.5 s = 4.0 Hz, the frequency Task 4.4 measured.
+
+![Timing diagram of the four legs over 1.5 s: lf and rh in stance together, rf and lh in stance together, alternating every 0.25 s, with a hatched first 0.125 s in which no leg moves](img/c06-gait-timing.png)
+
+*Stance and swing per leg, computed by re-running the logic of `phase_generator.h` with `stance_duration` 0.25 s and its fixed 0.25 s swing. For the first 0.125 s after a command the `has_swung_` rule holds every foot; the trot then starts half-way through a stance.*
+
+![Foot paths for 0.1, 0.2 and 0.3 m/s: solid cosine dips 1 cm deep for stance, dashed Bézier loops up to 4.1 cm for swing, with a red line at the 3.1 cm mean foot travel measured in Task 5.4](img/c06-foot-trajectory.png)
+
+*The commanded foot path relative to its nominal point, from the control points in `trajectory_planner.h` scaled by `swing_height` and the stroke of 0.25 × velocity. The swing loop reaches past the stroke at both ends. The mean measured foot travel at `swing_height` 0.04 (3.1 cm, Task 5.4) is less than the commanded 4.1 + 1 cm.*
+
+<video controls muted playsinline src="../media/c06-trot-kinematic.mp4"></video>
+
+*The same gait on the MuJoCo Go2 at half speed, 0.2 m/s, with the timing strip above and a cursor. Foot paths from the two headers, joint angles from the closed-form IK in `modules/m04_kinematics`, trunk moved at the commanded speed at a fixed height. Kinematics only: no physics and no CHAMP code runs, so there is no slip and no trunk bounce. Made by `docs/img/c06-videos.py`.*
 
 ## Further reading
 

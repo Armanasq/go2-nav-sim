@@ -1,0 +1,36 @@
+{
+  "id": "4.20",
+  "title": "Disconnect the publisher",
+  "status": "verified",
+  "metrics": {
+    "safe_stop_time_s": 1.25,
+    "safe_stop_distance_m": 0.28,
+    "without_node_stopped": false,
+    "without_node": "/cmd_vel zero=False: NOT stopped 6.0 s after the last command; walked 1.87 m since, speed at end 0.301 m/s",
+    "with_node": "/teleop/cmd_vel zero=False: standstill 1.25 s after the last command, 0.28 m walked in that time"
+  },
+  "acceptance": "safe_stop_time_s <= 2.0; safe_stop_distance_m <= 0.4; without_node_stopped == false",
+  "checks": {
+    "safe_stop_time_s": {
+      "value": 1.25,
+      "rule": "safe_stop_time_s <= 2.0",
+      "passed": true
+    },
+    "safe_stop_distance_m": {
+      "value": 0.28,
+      "rule": "safe_stop_distance_m <= 0.4",
+      "passed": true
+    },
+    "without_node_stopped": {
+      "value": false,
+      "rule": "without_node_stopped == false",
+      "passed": true
+    }
+  },
+  "command": "python3 run.py 4.20",
+  "outputs": [
+    "figures/4-18_stops.png"
+  ],
+  "gait": "default",
+  "wall_s": 28.2
+}

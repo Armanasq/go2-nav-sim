@@ -2,7 +2,7 @@
 owns the map frame (it publishes /map and TF map -> odom). No map server, no AMCL, no Nav2.
 usage: ros2 launch projects/p07_build-a-map/map.launch.py
 The estimation stack and slam_toolbox start once the robot's IMU publishes (the same readiness check as scripts/up.sh), so
-the odom frame begins where the robot stands after spawning, not while it is still falling onto the floor."""
+the lidar odometry starts from scans of a robot that is already in the world."""
 import os
 
 from ament_index_python.packages import get_package_share_directory as share

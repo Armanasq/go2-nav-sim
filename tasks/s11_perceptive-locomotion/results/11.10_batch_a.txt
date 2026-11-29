@@ -1,0 +1,9 @@
+run.py 11.10, 2026-11-29 04:40 to 04:51 (ROS domain 94), five runs of the course with terrain.drop_mixed in the map; 1-minute load average 66 to 113 during the batch (uptime).
+The result file was not written: the aggregation at the end of t1110 raised TypeError (dict() got multiple values for keyword argument 'reached_goal'), fixed before batch b (results/11.10_batch_b.json).
+Per-run lines as printed by run.py:
+  run 1/5: no path, 1.36 m from the goal after 44.4 s, 0 views skipped
+  run 2/5: arrived, 0.11 m from the goal after 109.9 s, 1 views skipped
+  run 3/5: arrived, 0.06 m from the goal after 94.9 s, 2 views skipped
+  run 4/5: arrived, 0.08 m from the goal after 51.8 s, 0 views skipped
+  run 5/5: no path, 1.22 m from the goal after 99.9 s, 0 views skipped
+Run 1's map was overwritten by batch b; when read before that, it held 69 cells in the lane, on flat floor and more than 6 cm from any obstacle, that read more than 1.5 cm high. Of the first 28 listed, 26 lay in a band 0.2 to 0.7 m east of the 15 cm block's east face, along the edge of its shadow, 1.5 to 4.3 cm high (the other two: 2.3 cm west of the block, 8.2 cm next to its east face). Run 5's map and figure: results/11.10_batch_a_run5_map.npz, figures/11.10_batch_a_run5.png (two cells of 3.2 and 3.3 cm with 7 points each, 0.15 m from the goal, made the goal cell lethal).

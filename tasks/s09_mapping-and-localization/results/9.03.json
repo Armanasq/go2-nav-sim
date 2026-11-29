@@ -1,0 +1,39 @@
+{
+ "id": "9.03",
+ "status": "verified",
+ "metrics": {
+  "timeouts": 0,
+  "sim_time_s": 97.8,
+  "walked_m": 26.39,
+  "slam_rmse_m": 0.0342,
+  "slam_max_m": 0.0904,
+  "slam_end_m": 0.0389,
+  "slam_end_deg": 2.64,
+  "odom_end_m": 0.0903,
+  "odom_end_deg": 8.74,
+  "precision_1cell": 0.9896,
+  "recall_1cell": 0.9608,
+  "dist_median_m": 0.0216,
+  "iou_fitted": 0.3731,
+  "fit_shift_m": 0.0142,
+  "fit_failed": false,
+  "map_empty": false,
+  "precision_placed": 0.9551,
+  "recall_placed": 0.9539,
+  "iou_placed": 0.3803,
+  "west_end_err_m": 0.0,
+  "east_end_err_m": 0.0,
+  "length_error_abs_m": 0.0
+ },
+ "acceptance": "timeouts <= 0; slam_rmse_m <= 0.1; slam_end_m <= 0.15; precision_1cell >= 0.9; recall_1cell >= 0.8; length_error_abs_m <= 0.1; fit_shift_m <= 0.1",
+ "checks": {
+  "timeouts": true,
+  "slam_rmse_m": true,
+  "slam_end_m": true,
+  "precision_1cell": true,
+  "recall_1cell": true,
+  "length_error_abs_m": true,
+  "fit_shift_m": true
+ },
+ "command": "python3 run.py 9.03  (up.sh map corridor; drive.py corridor; map_saver_cli)"
+}

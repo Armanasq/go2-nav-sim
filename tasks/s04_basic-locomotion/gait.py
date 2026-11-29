@@ -1,6 +1,8 @@
 """Stage 4 scoring, no ROS: foot position from a calf pose, swing detection, gait timing, speed, path errors.
 Everything here is tested by tests/test_gait.py on synthetic data."""
 import math
+from typing import Any, Optional
+
 import numpy as np
 
 FEET = ('lf', 'rf', 'lh', 'rh')
@@ -45,7 +47,7 @@ def swings(c, up=UP, down=DOWN):
     return out
 
 
-def gait_stats(t, sw, ta=-math.inf, tb=math.inf):
+def gait_stats(t, sw, ta: float = -math.inf, tb: float = math.inf) -> Optional[dict[str, Any]]:
     """Timing of a gait from the swings of the four feet (dict foot -> swings(), indices into t) between ta and tb.
     period: median time between lift-offs of the same foot; duty factor: 1 - median swing time / period;
     phase of a foot: lift-off time after the last lf lift-off, as a fraction of the period, circular mean."""
@@ -82,7 +84,7 @@ def windowed_speed(t, x, y, win=0.5):
     return ((t + t[j]) / 2)[ok], v
 
 
-def crossing_time(t, v, level, after, rising=True):
+def crossing_time(t, v, level, after, rising=True) -> Optional[float]:
     """First time >= after at which v crosses level (upwards if rising), linearly interpolated; None if never."""
     for i in range(1, len(t)):
         if t[i] < after:
@@ -102,3 +104,11 @@ def line_errors(x, y, ux, uy):
 def arc_deviation(x, y, r):
     """Distance of each point from the circle of radius r centred on (0, r): the path of vx = r wz starting along +x."""
     return np.abs(np.hypot(np.asarray(x), np.asarray(y) - r) - r)
+
+
+def heading_speed(t, x, y, yaw):
+    """Signed speed along the mean heading of the samples: (p_end - p_start) . (cos psi_mean, sin psi_mean) / dt.
+    A backward walk is negative. The start-frame x would mix in the heading drift; |p_end - p_start| loses the sign."""
+    t, x, y, yaw = map(np.asarray, (t, x, y, yaw))
+    psi = float(np.mean(yaw))
+    return float(((x[-1] - x[0]) * math.cos(psi) + (y[-1] - y[0]) * math.sin(psi)) / (t[-1] - t[0])), psi

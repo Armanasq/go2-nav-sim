@@ -7,7 +7,7 @@ established library. The module has three levels:
 
 | Level | Content | Applied on the Go2 |
 |---|---|---|
-| Fundamental | Rodrigues' formula, quaternions, roll-pitch-yaw angles, SE(2) and SE(3) composition and inverse | camera optical frame |
+| Fundamental | Rodrigues' formula, quaternions, roll-pitch-yaw angles, SE(2) and SE(3) composition and inverse | camera optical frame; a lidar point composed down the TF chain |
 | Intermediate | SO(3) exponential and logarithm, Euler-angle rates from the body gyro | yaw lost per turn when only the gyro z axis is integrated; height error from an uncorrected tilt |
 | Advanced | right and left Jacobians of SO(3); Gauss-Newton and Levenberg-Marquardt written from scratch, on a manifold | gyro bias during a turn; SE(2) scan registration; kinematic calibration of the FL leg (encoder zero offsets and link lengths) |
 
@@ -88,8 +88,9 @@ $(x,y,\theta)^{-1} = (-c\,x - s\,y,\ s\,x - c\,y,\ -\theta)$.
 
 #### Compose a chain by hand
 
-The chain `odom` to `base_footprint` to `base_link` to `lidar_link` from a tutorial session (chapter 5, task 2.4): a
-`/lidar/points` message stamped 934.896 s, and the three transforms that `lookup_transform` returned at that stamp.
+The chain `odom` to `base_footprint` to `base_link` to `lidar_link` is the one chapter 5, task 2.4 asks `tf2_echo` for. The
+numbers here come from a different lookup in another session, so x, y and yaw differ from that task: a `/lidar/points`
+message stamped 934.896 s, and the three transforms that `lookup_transform` returned at that stamp.
 
 | Transform | Translation (m) | Yaw |
 |---|---|---|

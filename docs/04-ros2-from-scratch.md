@@ -417,7 +417,7 @@ The publisher keeps that one message for late subscribers, but only for those th
 
 ```bash
 ros2 topic echo --once /map --field info                                          # resolution 0.05..., width: 260, height: 220
-timeout 10 ros2 topic echo --once /map --field info --qos-durability volatile; echo "exit $?"   # nothing, then exit 124
+timeout -s INT 10 ros2 topic echo --once /map --field info --qos-durability volatile; echo "exit $?"   # nothing, then exit 124
 ```
 
 `/amcl_pose` is also `RELIABLE`, `KEEP_LAST (1)`, `TRANSIENT_LOCAL`. AMCL publishes it only after the odometry reports 5 cm or
@@ -549,16 +549,23 @@ effect without a rebuild (changes to `setup.py`, `package.xml` or `CMakeLists.tx
 
 ```bash
 ls -l install/go2_nav_sim/lib/go2_nav_sim/lidar_odom.py
-# lrwxrwxrwx ... install/go2_nav_sim/lib/go2_nav_sim/lidar_odom.py -> ./src/go2_nav_sim/scripts/lidar_odom.py
-ros2 pkg executables go2_nav_sim               # go_to_goal.py, gt_odom.py, lidar_odom.py, odom_eval.py
-ros2 run go2_nav_sim bag_metrics.py --help     # No executable found
+# lrwxrwxrwx ... install/go2_nav_sim/lib/go2_nav_sim/lidar_odom.py -> .../src/go2_nav_sim/scripts/lidar_odom.py
+ros2 pkg executables go2_nav_sim               # 8 lines: bag_metrics.py export_run.py go_to_goal.py gt_odom.py
+                                               #   lidar_odom.py odom_eval.py registration.py render_dashboard.py
+ros2 run go2_nav_sim bag_metrics.py --help     # usage: bag_metrics.py [-h] [--json JSON] bag
 ```
 
-Check: `ros2 pkg executables go2_nav_sim` lists four scripts.
+The list has the seven scripts of `install(PROGRAMS)` and also `registration.py`. `ros2 pkg executables` lists every
+executable file in `lib/go2_nav_sim/`. `install(FILES)` would install `registration.py` without the executable bit, but
+`--symlink-install` makes it a link to the source file, and in the source tree that file is executable. Being listed does not
+make it a program: it has no `#!` line, so `ros2 run go2_nav_sim registration.py` ends in a traceback with
+`OSError: [Errno 8] Exec format error`.
 
-Common mistakes: with `--symlink-install` the executable bit is the source file's. Three of the seven scripts in the
-`install(PROGRAMS)` list are not executable in the source tree, so `ros2 run` does not find them. The other chapters call them
-with `python3 path/to/script.py`; `chmod +x` on the source file fixes `ros2 run`.
+Check: `ros2 pkg executables go2_nav_sim` lists eight entries, and `ros2 run go2_nav_sim bag_metrics.py --help` prints its usage.
+
+Common mistakes: with `--symlink-install` the executable bit is the source file's. A script in the `install(PROGRAMS)` list whose
+source file is not executable is installed, but `ros2 run` reports `No executable found`; `chmod +x` on the source file fixes
+it.
 
 ### 3.3 Write the node
 
@@ -572,10 +579,13 @@ src/go2_tutorials/
   setup.py                    the Python package, the launch file, and two entry points
   setup.cfg                   tells setuptools to put the executables in lib/go2_tutorials
   resource/go2_tutorials      empty marker file; ament uses it to find the package
+  go2_tutorials/__init__.py   empty; makes the directory a Python package
   go2_tutorials/imu_yaw.py    the node
   go2_tutorials/yaw_check.py  compares /imu_yaw with ground truth
+  go2_tutorials/sport_bridge.py   belongs to chapter 13; not used here
   launch/imu_yaw.launch.py
   test/test_imu_yaw.py
+  test/test_sport_bridge.py   belongs to chapter 13
 ```
 
 `ros2 pkg create --build-type ament_python go2_tutorials` generates the skeleton (`package.xml`, `setup.py`, `setup.cfg`,
@@ -642,18 +652,9 @@ What to check against tasks 1 and 2:
   corrects for this with roll and pitch, this node does not.
 - The integration lives in `YawIntegrator`, a class with no ROS in it, so it can be tested without a running system.
 
-An executor runs a node's callbacks; `rclpy.spin(node)` uses one thread, so one callback at a time. In `lidar_odom.py` that let a
-registration of several milliseconds hold up the IMU callback, and yaw was under-integrated by about half during turns.
-The fix puts the two subscriptions in separate `MutuallyExclusiveCallbackGroup`s
-under a `MultiThreadedExecutor(num_threads=3)`; a multi-threaded executor alone does not help, because by default all of a
-node's callbacks share one mutually exclusive group. The gyro is also looked up by timestamp, so callback order no longer matters.
-The full account of that failure and its fix is in [chapter 9](09-state-estimation.md#failures-worth-knowing-about), third item;
-the ROS 2 guide [Using callback groups](https://docs.ros.org/en/humble/How-To-Guides/Using-callback-groups.html) covers the
-executor API.
-
-![Two callback timelines: with one thread the IMU callbacks stop during a registration; with separate groups they keep running in their own thread](img/c04-executor.png)
-
-*Schematic of `lidar_odom.py` before and after the fix; the durations are not to scale.*
+An executor runs a node's callbacks; `rclpy.spin(node)` uses one thread, so a slow callback holds up all the others in the node.
+[Chapter 9](09-state-estimation.md#failures-worth-knowing-about) (third item) shows what that did to `lidar_odom.py` and how
+callback groups fixed it.
 
 The launch file `launch/imu_yaw.launch.py` sets the parameters:
 
@@ -678,7 +679,7 @@ colcon build --symlink-install --packages-select go2_tutorials
 # Finished <<< go2_tutorials [5.78s]
 source install/setup.bash          # a new package needs the setup file sourced again
 colcon test --packages-select go2_tutorials && colcon test-result --verbose --test-result-base build/go2_tutorials
-# Summary: 2 tests, 0 errors, 0 failures, 0 skipped
+# Summary: 6 tests, 0 errors, 0 failures, 0 skipped   (2 from test_imu_yaw.py, 4 from test_sport_bridge.py)
 ros2 launch go2_tutorials imu_yaw.launch.py
 ```
 
@@ -691,7 +692,10 @@ ros2 topic echo --once /imu_yaw    # data: 0.005117615220794343
 ros2 param get /imu_yaw publish_rate   # Double value is: 10.0
 ```
 
-Log levels are set per node at start-up. Naming the logger keeps the other loggers in the process (rcl, the middleware) quiet:
+Log levels are set per node at start-up. Stop the launched node first (Ctrl-C in its terminal), or the graph holds two nodes
+named `/imu_yaw` and every `ros2` command that looks at the graph prints `WARNING: Be aware that there are nodes in the graph
+that share an exact name`. Then start it again with debug output on. Naming the logger keeps the other loggers in the process
+(rcl, the middleware) quiet:
 
 ```bash
 ros2 run go2_tutorials imu_yaw --ros-args --log-level imu_yaw:=debug
@@ -703,7 +707,7 @@ ros2 run go2_tutorials imu_yaw --ros-args --log-level imu_yaw:=debug
 [DEBUG] [1795813276.676688469] [imu_yaw]: yaw 0.0000 rad
 ```
 
-Check: `colcon test-result` reports 2 tests and 0 failures, and `ros2 topic hz -s /imu_yaw` reports 10 Hz.
+Check: `colcon test-result` reports 6 tests and 0 failures, and `ros2 topic hz -s /imu_yaw` reports 10 Hz.
 
 Common mistakes: `--log-level debug` without a logger name turns on debug output from every library in the process, hundreds
 of lines before the node does anything.
@@ -746,19 +750,23 @@ t  90.0 s  gt turned  2444.99 deg  imu_yaw turned  2450.15 deg  error   5.16 deg
 On the first 60 s of the recorded mission in `bags/v3` (replayed as in [task 5](#task-5-record-and-replay-a-bag)), the error
 was -4.02 degrees.
 
-![Yaw error against time for the standing, turning and bag runs, all a few degrees after one minute](img/c04-yaw-drift.png)
+![Yaw error against time for one standing, one turning and one bag run, at +6.4, +2.8 and -4.0 degrees after one minute; five standing runs ended between -1.0 and +6.4 degrees](img/c04-yaw-drift.png)
 
 *The three `yaw_check` results above on one plot. The grey band is the drift the configured gyro noise alone would give, about 0.01 degrees after 60 s.*
 
-The integrated gyro drifts by 4 to 6.4 degrees per minute here, whether the robot stands, spins or walks. The configured noise
-(σ = 2e-4 rad/s, no bias, in `gazebo.xacro`) accounts for about 0.01 degrees of that. With the robot standing, `/imu/data` had a
-mean z rate of 0.0025 rad/s (0.14 degrees per second) and a standard deviation of 0.017 rad/s over 20 s, while the true yaw moved
-by less than 0.2 degrees per minute; the standing trunk vibrates in the physics simulation (x-rate standard deviation
-0.087 rad/s). That the vibration does not average to zero is my inference; I have not traced it in Gazebo. `lidar_odom.py`
-integrates the same gyro: left standing, its logged yaw moved from -165 to -112 degrees between scans #2800 and #6800 (400 s of
-simulated time, 0.13 degrees per second). A robot left idle for minutes needs its odometry restarted.
+After the first minute of these runs the error was 2.8 degrees spinning, -4.0 on the bag and 6.4 standing. Four more
+standing runs of 60 s ended at -1.04, 2.07, 0.62 and -0.70 degrees, so across five standing runs the error after 60 s lay
+between -1.0 and +6.4 degrees, with either sign. The configured noise (σ = 2e-4 rad/s, no bias, in `gazebo.xacro`)
+accounts for about 0.01 degrees of that. `lidar_odom.py` integrates the same gyro;
+[chapter 9](09-state-estimation.md#failures-worth-knowing-about), first item, gives what this drift does to the odometry. A
+robot left idle for minutes needs its odometry restarted.
 
-Check: after 60 s standing, `yaw_check` reports an error of a few degrees.
+Check: after 60 s standing, the `error` in the last line of `yaw_check` lies between -7 and +7 degrees (five standing runs
+gave -1.0 to +6.4).
+
+Stop `imu_yaw` with Ctrl-C in its terminal when you are done. `scripts/stop.sh` also stops it, whether it was started with
+`ros2 launch go2_tutorials ...` or `ros2 run go2_tutorials imu_yaw`, but it stops the simulator and the rest of the stack with
+it. A leftover node shows up in every later `ros2 node list`.
 
 ## Task 4: Set parameters with launch arguments and YAML
 
@@ -769,33 +777,57 @@ a node parameter, a file to load, whether a node starts at all.
 
 Read how a launch file declares an argument and hands it to its nodes.
 
-`src/go2_nav_sim/launch/estimation.launch.py`:
+`src/go2_nav_sim/launch/estimation.launch.py`, shortened to the parts this task reads:
 
 ```python
-def generate_launch_description():
+BASE_TF = 'legs'                        # == sim.launch.py BASE_TF
+BANDS = {'legs': dict(scan=(0.09, 0.69), odom=(0.09, 0.79)), 'champ': dict(scan=(0.30, 0.90), odom=(0.30, 1.0))}
+
+
+def nodes(context):
     cfg = os.path.join(share('go2_nav_sim'), 'config')
-    sim = {'use_sim_time': LaunchConfiguration('use_sim_time')}     # listed after a YAML file, so it overrides the file's value
+    arg = lambda n: LaunchConfiguration(n).perform(context)
+    sim = {'use_sim_time': arg('use_sim_time') == 'true'}           # listed after a YAML file, so it overrides the file's value
+    band = BANDS[arg('base_tf')]
+    ...
+    return [
+        Node(package='pointcloud_to_laserscan', executable='pointcloud_to_laserscan_node', name='pointcloud_to_laserscan',
+             parameters=[os.path.join(cfg, 'scan.yaml'), sim, {'min_height': band['scan'][0], 'max_height': band['scan'][1]}],
+             remappings=[('cloud_in', '/lidar/points'), ('scan', '/scan')]),
+        Node(package='go2_nav_sim', executable='lidar_odom.py', name='lidar_odom', parameters=[sim, odom], output='screen'),
+        Node(package='robot_localization', executable='ekf_node', name='odom_ekf',
+             parameters=[os.path.join(cfg, 'ekf.yaml'), sim, ekf], remappings=[('odometry/filtered', '/odom')]),
+    ]
+
+
+def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('use_sim_time', default_value='true', description='take time from /clock (Gazebo or a bag)'),
-        Node(package='pointcloud_to_laserscan', executable='pointcloud_to_laserscan_node', name='pointcloud_to_laserscan',
-             parameters=[os.path.join(cfg, 'scan.yaml'), sim], remappings=[('cloud_in', '/lidar/points'), ('scan', '/scan')]),
-        Node(package='go2_nav_sim', executable='lidar_odom.py', name='lidar_odom', parameters=[sim], output='screen'),
-        Node(package='robot_localization', executable='ekf_node', name='odom_ekf',
-             parameters=[os.path.join(cfg, 'ekf.yaml'), sim], remappings=[('odometry/filtered', '/odom')]),
+        DeclareLaunchArgument('base_tf', default_value=BASE_TF, description="'legs' or 'champ', as in sim.launch.py"),
+        ...
+        OpaqueFunction(function=nodes),
     ])
 ```
 
-- `DeclareLaunchArgument` creates the argument and its default; `LaunchConfiguration('use_sim_time')` is its value when the
-  file runs. The string `'true'` becomes the boolean `True` when it is handed to the node.
-- `parameters` takes YAML files, dictionaries, or both; later entries override earlier ones. `ekf.yaml` sets
-  `use_sim_time: true` itself, and the dictionary after it wins.
+- `DeclareLaunchArgument` creates the argument and its default. `LaunchConfiguration('base_tf')` is only a placeholder when the
+  file is read; its value exists once the launch system runs.
+- `OpaqueFunction` is the way to use that value in plain Python. The launch system calls `nodes(context)` after it has
+  resolved every argument, `.perform(context)` turns the placeholder into the string (`'legs'`), and the function picks the
+  height bands from `BANDS` with an ordinary dictionary lookup. A placeholder cannot be used as a dictionary key, which is why
+  a file that only passes arguments through to nodes does not need this and one that computes with them does.
+- `parameters` takes YAML files, dictionaries, or both; later entries override earlier ones. `scan.yaml` sets `min_height` and
+  `max_height`, and the dictionary after it replaces them with the band for the chosen `base_tf`. `ekf.yaml` sets
+  `use_sim_time: true` itself, and the `sim` dictionary after it wins. The string `'true'` is compared here and handed to the
+  node as the boolean `True`.
 - `share('go2_nav_sim')` returns `install/go2_nav_sim/share/go2_nav_sim`, where `CMakeLists.txt` installed `config/`.
 - `remappings` rename a node's topics without touching its code: `cloud_in` becomes `/lidar/points`, and the EKF's
   `odometry/filtered` becomes `/odom`.
 - `name` overrides the node name. Started with `ros2 run robot_localization ekf_node`, the EKF is `/ekf_filter_node`; here it is
   `/odom_ekf`, and the top-level key in `ekf.yaml` (`odom_ekf:`) must match that name or its parameters are not applied.
 
-Check: `ros2 node info /pointcloud_to_laserscan` shows a subscription to `/lidar/points` and a publisher on `/scan`.
+Check: `ros2 node info /pointcloud_to_laserscan` shows a subscription to `/lidar/points` and a publisher on `/scan`, and
+`ros2 param get /pointcloud_to_laserscan min_height` prints `Double value is: 0.09`, the `legs` band, not a value from `scan.yaml`
+alone.
 
 ### 4.2 List the arguments of each launch file
 
@@ -813,6 +845,22 @@ Arguments (pass arguments as '<name>:=<value>'):
     'use_sim_time':
         take time from /clock (Gazebo or a bag)
         (default: 'true')
+
+    'base_tf':
+        'legs' or 'champ', as in sim.launch.py
+        (default: 'legs')
+
+    'ekf_yaw':
+        'lidar': the EKF fuses the lidar odometry's yaw too; 'imu': yaw from the IMU rate only
+        (default: 'lidar')
+
+    'gyro_bias':
+        estimate the z-gyro bias while still (lidar_odom.py)
+        (default: 'false')
+
+    'gyro_bias_inject':
+        rad/s added to the measured z rate (experiments only)
+        (default: '0.0')
 ```
 
 ```bash
@@ -820,9 +868,11 @@ ros2 launch -s go2_nav_sim nav.launch.py
 ```
 
 ```
+Arguments (pass arguments as '<name>:=<value>'):
+
     'map':
         map for AMCL / Nav2
-        (default: '.../install/go2_nav_sim/share/go2_nav_sim/maps/arena.yaml')
+        (default: '.../install/go2_nav_sim/share/go2_nav_sim/maps/arena_xfine.yaml')
 
     'mapper':
         run the passive mapper on /slam/map
@@ -836,10 +886,9 @@ ros2 launch -s go2_nav_sim nav.launch.py
         take time from /clock (Gazebo or a bag)
         (default: 'true')
 
-    'namespace':
-        Top-level namespace
-        (default: '')
-...
+    'amcl_half_cell':
+        true: AMCL reads /amcl_map, /map moved by half a cell (half_cell_map.py)
+        (default: 'false')
 ```
 
 ```bash
@@ -847,6 +896,12 @@ ros2 launch -s go2_nav_sim sim.launch.py
 ```
 
 ```
+Arguments (pass arguments as '<name>:=<value>'):
+
+    'base_tf':
+        base_footprint->base_link: 'legs' (trunk_tf.py) or 'champ' (constant)
+        (default: 'legs')
+
     'world':
         Gazebo world file
         (default: '.../install/go2_nav_sim/share/go2_nav_sim/worlds/arena.world')
@@ -863,21 +918,28 @@ ros2 launch -s go2_nav_sim sim.launch.py
         no description given
         (default: '0.6')
 
+    'foot_radius':
+        height of a foot centre above the floor, m (trunk_tf.py)
+        (default: '0.02')
+
     'odom':
         odom->base_footprint source: 'lidar' (estimation.launch.py) or 'gt' (simulator ground truth)
         (default: 'lidar')
 ```
 
-The arguments after `use_sim_time` in `nav.launch.py` come from Nav2's `bringup_launch.py`, which it includes, and
-`nav.launch.py` passes its own `params_file` and `use_sim_time` on to it. In `sim.launch.py`, `world`, `headless` and the last
-one, `odom`, are its own; the ones between come from the CHAMP launch files it includes. The `use_sim_time` listed there,
-default `'false'`, belongs to a CHAMP file, and `sim.launch.py` sets it to `true` when it includes that file; the same holds for
-the `world_init_*` values, which `sim.launch.py` fixes to marker A. `odom:=gt` starts `gt_odom.py`, which publishes `odom` to
-`base_footprint` from the simulator's ground truth instead of the estimation layer ([chapter 5](05-frames-and-tf2.md), task
-1.4). The defaults reproduce what `scripts/up.sh` starts, which passes no arguments.
+`nav.launch.py` includes Nav2's `bringup_launch.py` inside an `OpaqueFunction` (it has to read `amcl_half_cell` before it can
+choose the parameter file), so `-s` shows only its own five arguments; it passes its `map`, `params_file` and `use_sim_time` on
+to Nav2. In `sim.launch.py`, `base_tf`, `world`, `headless`, `foot_radius` and `odom` are its own; the ones between come from the
+CHAMP launch files it includes. The `use_sim_time` listed there, default `'false'`, belongs to a CHAMP file, and `sim.launch.py`
+sets it to `true` when it includes that file; the same holds for the `world_init_*` values, which `sim.launch.py` fixes to
+marker A. `odom:=gt` starts `gt_odom.py`, which publishes `odom` to `base_footprint` from the simulator's ground truth instead of
+the estimation layer ([chapter 5](05-frames-and-tf2.md), task 1.4). `base_tf` chooses who publishes `base_footprint` to
+`base_link` ([chapter 1](01-legged-robot-foundations.md#42-measure-base_footprint-to-base_link)) and appears in both
+`sim.launch.py` and `estimation.launch.py`: give both the same value, because the estimation layer's height bands assume the
+frame that the simulation layer publishes. The defaults reproduce what `scripts/up.sh` starts, which passes no arguments.
 
-Check: `nav.launch.py` lists `params_file` and `use_sim_time`, `sim.launch.py` lists `world` and, last, `odom` with default
-`'lidar'`.
+Check: `estimation.launch.py` lists `base_tf` with default `'legs'`, `nav.launch.py` lists `map` with `arena_xfine.yaml`, and
+`sim.launch.py` lists `base_tf` first and `odom`, default `'lidar'`, last.
 
 ### 4.3 Read a Nav2 value and dump a node's parameters
 
@@ -1096,7 +1158,7 @@ A second scan read 0.892 m; in the default arena the same script printed 6.410 m
 1.1 m ahead of marker A (x = -4.5 m). The robot does not settle exactly on A: read how far it moved with
 `ros2 topic echo --once /odom_gt --field pose.pose.position`. Here `/odom_gt` x was 0.20 m, so 1.1 − 0.20 = 0.90 m was
 expected. In a second session x was 0.132 m and two scans read 0.938 and 0.949 m, against 0.968 m expected. AMCL and Nav2 still
-load `maps/arena.yaml`, which has no wall there; give `nav.launch.py` a matching `map:=` before you plan through a changed
+load `maps/arena_xfine.yaml`, which has no wall there; give `nav.launch.py` a matching `map:=` before you plan through a changed
 world.
 
 Check: with your world the range straight ahead is 1.1 m minus the `/odom_gt` x, within a few centimetres (it read 1 to 3 cm

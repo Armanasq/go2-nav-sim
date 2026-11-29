@@ -1,0 +1,17 @@
+{
+ "id": "9.07",
+ "status": "failed",
+ "metrics": {
+  "same_shape": true,
+  "reload_vs_file": 0.964789,
+  "origin_diff_m": 0.0,
+  "resolution_m": 0.05
+ },
+ "acceptance": "reload_vs_file >= 1.0; origin_diff_m <= 1e-06; same_shape == True",
+ "checks": {
+  "reload_vs_file": false,
+  "origin_diff_m": true,
+  "same_shape": true
+ },
+ "command": "up.sh loc rooms results/maps/rooms.yaml (map_server); loc.py grab-map"
+}

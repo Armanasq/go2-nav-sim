@@ -1,0 +1,47 @@
+{
+ "id": "10.06",
+ "status": "failed",
+ "metrics": {
+  "runs": [
+   {
+    "status_name": "ABORTED",
+    "sim_time_s": 45.69,
+    "final_error_m": 1.848,
+    "path_m": 6.29,
+    "straight_m": 5.84,
+    "min_clearance_m": 0.403,
+    "amcl_rmse_m": 0.942
+   },
+   {
+    "status_name": "ABORTED",
+    "sim_time_s": 48.61,
+    "final_error_m": 1.483,
+    "path_m": 6.69,
+    "straight_m": 5.84,
+    "min_clearance_m": 0.426,
+    "amcl_rmse_m": 1.007
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 33.67,
+    "final_error_m": 0.216,
+    "path_m": 7.51,
+    "straight_m": 5.79,
+    "min_clearance_m": 0.624,
+    "amcl_rmse_m": 0.083
+   }
+  ],
+  "n_runs": 3,
+  "success_rate": 0.333,
+  "max_final_error_m": 1.848,
+  "min_clearance_m": 0.403,
+  "mean_sim_time_s": 42.7
+ },
+ "acceptance": "success_rate >= 1.0; max_final_error_m <= 0.5; min_clearance_m >= 0.25",
+ "checks": {
+  "success_rate": false,
+  "max_final_error_m": false,
+  "min_clearance_m": true
+ },
+ "command": "python3 run.py 10.06  (up.sh corner ; nav.py goto -0.75 1.0 1.5708) x 3"
+}

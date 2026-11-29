@@ -14,7 +14,7 @@ transforms between them. The library is TF2.
 A transform from frame A to frame B is a rotation $R$ and a translation $t$ that give the pose of B in A. It converts B
 coordinates into A coordinates, $p_A = R\,p_B + t$. Chains of transforms multiply as 4×4 matrices
 ([module m00](../modules/m00_math/README.md#se2-and-se3) has the formula). The tasks below only read transforms that TF has
-already composed; task 2.4 checks one composition by hand.
+already composed; module m00 also [composes one chain by hand](../modules/m00_math/README.md#compose-a-chain-by-hand).
 
 The outputs come from sessions with the stack up (`scripts/up.sh`), except task 3, which runs with the stack stopped.
 
@@ -71,7 +71,7 @@ Find out who publishes each of the REP-105 frames.
 |---|---|---|---|
 | `map` | the world | the robot's pose in it does not drift, but it may jump | AMCL (`map` to `odom`) |
 | `odom` | the world | the robot's pose in it is continuous, but it drifts | `odom_ekf` (`odom` to `base_footprint`) |
-| `base_footprint` | the robot, on the ground below the base, yaw only | | CHAMP's `base_to_footprint_ekf` (`base_footprint` to `base_link`) |
+| `base_footprint` | the robot, on the ground below the base, yaw only | | `trunk_tf` (`base_footprint` to `base_link`) |
 | `base_link` | the robot's base | | root of the URDF |
 
 `base_footprint` comes from [REP-120](https://www.ros.org/reps/rep-0120.html), written for humanoids and used by most legged
@@ -87,23 +87,27 @@ ros2 topic info -v /tf | awk '/^Node name:/{n=$3} /Endpoint type: PUBLISHER/{pri
 ```
 
 ```
+state_estimation_node
+odom_ekf
+robot_state_publisher
+trunk_tf
 amcl
 base_to_footprint_ekf
-robot_state_publisher
-odom_ekf
-state_estimation_node
 slam_toolbox
 slam_toolbox
 ```
 
-`slam_toolbox` has a publisher on `/tf` but is configured to send nothing (task 1.4), and CHAMP's `state_estimation_node` adds
-no edge to the tree: every edge `view_frames` draws in task 1.4 belongs to one of the other four.
+The order changes from run to run. Three of these publishers send nothing. `slam_toolbox` is configured that way (task 1.4).
+CHAMP's `state_estimation_node` and `base_to_footprint_ekf` are started by CHAMP's bringup, but `sim.launch.py` cuts the input
+of `base_to_footprint_ekf` with a remap when `base_tf:=legs` (the default), so it never initialises and never sends its edge;
+`trunk_tf` sends `base_footprint` to `base_link` instead (task 1.5). Every edge `view_frames` draws in task 1.4 belongs to one
+of the other four: `amcl`, `odom_ekf`, `trunk_tf` and `robot_state_publisher`.
 
 ![Left: ground truth, odometry and AMCL paths of run w2 over the arena. Right: odometry and AMCL position error against time](img/c04-amcl-vs-odom.png)
 
-*Run w2 from `site/data/runs/w2/run.json` (odometry aligned to ground truth on its first sample by `export_run.py`). The AMCL pose is held between its 170 updates, so its error saw-tooths while the robot walks; the odometry is continuous. Over one minute the odometry error stays small here; chapter 4 shows how it grows when the robot is left standing.*
+*Run w2 from `site/data/runs/w2/run.json` (odometry aligned to ground truth on its first sample by `export_run.py`). The AMCL pose is held between its 170 updates, so its error saw-tooths while the robot walks; the odometry is continuous. Over the 97 s run the odometry error stays small here; chapter 4 shows how it grows when the robot is left standing.*
 
-Check: `amcl`, `odom_ekf` and `base_to_footprint_ekf` are in the list.
+Check: `amcl`, `odom_ekf` and `trunk_tf` are in the list.
 
 ### 1.3 Watch map jump and odom not
 
@@ -112,38 +116,40 @@ and composes them into the robot's pose in `map`. Run it, tell AMCL the robot is
 `/initialpose` is what RViz's "2D Pose Estimate" button publishes:
 
 ```bash
-ros2 topic echo --once /odom_gt --field pose.pose.position          # x: 0.078, y: 0.011: the robot stands near marker A (-4.5, -3.5)
+ros2 topic echo --once /odom_gt --field pose.pose.position          # x: 0.043, y: 0.008: the robot stands near marker A (-4.5, -3.5)
 python3 docs/exercises/map_odom.py --ros-args -p use_sim_time:=true
 ros2 topic pub --once /initialpose geometry_msgs/msg/PoseWithCovarianceStamped \
-  "{header: {frame_id: map}, pose: {pose: {position: {x: -3.77, y: -3.49}, orientation: {w: 1.0}}}}"
+  "{header: {frame_id: map}, pose: {pose: {position: {x: -3.81, y: -3.49}, orientation: {w: 1.0}}}}"
 python3 docs/exercises/map_odom.py --ros-args -p use_sim_time:=true
 ```
 
-The robot stood at (-4.42, -3.49) in `map` (marker A plus the `/odom_gt` offset), so this pose is 0.65 m ahead of the truth.
-Then publish the true pose, `x: -4.43, y: -3.49`, and run the script a third time:
+The robot stands at marker A plus the `/odom_gt` offset: x = −4.5 + 0.043 = −4.457 and y = −3.5 + 0.008 = −3.492 in `map`
+in this session. Compute the two poses from your own `/odom_gt` x and y. The false one has x = −4.5 + x + 0.65, 0.65 m ahead
+of the truth (−3.81 here). The true one has x = −4.5 + x (−4.45 here, from x = 0.054, the value by the third run).
+Both have y = −3.5 + y (−3.49 here). The robot creeps while it stands (`/odom_gt` x went from 0.043 to 0.054 during these
+three runs, and further in longer sessions), so compute the poses from your own values instead of copying these. Then publish
+the true pose and run the script a third time:
 
 ```
-map->odom (-4.494, -3.481, yaw 0.007 rad)  odom->base_footprint (-0.029, 0.091, yaw -0.036 rad)  robot in map (-4.524, -3.390)
-map->odom (-3.735, -3.574, yaw 0.039 rad)  odom->base_footprint (-0.029, 0.098, yaw -0.031 rad)  robot in map (-3.768, -3.477)
-map->odom (-4.398, -3.586, yaw 0.031 rad)  odom->base_footprint (-0.023, 0.090, yaw -0.042 rad)  robot in map (-4.424, -3.496)
+map->odom (-4.517, -3.476, yaw -0.007 rad)  odom->base_footprint (0.048, -0.056, yaw 0.020 rad)  robot in map (-4.470, -3.533)
+map->odom (-3.858, -3.434, yaw -0.020 rad)  odom->base_footprint (0.055, -0.054, yaw 0.020 rad)  robot in map (-3.804, -3.490)
+map->odom (-4.514, -3.424, yaw -0.026 rad)  odom->base_footprint (0.071, -0.064, yaw 0.025 rad)  robot in map (-4.445, -3.490)
 ```
 
-`map` to `odom` moved by 0.76 m and then by 0.66 m, each in one step. `odom` to `base_footprint` moved by 7 mm and 10 mm, its
-slow drift while the robot stood, and did not react. The composed pose followed the pose you gave: the second line is 1.3 cm
-from the false pose, the third 1.5 cm from the truth (`/odom_gt` x was 0.089 by then). Before the first message it was 0.14 m
-off.
+`map` to `odom` moved by 0.66 m and then by 0.66 m, each in one step. `odom` to `base_footprint` moved by 7 mm and 19 mm, its
+slow drift while the robot stood, and did not react. The composed pose followed the pose you gave: the second line is 6 mm
+from the false pose, the third 5 mm from the published true pose. The first line, before any `/initialpose`, was 0.04 m from
+the truth; `/clock` read 25 s at that point.
 
-![Left: the map origin, the three odom origins and the three composed robot poses in the arena. Right: bar chart of how far map to odom and odom to base_footprint moved in each step](img/c04-map-odom-jump.png)
+If your first line is metres away from marker A plus the `/odom_gt` offset, AMCL lost track while the robot stood; the
+`/initialpose` steps above reset it, and so does a restart with `scripts/up.sh`.
 
-*An earlier run of the same steps with a 0.5 m offset, drawn in `map`. Large arrows: the `odom` origin given by `map` to `odom`; small arrows: the robot, `map` to `odom` composed with `odom` to `base_footprint`; grey: ground truth. Right: the 0.43 m and 0.57 m steps of `map` to `odom` against 0.07 m and 0.03 m of `odom` to `base_footprint` over the same intervals.*
+The `map` to `odom` stamps run about 1 s ahead of the odometry (0.88 to 0.96 s in this session): AMCL stamps its transform
+`transform_tolerance` (1.0 s in `nav2_params.yaml`) into the future, so that lookups at the current time succeed between its
+updates.
 
-In that earlier run the robot had stood for several minutes and the odometry had drifted by 2.6 m and 22 degrees; `map` to
-`odom` had absorbed it, and the composed pose (-4.53, -3.86, -169.8 degrees) was within 0.18 m and 3.6 degrees of ground truth.
-The `map` to `odom` stamps also ran about 1 s ahead of the odometry: AMCL stamps its transform `transform_tolerance` (1.0 s in
-`nav2_params.yaml`) into the future, so that lookups at the current time succeed between its updates.
-
-Check: after each `/initialpose`, `map` to `odom` moves by about the offset you gave, `odom` to `base_footprint` by a
-centimetre or less, and "robot in map" lands within a few centimetres of the pose you published.
+Check: after each `/initialpose`, `map` to `odom` moves by about the offset you gave, `odom` to `base_footprint` by 2 cm or
+less, and "robot in map" lands within a few centimetres of the pose you published.
 
 ### 1.4 Draw the tree with view_frames
 
@@ -163,13 +169,13 @@ The edges, from the `.gv` file:
 |---|---|---|
 | `map` to `odom` | 10.3 Hz | dynamic (AMCL) |
 | `odom` to `base_footprint` | 50.3 Hz | dynamic (EKF) |
-| `base_footprint` to `base_link` | 49.8 Hz | dynamic (CHAMP) |
+| `base_footprint` to `base_link` | 50.3 Hz | dynamic (`trunk_tf`) |
 | `base_link` to `trunk`, `lidar_link`, `camera_link`, `chase_cam` | "10000" | static |
 | `trunk` to `imu_link` and the four `*_hip_link` | static and 250 Hz | `imu_link` static; hips follow `/joint_states` |
 | `*_hip_link` to `*_upper_leg_link` to `*_lower_leg_link` | 250 Hz | dynamic (`robot_state_publisher`) |
 | `*_lower_leg_link` to `*_foot_link`, `camera_link` to `camera_optical`, `lidar_link` to `lidar_visual` | "10000" | static |
 
-A second session gave 10.29, 50.29 and 50.29 Hz for the first three rows. Static transforms show a rate of 10000 and a most
+A second session gave 10.29, 50.29 and 50.29 Hz for the first three rows, a third (2026-11-29) 10.28, 50.32 and 50.28 Hz. Static transforms show a rate of 10000 and a most
 recent time of 0.0: they have no time. `robot_state_publisher` sends them once on `/tf_static` with `TRANSIENT_LOCAL`
 durability, so a listener that starts later still receives them ([chapter 4](04-ros2-from-scratch.md#23-miss-a-message-that-was-published-before-you-subscribed));
 every other transform is streamed on `/tf` with a stamp. Every edge says `Broadcaster: default_authority`, so `view_frames`
@@ -199,74 +205,118 @@ tree changes from message to message. This stack has three places where that cou
 
 Check: the tree has `map` at the root, and `map` to `odom` runs near 10 Hz while `odom` to `base_footprint` runs near 50 Hz.
 
-### 1.5 Read the transform that is wrong
+### 1.5 Read the transform that carries the tilt
 
-Find the one transform in this stack that does not match the robot. `odom` to `base_footprint` should carry x, y and yaw;
-`base_footprint` to `base_link` should carry the rest: trunk height, roll and pitch.
+`odom` to `base_footprint` should carry x, y and yaw; `base_footprint` to `base_link` should carry the rest: trunk height, roll
+and pitch. Check that it does, and see what the stack looked like when it did not.
 
 ```bash
 ros2 run tf2_ros tf2_echo base_footprint base_link
+ros2 topic echo --once /odom_gt --field pose.pose.position.z
 ```
 
 ```
-At time 707.845000000
-- Translation: [0.000, 0.000, 0.426]
-- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+At time 20.420000000
+- Translation: [0.000, 0.000, 0.228]
+- Rotation: in Quaternion (xyzw) [0.001, -0.002, 0.000, 1.000]
+- Rotation: in RPY (degree) [0.095, -0.206, 0.000]
 ...
-At time 708.595000000
-- Translation: [0.000, 0.000, 0.426]
-- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+0.21562221685796693
 ```
 
-It is stamped and published at 50 Hz, but its value is a constant (0.426 m again in a later session, at time 24.105). Where
-it comes from:
-
-```bash
-ros2 topic echo --once /base_to_footprint_pose --field pose.pose     # position z: 0.4259999990463257, identity rotation
-ros2 topic echo --once /odom_gt --field pose.pose.position          # z: 0.21658939177410852
-```
-
-CHAMP's `state_estimation_node` publishes `/base_to_footprint_pose` and `base_to_footprint_ekf` turns it into the transform.
-The estimator needs foot contacts, and nothing publishes `/foot_contacts` in this setup (`ros2 doctor` in chapter 4 flagged
-it). 0.426 m is the height for all joint angles at zero, legs straight down: 0.213 + 0.213 m, the thigh and calf lengths
-([chapter 1](01-legged-robot-foundations.md#42-measure-base_footprint-to-base_link) has the details). The simulator puts `base_link` 0.217 m above the floor,
-so `base_footprint` lies 0.426 − 0.217 = 0.209 m below the floor, and everything expressed in `base_footprint` or `odom` is
-0.209 m too high. This is a known open issue of the course; it is stated here, not fixed.
-
-![Side view of the Go2 to scale: base_link 0.217 m above the floor, base_footprint 0.426 m below base_link and 0.209 m below the floor, and the lowest lidar beam reaching the floor](img/c04-footprint-error.png)
-
-*Side view to scale, MuJoCo Go2 posed at the ground-truth height of 0.217 m. The dashed line is where TF puts `base_footprint`; the lowest beam, drawn from the 0.1 m lidar offset, reaches the floor 1.18 m ahead, close to the 1.2 m ring measured below.*
+`trunk_tf` computes this edge from the IMU's roll and pitch and the height of the two lowest feet;
+[chapter 1, task 4.2](01-legged-robot-foundations.md#42-measure-base_footprint-to-base_link) derives it and works through these
+numbers. It reads 1.2 cm more than the true trunk height because Gazebo's foot spheres sink 12 mm into the floor, so
+`base_footprint` lies 1.2 cm under the floor.
 
 The floor confirms it. The lidar's lowest beam points 15 degrees down and hits the floor in a ring about 1.2 m around the
 robot. `docs/exercises/floor_ring.py` takes one `/lidar/points` message, keeps the points of the lowest elevation angle, and
-adds the `base_footprint` to `lidar_link` height from TF (0.1 + 0.426 m):
+moves them into `base_footprint` with the full transform from TF (rotation and translation):
 
 ```bash
 python3 docs/exercises/floor_ring.py --ros-args -p use_sim_time:=true
 ```
 
 ```
-lowest ring (-15 deg): 900 pts  horizontal distance median 1.174 m  z in base_footprint median 0.211  mean 0.220  (lidar_link z in base_footprint 0.526)
-gt z 0.2161
+lowest ring (-15 deg): 900 pts  horizontal distance median 1.177 m  z in base_footprint median 0.012  mean 0.021  min 0.002  max 0.250  (lidar_link z in base_footprint 0.328)
+gt z 0.2155
 ```
 
-The distance is horizontal, $\sqrt{x^2 + y^2}$: the lidar is 0.526 − 0.211 = 0.315 m above that floor, and 0.315 m over
-1.174 m is the 15 degree beam. The slant range along the beam is 1.22 m. A second run printed 1.173 m and 0.212.
+Two more scans gave medians of 0.013 and 0.013 m at 1.173 and 1.176 m. The median is the floor: +0.012 m in `base_footprint`,
+which is exactly the 0.228 − 0.2156 = 0.012 m that TF and ground truth disagree by. The mean and the maximum are pulled up by a
+few points that are not on the floor: a point of the −15° ring at z = 0.25 m is only $(0.328 - 0.25)/\tan 15° = 0.29$ m from
+the lidar, where the robot's own legs are (my inference from the geometry; I did not plot those points). The geometry checks out the other way too: the
+lidar is 0.328 − 0.012 = 0.316 m above the floor, and $0.316 / \tan 15° = 1.18$ m is where the beam should land; the slant
+range along it is $0.316 / \sin 15° = 1.22$ m.
 
-The floor is at +0.211 m in `base_footprint`, against 0.426 − 0.2161 = 0.210 m predicted. `lidar_odom.py` keeps points
-between 0.30 and 1.0 m in `base_footprint`, which is 0.09 to 0.79 m above the real floor
-([chapter 9](09-state-estimation.md#lidar-odometry)).
+What it was before. Until this stack published the edge itself, CHAMP's `base_to_footprint_ekf` did, and it still can:
+`sim.launch.py base_tf:=champ`. Its estimator needs foot contacts, and nothing publishes `/foot_contacts` here (`ros2 doctor`
+in chapter 4 flagged it), so it assumes straight legs. On a stack started that way:
 
-Trunk roll and pitch never reach TF either, so a point at distance $d$ is placed as if the trunk were level, off in height by
-$d \sin\theta$: 0.19 m at 3 m for the largest roll of the chapter 7 walk (3.6 degrees), 0.15 m for the −2.95 degree pitch in
-`bags/v3`. The derivation is in [module m00](../modules/m00_math/README.md#height-error-from-an-uncorrected-tilt). Code that
-needs gravity alignment takes roll and pitch from `/imu/data`.
+```
+At time 15.385000000
+- Translation: [0.000, 0.000, 0.426]
+- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+```
 
-![Left: sketch of a tilted ray and the height error d sin theta. Right: height error against distance for 3.6, 2.95 and 1.63 degrees](img/c04-tilt-error.png)
+```bash
+ros2 topic echo --once /base_to_footprint_pose --field pose.pose     # position z: 0.4259999990463257 (published in both modes)
+```
 
-*$\Delta z = d \sin\theta$ for the three tilts quoted above, with the 0.188 m and 0.154 m values at 3 m marked.*
+```
+lowest ring (-15 deg): 900 pts  horizontal distance median 1.177 m  z in base_footprint median 0.211  mean 0.220  min 0.200  max 0.448  (lidar_link z in base_footprint 0.526)
+gt z 0.2160
+```
 
-Check: `tf2_echo base_footprint base_link` prints z = 0.426 at every stamp, and `/odom_gt` puts the trunk near 0.217 m.
+The same floor now reads +0.211 m: `base_footprint` lies 0.426 − 0.216 = 0.210 m under the floor, everything expressed in
+`base_footprint` or `odom` is 0.21 m too high, and roll and pitch never reach TF.
+
+![Side view of the Go2 to scale with base_tf:=champ: base_link 0.217 m above the floor, base_footprint 0.426 m below base_link and 0.209 m below the floor, and the lowest lidar beam reaching the floor](img/c04-footprint-error.png)
+
+*The `base_tf:=champ` case to scale, MuJoCo Go2 posed at the ground-truth height of 0.217 m in an earlier session. The dashed line is where CHAMP's transform puts `base_footprint`; the lowest beam, drawn from the 0.1 m lidar offset, reaches the floor 1.18 m ahead, as the ring measured above. With the default `base_tf:=legs` the dashed line moves up to 1.2 cm under the floor.*
+
+Why it matters. The roll and pitch are what make a height band work at range. Picture the trunk pitched nose-down by a small
+angle $\delta$ that TF does not know about: every point the lidar sees is then reported as if the sensor were level, so a
+point far ahead appears higher than it is, by an amount that grows with its distance.
+
+The derivation, for pitch (roll is the same with $y$ in place of $x$ and $R_x$ in place of $R_y$). Take a point at horizontal
+distance $d$ ahead and height $z$, both measured in the levelled frame centred on the lidar: $p = (d, 0, z)^\top$. The real
+sensor frame is the levelled one turned by $R_y(\delta)$, so the sensor measures the same point as
+
+$$
+p_s = R_y(\delta)^\top p
+    = \begin{bmatrix} \cos\delta & 0 & -\sin\delta \\ 0 & 1 & 0 \\ \sin\delta & 0 & \cos\delta \end{bmatrix}
+      \begin{bmatrix} d \\ 0 \\ z \end{bmatrix}
+    = \begin{bmatrix} d\cos\delta - z\sin\delta \\ 0 \\ d\sin\delta + z\cos\delta \end{bmatrix}.
+$$
+
+A pipeline that believes the sensor is level takes $p_s$ as the levelled coordinates, so it reports the height
+$z' = d\sin\delta + z\cos\delta$ and the error is
+
+$$
+\Delta z = z' - z = d\sin\delta + z(\cos\delta - 1) \approx d\sin\delta \approx d\,\delta ,
+$$
+
+because $z(\cos\delta - 1) \approx -z\delta^2/2$ is second order (0.7 mm at 3.6° for a floor point, $z = -0.33$ m below the lidar). A positive $\delta$ (nose
+down under REP-103) raises the reported point. The same error is often written $d\tan\delta$: that is the picture of a beam
+that leaves the lidar horizontal in the sensor frame and hits a wall at horizontal distance $d$, where the hit is
+$d\tan\delta$ off the height the level assumption gives it. In both forms $d$ is the horizontal distance to the point, not the
+slant range along the beam, and for small $\delta$ the two agree to first order ($\sin\delta \approx \tan\delta \approx
+\delta$ in radians).
+
+Worked example. At the 3.6° of roll measured while walking in chapter 7, a wall 3 m to the side moves by
+$3 \sin 3.6° = 0.188$ m ($3 \tan 3.6° = 0.189$ m, $3 \times 0.0628 = 0.188$ m), which is a third of the 0.6 m scan band.
+[Module m00](../modules/m00_math/README.md#height-error-from-an-uncorrected-tilt) works the same case for a general rotation. `lidar_odom.py` and `pointcloud_to_laserscan`
+both transform through `base_footprint`, so with `trunk_tf` they get the tilt for free; with CHAMP's constant they could not,
+and their bands sat 0.21 m higher in that frame (`estimation.launch.py base_tf:=champ` still uses 0.30 to 0.90 m and 0.30 to
+1.0 m for that reason).
+
+Check: `tf2_echo base_footprint base_link` prints z between 0.22 and 0.23 m with roll and pitch of a fraction of a degree,
+`/odom_gt` puts the trunk near 0.216 m, and `floor_ring.py` puts the floor at about +0.012 m.
+
+Common mistakes: reading a moved robot. `floor_ring.py` assumes the robot stands on open floor; within 1.2 m of a wall or a box
+part of the ring lands on it and the mean goes up, so compare medians. And a robot that is still walking (CHAMP keeps the last
+`/cmd_vel`) gives a median that changes from scan to scan; publish a zero command first.
 
 ### 1.6 Read the camera optical frame
 
@@ -367,7 +417,7 @@ and a timeout fixes it.
 *The three messages above on their own time axes (note the different scales): 4 ms before the earliest data, 0.511 s after the latest, 29.4 s before the earliest.*
 
 `lidar_odom.py` uses both forms: a stamped lookup with a 0.3 s timeout, and the latest transform as a fallback when the
-stamped one fails on a loaded machine ([chapter 9](09-state-estimation.md#lidar-odometry)).
+stamped one fails on a loaded machine ([chapter 9](09-state-estimation.md#22-read-the-six-steps)).
 
 Check: for each of the three messages you can say whether the request was before the buffer or after it, and by how much.
 
@@ -396,7 +446,8 @@ is the TF form of the silent echo of [chapter 4](04-ros2-from-scratch.md#24-meas
 
 *The three probe messages as a checklist. The first row is not one of them: it is the wall-clock mismatch of [chapter 4](04-ros2-from-scratch.md), task 2.4, as a TF lookup would meet it.*
 
-Check: the requested times are about 1.8e9 s and the data near 60 s; with `-p use_sim_time:=true` both are near 60 s.
+Check: the requested times are about 1.8e9 s and the data at the simulated time that `/clock` shows; with
+`-p use_sim_time:=true` both are at that simulated time.
 
 ### 2.4 Let TF compose a chain
 
@@ -407,37 +458,19 @@ ros2 run tf2_ros tf2_echo odom lidar_link
 ```
 
 ```
-At time 53.418000000
-- Translation: [0.123, -0.103, 0.526]
-- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.027, 1.000]
+At time 28.110000000
+- Translation: [-0.009, 0.028, 0.328]
+- Rotation: in Quaternion (xyzw) [0.001, -0.003, -0.005, 1.000]
 ```
 
-The height is 0.1 m (`base_link` to `lidar_link`) plus 0.426 m (`base_footprint` to `base_link`); x, y and yaw are the drift
-of `odom` to `base_footprint` while the robot stood.
+The height is 0.1 m (`base_link` to `lidar_link`) plus about 0.228 m (`base_footprint` to `base_link`); x, y and yaw are the
+drift of `odom` to `base_footprint` while the robot stood, and the small x and y parts of the rotation are the trunk's tilt,
+which `trunk_tf` passes on. With `base_tf:=champ` the lidar sat at z = 0.526 m in `base_footprint` (0.1 + 0.426, the last field
+of `floor_ring.py` in task 1.5) and carried no tilt.
 
-The same chain by hand, from an earlier session: a `/lidar/points` message stamped 934.896 s, and the three transforms that
-`lookup_transform` returned at that stamp. The first two only add height. The third is the drift of that session, much larger
-than above:
+Module m00 does the same multiplication [by hand](../modules/m00_math/README.md#compose-a-chain-by-hand) for one lidar point.
 
-| Transform | Translation (m) | Yaw |
-|---|---|---|
-| `base_link` to `lidar_link` | (0, 0, 0.1) | 0 |
-| `base_footprint` to `base_link` | (0, 0, 0.426) | 0 |
-| `odom` to `base_footprint` | (−0.5398, 0.2516, 0) | 7.83 degrees (cos 0.9907, sin 0.1362) |
-
-A point at $p_\text{lidar} = (1.2545, −0.0044, 0.0219)$ is at $(1.2545, −0.0044, 0.5479)$ in `base_footprint`, and in `odom`
-
-$$x = 0.9907 \times 1.2545 - 0.1362 \times (-0.0044) - 0.5398 = 0.7036, \qquad y = 0.1362 \times 1.2545 + 0.9907 \times (-0.0044) + 0.2516 = 0.4181,$$
-
-with $z = 0.5479$. `lookup_transform('odom', 'lidar_link', stamp)` applied to the same point gave (0.7035, 0.4181, 0.5479),
-2.2e-16 m from the composition done in full precision; the 0.7036 above differs in the fourth decimal because the table is
-rounded. Your own numbers will differ by the drift of your `odom` frame.
-
-![The lidar point carried down a chain of four frames with its coordinates in each, and a top view of the odom and base_footprint frames with the point](img/c04-compose-chain.png)
-
-*The worked example as a chain: each arrow is one transform, the coordinates beside each frame are the point in that frame. Right: the same step in top view, `base_footprint` turned 7.83 degrees in `odom`.*
-
-Check: the z of `odom` to `lidar_link` is 0.526 m, the static 0.1 m plus the dynamic 0.426 m.
+Check: the z of `odom` to `lidar_link` is 0.1 m more than the z that `tf2_echo base_footprint base_link` prints, about 0.33 m.
 
 ## Task 3: Find the faults in a broken tree
 
@@ -527,9 +560,9 @@ All Broadcasters:
 Node: <no authority available> 384.467 Hz, Average Delay: 59.9426 Max Delay: 59.9455
 ```
 
-The expected tree has six child frames; `trunk` is missing from the list, so nothing gives it a parent. The delay of about
-60 s is the age of the static transforms, which are stamped once when their publisher starts. With two frames,
-`ros2 run tf2_ros tf2_monitor base_link imu_link` repeats the `not part of the same tree` message of 3.2.
+The expected tree has six child frames; `trunk` is missing from the list, so nothing gives it a parent. The delay (about
+60 s in this run) is the time since the static publishers started: they stamp their transforms once, at start-up. With
+two frames, `ros2 run tf2_ros tf2_monitor base_link imu_link` repeats the `not part of the same tree` message of 3.2.
 
 Check: the list has five frames and no `trunk`.
 

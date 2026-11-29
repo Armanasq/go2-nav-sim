@@ -41,15 +41,16 @@ WORLDS = {
     'one_obstacle':   dict(bounds=ROOM, blocks=[(-2.5, -2.0, 1.0, 1.0)], cyls=[], goal=B),
     'obstacles':      dict(bounds=ROOM, blocks=[(-3.2, -2.1, 0.8, 0.8), (-1.3, -1.6, 0.6, 1.2)],
                            cyls=[(-1.9, -3.4, 0.35), (-2.7, -0.4, 0.4)], goal=B, cam=True),
-    # same room, two obstacles moved and one added on the path the robot took in 'obstacles'; the map stays obstacles.yaml
-    'obstacles_mod':  dict(bounds=ROOM, blocks=[(-3.2, -2.1, 0.8, 0.8), (-1.5, -0.2, 0.6, 1.2), (-2.4, -2.9, 0.8, 0.5)],
-                           cyls=[(-1.6, -2.2, 0.35), (-2.7, -0.4, 0.4)], goal=B),
+    # same room with one block added where the 10.03 robot turned north (attempt 1 tracks) and one pillar moved;
+    # the map stays obstacles.yaml
+    'obstacles_mod':  dict(bounds=ROOM, blocks=[(-3.2, -2.1, 0.8, 0.8), (-1.3, -1.6, 0.6, 1.2), (-0.6, -3.6, 0.8, 0.8)],
+                           cyls=[(-2.3, -4.2, 0.35), (-2.7, -0.4, 0.4)], goal=B),
     # a 1.6 m thick partition with a 1.0 m wide passage through it
     'narrow_passage': dict(bounds=ROOM, blocks=[(-2.5, (-5 + -2.5) / 2, 1.6, 2.5), (-2.5, (-1.5 + 1) / 2, 1.6, 2.5)],
                            cyls=[], goal=B),
     # a 0.2 m wall with a 1.0 m door near its north end, goal straight east of A behind the wall
     'doorway':        dict(bounds=ROOM, blocks=wall_x(-2.5, -5.0, 1.0, door=-0.8), cyls=[], goal=(-0.5, -3.5, 0.0)),
-    # L-shaped corridor 1.5 m wide: east along y = -3.5, then north
+    # L-shaped corridor 1.4 m wide between the wall faces (0.2 m walls centred on the bounds): east along y = -3.5, then north
     'corner':         dict(bounds=(-6.0, 0.0, -4.25, 2.0), blocks=[(-3.75, -0.375, 4.5, 4.75)], cyls=[],
                            goal=(-0.75, 1.0, round(math.pi / 2, 4))),
     # three rooms: west (start) -> door at y = -1.5 -> south-east -> door at x = 1.0 -> north-east (goal)

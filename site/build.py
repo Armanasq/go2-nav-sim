@@ -1,31 +1,35 @@
 #!/usr/bin/env python3
 """Build the static site into _site/.   python3 site/build.py [--out _site]
 
-Four sections. Learn: chapters (docs/NN-*.md), projects (projects/pNN_*/README.md) and practical-task stages
-(tasks/sNN_*/README.md) in the order a learner does them. Tasks: every task in curriculum/spec.md with its status from
-tasks/sNN_*/results/<id>.json. Deep dives: modules/mNN_*/README.md with site/data/roadmap.json. Reference: topics, frames,
-parameters, commands and troubleshooting (docs/12). Whatever markdown exists at build time is rendered; numbers are read from
-result files, so the site cannot disagree with the repository. URLs of removed pages get a small redirect page."""
-import argparse, html, json, os, pathlib, re, shutil
+Three sections. Learn: chapters (docs/NN-*.md), projects (projects/pNN_*/README.md) and practical-task stages
+(tasks/sNN_*/README.md) in the order a learner does them, plus a one-page status index of the stages (tasks/index.html) built
+from curriculum/spec.md and tasks/sNN_*/results/<id>.json. Deep dives: modules/mNN_*/README.md with site/data/roadmap.json.
+Reference: topics, frames, parameters, commands and troubleshooting (docs/12). Whatever markdown exists at build time is
+rendered; numbers are read from result files, so the site cannot disagree with the repository. URLs of removed pages get a
+small redirect page."""
+import argparse, functools, html, json, os, pathlib, re, shutil, subprocess, urllib.parse
 import markdown
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]; SITE = ROOT / 'site'; OUT = ROOT / '_site'
 REPO = 'https://github.com/Armanasq/go2-nav-sim'; BLOB = REPO + '/blob/main/'; TREE = REPO + '/tree/main/'
 CUR = ' aria-current="page"'
-NAV = [('Learn', 'tutorial/00-overview.html'), ('Tasks', 'tasks/index.html'), ('Deep dives', 'modules/index.html'), ('Reference', 'reference.html')]
+NAV = [('Learn', 'tutorial/00-overview.html'), ('Deep dives', 'modules/index.html'), ('Reference', 'reference.html')]
 # The learner's order from docs/00-overview.md ("Plan your route"), with each task stage placed after the chapter that teaches
-# its tools. Keys: docs/NN chapter, pNN project, sNN stage. Missing items are skipped.
+# its tools. Keys: docs/NN chapter, pNN project, sNN stage. Missing items are skipped. Chapter 11 (recording and the dashboard
+# video) is optional, so it sits with the other material beyond the core path instead of between chapters 9 and 10.
 PATH = [('Start', ['docs/00', 'docs/01', 'docs/02', 'docs/03', 'docs/04', 'p01']),
         ('The robot', ['docs/05', 'docs/06', 's01', 's02', 's03', 'docs/07', 's04', 's05']),
         ('Move it', ['p02', 'p03', 'p04', 's08']),
         ('Sense and avoid', ['docs/08', 's06', 'p05', 'p06']),
-        ('Estimate and map', ['docs/09', 's07', 'docs/11', 'docs/10', 's09']),
-        ('Navigate', ['s10', 'p11', 'p12', 'p13', 's11']),
-        ('Beyond simulation', ['p14', 'docs/13'])]
+        ('Estimate and map', ['docs/09', 's07', 'docs/10', 'p07', 's09']),
+        ('Navigate', ['p08', 'p09', 's10', 'p11', 'p12', 'p13', 's11']),
+        ('Beyond simulation', ['p14', 'docs/11', 'docs/13'])]
 MEDIA = ('.png', '.svg', '.jpg', '.jpeg', '.gif', '.mp4', '.webm')
-STILLS = ['tasks/s02_*/figures/2.png', 'projects/p03_*/figures/shapes.png', 'projects/p05_*/figures/scan_and_depth.png',
-          'projects/p13_*/figures/patrol_path.png', 'projects/p*/figures/*.png']
+HERO = ('img/c00-00-go2-render.png', 'The Unitree Go2 model used in this course, three-quarter and side view')
+# One status vocabulary for the whole site. Tasks are verified, failed or spec; a module can also be partial.
+STATUS = {'verified': 'its acceptance test ran and passed', 'partial': 'some of its checks pass, the rest are listed with the reason',
+          'failed': 'its test ran and did not pass; the page keeps the number and the reason', 'spec': 'specified, not built or not written yet'}
 ROUTES = {}          # repo path -> site path, filled before any page is rendered so every page can link to every other
 
 KATEX = ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">'
@@ -45,8 +49,43 @@ def url(target, frm):
     return os.path.relpath(path, os.path.dirname(frm) or '.') + ('#' + frag if frag else '')
 
 
+@functools.lru_cache(maxsize=None)
+def media_size(f):
+    """Pixel size of an image (Pillow) or video (ffprobe), or None. ponytail: a layout hint only; without Pillow or ffprobe the
+    page still works, it just shifts while lazy media load."""
+    try:
+        if f.endswith(('.mp4', '.webm')):
+            out = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
+                                  '-of', 'csv=p=0', f], capture_output=True, text=True, timeout=20).stdout
+            w, h = out.strip().split(',')[:2]
+            return int(w), int(h)
+        from PIL import Image
+        with Image.open(f) as im:
+            return im.size
+    except Exception:          # no Pillow, no ffprobe, an SVG or a file being written: leave the tag as it is
+        return None
+
+
+def size_media(body, rel):
+    """Give every <img> and <video> its pixel size, so the page does not shift as lazy media load, and load only a video's
+    metadata until it is played."""
+    def fix(m):
+        tag, name = m.group(0), m.group(1)
+        src = re.search(r'\ssrc="([^"#?]+)"', tag)
+        add = ''
+        if src and ' width=' not in tag and not re.match(r'[a-z]+:', src.group(1)):
+            f = OUT / os.path.normpath(os.path.join(os.path.dirname(rel), urllib.parse.unquote(src.group(1))))
+            wh = media_size(str(f)) if f.is_file() else None
+            add = f' width="{wh[0]}" height="{wh[1]}"' if wh else ''
+        if name == 'video' and 'preload=' not in tag:
+            add += ' preload="metadata"'
+        return f'<{name}{add}{tag[len(name) + 1:]}'
+    return re.sub(r'<(img|video)\b[^>]*>', fix, body)
+
+
 def write_page(rel, title, body, current='', desc='', head=''):
     root = '../' * rel.count('/')
+    body = size_media(body, rel)
     nav = ''.join(f'<a href="{root}{href}"{CUR if name == current else ""}>{name}</a>' for name, href in NAV)
     desc = desc or 'Learn to move, control, map and navigate a simulated Unitree Go2 in ROS 2 Humble.'
     p = OUT / rel; p.parent.mkdir(parents=True, exist_ok=True)
@@ -67,7 +106,7 @@ def write_page(rel, title, body, current='', desc='', head=''):
 <header class="topbar"><div class="inner">
 <a class="brand" href="{root}index.html">go2-nav-sim</a>
 <nav aria-label="Main">{nav}</nav>
-<button class="theme-toggle" type="button" aria-label="Colour theme: auto">auto</button>
+<button class="theme-toggle" type="button" aria-label="Colour theme: auto">Theme: auto</button>
 </div></header>
 <main id="main">
 {body}
@@ -169,6 +208,67 @@ def render(src, out_rel):
     return dict(title=title.lstrip('#').strip(), html=h, toc=toc_list(md.toc_tokens), math=has_math)
 
 
+MEDIA_RE = r'(?:<p>)?<(?:img|video)\b[^>]*>(?:</video>)?(?:</p>)?\n?(?:<p><em>.*?</em></p>\n?)?'
+
+
+def words(s):
+    return {w.lower() for w in re.findall(r'[A-Za-z]{4,}', re.sub(r'<[^>]+>', ' ', s))}
+
+
+def opening(r, src, project):
+    """Chapters open with a Goal / Time / Before you start / You will learn table, projects with Goal, What you will learn and
+    Before you start sections. Both become one <dl class="summary"> under the title; a video or figure inside them leads the
+    page. On a project with no media before its first section, a copy of its first video (else first figure) leads the page,
+    so the reader sees the outcome before the steps. Returns (lead, summary) and removes both from r['html']."""
+    h, toc, rows, lead = r['html'], r['toc'], {}, ''
+    m = re.search(r'(?:<div class="table-wrap">)?<table>\s*<thead>\s*<tr>\s*<th></th>\s*<th></th>\s*</tr>\s*</thead>\s*<tbody>(.*?)</tbody>\s*'
+                  r'</table>(?:</div>)?\n?', h, re.S)
+    if m and '<td>Goal</td>' in m.group(1):
+        rows = dict(re.findall(r'<tr>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*</tr>', m.group(1), re.S))
+        intro, h = h[:m.start()], h[m.end():]
+        # An intro that is one paragraph and mostly says the Goal row again is dropped. Measured on docs/ and projects/ on
+        # 2026-11-28: chapter 4's intro holds 56 % of its Goal's words (31 % of its own); the kept intros hold at most 21 %, or
+        # 57 % with only 16 % of their own words (project 11, which adds the mux priorities). ponytail: word overlap, not meaning
+        a, b = words(intro), words(rows['Goal'])
+        if intro.count('<p>') == 1 and not re.search(r'<(?:img|video)', intro) and b and len(a & b) >= .5 * len(b) and len(a & b) >= .25 * len(a):
+            print(f'note: {src}: intro restates the Goal row, dropped from the page')
+            intro = ''
+        h = intro + h
+    else:
+        for sid, name in (('goal', 'Goal'), ('what-you-will-learn', 'You will learn'), ('before-you-start', 'Before you start')):
+            s = re.search(rf'<h2 id="{sid}">.*?</h2>\n?(.*?)(?=<h2 |\Z)', h, re.S)
+            if not s:
+                continue
+            body, keep = s.group(1), ''
+            if sid == 'before-you-start':          # the prerequisites stay in the summary; the setup commands stay on the page
+                body, _, rest = body.partition('</p>')
+                body += '</p>'
+                keep = f'<h2 id="set-up">Set up</h2>\n{rest.strip()}\n' if rest.strip() else ''
+            lead += ''.join(x.group(0) for x in re.finditer(MEDIA_RE, body, re.S))
+            rows[name] = re.sub(MEDIA_RE, '', body, flags=re.S).strip()
+            h = h[:s.start()] + keep + h[s.end():]
+            k = next((k for k, t in enumerate(toc) if t[1] == sid), None)
+            if k is not None:
+                toc[k:k + 1] = [(2, 'set-up', 'Set up')] if keep else []
+    if not rows:
+        return '', ''
+    first_h2 = (h.find('<h2 ') + 1 or len(h) + 1) - 1
+    early = re.search(MEDIA_RE, h[:first_h2], re.S)
+    if early and project and not lead:     # media between the summary and the first section already shows the outcome: lift it
+        lead, h = early.group(0), h[:early.start()] + h[early.end():]
+    elif project and not lead:
+        res = h.find('<h2 id="results"')
+        pick = re.search(r'<video\b[^>]*>(?:</video>)?', h) or re.search(MEDIA_RE, h[res:] if res >= 0 else '', re.S) or re.search(MEDIA_RE, h, re.S)
+        if pick:
+            at = h.find(pick.group(0))
+            tag = re.search(r'<(?:img|video)\b', h[at:]).group(0)
+            h = h[:at] + h[at:].replace(tag, f'{tag} id="outcome"', 1)
+            lead = f'<figure class="lead">{pick.group(0)}<figcaption>The run is described <a href="#outcome">further down</a>.</figcaption></figure>'
+    r['html'] = h
+    dl = ''.join(f'<div><dt>{k}</dt><dd>{rows[k]}</dd></div>' for k in ('Goal', 'Time', 'Before you start', 'You will learn') if rows.get(k))
+    return lead, f'<dl class="summary">{dl}</dl>'
+
+
 def copy_assets(d, dst):
     """figures/, media/ and images or videos at the top of a content folder, copied next to its page so relative links work."""
     dst.mkdir(parents=True, exist_ok=True)
@@ -228,7 +328,7 @@ def find_item(key, stages):
             return None
         title = src.read_text().split('\n', 1)[0].lstrip('# ')
         num, name = title.split('. ', 1) if '. ' in title else ('', title)
-        return dict(key=key, src=src, out=f'tutorial/{src.stem}.html', num=num, kind=f'Chapter {num}', name=name, label=name)
+        return dict(key=key, src=src, out=f'tutorial/{src.stem}.html', num=f'Ch {num}', kind=f'Chapter {num}', name=name, label=name)
     kind, n = key[0], int(key[1:])
     d = stage_dir(n) if kind == 's' else next((d for d in sorted(ROOT.glob(f'projects/p{n:02d}_*')) if d.is_dir()), None)
     if not d or not (d / 'README.md').exists():
@@ -238,7 +338,7 @@ def find_item(key, stages):
     name = name[:1].upper() + name[1:]
     if kind == 's' and not name:
         name = next(s['title'] for s in stages if s['n'] == n)
-    return dict(key=key, src=d / 'README.md', dir=d, out=f'{d.parent.name}/{d.name}/index.html', num=f'{kind.upper()}{n}',
+    return dict(key=key, src=d / 'README.md', dir=d, out=f'{d.parent.name}/{d.name}/index.html', num=f'{"Project" if kind == "p" else "Stage"} {n}',
                 kind=f'{"Project" if kind == "p" else "Stage"} {n}' + (' tasks' if kind == 's' else ''), name=name, label=name.split(':')[0])
 
 
@@ -247,7 +347,10 @@ def learn_path(stages):
     listed = {k for _, keys in PATH for k in keys}
     extra = [find_item(f'{d.name[0]}{d.name[1:3]}', stages) for d in sorted(ROOT.glob('projects/p[0-9][0-9]_*')) + sorted(ROOT.glob('tasks/s[0-9][0-9]_*'))
              if f'{d.name[0]}{d.name[1:3]}' not in listed]
-    parts[-2][1].extend(it for it in extra if it)     # ponytail: unplaced projects/stages join "Navigate"; add them to PATH when written
+    for it in extra:
+        if it:
+            print(f'warning: {it["src"].relative_to(ROOT)} is not in PATH in site/build.py; it was added to the end of "{parts[-2][0]}". Place it.')
+            parts[-2][1].append(it)
     return [(p, items) for p, items in parts if items]
 
 
@@ -258,21 +361,24 @@ def side_learn(parts, cur, toc):
             lis = ''
             for it in items:
                 lis += f'<li><a href="{url(it["out"], cur["out"])}"{CUR if it is cur else ""}><span class="n">{it["num"]}</span><span>{esc(it["label"])}</span></a>'
-                lis += (sections(toc) if it is cur else '') + '</li>'
+                lis += (sections(toc, it['key'][0] == 's') if it is cur else '') + '</li>'
             out += f'<li class="open"><p class="part">{part}</p><ol>{lis}</ol></li>'
         else:
             out += f'<li><a class="part" href="{url(items[0]["out"], cur["out"])}">{part}</a></li>'
-    return f'<ol class="parts">{out}</ol>'
+    return f'<ol class="parts">{out}</ol><p class="side-foot"><a href="{url("tasks/index.html", cur["out"])}">Task status by stage</a></p>'
 
 
-def sections(toc):
-    items = ''.join(f'<li><a href="#{i}">{esc(html.unescape(n))}</a></li>' for lvl, i, n in toc if lvl == 2)
+def sections(toc, tasks=False):
+    """The current page's sections for the sidebar: its level-2 headings and, on a stage page, its task headings (level 3,
+    "4.01 One footstep"), which is where a stage keeps its tasks."""
+    items = ''.join(f'<li><a href="#{i}"{" class=task" if lvl == 3 else ""}>{esc(html.unescape(n))}</a></li>' for lvl, i, n in toc
+                    if lvl == 2 or (tasks and lvl == 3 and re.match(r'\d+\.\d+\s', html.unescape(n))))
     return f'<ul class="sections">{items}</ul>' if items else ''
 
 
 def prevnext(seq, i, frm):
-    a = f'<a class="pn" href="{url(seq[i-1]["out"], frm)}"><span>Previous</span>{esc(seq[i-1]["name"])}</a>' if i else '<span></span>'
-    b = f'<a class="pn next" href="{url(seq[i+1]["out"], frm)}"><span>Next</span>{esc(seq[i+1]["name"])}</a>' if i + 1 < len(seq) else '<span></span>'
+    a = f'<a class="pn" href="{url(seq[i-1]["out"], frm)}"><span>Previous · {seq[i-1]["kind"]}</span>{esc(seq[i-1]["name"])}</a>' if i else '<span></span>'
+    b = f'<a class="pn next" href="{url(seq[i+1]["out"], frm)}"><span>Next · {seq[i+1]["kind"]}</span>{esc(seq[i+1]["name"])}</a>' if i + 1 < len(seq) else '<span></span>'
     return f'<nav class="prevnext" aria-label="Previous and next">{a}{b}</nav>'
 
 
@@ -303,15 +409,15 @@ def embeds():
              'AMCL is the RMSE of AMCL position, scored only at AMCL\'s own updates. To B is where the robot stopped, measured from B. '
              f'Nav2 stops once its own estimate is within {tol} m of B, so that distance mostly reflects the tolerance and the AMCL error at that moment.</p>')
     return {
-        '00-overview': ('the-stack-node-by-node', 'The stack, node by node',
-                        '<p>Select a node for what it does, the topics it publishes and the files that configure it.</p><div class="instrument" data-mount="arch"></div>'),
-        '08-robot-and-sensors': ('one-lidar-sweep-in-3d', 'One lidar sweep in 3D',
+        '00-overview': [('the-stack-node-by-node', 'The stack, node by node',
+                        '<p>Select a node for what it does, the topics it publishes and the files that configure it.</p><div class="instrument" data-mount="arch"></div>')],
+        '08-robot-and-sensors': [('one-lidar-sweep-in-3d', 'One lidar sweep in 3D',
                                  '<p>Six moments from run w2. Drag to orbit; the RGB and depth images were taken at the same instant as the sweep.</p>'
-                                 '<div class="instrument" data-mount="cloud" data-run="w2"></div>'),
-        '10-mapping-and-navigation': ('replay-a-recorded-run', 'Replay a recorded run',
-                                      '<p>Ground truth, odometry and AMCL from the bags of runs w1 to w3 at 10 Hz. Scrub the timeline or click the error chart.</p>'
-                                      '<div class="instrument" data-mount="replay" data-runs="w1,w2,w3" data-initial="w2"></div>'),
-        '11-record-and-visualise': ('measured-runs', 'Measured runs', table) if rs else None,
+                                 '<div class="instrument" data-mount="cloud" data-run="w2"></div>')],
+        '10-mapping-and-navigation': [('replay-a-recorded-run', 'Replay a recorded run',
+                                       '<p>Ground truth, odometry and AMCL from the bags of runs w1 to w3 at 10 Hz. Scrub the timeline or click the error chart.</p>'
+                                       '<div class="instrument" data-mount="replay" data-runs="w1,w2,w3" data-initial="w2"></div>')]
+                                     + ([('measured-runs', 'Measured runs', table)] if rs else []),
     }
 
 
@@ -320,12 +426,12 @@ def build_learn(parts):
     extra = embeds()
     for i, it in enumerate(seq):
         r = it['rendered']; head = KATEX if r['math'] else ''
-        e = extra.get(it['src'].stem) if it['key'].startswith('docs/') else None
-        if e:
+        for e in (extra.get(it['src'].stem) or []) if it['key'].startswith('docs/') else []:
             r['html'] = insert_section(r['html'], r['toc'], *e)
             head += THREE if 'data-mount="cloud"' in e[2] else ''
         src = it['src'].relative_to(ROOT)
-        article = (f'<p class="where">{part_of[it["key"]]} · {it["kind"]}</p><h1>{esc(it["name"])}</h1>{r["html"]}'
+        lead, summary = opening(r, src, it['key'][0] == 'p')
+        article = (f'<p class="where">{part_of[it["key"]]} · {it["kind"]}</p><h1>{esc(it["name"])}</h1>{lead}{summary}{r["html"]}'
                    f'{prevnext(seq, i, it["out"])}<p class="source">Source: <a href="{BLOB}{src}">{src}</a></p>')
         write_page(it['out'], f'{it["name"]} · go2-nav-sim', doc(it['label'], side_learn(parts, it, r['toc']), article), 'Learn', it['name'], head)
     return seq
@@ -342,6 +448,15 @@ def stage_page(s, item):
             if t['anchor']:
                 r['html'] = re.sub(rf'(<h\d id="{re.escape(t["anchor"])}">.*?)(</h\d>)',
                                    lambda m: f'{m.group(1)} <span class="st {t["status"]}">{t["status"]}</span>{m.group(2)}', r['html'], count=1)
+        # the README's own summary table: its status cell is replaced by the one read from the result file
+        st = {t['id']: t['status'] for t in s['tasks']}
+        def row(m):
+            first = re.match(r'<tr>\s*<td>([^<]*)</td>', m.group(0))
+            if not first or first.group(1).strip() not in st:
+                return m.group(0)
+            k = st[first.group(1).strip()]
+            return re.sub(r'<td>(?:verified|failed|spec|partial|validated|planned)</td>', f'<td class="st {k}">{k}</td>', m.group(0), count=1)
+        r['html'] = link_paths(re.sub(r'<tr>.*?</tr>', row, r['html'], flags=re.S), s['dir'], item['out'])
         return item['out']
     done = [t for t in s['tasks'] if t['result']]
     if not done:
@@ -362,8 +477,44 @@ def stage_page(s, item):
                  + figs + (f'<p class="source">Run with <code>{esc(res["command"])}</code> in <code>tasks/{s["dir"].name}</code>.</p>' if res.get('command') else ''))
     article = (f'<p class="where">Tasks · Stage {s["n"]}</p><h1>{esc(s["title"])}</h1><p>The write-up of this stage is not published yet. '
                f'These are the acceptance results recorded so far, read from <a href="{TREE}tasks/{s["dir"].name}/results">tasks/{s["dir"].name}/results</a>.</p>{body}')
-    write_page(rel, f'Stage {s["n"]}. {s["title"]} · go2-nav-sim', doc(f'Stage {s["n"]}', stage_side(s), article), 'Tasks')
+    write_page(rel, f'Stage {s["n"]}. {s["title"]} · go2-nav-sim', doc(f'Stage {s["n"]}', stage_side(s), article), 'Learn')
     return rel
+
+
+@functools.lru_cache(maxsize=None)
+def tracked():
+    """Files git tracks, the ones a GitHub link can reach; None when git is not available."""
+    try:
+        return frozenset(subprocess.run(['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines())
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def link_paths(h, d, out_rel):
+    """A path a stage page names in code (run.py, figures/1-04_one_joint.png, results/*.json) becomes a link: to the
+    copy on the site when there is one, otherwise to the file or folder on GitHub. Paths already inside a link are left alone."""
+    def fix(m):
+        if m.group(1):
+            return m.group(1)
+        p = html.unescape(m.group(2))
+        if '/' not in p and '.' not in p:          # a bare word, not a file name
+            return m.group(0)
+        for base in ((d, ROOT) if '/' in p else (d,)):     # run.py is the stage's own; a path with a folder may be the repository's
+            try:
+                hits = sorted(base.glob(p))
+            except (ValueError, NotImplementedError):
+                hits = []
+            if hits:
+                break
+        else:
+            return m.group(0)
+        rel = str((base / p).relative_to(ROOT)) if '*' not in p else str((base / p).parent.relative_to(ROOT))
+        t = route(rel) if '*' not in p else None
+        if not t and tracked() is not None and not any(f == rel or f.startswith(rel + '/') for f in tracked()):
+            return m.group(0)                      # not in git (a log, a fetched asset): GitHub would answer 404
+        href = url(t, out_rel) if t else (TREE if '*' in p or (ROOT / rel).is_dir() else BLOB) + rel
+        return f'<a href="{href}">{m.group(0)}</a>'
+    return re.sub(r'(<a\b[^>]*>.*?</a>)|<code>([\w*-][\w./*-]*[\w*])</code>', fix, h, flags=re.S)
 
 
 def fmt(v):
@@ -371,56 +522,74 @@ def fmt(v):
 
 
 def stage_side(s):
-    return '<ol class="parts"><li class="open"><a class="part" href="../index.html">All tasks</a><ol>' + ''.join(
+    return '<ol class="parts"><li class="open"><a class="part" href="../index.html">Task status by stage</a><ol>' + ''.join(
         f'<li><a href="#{t["anchor"]}"><span class="n">{t["id"]}</span><span>{esc(t["name"])}</span></a></li>' for t in s['tasks'] if t.get('anchor')) + '</ol></li></ol>'
 
 
 def build_tasks(stages, items):
-    body, side, pages = '', '', {}
+    """tasks/index.html: one row per stage with its counts and a link; the tasks themselves are listed, with their status, on
+    the stage pages. A stage with no page lists its tasks here."""
+    rows, nopage = '', ''
     for s in stages:
         page = stage_page(s, items.get(f's{s["n"]:02d}'))
-        if page:
-            pages[f'tasks/{s["dir"].name}'] = dict(out=page, name=s['title'], label=s['title'])
-        counts = ' · '.join(f'{sum(t["status"] == k for t in s["tasks"])} {k}' for k in ('verified', 'failed', 'spec'))
-        rows = ''
-        for t in s['tasks']:
-            name = f'<a href="{url(page + "#" + t["anchor"], "tasks/index.html")}">{esc(t["name"])}</a>' if page and t.get('anchor') else esc(t['name'])
-            rows += f'<tr><td class="id">{t["id"]}</td><td>{name}</td><td class="muted">{esc(t["shows"])}</td><td class="st {t["status"]}">{t["status"]}</td></tr>'
-        link = f' · <a href="{url(page, "tasks/index.html")}">open the stage</a>' if page else ''
-        body += (f'<h2 id="stage-{s["n"]}">Stage {s["n"]}. {esc(s["title"])}</h2><p class="meta">{counts}{link}</p>'
-                 f'<div class="table-wrap"><table class="tasks"><thead><tr><th>Id</th><th>Task</th><th>Shows</th><th>Status</th></tr></thead><tbody>{rows}</tbody></table></div>')
-        side += f'<li><a href="#stage-{s["n"]}"><span class="n">{s["n"]}</span><span>{esc(s["title"])}</span></a></li>'
-    article = ('<h1>Tasks</h1><p>Every practical task of the course: one capability each, with an acceptance test. A task is '
-               '<span class="st verified">verified</span> when its test ran and passed, <span class="st failed">failed</span> when it ran and '
-               'did not pass, and <span class="st spec">spec</span> when it is not built yet.</p>' + body)
-    write_page('tasks/index.html', 'Tasks · go2-nav-sim', doc('Stages', f'<ol class="parts"><li class="open"><ol>{side}</ol></li></ol>', article),
-               'Tasks', 'Every practical task of the Go2 course with its acceptance status.')
-    return pages
+        n = {k: sum(t['status'] == k for t in s['tasks']) for k in ('verified', 'failed', 'spec')}
+        title = f'<a href="{url(page, "tasks/index.html")}">{esc(s["title"])}</a>' if page else esc(s['title'])
+        rows += (f'<tr id="stage-{s["n"]}"><td class="id">{s["n"]}</td><td>{title}</td>'
+                 + ''.join(f'<td class="n{" st " + k if n[k] else " muted"}">{n[k]}</td>' for k in n) + '</tr>')
+        if not page:
+            nopage += (f'<h2 id="stage-{s["n"]}-tasks">Stage {s["n"]}. {esc(s["title"])}</h2><p>No page yet. Its tasks:</p><div class="table-wrap">'
+                       '<table class="tasks"><thead><tr><th>Id</th><th>Task</th><th>Shows</th><th>Status</th></tr></thead><tbody>'
+                       + ''.join(f'<tr><td class="id">{t["id"]}</td><td>{esc(t["name"])}</td><td class="muted">{esc(t["shows"])}</td>'
+                                 f'<td class="st {t["status"]}">{t["status"]}</td></tr>' for t in s['tasks']) + '</tbody></table></div>')
+    total = {k: sum(t['status'] == k for s in stages for t in s['tasks']) for k in ('verified', 'failed', 'spec')}
+    legend = ''.join(f'<li><span class="st {k}">{k}</span>: {STATUS[k]}</li>' for k in total)
+    article = (f'<p class="where">Learn</p><h1>Task status by stage</h1><p>Each practical task builds one capability and has an acceptance test. '
+               f'Of the {sum(total.values())} tasks in <a href="{BLOB}curriculum/spec.md">the specification</a>, '
+               f'{total["verified"]} are verified, {total["failed"]} failed and {total["spec"]} are not built yet. A stage page lists its tasks '
+               f'with the measured number and the status read from its result file.</p><ul class="legend-list">{legend}</ul>'
+               '<div class="table-wrap"><table class="tasks stages"><thead><tr><th>Stage</th><th>Title</th><th class="n">Verified</th>'
+               f'<th class="n">Failed</th><th class="n">Spec</th></tr></thead><tbody>{rows}</tbody></table></div>{nopage}')
+    write_page('tasks/index.html', 'Task status · go2-nav-sim', f'<div class="wrap narrow"><article class="prose">{article}</article></div>',
+               'Learn', 'Every practical task of the Go2 course, counted by stage and status.')
 
 
 # --- deep dives ------------------------------------------------------------------------------------------------------------
+def module_status():
+    """Status per module id from the status table in modules/README.md, which the module authors keep with their checks."""
+    p = ROOT / 'modules/README.md'
+    rows = re.findall(r'^\| \[(\d+) · [^]]*\]\([^)]*\) \| (\w+) \|', p.read_text(), re.M) if p.exists() else []
+    return {k: {'validated': 'verified', 'planned': 'spec'}.get(v, v) for k, v in rows}
+
+
 def build_deep_dives(mods):
-    """modules/index.html: the roadmap's modules in dependency order, each linking to its page when the module is written."""
-    r = json.loads((SITE / 'data/roadmap.json').read_text()); have = {d.name[1:3]: (d, it) for d, it in mods}
+    """modules/index.html: the roadmap's modules in dependency order. A module with a page links to it and shows the status its
+    authors give it in modules/README.md; a module without one is spec and names the chapter that covers its topic for now."""
+    r = json.loads((SITE / 'data/roadmap.json').read_text()); have = {d.name[1:3]: (d, it) for d, it in sorted(mods, key=lambda x: (x[0] / 'results.json').exists())}; given = module_status()   # two folders per id: the one with results.json is the module, the other its appendix
     entries = r['modules'] + [dict(id=k, title=it['name'], status='', levels=[], prereq=[], here='', next='', refs=[]) for k, (d, it) in have.items()
                               if k not in {m['id'] for m in r['modules']}]
     rows = ''
     for m in entries:
         d, it = have.get(m['id'], (None, None))
-        ls = m.get('level_status', ['planned'] * 3)
-        levels = ''.join(f'<li><span class="muted">{k}</span> {esc(v)} <span class="st {s}">{s}</span></li>' for k, v, s in zip(('Fundamental', 'Intermediate', 'Advanced'), m['levels'], ls))
-        chs = ' · '.join(f'<a href="{url(ROUTES[f"docs/{c}.md"], "modules/index.html")}">chapter {int(c[:2])}</a>' for c in m.get('chapters') or [] if f'docs/{c}.md' in ROUTES)
+        st = (given.get(m['id']) or {'validated': 'verified', 'planned': 'partial'}.get(m['status'], m['status']) or 'partial') if d else 'spec'
+        levels = ''.join(f'<li><span class="muted">{k}</span> {esc(v)}</li>' for k, v in zip(('Fundamental', 'Intermediate', 'Advanced'), m['levels']))
+        chs = [(int(c[:2]), url(ROUTES[f"docs/{c}.md"], "modules/index.html")) for c in m.get('chapters') or [] if f'docs/{c}.md' in ROUTES]
         pre = ', '.join(f'<a href="#m{p}">{p}</a>' for p in m['prereq']) or 'none'
-        read = f'<a class="read" href="{d.name}/index.html">Read</a>' if d else '<span></span>'
-        dl = ''.join(f'<dt>{k}</dt><dd>{v}</dd>' for k, v in (('Needs', pre), ('In this repo', esc(m['here']) + (f'<br>{chs}' if chs else '')),
-                                                              ('Next', esc(m['next']))) if v)
+        if d:
+            read = f'<a href="{d.name}/index.html">Read</a>'
+        elif chs:
+            links = [f'<a href="{u}">{n}</a>' for n, u in chs]
+            read = f'See chapter{"s" if len(links) > 1 else ""} ' + ' and '.join([', '.join(links[:-1]), links[-1]] if len(links) > 1 else links)
+        else:
+            read = '<span class="muted">No page yet</span>'
+        dl = ''.join(f'<dt>{k}</dt><dd>{v}</dd>' for k, v in (('Needs', pre), ('In this repo', esc(m['here'])), ('Next', esc(m['next']))) if v)
         refs = ''.join(f'<li>{esc(x)}</li>' for x in m['refs'])
         rows += (f'<li id="m{m["id"]}"><details><summary><span class="n">{m["id"]}</span><span class="t">{esc(m["title"])}</span>'
-                 f'<span class="st {m["status"]}">{m["status"]}</span></summary><div class="body"><ul class="levels">{levels}</ul><dl>{dl}</dl>'
-                 f'{"<p class=muted>References</p><ul class=refs>" + refs + "</ul>" if refs else ""}</div></details>{read}</li>')
-    legend = ''.join(f'<li><span class="st {k}">{k}</span>: {esc(v)}</li>' for k, v in r['status_legend'].items())
+                 f'<span class="st {st}">{st}</span></summary><div class="body"><ul class="levels">{levels}</ul><dl>{dl}</dl>'
+                 f'{"<p class=muted>References</p><ul class=refs>" + refs + "</ul>" if refs else ""}</div></details><p class="read">{read}</p></li>')
+    legend = ''.join(f'<li><span class="st {k}">{k}</span>: {STATUS[k]}</li>' for k in ('verified', 'partial', 'spec'))
     article = (f'<h1>Deep dives</h1><p>Each module derives one piece of a legged robot from first principles and checks it with code and '
-               f'measurements, on the Go2 in MuJoCo. No chapter depends on them. Modules are listed in dependency order.</p>'
+               f'measurements, on the Go2 in MuJoCo. No chapter depends on them. Modules are listed in dependency order; open a row for '
+               f'what it covers and what it needs.</p>'
                f'<ul class="legend-list">{legend}</ul><ol class="modlist">{rows}</ol>')
     write_page('modules/index.html', 'Deep dives · go2-nav-sim', f'<div class="wrap narrow"><article class="prose">{article}</article></div>',
                'Deep dives', 'First-principles modules on the Unitree Go2: maths, anatomy, kinematics, state estimation.')
@@ -499,29 +668,24 @@ def build_reference(trouble):
     if trouble:
         secs.append(('troubleshooting', 'Troubleshooting', tb + f'<p class="source">Source: <a href="{BLOB}docs/12-troubleshooting.md">docs/12-troubleshooting.md</a></p>'))
     side = '<ol class="parts"><li class="open"><ol>' + ''.join(f'<li><a href="#{i}"><span>{t}</span></a></li>' for i, t, _ in secs) + '</ol></li></ol>'
-    article = ('<h1>Reference</h1><p>Parameter tables are read from the configuration files when the site is built.</p>'
+    article = ('<h1>Reference</h1><p>Look up a topic, a frame, a parameter or a command of the running stack, or find the row for a '
+               'failure you see. Each parameter table names the file it comes from.</p>'
                + ''.join(f'<h2 id="{i}">{t}</h2>{h}' for i, t, h in secs))
     write_page('reference.html', 'Reference · go2-nav-sim', doc('Reference', side, article), 'Reference',
                'Topics, frames, parameters, commands and troubleshooting for the go2-nav-sim stack.', KATEX if trouble and trouble['math'] else '')
 
 
 # --- home ------------------------------------------------------------------------------------------------------------------
-def build_home(parts, pages):
-    stills, seen = [], set()
-    for pat in STILLS:
-        for f in sorted(ROOT.glob(pat)):
-            owner = f.parents[1]
-            if owner in seen or f'{owner.parent.name}/{owner.name}' not in pages or len(stills) == 3:
-                continue
-            seen.add(owner); page = pages[f'{owner.parent.name}/{owner.name}']
-            stills.append(f'<a href="{page["out"]}"><img src="{f.relative_to(ROOT)}" alt="Figure from {esc(page["name"])}" loading="lazy">'
-                          f'<span>{esc(page["label"])}</span></a>')
-    path = ''.join(f'<li><a href="{items[0]["out"]}">{part}</a><span>{" · ".join(esc(it["label"]) for it in items)}</span></li>' for part, items in parts)
-    body = (f'<div class="wrap home"><h1>Learn ROS 2 on a simulated Unitree Go2, from an empty terminal to a robot that walks, '
-            f'stops for obstacles, builds a map and navigates on its own.</h1>'
+def build_home(parts):
+    path = ''.join(f'<li><h3><a href="{items[0]["out"]}">{part}</a></h3><ol>'
+                   + ''.join(f'<li><a href="{it["out"]}"><span class="k">{it["kind"]}</span>{esc(it["name"])}</a></li>' for it in items)
+                   + '</ol></li>' for part, items in parts)
+    body = (f'<div class="wrap home"><h1>Learn ROS 2 on a simulated Unitree Go2</h1>'
+            f'<p class="lede">From an empty terminal to a robot that walks, stops for obstacles, builds a map and navigates on its own.</p>'
             f'<p><a class="btn" href="{parts[0][1][0]["out"]}">Start with chapter 0</a></p>'
-            f'<div class="stills">{"".join(stills)}</div>'
-            f'<h2>The path</h2><ol class="path">{path}</ol></div>')
+            f'<img class="hero" src="{HERO[0]}" alt="{esc(HERO[1])}">'
+            f'<h2>The path</h2><ol class="path">{path}</ol>'
+            f'<p class="muted">Every stage of practical tasks with its status: <a href="tasks/index.html">task status by stage</a>.</p></div>')
     write_page('index.html', 'go2-nav-sim · learn ROS 2 on a simulated Unitree Go2', body)
 
 
@@ -555,14 +719,14 @@ def main():
         it['rendered'] = render(it['src'], it['out'])
         if it['src'].parent.parent.name == 'modules':
             title = it['rendered']['title']; it['name'] = re.sub(r'^(?:Module\s+)?\d+\s*[.:·]?\s*', '', title) or it['dir'].name; it['label'] = it['name'].split(':')[0]
-    stage_pages = build_tasks(stages, {it['key']: it for it in learn if it['key'][0] == 's'})      # adds task status to stage headings first
+    build_tasks(stages, {it['key']: it for it in learn if it['key'][0] == 's'})      # adds task status to stage headings first
     build_learn(parts)
     build_deep_dives(mods)
     build_reference(render(trouble_src, 'reference.html') if trouble_src else None)
-    build_home(parts, {**stage_pages, **{f'{it["dir"].parent.name}/{it["dir"].name}': it for it in learn if 'dir' in it}})
+    build_home(parts)
 
     # old URLs: every removed or merged page forwards to where its content went
-    redirect('evidence.html', 'tutorial/11-record-and-visualise.html#measured-runs', keep_hash=False)
+    redirect('evidence.html', 'tutorial/10-mapping-and-navigation.html#measured-runs', keep_hash=False)
     redirect('explore.html', 'tutorial/08-robot-and-sensors.html#one-lidar-sweep-in-3d', keep_hash=False,
              hashes={'#architecture': 'tutorial/00-overview.html#the-stack-node-by-node'})
     redirect('roadmap.html', 'modules/index.html')

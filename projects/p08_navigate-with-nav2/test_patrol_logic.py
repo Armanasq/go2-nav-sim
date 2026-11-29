@@ -41,8 +41,11 @@ def test_first_clear_plan_skips_plans_before_the_spawn_and_through_the_box():
 
 def test_box_sdf_is_valid_xml_with_the_right_size():
     m = ET.fromstring(pl.box_sdf('surprise_box')).find('model')
-    assert m.get('name') == 'surprise_box' and m.find('static').text == 'true'
-    assert m.find('link/collision/geometry/box/size').text == f'{pl.BOX} {pl.BOX} {pl.BOX}'
+    assert m is not None
+    static, size = m.find('static'), m.find('link/collision/geometry/box/size')
+    assert static is not None and size is not None
+    assert m.get('name') == 'surprise_box' and static.text == 'true'
+    assert size.text == f'{pl.BOX} {pl.BOX} {pl.BOX}'
 
 
 def test_arrival_yaws_face_the_way_the_robot_came():
@@ -61,3 +64,10 @@ def test_waypoints_are_clear_of_the_arena_obstacles():
             assert gap > pl.ROBOT_RADIUS + 0.5, (x, y, cx, cy)
         for cx, cy, r, *_ in arena.CYLS:
             assert math.hypot(x - cx, y - cy) - r > pl.ROBOT_RADIUS + 0.5
+
+
+def test_route_string_counts_switches_between_gap_and_south_routes():
+    gap = np.array([[4.0, 1.5], [1.6, -1.5], [0.0, -3.5]])       # straight through the gap
+    south = np.array([[4.0, 1.5], [4.0, -3.8], [0.0, -3.5]])     # down the east side and along the wall
+    assert pl.through_gap(gap) and not pl.through_gap(south)
+    assert pl.route_string([south, gap, gap, south]) == ('SGGS', 2)

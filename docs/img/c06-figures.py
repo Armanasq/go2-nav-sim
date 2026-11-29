@@ -56,9 +56,9 @@ def description_flow():
     node(ax, (3.2, 9.6), 5.6, 0.8, 'go2_nav.xacro  (this repository)', C['est'], '#e8f2f8', mono=True)
     node(ax, (1.7, 8.1), 3.0, 0.8, 'robot.xacro', C['gt'], mono=True)
     node(ax, (4.9, 8.1), 3.0, 0.8, 'sensors.xacro', C['est'], '#e8f2f8', mono=True)
-    for i, f in enumerate(('const.xacro', 'materials.xacro', 'leg.xacro  (macro, × 4)', 'gazebo.xacro')):
-        node(ax, (1.7, 6.9 - 0.75 * i), 2.6, 0.6, f, C['gt'], fontsize=7.5, mono=True)
-        link(ax, (0.25, 7.7), (0.4, 6.9 - 0.75 * i), color=C['gt'], style='-', lw=0.7)
+    for i, f in enumerate(('const.xacro', 'materials.xacro', 'leg.xacro (macro, × 4)', 'gazebo.xacro')):
+        node(ax, (2.15, 6.9 - 0.75 * i), 3.4, 0.6, f, C['gt'], fontsize=7.5, mono=True)
+        link(ax, (0.25, 7.7), (0.45, 6.9 - 0.75 * i), color=C['gt'], style='-', lw=0.7)
     ax.plot([0.25, 0.25], [7.7, 4.65], color=C['gt'], lw=0.7)
     link(ax, (3.2, 9.2), (1.7, 8.5), color=C['ink'], lw=0.9)
     link(ax, (3.2, 9.2), (4.9, 8.5), color=C['ink'], lw=0.9)
@@ -127,7 +127,7 @@ def urdf_tree(path=URDF_PATH):
                 ls='-' if typ == 'revolute' else (0, (3, 2)), zorder=1)
         if c.startswith('lf') or c in ('trunk', 'lidar_link', 'camera_link', 'camera_optical', 'chase_cam', 'imu_link'):
             left = p == 'base_link'
-            ax.text(xm + (-0.05 if left else 0.04), y1 - 0.1, xyz.replace(' ', ', '), fontsize=6.3, color=col,
+            ax.text(xm + (-0.05 if left else 0.04), y1 - 0.2, xyz.replace(' ', ', '), fontsize=6.3, color=col,
                     ha='right' if left else 'left', va='bottom',
                     family='monospace', zorder=3)
     for k, (d, y) in pos.items():
@@ -192,7 +192,7 @@ def startup_sequence():
         ax.text((X[a] + X[b]) / 2, y + 0.12, t, ha='center', va='bottom', fontsize=7.8, color=c)
     ax.text(X['gazebo_ros2_control'] - 0.12, -4.95, "'hold_joints' error × 3,\ncontrollers start after it", ha='right', va='top',
             fontsize=7.2, color=C['bad'], bbox=dict(boxstyle='square,pad=0.15', fc='white', ec='none', alpha=0.9))
-    ax.text(X['spawn_entity.py'], -3.25, 'drops 0.275 m onto its feet', ha='center', va='top', fontsize=7.2, color=C['muted'])
+    ax.text(X['spawn_entity.py'], -3.25, 'drops about 0.06 m onto its feet', ha='center', va='top', fontsize=7.2, color=C['muted'])
     ax.text(X['spawner ×2'] - 0.9, -6.25, 'replaces upstream\'s "ros2 control load_controller"\n(ros2controlcli is not installed)',
             ha='center', va='top', fontsize=7.2, color=C['plan'])
     save(fig, 'c06-startup-sequence')
@@ -209,7 +209,7 @@ def ros_graph_walk():
              gz=((16.6, 4.6), 'gzserver\nGo2 + sensors + p3d'),
              rsp=((8.6, 4.6), 'robot_state_publisher'),
              gt=((8.6, 1.2), 'gt_odom.py  (odom:=gt)'),
-             est=((2.2, 4.6), 'state_estimation_node\n+ base_to_footprint_ekf\nin: /joint_states, /imu/data'))
+             est=((2.2, 4.6), 'trunk_tf.py (base_tf:=legs)\nin: /imu/data + feet\nfrom TF'))
     for k, (xy, t) in N.items():
         node(ax, xy, 5.2 if k != 'teleop' else 3.9, 1.3 if k != 'est' else 1.6, t, C['ink'], fontsize=8.2)
 
@@ -230,8 +230,8 @@ def ros_graph_walk():
     topic((9.4, 3.2), '/imu/data  100 Hz')
     topic((2.9, 1.2), '/tf  odom → base_footprint', C['gt'])
     link(ax, (6.0, 1.2), (5.25, 1.2), None, C['gt'])
-    topic((2.2, 2.6), '/tf  base_footprint → base_link\n(constant 0.426 m)', C['muted'])
-    link(ax, (2.2, 3.8), (2.2, 3.15), None, C['muted'])
+    topic((2.2, 2.6), '/tf  base_footprint → base_link\n(about 0.228 m, roll, pitch)', C['est'])
+    link(ax, (2.2, 3.8), (2.2, 3.15), None, C['est'])
     topic((8.6, 6.3), '/tf  leg links', C['est'])
     link(ax, (8.6, 5.25), (8.6, 5.95), None, C['est'])
     ax.text(0.2, 0.1, 'Rates from ros2 topic hz in chapter 7 (joint_states, joint_trajectory) and the sensor table in chapter 8.',
@@ -241,8 +241,8 @@ def ros_graph_walk():
 
 def champ_loop():
     """One 5 ms tick of QuadrupedController::controlLoop_ (quadruped_controller.cpp lines 101-113)."""
-    fig, ax = fs.diagram(10.5, 3.9, (0, 21), (0, 7.8))
-    ax.add_patch(FancyBboxPatch((3.3, 2.8), 12.6, 4.6, boxstyle='round,pad=0,rounding_size=0.2', fc='none', ec=C['plan'], lw=0.9,
+    fig, ax = fs.diagram(10.5, 4.5, (0, 21), (-1.2, 7.8))
+    ax.add_patch(FancyBboxPatch((3.3, 0.1), 12.6, 7.3, boxstyle='round,pad=0,rounding_size=0.2', fc='none', ec=C['plan'], lw=0.9,
                                 ls='--'))
     ax.text(3.5, 7.05, 'quadruped_controller_node: controlLoop_() every 1/200 s', fontsize=8.5, color=C['plan'])
     node(ax, (1.5, 5.0), 2.6, 1.2, '/cmd_vel\nvx, vy, wz', C['plan'], '#fbf1df', fontsize=8)
@@ -259,7 +259,7 @@ def champ_loop():
     link(ax, (11.4, 3.8), (12.0, 4.4), None)
     link(ax, (13.7, 3.9), (13.7, 1.5), 'foot positions\nin base_link', off=(4, -8), ha='left', mono=False)
     link(ax, (15.4, 0.9), (18.6, 3.9), '12 joint targets', C['plan'], off=(14, -8), mono=False)
-    ax.text(6.2, 2.15, 'no path back: nothing measures the body velocity\n(open loop; slip and tracking error go uncorrected)',
+    ax.text(9.6, -0.15, 'no path back: nothing measures the body velocity\n(open loop; slip and tracking error go uncorrected)',
             fontsize=7.8, color=C['bad'], ha='center', va='top')
     save(fig, 'c06-champ-loop')
 
@@ -442,20 +442,21 @@ def sensor_frames():
          'chase_cam': (7.6, 0.9)}
     for k, xy in F.items():
         node(ax, xy, 3.4 if k != 'camera_optical' else 3.6, 0.8, k, C['est'], 'white', mono=True, fontsize=8)
-    link(ax, (2.0, 7.2), (2.0, 6.0), None, C['gt']); ax.text(2.2, 6.6, 'gt_odom.py or lidar odometry', fontsize=7, color=C['gt'])
-    link(ax, (2.0, 5.2), (2.0, 4.0), None, C['muted']); ax.text(2.2, 4.6, '(0, 0, 0.426), constant', fontsize=7, color=C['muted'])
+    link(ax, (2.0, 7.2), (2.0, 6.0), None, C['gt']); ax.text(2.2, 6.6, 'odom_ekf (robot_localization)', fontsize=7, color=C['gt'])
+    link(ax, (2.0, 5.2), (2.0, 4.0), None, C['muted']); ax.text(2.2, 4.6, 'trunk_tf.py:\nIMU tilt, z from feet', fontsize=7, color=C['muted'])
     for k, t in (('lidar_link', '(0, 0, 0.10)'), ('camera_link', '(0.28, 0, 0.03)'), ('trunk', '(0, 0, 0)'), ('chase_cam', '(-0.9, 0, 0.6)')):
         link(ax, (3.7, 3.6), (F[k][0] - 1.7, F[k][1]), None, C['muted'], ls='--')
         ax.text(F[k][0] - 1.75, F[k][1] + 0.5, t, fontsize=6.8, color=C['muted'], family='monospace', ha='right')
     link(ax, (9.3, 5.0), (10.2, 5.0), None, C['muted'], ls='--')
     ax.text(9.75, 5.55, 'rpy (-π/2, 0, -π/2)', fontsize=6.8, color=C['muted'], family='monospace', ha='center')
 
-    def msg(xy, t, frm, c=C['plan']):
+    def msg(xy, t, frm, c=C['plan'], to=None):
         ax.text(*xy, t, ha='left', va='center', fontsize=7.6, family='monospace', color=c,
                 bbox=dict(boxstyle='square,pad=0.3', fc='#fbf1df', ec=c, lw=0.7))
-        ax.annotate('', xy=(F[frm][0] + 1.7 + (0.1 if frm != 'camera_optical' else 0.2), F[frm][1]), xytext=(xy[0], xy[1]),
+        ax.annotate('', xy=to or (F[frm][0] + 1.7 + (0.1 if frm != 'camera_optical' else 0.2), F[frm][1]), xytext=(xy[0], xy[1]),
                     arrowprops=dict(arrowstyle='-', color=c, lw=0.8, ls=':'))
     msg((14.6, 7.5), '/lidar/points  10 Hz', 'lidar_link')
+    msg((14.6, 6.5), '/scan  10 Hz', 'base_footprint', to=(3.0, 6.0))     # top edge: clear of the camera_link offset label
     msg((14.6, 5.6), '/camera/image_raw  10 Hz', 'camera_optical')
     msg((14.6, 4.6), '/camera/depth/image_raw  10 Hz', 'camera_optical')
     msg((14.6, 3.6), '/imu/data  100 Hz', 'base_link')
@@ -624,12 +625,12 @@ def posture_sweep():
     ax.plot(zc, 0.216 + zc, color=C['grid'], lw=1.2)
     ax.text(0.085, 0.216 + 0.085 - 0.012, 'standing 0.216 m + z', fontsize=7, color=C['muted'], ha='right', va='top')
     ax.axhline(0.426 - 0.65 * 0.426, color=C['plan'], lw=1, ls='--')
-    ax.text(-0.215, 0.152, 'clamp: 0.426 - 0.65 × 0.426 = 0.149 m', fontsize=7.5, color=C['plan'])
+    ax.text(-0.215, 0.152, 'clamp: feet at least 0.149 m below base_link', fontsize=7.5, color=C['plan'])
     ax.plot([z for z, _ in hz], [h for _, h in hz], 'o', color=C['est'], ms=6, zorder=3, label='measured (Task 4.3)')
     ax.axvspan(0.075, 0.10, color=C['bad'], alpha=0.12, lw=0)
     ax.text(0.078, 0.13, 'above +0.075:\npitches or\nflips', fontsize=7, color=C['bad'])
     ax.set_xlim(-0.22, 0.10); ax.set_ylim(0.12, 0.31)
-    ax.set_xlabel('commanded z (added to nominal_height) [m]'); ax.set_ylabel('trunk height [m]')
+    ax.set_xlabel('commanded z (added to nominal_height) [m]'); ax.set_ylabel('trunk height above the floor (/odom_gt) [m]')
     ax.legend(fontsize=7.5, loc='upper left')
     ax.set_title('Height follows down to the foot-shift clamp')
     fig.tight_layout()

@@ -5,7 +5,7 @@ const store = { get: () => { try { return localStorage.getItem('theme'); } catch
 
 function applyTheme(t) {
   if (t) root.setAttribute('data-theme', t); else root.removeAttribute('data-theme');
-  const b = document.querySelector('.theme-toggle'); if (b) { b.textContent = t || 'auto'; b.setAttribute('aria-label', `Colour theme: ${t || 'auto'}`); }
+  const b = document.querySelector('.theme-toggle'); if (b) { b.textContent = `Theme: ${t || 'auto'}`; b.setAttribute('aria-label', `Colour theme: ${t || 'auto'}`); }
 }
 applyTheme(store.get());
 document.querySelector('.theme-toggle')?.addEventListener('click', () => {

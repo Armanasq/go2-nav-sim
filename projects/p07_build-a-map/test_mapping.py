@@ -61,8 +61,15 @@ def test_align_recovers_a_known_offset_and_scores_near_perfect():
     outline, _ = mapcmp.visible_outline(truth, route.A)
     found, _, _ = mapcmp.align(slam, mapcmp.centres(truth, outline), guess=[0.0, 0.0, 0.0])
     assert np.hypot(*(found[:2] - pose[:2])) < 0.02 and abs(found[2] - pose[2]) < math.radians(0.3)
-    s = mapcmp.scores(mapcmp.resample(slam, found, truth), truth, route.A)
+    s = mapcmp.scores(slam, found, truth, route.A)
     assert s['precision_1cell'] > 0.95 and s['recall_1cell'] > 0.95 and s['dist_median_m'] < 0.03
     # without the fit the same map scores badly: the metric sees the 0.29 m / 2.5 deg offset
-    s0 = mapcmp.scores(mapcmp.resample(slam, [0.0, 0.0, 0.0], truth), truth, route.A)
+    s0 = mapcmp.scores(slam, np.zeros(3), truth, route.A)
     assert s0['precision_1cell'] < 0.5
+
+
+def test_fit_se2_recovers_a_rigid_motion():
+    rng = np.random.default_rng(0)
+    src = rng.uniform(-5, 5, (100, 2))
+    pose = np.array([0.4, -1.2, math.radians(-7)])
+    assert np.allclose(mapcmp.fit_se2(src, mapcmp.transform(src, pose)), pose)

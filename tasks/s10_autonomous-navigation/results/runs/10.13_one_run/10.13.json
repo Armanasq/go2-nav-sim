@@ -1,0 +1,31 @@
+{
+ "id": "10.13",
+ "status": "verified",
+ "metrics": {
+  "go_to_goal": "RESULT SUCCEEDED  sim_time 155.3 s  ground-truth final error 0.39 m",
+  "tree_events": [
+   "20.23 LegW1 SUCCESS",
+   "22.27 AtW1 SUCCESS",
+   "52.70 LegW2 SUCCESS",
+   "54.74 AtW2 SUCCESS",
+   "70.42 LegHome SUCCESS",
+   "72.43 AtHome SUCCESS",
+   "99.61 LegW1 SUCCESS",
+   "101.66 AtW1 SUCCESS",
+   "134.04 LegW2 SUCCESS",
+   "136.11 AtW2 SUCCESS",
+   "152.11 LegHome SUCCESS",
+   "154.18 AtHome SUCCESS",
+   "154.18 Repeat SUCCESS"
+  ],
+  "patrol_succeeded": true,
+  "sim_time_s": 155.3,
+  "final_error_m": 0.39
+ },
+ "acceptance": "patrol_succeeded == True; final_error_m <= 0.5",
+ "checks": {
+  "patrol_succeeded": true,
+  "final_error_m": true
+ },
+ "command": "python3 run.py 10.13  (up.sh arena, NAV=0; ros2 launch projects/p13_behaviour-trees/nav_bt.launch.py bt_xml:=.../trees/patrol.xml; bt_log.py; go_to_goal.py -4.5 -3.5 -2.03)"
+}

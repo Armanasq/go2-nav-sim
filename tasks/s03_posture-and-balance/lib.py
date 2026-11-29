@@ -17,6 +17,7 @@ import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location('s02_lib', HERE.parent / 's02_joint-and-leg-control' / 'lib.py')
+assert _spec is not None and _spec.loader is not None
 s02 = importlib.util.module_from_spec(_spec)
 sys.modules['s02_lib'] = s02
 _spec.loader.exec_module(s02)                       # also puts modules/ and modules/m04_kinematics on sys.path
@@ -266,7 +267,8 @@ class Posture:
 
     def follow(self, p=None, rpy=None):
         """Track explicit body trajectories (N, 3) sampled every DT, e.g. a sine; the missing one is held."""
-        N = len(p if p is not None else rpy)
+        src = p if p is not None else rpy; assert src is not None
+        N = len(src)
         hold = lambda a: np.tile(a, (N, 1))  # noqa: E731
         plan = self.path(hold(self.p) if p is None else np.asarray(p, float), hold(self.rpy) if rpy is None else np.asarray(rpy, float),
                          np.tile(self.P, (N, 1, 1)), hold(self.w))

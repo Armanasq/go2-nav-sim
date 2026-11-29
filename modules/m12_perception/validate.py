@@ -264,6 +264,10 @@ def advanced(M, Hc, X, Y):
     st = both & inn & (Lt == P.STAIRS)
     r['stairs_inner_step_median_est_m'] = float(np.median(Fe[2][st])); r['stairs_inner_step_median_true_m'] = float(np.median(Ft[2][st]))
     r['stairs_inner_step_min_true_m'] = float(Ft[2][st].min()); r['stairs_inner_step_max_true_m'] = float(Ft[2][st].max())
+    ro = inn & (Lt == P.ROUGH) & np.isfinite(Ft[2])                        # all interior rough cells, observed by the map or not
+    r['true_grid_rough_inner_cells'] = int(ro.sum())
+    r['true_grid_rough_inner_step_min_m'] = float(Ft[2][ro].min()); r['true_grid_rough_inner_step_max_m'] = float(Ft[2][ro].max())
+    r['true_grid_rough_inner_step_frac_gt_5p5cm'] = float(np.mean(Ft[2][ro] > 0.055))
     for name, msk in (('inner', both & inn), ('boundary', both & ~inn)):
         r[f'trav_t_rmse_{name}'] = float(np.sqrt(np.mean((Te - Tt)[msk] ** 2)))
         r[f'trav_step_rmse_{name}_m'] = float(np.sqrt(np.mean((Fe[2] - Ft[2])[msk] ** 2)))
@@ -274,7 +278,14 @@ def advanced(M, Hc, X, Y):
     r['label_acc_interior'] = float(np.mean(Le[ev] == Lt[ev]))
     rec = {P.LABELS[c]: float(np.mean(Le[ev & (Lt == c)] == c)) for c in (P.FLAT, P.SLOPE, P.ROUGH, P.STAIRS)}
     r['label_recall_interior'] = rec; r['label_recall_min_interior'] = min(rec.values())
-    r['label_acc_true_grid_interior'] = float(np.mean(Ltg[ev] == Lt[ev]))
+    r['label_acc_true_grid_interior'] = float(np.mean(Ltg[ev] == Lt[ev]))        # only cells the map also labelled
+    al = inn & (Lt != P.OBSTACLE)
+    r['label_acc_true_grid_interior_all'] = float(np.mean(Ltg[al] == Lt[al]))
+    bad = al & (Ltg != Lt)
+    r['label_true_grid_interior_wrong_cells'] = int(bad.sum())
+    r['label_true_grid_interior_wrong_as'] = {P.LABELS[c]: int((bad & (Ltg == c)).sum()) for c in np.unique(Ltg[bad]) if c >= 0}
+    r['label_true_grid_interior_wrong_xy_range_m'] = [float(X[bad].min()), float(X[bad].max()),
+                                                      float(np.abs(Y[bad]).min()), float(np.abs(Y[bad]).max())] if bad.any() else []
     conf = np.zeros((4, 5), int)
     for i, c in enumerate((P.FLAT, P.SLOPE, P.ROUGH, P.STAIRS)):
         for j in range(5):
@@ -337,7 +348,9 @@ def video(m, d, S, snaps, M):
 # ---- figures ------------------------------------------------------------------------------------------------------------
 
 # flat, slope, rough, stairs, obstacle: own categorical palette, kept apart from figstyle's reserved meaning colours
-LCOL = ['#e3dcc8', '#6fb3a8', '#a0703f', '#d47fb0', '#3a3a3a']
+LCOL = ['#948c68', '#4a968b', '#a0703f', '#c46a9e', '#3a3a3a']   # each >= 3:1 against white
+# slope, roughness, step: feature categories, also apart from the reserved meaning colours; line styles repeat the distinction
+FCOL = ['#2f8f83', '#c2477f', '#5f7317']
 EXT = [P.MAP_X[0], P.MAP_X[1], P.MAP_Y[0], P.MAP_Y[1]]
 
 
@@ -462,12 +475,12 @@ def fig_trav(A, X):
     j = A['Te'].shape[1] // 2 + 6
     xs = X[:, j]
     for k, (name, sc, unit) in enumerate((('slope', np.degrees(1) / 10, 'deg/10'), ('roughness', 100, 'cm'), ('step', 100, 'cm'))):
-        col = [fs.C['plan'], fs.C['est2'], fs.C['est']][k]
+        col, ls = FCOL[k], ('-', '--', ':')[k]
         ax[2].plot(xs, A['Ft'][k][:, j] * sc, color=fs.C['gt'], lw=2.2, alpha=0.6)
-        ax[2].plot(xs, A['Fe'][k][:, j] * sc, color=col, lw=1.1, label=f'{name} [{unit}]')
+        ax[2].plot(xs, A['Fe'][k][:, j] * sc, color=col, ls=ls, lw=1.3, label=f'{name} [{unit}]')
     ax[2].plot([], [], color=fs.C['gt'], lw=2.2, alpha=0.6, label='same on the true grid')
     ax[2].set(xlabel='x [m]', title=f'Features along y = {(j + 0.5) * P.RES + P.MAP_Y[0]:.3f} m', xlim=P.MAP_X)
-    ax[2].legend(ncol=4, loc='upper left')
+    ax[2].legend(ncol=4, loc='upper right')
     fs.save(fig, FIG / 'traversability')
 
 

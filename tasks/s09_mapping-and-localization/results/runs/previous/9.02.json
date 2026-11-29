@@ -1,0 +1,33 @@
+{
+ "id": "9.02",
+ "status": "verified",
+ "metrics": {
+  "timeouts": 0,
+  "sim_time_s": 69.5,
+  "walked_m": 14.96,
+  "slam_rmse_m": 0.0294,
+  "slam_max_m": 0.0947,
+  "slam_end_m": 0.0212,
+  "slam_end_deg": 1.4,
+  "odom_end_m": 0.0132,
+  "odom_end_deg": 2.99,
+  "precision_1cell": 0.9988,
+  "recall_1cell": 1.0,
+  "dist_median_m": 0.0256,
+  "iou_fitted": 0.3924,
+  "fit_shift_m": 0.0421,
+  "precision_placed": 0.8666,
+  "recall_placed": 0.9921,
+  "iou_placed": 0.3041
+ },
+ "acceptance": "timeouts <= 0; slam_rmse_m <= 0.1; slam_end_m <= 0.15; precision_1cell >= 0.9; recall_1cell >= 0.8; fit_shift_m <= 0.1",
+ "checks": {
+  "timeouts": true,
+  "slam_rmse_m": true,
+  "slam_end_m": true,
+  "precision_1cell": true,
+  "recall_1cell": true,
+  "fit_shift_m": true
+ },
+ "command": "python3 run.py 9.02  (up.sh map room; drive.py room; map_saver_cli)"
+}

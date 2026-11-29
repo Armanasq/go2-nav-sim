@@ -1,0 +1,40 @@
+{
+  "id": "7.13",
+  "title": "Compare with ground truth",
+  "status": "verified",
+  "metrics": {
+    "duration_s": 71.3,
+    "path_m": 12.2,
+    "mean_speed_ms": 0.171,
+    "odom_ate_aligned_cm": 2.5,
+    "odom_ate_anchored_cm": 5.0,
+    "odom_final_err_cm": 10.2,
+    "odom_drift_pct": 0.84,
+    "odom_rpe_1m_pct": 2.09,
+    "amcl_rmse_cm": 11.6,
+    "amcl_max_cm": 17.1,
+    "amcl_updates": 178,
+    "goal_error_m": 0.25,
+    "goal_tolerance_m": 0.25,
+    "mission": "RESULT SUCCEEDED  sim_time 64.6 s  ground-truth final error 0.25 m  final pos (3.76, 2.93)",
+    "nav_attempts": 1,
+    "bag": "/tmp/s07_bags/m713_123933"
+  },
+  "acceptance": "odom_ate_aligned_cm <= 5.0; odom_rpe_1m_pct <= 5.0. Basis: the README mission: fresh stack with Nav2, go_to_goal.py from A to B, bag of /odom /odom_gt /amcl_pose /lidar_odom, scored by src/go2_nav_sim/scripts/bag_metrics.py",
+  "checks": {
+    "odom_ate_aligned_cm": {
+      "value": 2.5,
+      "rule": "<= 5.0",
+      "passed": true
+    },
+    "odom_rpe_1m_pct": {
+      "value": 2.09,
+      "rule": "<= 5.0",
+      "passed": true
+    }
+  },
+  "outputs": [],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.13",
+  "world": "arena",
+  "wall_s": 153.2
+}

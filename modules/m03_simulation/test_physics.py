@@ -10,6 +10,7 @@ import pytest
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent))
 _spec = importlib.util.spec_from_file_location('m03_validate', HERE / 'validate.py')
+assert _spec is not None and _spec.loader is not None
 V = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(V)      # imports sim first, which sets MUJOCO_GL
 import physics as P  # noqa: E402
 

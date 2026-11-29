@@ -1,17 +1,33 @@
 {
  "id": "10.10",
- "status": "failed",
+ "status": "verified",
  "metrics": {
-  "trials": [],
-  "all_canceled": false,
-  "max_stop_s": null,
-  "max_walked_after_cancel_m": null
+  "trials": [
+   {
+    "status_name": "CANCELED",
+    "stop_s": 0.48,
+    "walked_after_cancel_m": 0.058
+   },
+   {
+    "status_name": "CANCELED",
+    "stop_s": 0.52,
+    "walked_after_cancel_m": 0.06
+   },
+   {
+    "status_name": "CANCELED",
+    "stop_s": 0.55,
+    "walked_after_cancel_m": 0.064
+   }
+  ],
+  "all_canceled": true,
+  "max_stop_s": 0.55,
+  "max_walked_after_cancel_m": 0.064
  },
  "acceptance": "all_canceled == True; max_stop_s <= 2.0; max_walked_after_cancel_m <= 0.3",
  "checks": {
-  "all_canceled": false,
-  "max_stop_s": false,
-  "max_walked_after_cancel_m": false
+  "all_canceled": true,
+  "max_stop_s": true,
+  "max_walked_after_cancel_m": true
  },
  "command": "python3 run.py 10.10  (up.sh room; nav.py cancel --n 3)"
 }

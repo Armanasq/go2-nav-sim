@@ -1,0 +1,41 @@
+{
+  "id": "7.09",
+  "title": "Continuous odometry",
+  "status": "verified",
+  "metrics": {
+    "lidar_odom_rate_hz": 9.999999999999998,
+    "messages": 601,
+    "rejected_registrations": 0,
+    "map_reseeds": 0,
+    "final_error_m": 0.12928003640626248,
+    "path_m": 8.701476082668453,
+    "final_error_pct_of_path": 1.4857253548482614,
+    "max_step_discrepancy_m": 0.03601660509509186,
+    "rtf": 0.9748413842692524,
+    "follower_finished": true
+  },
+  "acceptance": "lidar_odom_rate_hz >= 9.0; rejected_registrations <= 0; final_error_pct_of_path <= 3.0. Basis: one lap of a 1.8 m square from A, driven by the p03 Follower on /odom. /lidar_odom rate in simulated time; rejected = messages with the 1 m prediction-only covariance; error of /lidar_odom anchored on the start pose, at the end, over the true path",
+  "checks": {
+    "lidar_odom_rate_hz": {
+      "value": 9.999999999999998,
+      "rule": ">= 9.0",
+      "passed": true
+    },
+    "rejected_registrations": {
+      "value": 0,
+      "rule": "<= 0",
+      "passed": true
+    },
+    "final_error_pct_of_path": {
+      "value": 1.4857253548482614,
+      "rule": "<= 3.0",
+      "passed": true
+    }
+  },
+  "outputs": [
+    "figures/7.09_lap.png"
+  ],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.09",
+  "world": "arena",
+  "wall_s": 81.2
+}

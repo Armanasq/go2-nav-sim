@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Patrol four waypoints with Nav2's FollowWaypoints, optionally dropping a box on the plan that the map does not know about.
-usage: python3 projects/p08_navigate-with-nav2/patrol.py NAME [--box]
+usage: python3 projects/p08_navigate-with-nav2/patrol.py NAME [--box] [--yaw-tol RAD]
 Needs scripts/up.sh (Gazebo, estimation, Nav2 + AMCL) and the robot standing on marker A.
 Writes results/NAME.json (times, outcome, replanning) and results/NAME.npz (true track, AMCL track, every global plan)."""
 import argparse, json, math, pathlib, sys, threading, time
@@ -14,6 +14,8 @@ from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
 from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped, Twist
 from nav_msgs.msg import Odometry, Path
 from gazebo_msgs.srv import SpawnEntity
+from rcl_interfaces.msg import Parameter as ParamMsg, ParameterType, ParameterValue
+from rcl_interfaces.srv import GetParameters, SetParameters
 from nav2_simple_commander.robot_navigator import BasicNavigator
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -30,17 +32,16 @@ class Log(Node):
         super().__init__('p08_log', parameter_overrides=[Parameter('use_sim_time', value=True)])
         self.gt, self.amcl, self.odom, self.plans = [], [], [], []
         self.create_subscription(Odometry, '/odom_gt', lambda m: self.gt.append(
-            (self.now(), m.pose.pose.position.x + A[0], m.pose.pose.position.y + A[1],
-             2 * math.atan2(m.pose.pose.orientation.z, m.pose.pose.orientation.w))), 50)
+            (self.now(), m.pose.pose.position.x + A[0], m.pose.pose.position.y + A[1],  # type: ignore[reportAttributeAccessIssue]  # rclpy: create_subscription leaves msg_type untyped, so the callback argument is typed object
+             2 * math.atan2(m.pose.pose.orientation.z, m.pose.pose.orientation.w))), 50)  # type: ignore[reportAttributeAccessIssue]  # rclpy: create_subscription leaves msg_type untyped, so the callback argument is typed object
         self.create_subscription(PoseWithCovarianceStamped, '/amcl_pose', lambda m: self.amcl.append(       # stamped with its scan
-            (m.header.stamp.sec + m.header.stamp.nanosec * 1e-9, m.pose.pose.position.x, m.pose.pose.position.y)), LATCHED)
+            (m.header.stamp.sec + m.header.stamp.nanosec * 1e-9, m.pose.pose.position.x, m.pose.pose.position.y)), LATCHED)  # type: ignore[reportAttributeAccessIssue]  # rclpy: create_subscription leaves msg_type untyped, so the callback argument is typed object
         self.create_subscription(Odometry, '/odom', lambda m: self.odom.append(                              # EKF, odom frame = A
-            (self.now(), m.pose.pose.position.x + A[0], m.pose.pose.position.y + A[1])), 20)
+            (self.now(), m.pose.pose.position.x + A[0], m.pose.pose.position.y + A[1])), 20)  # type: ignore[reportAttributeAccessIssue]  # rclpy: create_subscription leaves msg_type untyped, so the callback argument is typed object
         self.create_subscription(Path, '/plan', lambda m: self.plans.append(
-            (self.now(), np.array([[p.pose.position.x, p.pose.position.y] for p in m.poses]).reshape(-1, 2))), 10)
+            (self.now(), np.array([[p.pose.position.x, p.pose.position.y] for p in m.poses]).reshape(-1, 2))), 10)  # type: ignore[reportAttributeAccessIssue]  # rclpy: create_subscription leaves msg_type untyped, so the callback argument is typed object
         self.cmd = self.create_publisher(Twist, '/cmd_vel', 10)
         self.init = self.create_publisher(PoseWithCovarianceStamped, '/initialpose', 10)
-        self.spawn = self.create_client(SpawnEntity, '/spawn_entity')
 
     def now(self):
         return self.get_clock().now().nanoseconds * 1e-9
@@ -61,6 +62,29 @@ def localise(log):
     return False
 
 
+def call(log, srv, name, req):
+    """Call a service from the main thread; the executor thread completes the future."""
+    cli = log.create_client(srv, name)
+    if not cli.wait_for_service(timeout_sec=20):
+        sys.exit(f'service {name} not available')
+    fut = cli.call_async(req)
+    while not fut.done():
+        time.sleep(0.02)
+    res = fut.result(); assert res is not None                     # done, so the response (or it raised)
+    return res
+
+
+YAW_TOL = 'general_goal_checker.yaw_goal_tolerance'
+
+
+def yaw_tolerance(log, value=None):
+    """Read, or set, the goal checker's yaw tolerance on the running controller_server (same as ros2 param get/set)."""
+    if value is None:
+        return call(log, GetParameters, '/controller_server/get_parameters', GetParameters.Request(names=[YAW_TOL])).values[0].double_value
+    p = ParamMsg(name=YAW_TOL, value=ParameterValue(type=ParameterType.PARAMETER_DOUBLE, double_value=value))
+    return call(log, SetParameters, '/controller_server/set_parameters', SetParameters.Request(parameters=[p])).results[0].successful
+
+
 def pose(nav, x, y, yaw):
     p = PoseStamped(); p.header.frame_id = 'map'; p.header.stamp = nav.get_clock().now().to_msg()
     p.pose.position.x, p.pose.position.y = x, y
@@ -71,7 +95,11 @@ def pose(nav, x, y, yaw):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('name'); ap.add_argument('--box', action='store_true')
     ap.add_argument('--limit', type=float, default=400.0, help='cancel the patrol after this many simulated seconds')
+    ap.add_argument('--yaw-tol', type=float, default=math.pi, help='goal yaw tolerance during the patrol (rad); pi = any heading')
     a = ap.parse_args()
+    res_dir = HERE / 'results'
+    if (res_dir / f'{a.name}.json').exists():                               # the shipped runs are the reference for Results
+        sys.exit(f'results/{a.name}.json exists; choose another NAME (or delete that file to redo the run)')
     rclpy.init()
     log = Log(); ex = SingleThreadedExecutor(); ex.add_node(log)
     threading.Thread(target=ex.spin, daemon=True).start()
@@ -82,30 +110,32 @@ def main():
         time.sleep(0.1)
     out = dict(name=a.name, box=a.box, waypoints=pl.WAYPOINTS, localised=localise(log))
     nav._waitForNodeToActivate('bt_navigator')
+    yaw_tol_before = yaw_tolerance(log)
+    out['yaw_tol'] = a.yaw_tol if yaw_tolerance(log, a.yaw_tol) else yaw_tol_before
+    nav.info(f'goal yaw tolerance {yaw_tol_before:.2f} -> {out["yaw_tol"]:.2f} rad')
 
     t0 = log.now(); arrivals, box, leg_start = [], {}, None
     nav.followWaypoints([pose(nav, *w) for w in pl.WAYPOINTS])
     nav.info(f'patrol started, {len(pl.WAYPOINTS)} waypoints, box={a.box}')
     while not nav.isTaskComplete():
         fb, (t, x, y, _) = nav.getFeedback(), log.gt[-1]
-        if fb is not None and fb.current_waypoint > len(arrivals):          # the follower moved on: previous waypoint reached
-            arrivals.append(t); nav.info(f'waypoint {len(arrivals) - 1} reached at {t - t0:.1f} s')
+        if fb is not None and fb.current_waypoint > len(arrivals):          # the follower moved on: previous one reached or missed
+            arrivals.append(t); nav.info(f'waypoint {len(arrivals) - 1} done at {t - t0:.1f} s')
         if len(arrivals) == pl.SPAWN_LEG and leg_start is None:
             leg_start = (x, y)
         if a.box and not box and leg_start and math.hypot(x - leg_start[0], y - leg_start[1]) > pl.SPAWN_AFTER and log.plans:
             bx, by = pl.point_ahead(log.plans[-1][1], (x, y), pl.SPAWN_AHEAD)
             req = SpawnEntity.Request(name='surprise_box', xml=pl.box_sdf('surprise_box'))
             req.initial_pose.position.x, req.initial_pose.position.y, req.initial_pose.position.z = bx, by, pl.BOX / 2
-            fut = log.spawn.call_async(req)                                 # the executor thread completes it
-            while not fut.done():
-                time.sleep(0.02)
-            box = dict(x=round(bx, 2), y=round(by, 2), t=log.now(), ok=fut.result().success, robot=[round(x, 2), round(y, 2)])
-            nav.info(f'box spawned at ({bx:.2f}, {by:.2f}): {fut.result().status_message}')
+            r = call(log, SpawnEntity, '/spawn_entity', req)
+            box = dict(x=round(bx, 2), y=round(by, 2), t=log.now(), ok=r.success, robot=[round(x, 2), round(y, 2)])
+            nav.info(f'box spawned at ({bx:.2f}, {by:.2f}): {r.status_message}')
         if log.now() - t0 > a.limit:
             nav.cancelTask(); nav.warn('time limit, patrol cancelled')
     t_end = log.now()
     for _ in range(5):                                                      # CHAMP keeps walking on the last command
         log.cmd.publish(Twist()); time.sleep(0.1)
+    yaw_tolerance(log, yaw_tol_before)                                      # leave the stack as we found it
     res = nav.result_future.result().result if nav.result_future else None
 
     gt, amcl, odom = np.array(log.gt), np.array(log.amcl), np.array(log.odom)
@@ -128,7 +158,7 @@ def main():
                        plan_after_len_m=round(pl.path_length(after[1]), 2), t_replan=after[0])
         box['robot_clear_m'] = round(pl.box_clearance(gt[gt[:, 0] >= box['t'], 1:3], c), 2)   # true body centre vs box faces
         out['box_run'] = box
-    res_dir = HERE / 'results'; res_dir.mkdir(exist_ok=True)
+    res_dir.mkdir(exist_ok=True)
     (res_dir / f'{a.name}.json').write_text(json.dumps(out, indent=1))
     plans = np.vstack([np.c_[np.full(len(p), t), p] for t, p in log.plans if len(p)]) if log.plans else np.zeros((0, 3))
     np.savez_compressed(res_dir / f'{a.name}.npz', gt=gt, amcl=amcl, odom=odom, plans=plans)

@@ -1,0 +1,55 @@
+{
+  "id": "7.07",
+  "title": "Rotation between scans",
+  "status": "verified",
+  "metrics": {
+    "true_relative_deg": 30.77531312615081,
+    "true_relative": [
+      -0.045495375547898655,
+      -0.003934763687404991,
+      0.5371305423835606
+    ],
+    "gyro_guess_deg": 31.047511077308446,
+    "gyro_guess_error_deg": 0.2721979511576442,
+    "matches": 304,
+    "rms_m": 0.039204184457482354,
+    "ok": true,
+    "zero_guess": {
+      "ok": true,
+      "matches": 58,
+      "estimate": [
+        -0.22540822202294408,
+        -0.13259765572527213,
+        -0.06932996408566883
+      ],
+      "translation_error_m": 0.2211849274121117,
+      "yaw_error_deg": 34.7476274620532
+    },
+    "estimate": [
+      -0.04568457596402681,
+      -0.0051492445875737656,
+      0.5372017918487626
+    ],
+    "translation_error_m": 0.001229130039636906,
+    "yaw_error_deg": 0.004082293648637878
+  },
+  "acceptance": "yaw_error_deg <= 0.3; translation_error_m <= 0.02. Basis: scan, turn 1.2 s at 0.5 rad/s, stand 3 s, scan. Full SE(2) registration (fix_yaw=False) from the integrated-gyro yaw guess; error against the /odom_gt relative pose. The zero-guess solve is reported, not checked",
+  "checks": {
+    "yaw_error_deg": {
+      "value": 0.004082293648637878,
+      "rule": "<= 0.3",
+      "passed": true
+    },
+    "translation_error_m": {
+      "value": 0.001229130039636906,
+      "rule": "<= 0.02",
+      "passed": true
+    }
+  },
+  "outputs": [
+    "figures/7.07_rotation.png"
+  ],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.07",
+  "world": "arena",
+  "wall_s": 25.0
+}

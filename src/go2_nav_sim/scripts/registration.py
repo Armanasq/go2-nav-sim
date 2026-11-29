@@ -97,3 +97,52 @@ class GyroYaw:
             return None
         cum = np.concatenate([[0.0], np.cumsum(0.5 * (s[1:, 1] + s[:-1, 1]) * np.diff(s[:, 0]))])   # trapezoid
         return float(np.interp(t1, s[:, 0], cum) - np.interp(t0, s[:, 0], cum))
+
+
+
+class GyroBias:
+    """Online z-gyro bias from still periods, referenced to the lidar. While the robot is still (lidar_odom.py: no velocity
+    command for still_hold s and the lidar odometry not translating), the gyro's yaw change over the window minus the yaw change
+    the lidar measures (an SE(2) match of the current scan against the scan at the window start) is bias x window length.
+    Subtracting the lidar's yaw change removes the trunk's real sway and settling, which a plain mean of the rate counts as bias
+    (measured: 1.6e-3 rad/s error from the seconds after spawn). Windows are pooled, value = sum(gyro - lidar) / sum(T); it is 0
+    until min_s of still time exist. add_rate() keeps the integral of the measured yaw rate (tilt-compensated, GyroYaw.yaw_rate)
+    for the last keep_s seconds, so the gyro change can be read at scan stamps. Thread-safe."""
+
+    def __init__(self, min_s=2.0, keep_s=3.0, max_dt=0.1):
+        self.lock = threading.Lock(); self.hist = []                               # (t, integral of the measured rate)
+        self.min_s, self.keep, self.max_dt = min_s, keep_s, max_dt
+        self.num = self.T = 0.0; self.cur = (0.0, 0.0)
+
+    def add_rate(self, t, wz):
+        with self.lock:
+            if not self.hist:
+                self.hist.append((t, 0.0)); return
+            t0, c0 = self.hist[-1]
+            if t <= t0:                                                             # out of order: one subscription, rare
+                return
+            self.hist.append((t, c0 + wz * min(t - t0, self.max_dt)))
+            while self.hist[0][0] < t - self.keep:
+                del self.hist[0]
+
+    def integral_at(self, t):
+        with self.lock:
+            h = np.array(self.hist)
+        if len(h) < 2 or not h[0, 0] <= t <= h[-1, 0]:
+            return None
+        return float(np.interp(t, h[:, 0], h[:, 1]))
+
+    def window(self, d_gyro, d_lidar, T):
+        """Current still window: gyro and lidar yaw change over its length T so far."""
+        self.cur = (d_gyro - d_lidar, T)
+
+    def close(self):
+        self.num += self.cur[0]; self.T += self.cur[1]; self.cur = (0.0, 0.0)
+
+    @property
+    def still_s(self):
+        return self.T + self.cur[1]
+
+    @property
+    def value(self):
+        return (self.num + self.cur[0]) / self.still_s if self.still_s >= self.min_s else 0.0

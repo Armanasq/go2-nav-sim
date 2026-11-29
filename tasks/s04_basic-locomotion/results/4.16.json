@@ -1,0 +1,120 @@
+{
+  "id": "4.16",
+  "title": "Change step length",
+  "status": "verified",
+  "metrics": {
+    "default": {
+      "runs": [
+        {
+          "period_s": 0.5,
+          "stride_m": 0.09277531515091955,
+          "peak_clearance_m": 0.0212423564253336,
+          "speed_m_s": 0.18563324613613733,
+          "duty": 0.6399999999999864
+        },
+        {
+          "period_s": 0.5,
+          "stride_m": 0.09364937298022723,
+          "peak_clearance_m": 0.02150506162456666,
+          "speed_m_s": 0.18565677635012698,
+          "duty": 0.6399999999999864
+        },
+        {
+          "period_s": 0.5,
+          "stride_m": 0.09360399737401302,
+          "peak_clearance_m": 0.021531372342728138,
+          "speed_m_s": 0.18609615665417564,
+          "duty": 0.6399999999999864
+        }
+      ],
+      "period_s": 0.5,
+      "stride_m": 0.0933428951683866,
+      "peak_clearance_m": 0.021426263464209467,
+      "speed_m_s": 0.18579539304681333,
+      "duty": 0.6399999999999864,
+      "stride_m_range": [
+        0.09277531515091955,
+        0.09364937298022723
+      ],
+      "speed_m_s_range": [
+        0.18563324613613733,
+        0.18609615665417564
+      ],
+      "period_s_range": [
+        0.5,
+        0.5
+      ]
+    },
+    "stance035": {
+      "runs": [
+        {
+          "period_s": 0.5999999999999996,
+          "stride_m": 0.12204933378933122,
+          "peak_clearance_m": 0.021460188277693856,
+          "speed_m_s": 0.20497549889725486,
+          "duty": 0.683333333333334
+        },
+        {
+          "period_s": 0.6000000000000014,
+          "stride_m": 0.12230939510008937,
+          "peak_clearance_m": 0.020868092632842478,
+          "speed_m_s": 0.20704110354960537,
+          "duty": 0.6750000000000003
+        },
+        {
+          "period_s": 0.6000000000000014,
+          "stride_m": 0.12308508390626195,
+          "peak_clearance_m": 0.02209947066347128,
+          "speed_m_s": 0.20752734335529557,
+          "duty": 0.6666666666666716
+        }
+      ],
+      "period_s": 0.6000000000000009,
+      "stride_m": 0.12248127093189419,
+      "peak_clearance_m": 0.021475917191335875,
+      "speed_m_s": 0.20651464860071858,
+      "duty": 0.6750000000000019,
+      "stride_m_range": [
+        0.12204933378933122,
+        0.12308508390626195
+      ],
+      "speed_m_s_range": [
+        0.20497549889725486,
+        0.20752734335529557
+      ],
+      "period_s_range": [
+        0.5999999999999996,
+        0.6000000000000014
+      ]
+    },
+    "period_error_default_s": 0.0,
+    "period_error_changed_s": 1.4432899320127035e-15,
+    "stride_length_increase_pct": 31.216490243786833,
+    "speed_increase_pct": 11.151651940414254,
+    "scored": "stride: mean of 3 runs per setting; period: worst run"
+  },
+  "acceptance": "|period_error_default_s| <= 0.03; |period_error_changed_s| <= 0.03; stride_length_increase_pct >= 10.0",
+  "checks": {
+    "period_error_default_s": {
+      "value": 0.0,
+      "rule": "|period_error_default_s| <= 0.03",
+      "passed": true
+    },
+    "period_error_changed_s": {
+      "value": 1.4432899320127035e-15,
+      "rule": "|period_error_changed_s| <= 0.03",
+      "passed": true
+    },
+    "stride_length_increase_pct": {
+      "value": 31.216490243786833,
+      "rule": "stride_length_increase_pct >= 10.0",
+      "passed": true
+    }
+  },
+  "command": "python3 run.py 4.16",
+  "outputs": [
+    "figures/4-16_step_length.png"
+  ],
+  "gait": "default",
+  "wall_s": 96.0
+}

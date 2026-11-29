@@ -1,0 +1,19 @@
+# Defaults of go2_mujoco_bridge (bridge.py PARAMS). Rates are in Hz and must divide the 250 Hz control rate.
+mujoco_bridge:
+  ros__parameters:
+    gait: trot                 # stand | walk | trot (module 09 gaits); the trot runs in place at zero command
+    rtf: 1.0                   # target real-time factor
+    pacing: thread             # thread (own loop on CLOCK_MONOTONIC) | timer (rclpy wall timer on the executor)
+    rate_clock: 250.0
+    rate_imu: 250.0
+    rate_joint: 125.0
+    rate_odom: 125.0           # /odom_gt and /tf
+    cmd_timeout: 0.5           # s of sim time without /cmd_vel before the target falls to zero
+    accel_limit: [1.0, 1.0, 2.0]   # m/s^2, m/s^2, rad/s^2; 0 disables the limit on that axis
+    odom_frame: odom
+    base_frame: base_link
+    imu_frame: imu_link
+    publish_tf: true
+    log_path: ''               # .npz with per-tick timing, written on shutdown; empty = no log
+    gil_switch_us: 0.0         # sys.setswitchinterval in microseconds; 0 keeps Python's 5000 (modules/m18_ros2, Theory 8)
+    executor: single           # single | multi (two threads; lets a cancel reach the blocking drive_on_heading action)

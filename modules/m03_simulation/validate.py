@@ -13,6 +13,7 @@
 Writes results.json, figures/ (PNG + SVG) and media/ (MP4 + PNG).
 usage: python validate.py [--no-media]"""
 import argparse, json, os, pathlib, sys, time
+from typing import Any, Optional, cast
 import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent)); sys.path.insert(0, str(HERE))
@@ -202,7 +203,7 @@ def go2_energy(hs=(0.00025, 0.0005, 0.001, 0.002, 0.004), T=2.0, seed=0):
     m, d = sim.load(scene=False); d.qpos[sim.index(m).qpos] = sim.Q_STAND; d.qvel[:] = qd0
     m.opt.enableflags |= mujoco.mjtEnableBit.mjENBL_ENERGY; m.opt.gravity[:] = 0; mujoco.mj_forward(m, d)
     M = np.zeros((m.nv, m.nv)); mujoco.mj_fullM(m, d, M)
-    out = {f'energy_order_{k.lower()}': P.fit_order(hs, v) for k, v in drift.items()}
+    out: dict[str, Any] = {f'energy_order_{k.lower()}': P.fit_order(hs, v) for k, v in drift.items()}
     out['energy_drift'] = {k: dict(zip([f'{h * 1e3:g}ms' for h in hs], v)) for k, v in drift.items()}
     out['energy_implicitfast_equals_euler'] = float(np.abs(np.array(drift['implicitfast']) - np.array(drift['Euler'])).max()
                                                     / max(drift['Euler']))
@@ -231,7 +232,7 @@ def slide_trial(m, theta, phi=0.0, T0=0.5, T1=2.0, v0=0.0):
 
 
 def incline(mus=MUS):
-    out = {'threshold_deg': {}, 'accel': {}, 'creep': {}}
+    out: dict[str, Any] = {'threshold_deg': {}, 'accel': {}, 'creep': {}}
     err_th, err_a, err_creep, err_pyr = [], [], [], []
     curves = {}
     for cone, ir in (('pyramidal', 1.0), ('elliptic', 1.0), ('elliptic', 100.0)):
@@ -321,7 +322,7 @@ def penetration_sphere():
     _, _, depth = settle_sphere(0.002, imp)
     p_safe, p_nom = P.steady_penetration(G, 1.0, (0.002, 1.0), imp), P.steady_penetration(G, 1.0, (0.002, 1.0), imp, refsafe=False)
     _, d_un, depth_un = settle_sphere(0.002, imp, refsafe=False)
-    out = {'penetration_sphere_rel_err_max': float(max(errs)), 'penetration_sphere_cases': rows,
+    out: dict[str, Any] = {'penetration_sphere_rel_err_max': float(max(errs)), 'penetration_sphere_cases': rows,
            'penetration_refsafe_rel_err': float(abs(depth / p_safe - 1)),
            'refsafe': dict(asked_timeconst=0.002, measured_m=depth, predicted_refsafe_m=p_safe, predicted_nominal_m=p_nom,
                            measured_refsafe_off_m=float(depth_un), refsafe_off_vertical_speed=float(abs(d_un.qvel[2])))}
@@ -332,7 +333,8 @@ def go2_feet(variants=(('Menagerie foot', None), ('MuJoCo default solimp', (0.9,
                        ('foot solimp, timeconst 0.01', 'tc0.01'))):
     """Standing Go2: foot penetration measured (radius - centre height) against steady_penetration with the measured normal
     force and the inverse weight computed here from J and M at qpos0."""
-    out, errs, mdl = {'variants': {}}, [], []
+    out: dict[str, Any] = {'variants': {}}
+    errs, mdl = [], []
     m0, d0 = sim.load(); idx = sim.index(m0)
     d0.qpos[:] = m0.qpos0; mujoco.mj_forward(m0, d0)
     M = np.zeros((m0.nv, m0.nv)); mujoco.mj_fullM(m0, d0, M)
@@ -400,8 +402,8 @@ def knee_bench(kp=300.0, kd=5.0, q0=-2.6, q1=-1.0, T=0.25, h=0.002):
     out['bench_vs_reference_rad'] = float(np.abs(q[:len(tt)] - ref.sol(tt)[0]).max())
     # predicted exit from saturation: kp (q1 - q) - kd q' = tau_max on the closed-form branch
     from scipy.optimize import brentq
-    t_exit = brentq(lambda s: kp * (q1 - P.saturated_response(s, I_own, tau_max - fl, b, q0)[0])
-                    - kd * P.saturated_response(s, I_own, tau_max - fl, b, q0)[1] - tau_max, 1e-6, T)
+    t_exit = cast(float, brentq(lambda s: kp * (q1 - P.saturated_response(s, I_own, tau_max - fl, b, q0)[0])
+                    - kd * P.saturated_response(s, I_own, tau_max - fl, b, q0)[1] - tau_max, 1e-6, T))  # scipy has no stubs: return type inferred from the full_output branch
     out['bench_sat_exit_time_pred_s'] = float(t_exit); out['bench_sat_exit_time_meas_s'] = float(t[k_exit])
     out['bench_sat_exit_time_err_s'] = float(abs(t[k_exit] - t_exit))
     out['bench_peak_demand_Nm'] = float(np.abs(tau_d).max())
@@ -489,7 +491,8 @@ def platform(media=True, hold=1.5, ramp=16.0, theta_max=40.0):
         return th_max * (10 * s ** 3 - 15 * s ** 4 + 6 * s ** 5), th_max / ramp * (30 * s ** 2 - 60 * s ** 3 + 30 * s ** 4)
     rec = sim.Recorder(m, MEDIA / 'incline.mp4', width=960, height=540, distance=3.2, azimuth=90.0, elevation=-14.0,
                        track='platform') if media else None
-    onset, log, still_at, go2_ref = [None] * 3, [], None, None
+    onset: list[Optional[float]] = [None] * 3
+    log, still_at, go2_ref, tip = [], None, None, None
     hinge = np.array([0, 0, HINGE_Z])
     lo, hi = m.actuator_ctrlrange[idx.act].T
     for k in range(round(T / m.opt.timestep)):
@@ -546,6 +549,7 @@ def platform(media=True, hold=1.5, ramp=16.0, theta_max=40.0):
         loads[f'{a:g}deg'] = dict(front_normal_N=float(L[k, 12:14].mean()), rear_normal_N=float(L[k, 14:16].mean()),
                                   front_friction_ratio=float(L[k, 8:10].mean()), rear_friction_ratio=float(L[k, 10:12].mean()))
     off_edge = L[L[:, 19] > 1.2, 1]                                   # platform half length 1.2 m
+    assert tip is not None
     return {'platform_onset_deg': onset, 'platform_onset_pred_deg': pred, 'platform_onset_err_deg_max': float(max(errs)),
             'platform_go2_rear_feet_at_friction_limit_deg': float(rear_slip[0]) if len(rear_slip) else None,
             'platform_go2_rear_feet_off_deg': float(rear_off[0]) if len(rear_off) else None,
@@ -813,7 +817,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--no-media', action='store_true')
     ap.add_argument('--json', default=str(HERE / 'results.json')); a = ap.parse_args()
     t0 = time.time()
-    res = {'fundamental': {}, 'intermediate': {}, 'advanced': {}}
+    res: dict[str, Any] = {'fundamental': {}, 'intermediate': {}, 'advanced': {}}
     F, I, A = res['fundamental'], res['intermediate'], res['advanced']
     o, ff = free_fall_sphere(); F.update(o)
     o, go2ff = free_fall_go2(); F.update(o)

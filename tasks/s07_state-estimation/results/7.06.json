@@ -1,0 +1,97 @@
+{
+  "id": "7.06",
+  "title": "Translation between scans",
+  "status": "verified",
+  "metrics": {
+    "true_relative": [
+      0.5812797451369076,
+      -0.0038376827848162418,
+      0.0005695316256373317
+    ],
+    "guess": [
+      0.6287499999999921,
+      0.0,
+      0.002840540578026289
+    ],
+    "guess_error_m": 0.047625128933401074,
+    "matches": 261,
+    "rms_m": 0.03508734868931886,
+    "ok": true,
+    "zero_guess": {
+      "ok": true,
+      "matches": 125,
+      "estimate": [
+        0.3273011503361374,
+        -0.01293323909198228,
+        0.002840540578026296
+      ],
+      "translation_error_m": 0.2541414089862387,
+      "yaw_error_deg": 0.13011922820831417
+    },
+    "zero_guess_x_m": 0.3273011503361374,
+    "zero_guess_error_m": 0.2541414089862387,
+    "zero_guess_matches": 125,
+    "true_step_m": 0.5812924134337082,
+    "estimate": [
+      0.5885108737378024,
+      -0.011988359110760217,
+      0.002840540578026296
+    ],
+    "translation_error_m": 0.010895996760874266,
+    "yaw_error_deg": 0.13011922820831417
+  },
+  "acceptance": "translation_error_m <= 0.02; in each of 3 runs. Basis: scan, walk 2.5 s at 0.25 m/s, stand 3 s, scan. Translation-only registration (fix_yaw=True, yaw = integrated gyro), guess = commanded-velocity dead reckoning of 7.02; error against the /odom_gt relative translation",
+  "checks": {
+    "translation_error_m": {
+      "value": 0.010895996760874266,
+      "rule": "<= 0.02",
+      "passed": true
+    }
+  },
+  "runs_passed": 3,
+  "runs_total": 3,
+  "per_run": [
+    {
+      "guess_error_m": 0.04729441648125254,
+      "matches": 261,
+      "rms_m": 0.03241151104687883,
+      "ok": true,
+      "zero_guess_x_m": 0.007312478212529252,
+      "zero_guess_error_m": 0.5769002624725474,
+      "zero_guess_matches": 114,
+      "true_step_m": 0.5840769088521418,
+      "translation_error_m": 0.004822255944357848,
+      "yaw_error_deg": 0.02775572316874976
+    },
+    {
+      "guess_error_m": 0.05161809084160463,
+      "matches": 268,
+      "rms_m": 0.045324912950631714,
+      "ok": true,
+      "zero_guess_x_m": 0.005927232811521909,
+      "zero_guess_error_m": 0.5727085117674326,
+      "zero_guess_matches": 113,
+      "true_step_m": 0.5782299641757985,
+      "translation_error_m": 0.004591935958877948,
+      "yaw_error_deg": 0.05765958189019036
+    },
+    {
+      "guess_error_m": 0.047625128933401074,
+      "matches": 261,
+      "rms_m": 0.03508734868931886,
+      "ok": true,
+      "zero_guess_x_m": 0.3273011503361374,
+      "zero_guess_error_m": 0.2541414089862387,
+      "zero_guess_matches": 125,
+      "true_step_m": 0.5812924134337082,
+      "translation_error_m": 0.010895996760874266,
+      "yaw_error_deg": 0.13011922820831417
+    }
+  ],
+  "outputs": [
+    "figures/7.06_translation.png"
+  ],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.06",
+  "world": "arena",
+  "wall_s": 115.7
+}

@@ -1,14 +1,21 @@
-# 3D lidar -> 2D scan for Nav2 / slam_toolbox. Heights are in base_footprint, which here sits 0.209 m BELOW the real ground
-# (CHAMP publishes base_footprint->base_link as a constant 0.426 m; the real base height is ~0.217 m) and is not tilt-compensated.
-# The band below is therefore ~0.09-0.69 m above the real ground. A 0.09 m margin over the floor is used up by an uncompensated
-# tilt of 0.52 deg at 10 m or 1.6 deg at 3.2 m.
+# 3D lidar -> 2D scan for Nav2 / slam_toolbox. Heights are in base_footprint. With base_tf:=legs (sim.launch.py, the default)
+# trunk_tf.py publishes base_footprint -> base_link with the IMU roll and pitch and the height from the feet, so base_footprint
+# is gravity-aligned and the band is the same height above the floor at every range. With the default foot_radius 0.02 the
+# trunk reads 1.2 cm higher than /odom_gt (Gazebo's foot spheres sink 12 mm), so base_footprint is 1.2 cm under the floor and
+# the band below is 0.078-0.678 m above it; sim.launch.py foot_radius:=0.008 makes it 0.09-0.69 m (not the default: no
+# mission gain, research/stack-improvements.md). Roll and pitch error 0.04-0.11 deg RMS (trunk_eval.py) rests on Gazebo's IMU
+# orientation, which is the true attitude: the URDF adds noise only to rates (2e-4 rad/s) and accelerations (1.7e-2 m/s^2).
+# A real IMU's attitude error moves a 10 m return by 10 m x tan(error), 0.17 m per degree.
+# With base_tf:=champ base_footprint lies 0.209 m below the floor (CHAMP's constant 0.426 m against a real 0.217 m) and is not
+# tilt-compensated; estimation.launch.py then replaces the band with 0.30-0.90 m, which is 0.09-0.69 m above the floor only
+# while the trunk is level (an uncompensated tilt of 0.52 deg uses up the 0.09 m margin at 10 m).
 pointcloud_to_laserscan:
   ros__parameters:
     use_sim_time: true
     target_frame: base_footprint
     transform_tolerance: 0.1
-    min_height: 0.30
-    max_height: 0.90
+    min_height: 0.09
+    max_height: 0.69
     angle_min: -3.14159
     angle_max: 3.14159
     angle_increment: 0.00698

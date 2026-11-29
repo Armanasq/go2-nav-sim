@@ -39,6 +39,8 @@ def draw_map(ax, name, outline=None):
     ax.plot(*mw.A, 'o', color=fs.C['good'], ms=6, zorder=5)
     ax.plot(*w['goal'][:2], 'o', color=fs.C['bad'], ms=6, zorder=5)
     ax.set_aspect('equal'); ax.grid(False); ax.set_xticks([]); ax.set_yticks([])
+    for s in ax.spines.values():
+        s.set_visible(False)
 
 
 def fig_a_to_b():
@@ -49,7 +51,8 @@ def fig_a_to_b():
         draw_map(ax, world, outline=acc['world'] if 'map' in acc else None)
         rs = runs(tid)
         for r, gt in rs:
-            ax.plot(gt[:, 1], gt[:, 2], color=fs.C['est'], lw=1.1, alpha=0.8)
+            failed = any(l['status_name'] != 'SUCCEEDED' for l in r['legs'])        # aborted runs dashed red
+            ax.plot(gt[:, 1], gt[:, 2], color=fs.C['bad' if failed else 'est'], ls='--' if failed else '-', lw=1.1, alpha=0.8)
         res = HERE / f'results/{tid}.json'
         m = json.loads(res.read_text())['metrics'] if res.exists() else {}
         n_ok = round(m.get('success_rate', 0) * m.get('n_runs', 0))
@@ -57,7 +60,7 @@ def fig_a_to_b():
         if m:
             ax.text(0.02, 0.02, f"{n_ok}/{m['n_runs']} reached, {m['mean_sim_time_s']} s mean", transform=ax.transAxes,
                     fontsize=8, color=fs.C['ink'], bbox=dict(fc='white', ec='none', alpha=0.8, pad=1.5))
-    fig.suptitle('True tracks of every run (blue); start A green, goal red. 10.15: map of 10.03, real obstacles outlined red',
+    fig.suptitle('True tracks of every run (blue; aborted runs dashed red); start A green, goal red. 10.15: map of 10.03, real obstacles outlined red',
                  x=0.01, ha='left', fontsize=10)
     fs.save(fig, HERE / 'figures/a_to_b')
 
@@ -117,7 +120,7 @@ def fig_behaviours():
         ax.plot(gt[:, 1], gt[:, 2], color=fs.C['est'], lw=1.0, alpha=0.8)
         for k, p in enumerate(r['legs'][0]['waypoints']):
             ax.plot(p[0], p[1], 's', color=fs.C['plan'], ms=6, zorder=6)
-            ax.annotate(f'W{k + 1}', (p[0] + 0.15, p[1] + 0.15), fontsize=8)
+            ax.annotate(['W1', 'W2', 'B'][k], (p[0] + 0.15, p[1] + 0.15), fontsize=8)
     ax.set_title('10.12 three waypoints', fontsize=9.5)
     # 10.14 go and return
     ax = axs[4]; draw_map(ax, 'obstacles')

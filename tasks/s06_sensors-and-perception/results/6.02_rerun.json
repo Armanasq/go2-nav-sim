@@ -1,0 +1,71 @@
+{
+  "id": "6.02",
+  "title": "Rotate and measure angular rate",
+  "status": "failed",
+  "metrics": {
+    "windows": [
+      {
+        "commanded": 0.5,
+        "gt_mean": 0.4911971372084619,
+        "gyro_mean": 0.49264329485961916,
+        "rel_error": 0.0029441491849401796,
+        "rms_diff": 0.020156311694191485
+      },
+      {
+        "commanded": -0.5,
+        "gt_mean": -0.47480409465114193,
+        "gyro_mean": -0.4740893123016199,
+        "rel_error": 0.001505425832620983,
+        "rms_diff": 0.016548551853669036
+      }
+    ],
+    "mean_rate_rel_error": 0.0029441491849401796,
+    "rms_rate_diff_rads": 0.020156311694191485,
+    "achieved_over_commanded": [
+      0.9823942744169238,
+      0.9496081893022839
+    ]
+  },
+  "acceptance": "mean_rate_rel_error <= 0.01; rms_rate_diff_rads <= 0.02; in each of 5 runs, each on a fresh simulator. Basis: turn in place at a commanded 0.5 rad/s for 8 s; gyro z against the /odom_gt angular rate, steady window = last 5 s of the turn, gyro interpolated to the 50 Hz ground-truth stamps",
+  "checks": {
+    "mean_rate_rel_error": {
+      "value": 0.0029441491849401796,
+      "rule": "<= 0.01",
+      "passed": true
+    },
+    "rms_rate_diff_rads": {
+      "value": 0.020156311694191485,
+      "rule": "<= 0.02",
+      "passed": false
+    }
+  },
+  "runs_passed": 2,
+  "runs_total": 5,
+  "per_run": [
+    {
+      "mean_rate_rel_error": 0.003642015961155454,
+      "rms_rate_diff_rads": 0.020572472446470997
+    },
+    {
+      "mean_rate_rel_error": 0.0014867414638225118,
+      "rms_rate_diff_rads": 0.02011643201216865
+    },
+    {
+      "mean_rate_rel_error": 0.0018453044924373171,
+      "rms_rate_diff_rads": 0.017304461366470934
+    },
+    {
+      "mean_rate_rel_error": 0.0037793677833400166,
+      "rms_rate_diff_rads": 0.01778332365450667
+    },
+    {
+      "mean_rate_rel_error": 0.0029441491849401796,
+      "rms_rate_diff_rads": 0.020156311694191485
+    }
+  ],
+  "outputs": [],
+  "command": "python3 tasks/s06_sensors-and-perception/run.py 6.02",
+  "world": "arena",
+  "wall_s": 288.2,
+  "note": "second batch of 6.02, run 2026-11-29 with the same code and thresholds; figure not kept (figures/6.02_turn_rate.png shows run 5 of results/6.02.json)"
+}

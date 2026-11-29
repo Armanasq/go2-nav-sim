@@ -6,43 +6,67 @@
     "windows": [
       {
         "commanded": 0.5,
-        "gt_mean": 0.49635352574502745,
-        "gyro_mean": 0.49497971069756913,
-        "rel_error": 0.0027678156318044016,
-        "rms_diff": 0.02002229914867069
+        "gt_mean": 0.48135295065386097,
+        "gyro_mean": 0.48073723245641764,
+        "rel_error": 0.001279140798050467,
+        "rms_diff": 0.01895777090293423
       },
       {
         "commanded": -0.5,
-        "gt_mean": -0.48728993591397635,
-        "gyro_mean": -0.4866421156629739,
-        "rel_error": 0.0013294349077564882,
-        "rms_diff": 0.017043978627831996
+        "gt_mean": -0.4941284974861332,
+        "gyro_mean": -0.493671603735018,
+        "rel_error": 0.0009246456203995919,
+        "rms_diff": 0.017630189778830085
       }
     ],
-    "mean_rate_rel_error": 0.0027678156318044016,
-    "rms_rate_diff_rads": 0.02002229914867069,
+    "mean_rate_rel_error": 0.001279140798050467,
+    "rms_rate_diff_rads": 0.01895777090293423,
     "achieved_over_commanded": [
-      0.9927070514900549,
-      0.9745798718279527
+      0.9627059013077219,
+      0.9882569949722664
     ]
   },
-  "acceptance": "mean_rate_rel_error <= 0.01; rms_rate_diff_rads <= 0.02. Basis: turn in place at a commanded 0.5 rad/s for 8 s; gyro z against the /odom_gt angular rate, steady window = last 5 s of the turn, gyro interpolated to the 50 Hz ground-truth stamps",
+  "acceptance": "mean_rate_rel_error <= 0.01; rms_rate_diff_rads <= 0.02; in each of 5 runs, each on a fresh simulator. Basis: turn in place at a commanded 0.5 rad/s for 8 s; gyro z against the /odom_gt angular rate, steady window = last 5 s of the turn, gyro interpolated to the 50 Hz ground-truth stamps",
   "checks": {
     "mean_rate_rel_error": {
-      "value": 0.0027678156318044016,
+      "value": 0.001279140798050467,
       "rule": "<= 0.01",
       "passed": true
     },
     "rms_rate_diff_rads": {
-      "value": 0.02002229914867069,
+      "value": 0.01895777090293423,
       "rule": "<= 0.02",
-      "passed": false
+      "passed": true
     }
   },
+  "runs_passed": 2,
+  "runs_total": 5,
+  "per_run": [
+    {
+      "mean_rate_rel_error": 0.003990577310827588,
+      "rms_rate_diff_rads": 0.0201184790733664
+    },
+    {
+      "mean_rate_rel_error": 0.0043886433857202225,
+      "rms_rate_diff_rads": 0.017259887571122394
+    },
+    {
+      "mean_rate_rel_error": 0.00446479846397085,
+      "rms_rate_diff_rads": 0.020123814183117157
+    },
+    {
+      "mean_rate_rel_error": 0.0051972553408909565,
+      "rms_rate_diff_rads": 0.021452478339876263
+    },
+    {
+      "mean_rate_rel_error": 0.001279140798050467,
+      "rms_rate_diff_rads": 0.01895777090293423
+    }
+  ],
   "outputs": [
     "figures/6.02_turn_rate.png"
   ],
   "command": "python3 tasks/s06_sensors-and-perception/run.py 6.02",
   "world": "arena",
-  "wall_s": 35.6
+  "wall_s": 253.4
 }

@@ -1,0 +1,31 @@
+{
+  "id": "7.02",
+  "title": "Displacement from commanded velocity",
+  "status": "verified",
+  "metrics": {
+    "final_error_m": 0.1456731793321481,
+    "path_m": 3.2196476607783495,
+    "final_error_pct_of_path": 4.524506861627573,
+    "yaw_error_deg": 2.0855294973737446,
+    "achieved_over_commanded": [
+      0.932707184249154,
+      0.9577395795055383
+    ],
+    "true_turn_deg": 80.99602879336773,
+    "commanded_turn_deg": 90.0
+  },
+  "acceptance": "final_error_pct_of_path <= 10.0. Basis: from A: 6 s at 0.25 m/s, turn left at 0.5 rad/s for pi s, 6 s at 0.25 m/s, stand 2 s. Unicycle integration of the commands sent (zero-order hold, simulated time) against /odom_gt, anchored on the start pose; error at the end over the true path length",
+  "checks": {
+    "final_error_pct_of_path": {
+      "value": 4.524506861627573,
+      "rule": "<= 10.0",
+      "passed": true
+    }
+  },
+  "outputs": [
+    "figures/7.02_dead_reckoning.png"
+  ],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.02",
+  "world": "arena",
+  "wall_s": 37.3
+}

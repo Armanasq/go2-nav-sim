@@ -23,20 +23,21 @@
    "ABORTED"
   ],
   "time_to_abort_s": [
-   17.03,
-   21.74
+   16.9,
+   22.09
   ],
   "displacement_m": [
-   0.473,
-   0.542
+   0.484,
+   0.544
   ],
   "all_aborted": true,
-  "max_time_to_abort_s": 21.74,
-  "max_displacement_m": 0.542,
+  "max_time_to_abort_s": 22.09,
+  "max_displacement_m": 0.544,
   "planner_log": [
-   "Aborting handle.",
-   "Goal failed",
-   "off the global costmap. Planning will always fail to this goal."
+   "GridBased: failed to create plan with tolerance 0.30.",
+   "Planning algorithm GridBased failed to generate a valid path to (-2.50, -2.00)",
+   "Planning algorithm GridBased failed to generate a valid path to (8.00, 8.00)",
+   "The goal sent to the planner is off the global costmap. Planning will always fail to this goal."
   ]
  },
  "acceptance": "all_aborted == True; max_time_to_abort_s <= 60.0; max_displacement_m <= 0.6",

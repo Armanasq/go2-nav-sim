@@ -1,0 +1,172 @@
+{
+  "id": "11.06",
+  "title": "Descend one step autonomously",
+  "status": "verified",
+  "metrics": {
+    "h": 0.02,
+    "trials": [
+      {
+        "h": 0.02,
+        "yaw_deg": -10.0,
+        "decision": "traversable",
+        "h_detected": 0.02000011009792496,
+        "drop_height_err": 1.100979249608891e-07,
+        "first": {
+          "h": -0.019963094466710185,
+          "offset": 1.1574980921968543,
+          "yaw_deg": 11.110618477046138
+        },
+        "last_offset": 1.1895926417226503,
+        "last_yaw_deg": -0.8468220320398063,
+        "believed_front_dist": 0.07189849466864134,
+        "walked": true,
+        "down": true,
+        "success": true,
+        "tilt_end_deg": 0.35308769697704606,
+        "tilt_max_deg": 8.157653368300094,
+        "fell": false,
+        "feet_past_edge": [
+          0.7806037822039995,
+          0.7785321618293932,
+          0.3939210593497826,
+          0.3920818540303723
+        ]
+      },
+      {
+        "h": 0.02,
+        "yaw_deg": -5.0,
+        "decision": "traversable",
+        "h_detected": 0.020042351636115858,
+        "drop_height_err": 4.2351636115857405e-05,
+        "first": {
+          "h": -0.017271823442702214,
+          "offset": 1.162516853019415,
+          "yaw_deg": 5.1270549842903215
+        },
+        "last_offset": 1.2393465580227538,
+        "last_yaw_deg": 3.6112136012135774,
+        "believed_front_dist": 0.08996221297687251,
+        "walked": true,
+        "down": true,
+        "success": true,
+        "tilt_end_deg": 0.9313131892084802,
+        "tilt_max_deg": 6.932478502022268,
+        "fell": false,
+        "feet_past_edge": [
+          0.7917318668220088,
+          0.7847544810530507,
+          0.40503673336442825,
+          0.3979887967419269
+        ]
+      },
+      {
+        "h": 0.02,
+        "yaw_deg": 0.0,
+        "decision": "traversable",
+        "h_detected": 0.02000501017482579,
+        "drop_height_err": 5.010174825788999e-06,
+        "first": {
+          "h": -0.02000501017482579,
+          "offset": 1.1628557952766274,
+          "yaw_deg": -0.13693675204190267
+        },
+        "last_offset": 1.1628557952766274,
+        "last_yaw_deg": -0.13693675204190267,
+        "believed_front_dist": 0.08869237484331832,
+        "walked": true,
+        "down": true,
+        "success": true,
+        "tilt_end_deg": 0.4480105009407512,
+        "tilt_max_deg": 7.122272461045293,
+        "fell": false,
+        "feet_past_edge": [
+          0.7842278785248742,
+          0.7699234043701835,
+          0.3969544786695911,
+          0.3837338563047892
+        ]
+      },
+      {
+        "h": 0.02,
+        "yaw_deg": 5.0,
+        "decision": "traversable",
+        "h_detected": 0.020001510366156633,
+        "drop_height_err": 1.5103661566324977e-06,
+        "first": {
+          "h": -0.017989718686850436,
+          "offset": 1.1570166954512597,
+          "yaw_deg": -4.684031520554041
+        },
+        "last_offset": 1.2134862803202189,
+        "last_yaw_deg": -0.8960866620058284,
+        "believed_front_dist": 0.09442018359119414,
+        "walked": true,
+        "down": true,
+        "success": true,
+        "tilt_end_deg": 0.5274893587171677,
+        "tilt_max_deg": 7.202462303418759,
+        "fell": false,
+        "feet_past_edge": [
+          0.7798323737604131,
+          0.771918226633717,
+          0.3923648921287106,
+          0.38483436245588054
+        ]
+      },
+      {
+        "h": 0.02,
+        "yaw_deg": 10.0,
+        "decision": "traversable",
+        "h_detected": 0.01999103225278237,
+        "drop_height_err": -8.967747217630134e-06,
+        "first": {
+          "h": -0.017328081671099303,
+          "offset": 1.1547675402713715,
+          "yaw_deg": -9.980197096867109
+        },
+        "last_offset": 1.1868928129524376,
+        "last_yaw_deg": -1.341947964325519,
+        "believed_front_dist": 0.06850831901714255,
+        "walked": true,
+        "down": true,
+        "success": true,
+        "tilt_end_deg": 0.46225554037753913,
+        "tilt_max_deg": 7.126583934163488,
+        "fell": false,
+        "feet_past_edge": [
+          0.7782154308038454,
+          0.7740744482230006,
+          0.39173484322076213,
+          0.3872783873142893
+        ]
+      }
+    ],
+    "descent_success_rate": 1.0,
+    "max_drop_height_err_m": 4.2351636115857405e-05,
+    "n_falls": 0
+  },
+  "acceptance": "descent_success_rate >= 0.8; max_drop_height_err_m <= 0.01; n_falls == 0. Basis: 5 trials: the robot is put on a platform of height limit - 0.01 m, 2.4 m long, 1.15 m before its far edge, heading -10, -5, 0, +5, +10 deg off the edge normal. Detect the drop from depth (the support plane is the platform top), turn to the detected normal, walk on /odom until the base is 0.55 m past the detected edge, stand 1.5 s. Success: all four foot centres on the floor (less than h/2 above the floor-standing height, i.e. the standing height on the platform minus h; was 'below 0.03 m', see changes) past the true edge by more than the foot radius, standing roll and pitch under 5 deg. Height error: detected drop against the true platform height, 1 cm as in 11.01.",
+  "checks": {
+    "descent_success_rate": {
+      "value": 1.0,
+      "rule": ">= 0.8",
+      "passed": true
+    },
+    "max_drop_height_err_m": {
+      "value": 4.2351636115857405e-05,
+      "rule": "<= 0.01",
+      "passed": true
+    },
+    "n_falls": {
+      "value": 0,
+      "rule": "== 0",
+      "passed": true
+    }
+  },
+  "outputs": [
+    "figures/11.06_descend.png"
+  ],
+  "command": "/usr/bin/python3 tasks/s11_perceptive-locomotion/run.py 11.06",
+  "wall_s": 275.3,
+  "load_avg_1min": 39.4
+}

@@ -283,9 +283,10 @@ def gazebo_imu():
     import xml.etree.ElementTree as ET
     import description as D
     s = [e for e in ET.parse(D.GAZEBO_URDF).getroot().iter('sensor') if e.get('type') == 'imu'][0]
-    sd = {float(x.find('noise/stddev').text) for x in s.find('imu/angular_velocity')}
+    req = D._req                                        # asserts a required URDF element or text is present
+    sd = {float(req(req(x.find('noise/stddev')).text)) for x in req(s.find('imu/angular_velocity'))}
     assert len(sd) == 1
-    return sd.pop(), float(s.find('update_rate').text)
+    return sd.pop(), float(req(req(s.find('update_rate')).text))
 
 
 def gyro_bias_experiment(static):

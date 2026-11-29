@@ -1,0 +1,68 @@
+{
+ "id": "9.04",
+ "status": "verified",
+ "metrics": {
+  "timeouts": 0,
+  "sim_time_s": 144.7,
+  "walked_m": 27.41,
+  "slam_rmse_m": 0.0384,
+  "slam_max_m": 0.0995,
+  "slam_end_m": 0.0097,
+  "slam_end_deg": 0.3,
+  "odom_end_m": 0.0839,
+  "odom_end_deg": 1.95,
+  "precision_1cell": 0.9652,
+  "recall_1cell": 0.9951,
+  "dist_median_m": 0.0249,
+  "iou_fitted": 0.268,
+  "fit_shift_m": 0.0455,
+  "fit_failed": false,
+  "precision_placed": 0.7454,
+  "recall_placed": 0.8182,
+  "iou_placed": 0.2053,
+  "runs": [
+   {
+    "name": "rooms",
+    "passed": true,
+    "timeouts": 0,
+    "slam_rmse_m": 0.0384,
+    "slam_end_m": 0.0097,
+    "precision_1cell": 0.9652,
+    "recall_1cell": 0.9951,
+    "fit_shift_m": 0.0455
+   },
+   {
+    "name": "rooms_2",
+    "passed": true,
+    "timeouts": 0,
+    "slam_rmse_m": 0.0426,
+    "slam_end_m": 0.0084,
+    "precision_1cell": 0.9704,
+    "recall_1cell": 0.9812,
+    "fit_shift_m": 0.0629
+   },
+   {
+    "name": "rooms_3",
+    "passed": true,
+    "timeouts": 0,
+    "slam_rmse_m": 0.0448,
+    "slam_end_m": 0.0102,
+    "precision_1cell": 0.9863,
+    "recall_1cell": 0.9872,
+    "fit_shift_m": 0.0465
+   }
+  ],
+  "pass_rate": 1.0
+ },
+ "acceptance": "timeouts <= 0; slam_rmse_m <= 0.1; slam_end_m <= 0.15; precision_1cell >= 0.9; recall_1cell >= 0.8; fit_shift_m <= 0.1; pass_rate >= 1.0",
+ "checks": {
+  "timeouts": true,
+  "slam_rmse_m": true,
+  "slam_end_m": true,
+  "precision_1cell": true,
+  "recall_1cell": true,
+  "fit_shift_m": true,
+  "pass_rate": true
+ },
+ "command": "python3 run.py 9.04  (up.sh map rooms; drive.py rooms; map_saver_cli)"
+}

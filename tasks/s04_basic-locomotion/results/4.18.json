@@ -1,0 +1,29 @@
+{
+  "id": "4.18",
+  "title": "Stop during locomotion",
+  "status": "verified",
+  "metrics": {
+    "stop_time_s": 0.37,
+    "stop_distance_m": 0.04,
+    "output": "/cmd_vel zero=True: standstill 0.37 s after the last command, 0.04 m walked in that time"
+  },
+  "acceptance": "stop_time_s <= 1.0; stop_distance_m <= 0.1",
+  "checks": {
+    "stop_time_s": {
+      "value": 0.37,
+      "rule": "stop_time_s <= 1.0",
+      "passed": true
+    },
+    "stop_distance_m": {
+      "value": 0.04,
+      "rule": "stop_distance_m <= 0.1",
+      "passed": true
+    }
+  },
+  "command": "python3 run.py 4.18",
+  "outputs": [
+    "figures/4-18_stops.png"
+  ],
+  "gait": "default",
+  "wall_s": 12.3
+}

@@ -1,0 +1,88 @@
+{
+ "id": "10.13",
+ "status": "failed",
+ "metrics": {
+  "runs": [
+   {
+    "go_to_goal": "RESULT SUCCEEDED  sim_time 180.0 s  ground-truth final error 0.34 m",
+    "tree_events": [
+     "21.09 LegW1 SUCCESS",
+     "23.13 AtW1 SUCCESS",
+     "59.21 LegW2 SUCCESS",
+     "61.24 AtW2 SUCCESS",
+     "76.25 LegHome SUCCESS",
+     "78.37 AtHome SUCCESS",
+     "105.53 LegW1 SUCCESS",
+     "107.61 AtW1 SUCCESS",
+     "156.66 LegW2 SUCCESS",
+     "158.69 AtW2 SUCCESS",
+     "175.98 LegHome SUCCESS",
+     "178.00 AtHome SUCCESS",
+     "178.00 Repeat SUCCESS"
+    ],
+    "patrol_succeeded": true,
+    "sim_time_s": 180.0,
+    "final_error_m": 0.34,
+    "ok": true
+   },
+   {
+    "go_to_goal": "RESULT SUCCEEDED  sim_time 181.0 s  ground-truth final error 0.36 m",
+    "tree_events": [
+     "21.05 LegW1 SUCCESS",
+     "23.14 AtW1 SUCCESS",
+     "59.61 LegW2 SUCCESS",
+     "61.73 AtW2 SUCCESS",
+     "79.29 LegHome SUCCESS",
+     "81.39 AtHome SUCCESS",
+     "111.69 LegW1 SUCCESS",
+     "113.80 AtW1 SUCCESS",
+     "158.36 LegW2 SUCCESS",
+     "160.41 AtW2 SUCCESS",
+     "176.87 LegHome SUCCESS",
+     "178.96 AtHome SUCCESS",
+     "178.96 Repeat SUCCESS"
+    ],
+    "patrol_succeeded": true,
+    "sim_time_s": 181.0,
+    "final_error_m": 0.36,
+    "ok": true
+   },
+   {
+    "go_to_goal": "RESULT SUCCEEDED  sim_time 175.1 s  ground-truth final error 0.31 m",
+    "tree_events": [
+     "21.02 LegW1 SUCCESS",
+     "23.09 AtW1 SUCCESS",
+     "64.17 LegW2 SUCCESS",
+     "66.26 AtW2 SUCCESS",
+     "81.74 LegHome SUCCESS",
+     "83.80 AtHome SUCCESS",
+     "112.28 LegW1 SUCCESS",
+     "114.31 AtW1 SUCCESS",
+     "152.77 LegW2 SUCCESS",
+     "154.86 AtW2 SUCCESS",
+     "171.03 LegHome SUCCESS",
+     "173.10 AtHome SUCCESS",
+     "173.10 Repeat SUCCESS"
+    ],
+    "patrol_succeeded": true,
+    "sim_time_s": 175.1,
+    "final_error_m": 0.31,
+    "ok": true
+   }
+  ],
+  "n_runs": 3,
+  "success_rate": 1.0,
+  "patrol_succeeded": true,
+  "final_error_m": 0.36
+ },
+ "acceptance": "success_rate >= 1.0; patrol_succeeded == True; final_error_m <= 0.5",
+ "checks": {
+  "success_rate": true,
+  "patrol_succeeded": true,
+  "final_error_m": true
+ },
+ "command": "python3 run.py 10.13  (up.sh arena, NAV=0; ros2 launch projects/p13_behaviour-trees/nav_bt.launch.py bt_xml:=.../trees/patrol.xml; bt_log.py; go_to_goal.py -4.5 -3.5 -2.03) x 3",
+ "pooled_passed": 7,
+ "pooled_runs": 8,
+ "flaky": true
+}

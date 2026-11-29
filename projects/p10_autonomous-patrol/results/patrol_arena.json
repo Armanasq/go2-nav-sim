@@ -1,0 +1,74 @@
+{
+ "name": "patrol_arena",
+ "map": "arena_fine.yaml",
+ "map_pose": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "box": true,
+ "chain": {
+  "/cmd_vel": [
+   "cmd_safety"
+  ],
+  "/nav/cmd_vel": [
+   "behavior_server",
+   "behavior_server",
+   "behavior_server",
+   "behavior_server",
+   "behavior_server",
+   "velocity_smoother"
+  ]
+ },
+ "localised": true,
+ "result": "SUCCEEDED",
+ "missed_waypoints": [],
+ "time_s": 134.0,
+ "leg_times_s": [
+  36.1,
+  36.3,
+  37.6,
+  24.0
+ ],
+ "path_m": 26.91,
+ "final_error_m": 0.33,
+ "amcl_rmse_m": 0.056,
+ "amcl_max_m": 0.121,
+ "amcl_rmse_no_frame_fix_m": 0.056,
+ "plans": 182,
+ "cmd": {
+  "n_in": 3773,
+  "n_out": 2690,
+  "vx_max_in": 0.25,
+  "vx_max_out": 0.25,
+  "wz_max_in": 0.5,
+  "wz_max_out": 0.478,
+  "age_ms_median": 15.0,
+  "age_ms_p95": 35.0,
+  "age_ms_max": 55.0
+ },
+ "t_start": 34.565000000000005,
+ "arrivals": [
+  70.64500000000001,
+  106.99000000000001,
+  144.60500000000002
+ ],
+ "t_end": 168.56,
+ "box_run": {
+  "x": 3.9,
+  "y": -0.34,
+  "t": 81.14,
+  "ok": true,
+  "robot": [
+   3.9,
+   -2.34
+  ],
+  "plan_before_clear_m": 0.0,
+  "plan_before_len_m": 4.01,
+  "replan_after_s": 0.9,
+  "plan_after_clear_m": 0.46,
+  "plan_after_len_m": 4.37,
+  "t_replan": 82.07000000000001,
+  "robot_clear_m": 0.76
+ }
+}

@@ -1,0 +1,54 @@
+{
+  "id": "11.10-mixed",
+  "metrics": {
+    "robot_pose_world": [
+      -2.004961199055688,
+      -2.5030296373650396,
+      -18.340891459437728
+    ],
+    "block": [
+      -0.4000000000000002,
+      -3.5,
+      0.6,
+      1.0,
+      0.15,
+      0.0
+    ],
+    "points": {
+      "raw": {
+        "n_points": 138491,
+        "mid_air_behind": 186,
+        "floor_behind": 7109,
+        "block_top": 6257
+      },
+      "drop_mixed": {
+        "n_points": 137205,
+        "mid_air_behind": 0,
+        "floor_behind": 7083,
+        "block_top": 5897
+      }
+    },
+    "vertical_jumps_over_20pct": 2493,
+    "jumps_with_a_pixel_in_between": 590,
+    "in_between_fraction_p5_50_95": [
+      0.02162889831443971,
+      0.09497067450944087,
+      0.9390746640616882
+    ],
+    "example_column": {
+      "row": 157,
+      "col": 233,
+      "depths_m": [
+        7.586568832397461,
+        5.6002280712127686,
+        3.614118456840515
+      ]
+    },
+    "pixels_dropped": 3139,
+    "pixels_valid": 171905
+  },
+  "outputs": [
+    "figures/11.10_mixed_pixels.png"
+  ],
+  "command": "/usr/bin/python3 tasks/s11_perceptive-locomotion/run.py 11.10-mixed"
+}

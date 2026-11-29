@@ -1,0 +1,77 @@
+{
+  "id": "5.06",
+  "command": "python run.py 5.06",
+  "measured": {
+    "step_height_m": 0.05,
+    "n_trials": 5,
+    "both_front_success_rate": 1.0,
+    "min_fr_edge_clearance_m": 0.037492207521538486,
+    "max_fr_placement_error_m": 0.002793043090591929,
+    "max_fr_placement_error_body_m": 0.0013868075889829463,
+    "max_roll_error_deg": 0.48606518067077426,
+    "max_pitch_error_deg": 0.3373808998633646,
+    "max_abs_roll_deg": 0.48606518067077426,
+    "max_abs_pitch_deg": 4.582266513569107,
+    "max_torque_fraction": 0.4143306644953812,
+    "n_other_contacts_max": 0,
+    "n_other_contact_samples": 0,
+    "max_stance_slip_m": 0.0002536721012359266,
+    "max_placement_error_m": 0.002793043090591929,
+    "max_placement_error_body_m": 0.0013868075889829463,
+    "min_edge_clearance_m": 0.037492207521538486,
+    "min_landing_edge_distance_m": 0.08200977138590326
+  },
+  "outputs": [],
+  "title": "Both front feet on the platform",
+  "status": "verified",
+  "checks": {
+    "both_front_success_rate": {
+      "value": 1.0,
+      "rule": "min 0.8",
+      "passed": true
+    },
+    "min_fr_edge_clearance_m": {
+      "value": 0.037492207521538486,
+      "rule": "min 0.005",
+      "passed": true
+    },
+    "max_fr_placement_error_m": {
+      "value": 0.002793043090591929,
+      "rule": "max 0.018",
+      "passed": true
+    },
+    "max_roll_error_deg": {
+      "value": 0.48606518067077426,
+      "rule": "max 5.0",
+      "passed": true
+    },
+    "max_pitch_error_deg": {
+      "value": 0.3373808998633646,
+      "rule": "max 5.0",
+      "passed": true
+    },
+    "max_torque_fraction": {
+      "value": 0.4143306644953812,
+      "rule": "max 0.8",
+      "passed": true
+    },
+    "max_stance_slip_m": {
+      "value": 0.0002536721012359266,
+      "rule": "max 0.01",
+      "passed": true
+    },
+    "n_other_contacts_max": {
+      "value": 0,
+      "rule": "equals 0",
+      "passed": true
+    },
+    "min_landing_edge_distance_m": {
+      "value": 0.08200977138590326,
+      "rule": "min 0.022",
+      "passed": true
+    }
+  },
+  "mujoco": "3.17.0",
+  "wall_s": 0.0,
+  "load_avg_1min": 36.2
+}

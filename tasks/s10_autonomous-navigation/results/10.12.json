@@ -1,0 +1,53 @@
+{
+ "id": "10.12",
+ "status": "verified",
+ "metrics": {
+  "runs": [
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 104.16,
+    "final_error_m": 0.156,
+    "path_m": 14.03,
+    "straight_m": 4.96,
+    "min_clearance_m": 0.54,
+    "amcl_rmse_m": 0.11
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 90.16,
+    "final_error_m": 0.282,
+    "path_m": 13.62,
+    "straight_m": 4.96,
+    "min_clearance_m": 0.544,
+    "amcl_rmse_m": 0.091
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 89.27,
+    "final_error_m": 0.216,
+    "path_m": 12.53,
+    "straight_m": 4.94,
+    "min_clearance_m": 0.427,
+    "amcl_rmse_m": 0.069
+   }
+  ],
+  "n_runs": 3,
+  "success_rate": 1.0,
+  "max_final_error_m": 0.282,
+  "min_clearance_m": 0.427,
+  "mean_sim_time_s": 94.5,
+  "missed_waypoints": [
+   [],
+   [],
+   []
+  ],
+  "max_waypoint_error_m": 0.282
+ },
+ "acceptance": "success_rate >= 1.0; max_waypoint_error_m <= 0.5; min_clearance_m >= 0.25",
+ "checks": {
+  "success_rate": true,
+  "max_waypoint_error_m": true,
+  "min_clearance_m": true
+ },
+ "command": "python3 run.py 10.12  (up.sh obstacles; nav.py waypoints -4.5 -0.8 0.0 -0.4 -3.8 1.5708 -0.5 -0.5 0.6435) x 3"
+}

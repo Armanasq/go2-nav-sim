@@ -9,6 +9,7 @@ import pytest
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent))
 _spec = importlib.util.spec_from_file_location('m02_validate', HERE / 'validate.py')
+assert _spec is not None and _spec.loader is not None
 V = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(V)      # imports sim first, which sets MUJOCO_GL
 import description as D  # noqa: E402
 import mujoco  # noqa: E402
@@ -60,7 +61,7 @@ def test_inertia_validity(setup):
     syn = V.synthetic(rng, n=2000)
     assert syn['synthetic_known_cases'] >= thr('synthetic_known_cases')
     assert syn['synthetic_pseudo_vs_triangle_agreement'] >= thr('synthetic_pseudo_vs_triangle_agreement')
-    inter, _ = V.intermediate(r, m, pin.buildModelFromMJCF(str(GO2_XML)), parsed, lumped, rng)
+    inter, _ = V.intermediate(r, m, pin.buildModelFromMJCF(str(GO2_XML)), parsed, lumped, rng)  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
     # ACCEPT['invalid_inertias_all_files'] (<= 0) is missed: the two failures are zero-mass sensor frames of the Unitree URDF
     # (README, failure analysis). Pin that exact state so a new invalid inertia fails this test.
     assert sorted(map(tuple, inter['invalid_inertias_list'])) == [('unitree_links', 'imu'), ('unitree_links', 'radar')]

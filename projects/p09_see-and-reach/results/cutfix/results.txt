@@ -1,0 +1,40 @@
+# go_to_goal.py 3.5 2.2 3.1416; face.py 3.1416; see_and_reach.py --name nearK --stop 0.7 --search-w -0.4   (code with the bearing test before the stop)
+near1 RESULT SUCCEEDED  sim_time 51.8 s  ground-truth final error 0.25 m  final pos (3.27, 2.12)
+near1 face: yaw +178.3 deg (asked +180.0), 1.24 m from B  WARNING: closer than 1.5 m, run go_to_goal.py again
+near1 RESULT REACHED near1  time 13.3 s  estimated range at stop 0.699 m  true range 0.705 m  error +0.005 m  true bearing -1.3 deg  base at (3.55, 2.12)
+near2 RESULT SUCCEEDED  sim_time 2.1 s  ground-truth final error 0.09 m  final pos (3.56, 2.13)
+near2 face: yaw +179.0 deg (asked +180.0), 1.06 m from B  WARNING: closer than 1.5 m, run go_to_goal.py again
+near2 RESULT REACHED near2  time 7.6 s  estimated range at stop 0.700 m  true range 0.699 m  error -0.001 m  true bearing +0.4 deg  base at (3.77, 2.05)
+near3 RESULT SUCCEEDED  sim_time 9.6 s  ground-truth final error 0.23 m  final pos (3.67, 2.04)
+near3 face: yaw +178.8 deg (asked +180.0), 1.01 m from B  WARNING: closer than 1.5 m, run go_to_goal.py again
+near3 RESULT REACHED near3  time 7.0 s  estimated range at stop 0.700 m  true range 0.688 m  error -0.012 m  true bearing -0.8 deg  base at (3.85, 2.04)
+near4 RESULT SUCCEEDED  sim_time 10.6 s  ground-truth final error 0.24 m  final pos (3.68, 2.04)
+near4 face: yaw +178.8 deg (asked +180.0), 1.01 m from B  WARNING: closer than 1.5 m, run go_to_goal.py again
+near4 RESULT REACHED near4  time 6.8 s  estimated range at stop 0.698 m  true range 0.701 m  error +0.001 m  true bearing -3.3 deg  base at (3.87, 2.03)
+near5 RESULT SUCCEEDED  sim_time 8.6 s  ground-truth final error 0.23 m  final pos (3.69, 2.07)
+near5 face: yaw +179.0 deg (asked +180.0), 0.97 m from B  WARNING: closer than 1.5 m, run go_to_goal.py again
+near5 RESULT REACHED near5  time 5.3 s  estimated range at stop 0.688 m  true range 0.688 m  error -0.012 m  true bearing -2.1 deg  base at (3.88, 2.04)
+near6 RESULT SUCCEEDED  sim_time 8.3 s  ground-truth final error 0.25 m  final pos (3.71, 2.06)
+near6 face: yaw +176.8 deg (asked +180.0), 0.98 m from B  WARNING: closer than 1.5 m, run go_to_goal.py again
+near6 RESULT REACHED near6  time 6.0 s  estimated range at stop 0.700 m  true range 0.693 m  error -0.007 m  true bearing -1.0 deg  base at (3.88, 2.03)
+# trials.sh s2 s1 (P09_DIR set to a scratch folder)
+s2 RESULT SUCCEEDED  sim_time 56.7 s  ground-truth final error 0.31 m  final pos (2.27, -0.84)
+s2 face: yaw -1.4 deg (asked +0.0), 4.13 m from B
+s2 RESULT REACHED s2  time 22.0 s  estimated range at stop 0.497 m  true range 0.488 m  error -0.012 m  true bearing -1.5 deg  base at (3.63, 2.33)
+s1 RESULT SUCCEEDED  sim_time 31.9 s  ground-truth final error 0.26 m  final pos (3.87, -0.77)
+s1 face: yaw +87.8 deg (asked +90.0), 3.86 m from B
+s1 RESULT REACHED s1  time 16.7 s  estimated range at stop 0.499 m  true range 0.493 m  error -0.007 m  true bearing -0.5 deg  base at (3.90, 2.23)
+# go_to_goal.py 3.6 2.3 3.1416; face.py 3.1416; see_and_reach.py --name nearK --stop 0.7 --search-w -0.4   (later check, same code)
+near7 RESULT SUCCEEDED  sim_time 51.2 s  ground-truth final error 0.26 m  final pos (3.37, 2.19)
+near7 face: yaw +176.8 deg (asked +180.0), 1.13 m from B  WARNING: closer than 1.5 m, run go_to_goal.py again
+near7 RESULT REACHED near7  time 11.6 s  estimated range at stop 0.697 m  true range 0.701 m  error +0.001 m  true bearing -2.4 deg  base at (3.60, 2.11)
+near8 RESULT SUCCEEDED  sim_time 2.1 s  ground-truth final error 0.19 m  final pos (3.60, 2.11)
+near8 face: yaw +179.1 deg (asked +180.0), 1.07 m from B  WARNING: closer than 1.5 m, run go_to_goal.py again
+near8 RESULT REACHED near8  time 8.7 s  estimated range at stop 0.699 m  true range 0.696 m  error -0.004 m  true bearing -1.4 deg  base at (3.81, 2.04)
+# go_to_goal.py 3.75 2.45 3.1416; face.py 3.1416; see_and_reach.py --name nearK --stop 0.7 --search-w -0.4   (closer start, same code)
+near9 RESULT SUCCEEDED  sim_time 4.9 s  ground-truth final error 0.21 m  final pos (3.80, 2.25)
+near9 face: yaw +176.4 deg (asked +180.0), 0.81 m from B  WARNING: closer than 1.5 m, run go_to_goal.py again
+near9 RESULT REACHED near9  time 3.6 s  estimated range at stop 0.634 m  true range 0.634 m  error -0.066 m  true bearing -14.9 deg  base at (4.00, 2.09)
+near10 RESULT SUCCEEDED  sim_time 5.3 s  ground-truth final error 0.29 m  final pos (3.93, 2.22)
+near10 face: yaw +179.0 deg (asked +180.0), 0.82 m from B  WARNING: closer than 1.5 m, run go_to_goal.py again
+near10 RESULT REACHED near10  time 3.4 s  estimated range at stop 0.624 m  true range 0.633 m  error -0.067 m  true bearing -14.0 deg  base at (4.14, 2.10)

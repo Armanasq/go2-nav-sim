@@ -3,19 +3,48 @@
   "title": "Turn 90 deg",
   "status": "verified",
   "metrics": {
-    "final_heading_deg": 84.74666193104262,
-    "heading_error_deg": -5.253338068957376,
-    "position_drift_m": 0.12154814044287626
+    "runs": [
+      {
+        "final_heading_deg": 84.95206393617312,
+        "heading_error_deg": -5.0479360638268815,
+        "position_drift_m": 0.1232502411015265
+      },
+      {
+        "final_heading_deg": 83.31941775494859,
+        "heading_error_deg": -6.680582245051411,
+        "position_drift_m": 0.12507283289258453
+      },
+      {
+        "final_heading_deg": 84.90572887679605,
+        "heading_error_deg": -5.094271123203953,
+        "position_drift_m": 0.10885807618648846
+      }
+    ],
+    "heading_error": {
+      "mean": -5.607596477360748,
+      "min": -6.680582245051411,
+      "max": -5.0479360638268815,
+      "worst": -6.680582245051411
+    },
+    "drift": {
+      "mean": 0.11906038339353316,
+      "min": 0.10885807618648846,
+      "max": 0.12507283289258453,
+      "worst": 0.12507283289258453
+    },
+    "heading_error_deg": -6.680582245051411,
+    "position_drift_m": 0.12507283289258453,
+    "scored": "worst of the repeats"
   },
   "acceptance": "|heading_error_deg| <= 9.0; position_drift_m <= 0.15",
   "checks": {
     "heading_error_deg": {
-      "value": -5.253338068957376,
+      "value": -6.680582245051411,
       "rule": "|heading_error_deg| <= 9.0",
       "passed": true
     },
     "position_drift_m": {
-      "value": 0.12154814044287626,
+      "value": 0.12507283289258453,
       "rule": "position_drift_m <= 0.15",
       "passed": true
     }
@@ -25,5 +54,5 @@
     "figures/4-09_turns.png"
   ],
   "gait": "default",
-  "wall_s": 6.3
+  "wall_s": 26.4
 }

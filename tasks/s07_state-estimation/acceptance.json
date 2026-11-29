@@ -1,0 +1,250 @@
+{
+ "_about": "Pass/fail thresholds for stage 7, written 2026-11-28 before run.py was first executed. Each check compares one key of results/<id>.json 'metrics' with max (value <= x), min (value >= x) or equals. Thresholds are not loosened to make a task pass; a changed threshold keeps its old value and the reason under 'changes'.",
+ "7.01": {
+  "title": "Rotation from the gyro",
+  "checks": {
+   "turn_error_deg": {
+    "max": 1.0
+   }
+  },
+  "basis": "stand 5 s, turn +0.5 rad/s for 6 s, stand 3 s, turn -0.5 rad/s for 6 s, stand 3 s. Gyro z integrated (trapezoid) after subtracting its mean over the first standing window; error = integrated minus /odom_gt yaw change over each turn including the settling stand, worst of the two",
+  "runs": 3,
+  "changes": [
+   {
+    "date": "2026-11-28",
+    "what": "stricter, threshold unchanged: 3 runs, each on a fresh simulator, all must pass",
+    "reason": "single runs of the same check gave 1.24 deg (failed), 1.63 deg (failed) and 0.84 deg (passed); one run cannot decide the verdict"
+   }
+  ]
+ },
+ "7.02": {
+  "title": "Displacement from commanded velocity",
+  "checks": {
+   "final_error_pct_of_path": {
+    "max": 10.0
+   }
+  },
+  "basis": "from A: 6 s at 0.25 m/s, turn left at 0.5 rad/s for pi s, 6 s at 0.25 m/s, stand 2 s. Unicycle integration of the commands sent (zero-order hold, simulated time) against /odom_gt, anchored on the start pose; error at the end over the true path length"
+ },
+ "7.03": {
+  "title": "Base velocity from stance-leg kinematics",
+  "checks": {
+   "leg_speed_error_pct_abs": {
+    "max": 10.0
+   },
+   "standing_leg_speed_ms": {
+    "max": 0.05
+   }
+  },
+  "basis": "stand 3 s, walk 10 s at 0.25 m/s. v_b = -w x p_f - dp_f/dt from /joint_states (positions differentiated), the gyro and the URDF; stance = the trot diagonal whose feet are lower (no contact sensing in this simulation). Mean forward speed in 0.1 s bins where the true forward speed > 0.1 m/s, against /odom_gt; standing = mean |dp_f/dt| over the first 3 s"
+ },
+ "7.04": {
+  "title": "Effect of foot slip",
+  "checks": {
+   "leg_error_change_pp": {
+    "min": 5.0
+   }
+  },
+  "basis": "the 7.03 walk on the arena floor (ground mu 100, foot mu 0.6, so 0.6 applies) and on a copy whose ground mu is 0.2. Slip makes the stance feet move backwards, so leg odometry over-reads; check: leg distance error in % of true distance on mu 0.2 minus the same on the normal floor"
+ },
+ "7.05": {
+  "title": "Register two stationary scans",
+  "checks": {
+   "translation_error_m": {
+    "max": 0.01
+   },
+   "yaw_error_deg": {
+    "max": 0.2
+   }
+  },
+  "basis": "two /lidar/points clouds 1 s apart with the robot standing on A, cropped as lidar_odom.py does (0.30 to 1.0 m in base_footprint, 0.5 to 12 m, 15 cm voxels); full SE(2) registration (fix_yaw=False) of the second onto the first from a zero guess; compared with the /odom_gt relative pose at the cloud stamps"
+ },
+ "7.06": {
+  "title": "Translation between scans",
+  "checks": {
+   "translation_error_m": {
+    "max": 0.02
+   }
+  },
+  "basis": "scan, walk 2.5 s at 0.25 m/s, stand 3 s, scan. Translation-only registration (fix_yaw=True, yaw = integrated gyro), guess = commanded-velocity dead reckoning of 7.02; error against the /odom_gt relative translation",
+  "runs": 3,
+  "changes": [
+   {
+    "date": "2026-11-28",
+    "what": "stricter, threshold unchanged: 3 runs, each on a fresh simulator, all must pass",
+    "reason": "a re-run gave 1.90 cm against the 0.74 cm of the stored single run, and its zero-guess solve ended elsewhere; one run cannot show the spread"
+   }
+  ]
+ },
+ "7.07": {
+  "title": "Rotation between scans",
+  "checks": {
+   "yaw_error_deg": {
+    "max": 0.3
+   },
+   "translation_error_m": {
+    "max": 0.02
+   }
+  },
+  "basis": "scan, turn 1.2 s at 0.5 rad/s, stand 3 s, scan. Full SE(2) registration (fix_yaw=False) from the integrated-gyro yaw guess; error against the /odom_gt relative pose. The zero-guess solve is reported, not checked"
+ },
+ "7.08": {
+  "title": "Motion while walking",
+  "checks": {
+   "pair_translation_rmse_m": {
+    "max": 0.01
+   }
+  },
+  "basis": "walk 8 s at 0.25 m/s; every consecutive pair of clouds (0.1 s apart) registered scan-to-scan as lidar_odom.py does (constant-velocity guess, yaw from the gyro, translation only); RMS of the per-pair translation error against /odom_gt over the pairs recorded while walking"
+ },
+ "7.09": {
+  "title": "Continuous odometry",
+  "checks": {
+   "lidar_odom_rate_hz": {
+    "min": 9.0
+   },
+   "rejected_registrations": {
+    "max": 0
+   },
+   "final_error_pct_of_path": {
+    "max": 3.0
+   }
+  },
+  "basis": "one lap of a 1.8 m square from A, driven by the p03 Follower on /odom. /lidar_odom rate in simulated time; rejected = messages with the 1 m prediction-only covariance; error of /lidar_odom anchored on the start pose, at the end, over the true path"
+ },
+ "7.10": {
+  "title": "Simple Kalman filter",
+  "checks": {
+   "kf_rmse_over_meas_rmse": {
+    "max": 1.0
+   },
+   "speed_error_pct_abs": {
+    "max": 5.0
+   },
+   "kf_rmse_over_accepted_meas_rmse": {
+    "max": 1.0
+   }
+  },
+  "basis": "stand 2 s on A facing the east wall, walk 10 s at 0.25 m/s. Measurement = start range minus the median of the 5 /scan beams around 0 deg; constant-velocity Kalman filter [p, v] written in estimation.py, v0 = the commanded speed, R from the standing range spread, q = 0.1 m2/s3. Position errors against the /odom_gt displacement along x while walking; speed = filter v averaged over the last 5 s against the true mean speed there",
+  "changes": [
+   {
+    "date": "2026-11-28",
+    "what": "method, not threshold: the filter now skips an update whose normalised innovation squared exceeds 9 (3 sigma, chi-square 1 dof)",
+    "reason": "first run (results/7.10_nogate_failed.json): the front /scan range dropped by about 4 m in about one scan in five (box2 (0.45 m high at (2.5, -2.5)), whose near corner is 6.4 m ahead and 0.4 m left of the line, enters the beams when the heading wobbles by more than about 2 deg; README 7.10, Failure analysis), and the ungated filter followed them: KF RMSE 1.54 m, speed 0.77 m/s. Thresholds unchanged."
+   },
+   {
+    "date": "2026-11-28",
+    "what": "measurement, not threshold: distance to the wall ahead from /lidar/points levelled with the IMU roll and pitch (estimation.front_distance), instead of the /scan beam at 0 deg; the /scan beam is still recorded and reported",
+    "reason": "second run (results/7.10_gated_scan_failed.json): the standing start range was 6.75 m against about 10.3 m in the first run, so the reference itself was a floor return and the gate rejected 75 of 99 valid ranges. Thresholds unchanged. The levelling was motivated by a floor-return hypothesis that a later diagnostic disproved (IMU pitch equal to ground-truth pitch within 0.04 deg, outliers 3.9 to 4.0 m short, which is the wall-to-box2 distance); the box hits remain in this measurement and the gate removes them."
+   },
+   {
+    "date": "2026-11-28",
+    "what": "stricter, threshold unchanged: 3 runs, each on a fresh simulator, all must pass",
+    "reason": "a re-run gated 4 of 100 measurements where the stored run gated 17 of 101; the gate count and the outliers differ from run to run"
+   },
+   {
+    "date": "2026-11-28",
+    "what": "added check kf_rmse_over_accepted_meas_rmse <= 1.0 (KF RMS error over the RMS error of the measurements the gate accepted); the old check kf_rmse_over_meas_rmse <= 1.0 is kept",
+    "reason": "the old ratio divides by an RMS that includes the gated box hits (1.45 m in the stored run, 0.55 m in a re-run), so 0.006 or 0.014 does not show that the filter beats a good measurement"
+   }
+  ],
+  "runs": 3
+ },
+ "7.11": {
+  "title": "Fuse IMU and lidar",
+  "checks": {
+   "odom_rate_hz": {
+    "min": 45.0
+   },
+   "ekf_ate_cm": {
+    "max": 5.0
+   },
+   "ekf_minus_lidar_ate_cm": {
+    "max": 1.0
+   }
+  },
+  "basis": "one lap of the 1.8 m square as in 7.09. /odom (robot_localization EKF, src/go2_nav_sim/config/ekf.yaml) and /lidar_odom, each anchored on its start pose, RMSE against /odom_gt interpolated at the estimate stamps. A second lidar_odom.py with fix_yaw:=false (yaw from the scans) is reported, not checked",
+  "runs": 3,
+  "changes": [
+   {
+    "date": "2026-11-28",
+    "what": "stricter, threshold unchanged: 3 runs, each on a fresh simulator, all must pass",
+    "reason": "a re-run failed on ekf_ate_cm (9.66 cm) where the stored run failed on ekf_minus_lidar_ate_cm (1.28 cm); one run cannot decide which check fails"
+   }
+  ]
+ },
+ "7.12": {
+  "title": "Publish odometry and TF",
+  "checks": {
+   "sign_tests_passed": {
+    "equals": 3
+   },
+   "odom_rate_hz": {
+    "min": 45.0
+   }
+  },
+  "basis": "src/go2_nav_sim/test/test_rep103_signs.py live (forward walk raises x, counter-clockwise turn raises yaw, odom -> base_footprint published only by the EKF and equal to /odom within 1 mm and 1 mrad); /odom rate over 5 s of simulated time"
+ },
+ "7.13": {
+  "title": "Compare with ground truth",
+  "checks": {
+   "odom_ate_aligned_cm": {
+    "max": 5.0
+   },
+   "odom_rpe_1m_pct": {
+    "max": 5.0
+   }
+  },
+  "basis": "the README mission: fresh stack with Nav2, go_to_goal.py from A to B, bag of /odom /odom_gt /amcl_pose /lidar_odom, scored by src/go2_nav_sim/scripts/bag_metrics.py"
+ },
+ "7.14": {
+  "title": "Drift after returning to the start",
+  "checks": {
+   "final_error_pct_of_path": {
+    "max": 2.0
+   },
+   "final_yaw_error_deg": {
+    "max": 3.0
+   }
+  },
+  "basis": "two laps of the 1.8 m square from A by the p03 Follower on /odom, ending on the start pose by odometry. /odom anchored on the start pose against /odom_gt at the end: position error over the true path, and yaw error",
+  "runs": 3,
+  "changes": [
+   {
+    "date": "2026-11-28",
+    "what": "stricter, threshold unchanged: 3 runs, each on a fresh simulator, all must pass",
+    "reason": "the stored run failed on yaw (11.5 deg) and a re-run passed (1.70 deg, 1.09 % of 17.34 m); one run cannot decide the verdict"
+   }
+  ]
+ },
+ "7.15": {
+  "title": "Diagnose failure in a feature-poor corridor",
+  "checks": {
+   "degenerate_fraction": {
+    "min": 0.9
+   },
+   "across_error_prior_m": {
+    "max": 0.05
+   },
+   "along_over_across_ratio": {
+    "min": 10.0
+   }
+  },
+  "basis": "worlds/corridor.world: two flat parallel walls 2 m apart, closed more than 12 m (the lidar_odom.py range crop) from every robot position. Walk 12 s at 0.25 m/s along it. Degenerate = smallest translation information per matched point below 0.02 (the threshold in registration.py), per consecutive cloud pair; errors of /lidar_odom (prior on) and a second lidar_odom.py with trans_prior:=0 against /odom_gt at the end, anchored on the walk start, split along and across the corridor; ratio = along error over across error with the prior",
+  "runs": 3,
+  "changes": [
+   {
+    "date": "2026-11-29",
+    "what": "stricter, thresholds unchanged: 3 runs, each on a fresh simulator, all must pass",
+    "reason": "the verdict held in every run seen, but the along-corridor error did not repeat (3.23 m and 4.67 m in two recorded runs, 5.47 m in a review re-run), so the numbers of one run cannot stand for the task"
+   },
+   {
+    "date": "2026-11-29",
+    "what": "README text only: the explanation of the backward motion in the corridor",
+    "old": "the backward motion came from a small backward velocity carried in from the stand before the walk",
+    "new": "the stand speed does not predict the sign: the solve's own small offsets, summed twice by the constant-velocity prediction, set it",
+    "reason": "in the 3 runs of results/7.15.json the stand speeds were 0.00 to +0.06 m/s, forward, and the estimates still ran backward"
+   }
+  ]
+ }
+}

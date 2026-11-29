@@ -1,0 +1,47 @@
+{
+ "id": "10.15",
+ "status": "verified",
+ "metrics": {
+  "runs": [
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 45.42,
+    "final_error_m": 0.202,
+    "path_m": 7.87,
+    "straight_m": 4.92,
+    "min_clearance_m": 0.428,
+    "amcl_rmse_m": 0.091
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 39.38,
+    "final_error_m": 0.187,
+    "path_m": 6.79,
+    "straight_m": 4.95,
+    "min_clearance_m": 0.399,
+    "amcl_rmse_m": 0.067
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 42.05,
+    "final_error_m": 0.217,
+    "path_m": 6.93,
+    "straight_m": 4.95,
+    "min_clearance_m": 0.391,
+    "amcl_rmse_m": 0.074
+   }
+  ],
+  "n_runs": 3,
+  "success_rate": 1.0,
+  "max_final_error_m": 0.217,
+  "min_clearance_m": 0.391,
+  "mean_sim_time_s": 42.3
+ },
+ "acceptance": "success_rate >= 1.0; max_final_error_m <= 0.5; min_clearance_m >= 0.25",
+ "checks": {
+  "success_rate": true,
+  "max_final_error_m": true,
+  "min_clearance_m": true
+ },
+ "command": "python3 run.py 10.15  (up.sh obstacles_mod obstacles; nav.py goto -0.5 -0.5 0.6435) x 3"
+}

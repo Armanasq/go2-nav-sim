@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Generate worlds/arena.world and maps/arena.{pgm,yaml} from ONE obstacle list (single source of truth).
+"""Generate worlds/arena.world and the maps arena (5 cm), arena_fine (2.5 cm) and arena_xfine (1.25 cm) from ONE obstacle list.
+nav.launch.py gives Nav2 and AMCL arena_xfine. AMCL rounds a point to the nearest cell corner, not centre, so it sees the map
+half a cell toward -x and -y; with the likelihood field's cell-centre distances that biases its pose by about half a cell.
+AMCL RMSE: 6.9 cm at 5 cm, 6.0 at 2.5 cm (3 + 3 missions); 4.84 cm at 1.25 cm against 5.41 cm at 2.5 cm over 9 and 15
+missions (stack-improvements.md).
 Run from the package root:  python3 scripts/make_arena.py"""
 import math, pathlib
 import numpy as np
@@ -14,7 +18,7 @@ CYLS = [  # x, y, radius, height, material
     (0.0, 3.4, 0.45, 1.5, "Blue"), (-3.5, 0.0, 0.40, 0.7, "Orange")]
 WALLS: list[tuple[float, float, float, float]] = [(0, HALF_Y, 2*HALF_X + WALL_T, WALL_T), (0, -HALF_Y, 2*HALF_X + WALL_T, WALL_T),
          (HALF_X, 0, WALL_T, 2*HALF_Y), (-HALF_X, 0, WALL_T, 2*HALF_Y)]
-RES, MARGIN = 0.05, 0.5
+RES, FINE_RES, XFINE_RES, MARGIN = 0.05, 0.025, 0.0125, 0.5
 
 def mat(name):
     return f'<material><script><uri>file://media/materials/scripts/gazebo.material</uri><name>Gazebo/{name}</name></script></material>'
@@ -78,10 +82,10 @@ def world_sdf():
 </world></sdf>
 '''
 
-def occupancy():
+def occupancy(res=RES):
     x0, y0 = -HALF_X - MARGIN, -HALF_Y - MARGIN
-    W, H = int((2*HALF_X + 2*MARGIN)/RES), int((2*HALF_Y + 2*MARGIN)/RES)
-    xs = x0 + (np.arange(W) + .5)*RES; ys = y0 + (np.arange(H) + .5)*RES
+    W, H = round((2*HALF_X + 2*MARGIN)/res), round((2*HALF_Y + 2*MARGIN)/res)
+    xs = x0 + (np.arange(W) + .5)*res; ys = y0 + (np.arange(H) + .5)*res
     X, Y = np.meshgrid(xs, ys)
     occ = np.zeros((H, W), bool)
     for x, y, sx, sy in WALLS + [b[:4] for b in BOXES]:
@@ -93,8 +97,10 @@ def occupancy():
 
 if __name__ == "__main__":
     (ROOT / "worlds/arena.world").write_text(world_sdf())
-    img, (x0, y0) = occupancy()
-    (ROOT / "maps/arena.pgm").write_bytes(f"P5\n{img.shape[1]} {img.shape[0]}\n255\n".encode() + img.tobytes())
-    (ROOT / "maps/arena.yaml").write_text(f"image: arena.pgm\nmode: trinary\nresolution: {RES}\norigin: [{x0}, {y0}, 0.0]\n"
-                                         f"negate: 0\noccupied_thresh: 0.65\nfree_thresh: 0.25\n")
-    print("wrote world + map", img.shape, "A", A, "B", B)
+    for name, res in (("arena", RES), ("arena_fine", FINE_RES), ("arena_xfine", XFINE_RES)):
+        img, (x0, y0) = occupancy(res)
+        (ROOT / f"maps/{name}.pgm").write_bytes(f"P5\n{img.shape[1]} {img.shape[0]}\n255\n".encode() + img.tobytes())
+        (ROOT / f"maps/{name}.yaml").write_text(f"image: {name}.pgm\nmode: trinary\nresolution: {res}\norigin: [{x0}, {y0}, 0.0]\n"
+                                               f"negate: 0\noccupied_thresh: 0.65\nfree_thresh: 0.25\n")
+        print("wrote", name, img.shape)
+    print("wrote world, A", A, "B", B)

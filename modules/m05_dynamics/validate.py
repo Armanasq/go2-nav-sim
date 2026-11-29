@@ -9,6 +9,7 @@
 Writes results.json, figures/ (PNG + SVG) and media/ (MP4 + PNG).
 usage: python validate.py [--n 500] [--no-media]"""
 import argparse, json, pathlib, sys, time
+from typing import Any
 import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent)); sys.path.insert(0, str(HERE))
@@ -51,13 +52,30 @@ ACCEPT = {
     'stand_kkt_acc_max': ('<', 0.1),
     'squat_force_rms_over_mg': ('<', 0.02), 'squat_force_max_over_mg': ('<', 0.1),
     'squat_condim3_eom_residual_max': ('<', 1e-9),         # post-hoc, added after finding the rolling-friction torque (README)
-    'media_mp4_under_6MB': ('>=', 1.0),
+    'media_mp4_under_6MB': ('>=', 1.0),                    # evaluated only when this run wrote videos
 }
+POST_HOC = ('ct_error_order_in_dt', 'squat_condim3_eom_residual_max')
 
 
 def check(key, val):
     op, thr = ACCEPT[key]
     return bool({'<': val < thr, '<=': val <= thr, '>=': val >= thr, '>': val > thr}[op])
+
+
+# ---- recording ---------------------------------------------------------------------------------------------------------------
+
+GL: dict[str, Any] = dict(ok=True, written=[])
+
+
+def recorder(m, mp4, **kw):
+    """sim.Recorder, or None without mp4 or once a Recorder has failed: a second GL context attempt after a failed one aborts
+    the process (SIGABRT in mjr_makeContext), so later videos are skipped. Paths of working recorders go to GL['written']."""
+    if not (mp4 and GL['ok']):
+        return None
+    rec = sim.Recorder(m, mp4, **kw); GL['ok'] = rec.ok
+    if rec.ok and rec.mp4:
+        GL['written'].append(rec.mp4)
+    return rec if rec.ok else None
 
 
 # ---- models for checking ---------------------------------------------------------------------------------------------------
@@ -83,9 +101,9 @@ def leg_models(leg='FL'):
         s.delete(j)
     s.body('base').pos = [0, 0, 0]
     m = no_passive(s.compile())
-    pm = pin.buildModelFromMJCF(str(GO2_XML))
+    pm = pin.buildModelFromMJCF(str(GO2_XML))  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
     lock = [pm.getJointId(n) for n in list(pm.names)[1:] if not n.startswith(leg)]
-    return m, pin.buildReducedModel(pm, lock, pin.neutral(pm))
+    return m, pin.buildReducedModel(pm, lock, pin.neutral(pm))  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
 
 
 def welded_model(base_z=0.6, scene=True):
@@ -102,7 +120,7 @@ def welded_model(base_z=0.6, scene=True):
 
 
 def pin_full(m=None):
-    pm = pin.buildModelFromMJCF(str(GO2_XML))
+    pm = pin.buildModelFromMJCF(str(GO2_XML))  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
     return pm
 
 
@@ -129,16 +147,16 @@ def fundamental(n, rng):
         q = random_joints(m, rng, 0); v = rng.normal(0, 2, 3); a = rng.normal(0, 5, 3); tau = rng.normal(0, 3, 3)
         t = T.rnea(q, v, a); M = T.crba(q); qdd = T.aba(q, v, tau)
         d.qpos[:], d.qvel[:], d.qacc[:] = q, v, a; mujoco.mj_inverse(m, d)
-        e['rnea_p'] = max(e['rnea_p'], np.abs(t - pin.rnea(pl, pd, q, v, a)).max())
+        e['rnea_p'] = max(e['rnea_p'], np.abs(t - pin.rnea(pl, pd, q, v, a)).max())  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
         e['rnea_m'] = max(e['rnea_m'], np.abs(t - d.qfrc_inverse).max())
-        e['crba_p'] = max(e['crba_p'], np.abs(M - sym(pin.crba(pl, pd, q))).max())
+        e['crba_p'] = max(e['crba_p'], np.abs(M - sym(pin.crba(pl, pd, q))).max())  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
         e['crba_m'] = max(e['crba_m'], np.abs(M - mj_M(m, d)).max())
         d.qfrc_applied[:] = tau; mujoco.mj_forward(m, d)
-        e['aba_p'] = max(e['aba_p'], np.abs(qdd - pin.aba(pl, pd, q, v, tau)).max())
+        e['aba_p'] = max(e['aba_p'], np.abs(qdd - pin.aba(pl, pd, q, v, tau)).max())  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
         e['aba_m'] = max(e['aba_m'], np.abs(qdd - d.qacc).max())
         e['aba_c'] = max(e['aba_c'], np.abs(qdd - T.fd(q, v, tau)).max())
         mineig = min(mineig, np.linalg.eigvalsh(M).min())
-    res = dict(n_states=n, leg_rnea_vs_pinocchio_max_Nm=e['rnea_p'], leg_rnea_vs_mujoco_max_Nm=e['rnea_m'],
+    res: dict[str, Any] = dict(n_states=n, leg_rnea_vs_pinocchio_max_Nm=e['rnea_p'], leg_rnea_vs_mujoco_max_Nm=e['rnea_m'],
                leg_crba_vs_pinocchio_max=e['crba_p'], leg_crba_vs_mujoco_max=e['crba_m'], leg_aba_vs_pinocchio_max=e['aba_p'],
                leg_aba_vs_mujoco_max=e['aba_m'], leg_aba_vs_cholesky_max=e['aba_c'], leg_M_min_eigenvalue=float(mineig))
     # Lagrangian two-link: hip abduction held at zero, thigh and calf free; rows 1, 2 of the 3-dof leg
@@ -181,9 +199,9 @@ def intermediate_float(n, rng):
         s = time.perf_counter(); qdd = T.aba(qpos, v, tau); timing['aba'] += time.perf_counter() - s
         s = time.perf_counter(); qdd_c = T.fd(qpos, v, tau); timing['fd'] += time.perf_counter() - s
         qp = to_pin_q(qpos)
-        e['rnea_p'] = max(e['rnea_p'], np.abs(t - pin.rnea(pm, pd, qp, v, a)).max())
-        e['crba_p'] = max(e['crba_p'], np.abs(M - sym(pin.crba(pm, pd, qp))).max())
-        e['aba_p'] = max(e['aba_p'], np.abs(qdd - pin.aba(pm, pd, qp, v, tau)).max())
+        e['rnea_p'] = max(e['rnea_p'], np.abs(t - pin.rnea(pm, pd, qp, v, a)).max())  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
+        e['crba_p'] = max(e['crba_p'], np.abs(M - sym(pin.crba(pm, pd, qp))).max())  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
+        e['aba_p'] = max(e['aba_p'], np.abs(qdd - pin.aba(pm, pd, qp, v, tau)).max())  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
         e['aba_c'] = max(e['aba_c'], np.abs(qdd - qdd_c).max())
         e['mass'] = max(e['mass'], np.abs(M[:3, :3] - mass * np.eye(3)).max())
         d.qpos[:], d.qvel[:], d.qacc[:] = qpos, qvel, qacc; mujoco.mj_inverse(m, d)
@@ -231,13 +249,13 @@ def q_des_derivs(t, h=1e-4):
 def traj_torques(duration=4.0, dt=0.01):
     """Inverse dynamics of the desired swing on the welded robot: own RNEA, Pinocchio, MuJoCo; plus the M a / C v / g split."""
     m = no_passive(welded_model(scene=False)); d = mujoco.MjData(m); T = Tree(m)
-    pm = pin_full(); pl = pin.buildReducedModel(pm, [pm.getJointId('base_free')], pin.neutral(pm)); pd = pl.createData()
+    pm = pin_full(); pl = pin.buildReducedModel(pm, [pm.getJointId('base_free')], pin.neutral(pm)); pd = pl.createData()  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
     rows = []
     for t in np.arange(0, duration, dt):
         q, v, a = q_des_derivs(t)
         tau = T.rnea(q, v, a); g = T.gravity_torque(q); hv = T.bias(q, v) - g
         d.qpos[:], d.qvel[:], d.qacc[:] = q, v, a; mujoco.mj_inverse(m, d)
-        rows.append(np.concatenate([[t], tau, pin.rnea(pl, pd, q, v, a), d.qfrc_inverse, tau - hv - g, hv, g]))
+        rows.append(np.concatenate([[t], tau, pin.rnea(pl, pd, q, v, a), d.qfrc_inverse, tau - hv - g, hv, g]))  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
     A = np.array(rows)
     return A, dict(traj_torque_vs_pinocchio_max_Nm=float(np.abs(A[:, 1:13] - A[:, 13:25]).max()),
                    traj_torque_vs_mujoco_max_Nm=float(np.abs(A[:, 1:13] - A[:, 25:37]).max()),
@@ -269,7 +287,7 @@ def computed_torque(mode, friction, duration=4.0, kp=400.0, kd=40.0, mp4=None, s
         log.append(np.concatenate([[d.time], q_des(d.time) - d.qpos[idx.qpos], d.actuator_force[idx.act]]))
         if rec is not None:
             rec(m, d)
-    rec = sim.Recorder(m, mp4, distance=1.5, azimuth=120, elevation=-12) if mp4 else None
+    rec = recorder(m, mp4, distance=1.5, azimuth=120, elevation=-12)
     if rec is None:
         sim.run(m, d, ctrl, duration, on_step=on_step)
     else:
@@ -296,6 +314,13 @@ def quat_integrate(qu, w, dt):
     return out / np.linalg.norm(out)
 
 
+def quat_angle(qa, qb):
+    """Rotation angle of qa^-1 qb (w, x, y, z), 2 atan2(|vec|, |w|): resolves ~1e-16 rad, where arccos of a trace stops at ~1e-8."""
+    wa, va, wb, vb = qa[0], qa[1:], qb[0], qb[1:]
+    vec, w = wa * vb - wb * va - np.cross(va, vb), wa * wb + va @ vb
+    return 2 * np.arctan2(np.linalg.norm(vec), abs(w))
+
+
 def flight(duration=3.0, mp4=None, still=None):
     """Zero gravity, no constraints, joint PD to a swinging target. MuJoCo mj_step (semi-implicit Euler) against the own ABA
     with the same integrator. Both start from the same state; the PD torque is computed from each simulation's own state."""
@@ -306,7 +331,7 @@ def flight(duration=3.0, mp4=None, still=None):
     mujoco.mj_resetData(m, dm); dm.qpos[:7] = [0, 0, 0.6, 1, 0, 0, 0]; dm.qpos[7:] = np.tile(STAND, 4); mujoco.mj_forward(m, dm)
     qpos, qvel = dm.qpos.copy(), dm.qvel.copy(); dt = m.opt.timestep
     dr = mujoco.MjData(m)                                   # render data for the own simulation
-    rec = sim.Recorder(m, mp4, distance=1.4, azimuth=100, elevation=-10) if mp4 else None
+    rec = recorder(m, mp4, distance=1.4, azimuth=100, elevation=-10)
     log = []
     for k in range(round(duration / dt)):
         t = k * dt
@@ -315,11 +340,10 @@ def flight(duration=3.0, mp4=None, still=None):
         v = from_mj_vel(qpos, qvel); qacc = to_mj_acc(qpos, v, T.aba(qpos, v, tau))
         qvel = qvel + dt * qacc
         qpos = qpos.copy(); qpos[:3] += dt * qvel[:3]; qpos[3:7] = quat_integrate(qpos[3:7], qvel[3:6], dt); qpos[7:] += dt * qvel[6:]
-        Rm, Ro = quat_to_R(dm.qpos[3:7]), quat_to_R(qpos[3:7])
-        ang = np.arccos(np.clip((np.trace(Rm.T @ Ro) - 1) / 2, -1, 1))
+        ang = quat_angle(dm.qpos[3:7], qpos[3:7])
         log.append([t + dt, np.linalg.norm(dm.qpos[:3] - qpos[:3]), ang, np.abs(dm.qpos[7:] - qpos[7:]).max(),
                     np.degrees(2 * np.arccos(np.clip(abs(qpos[3]), 0, 1)))])
-        if rec is not None and rec.ok:
+        if rec is not None:
             dr.qpos[:] = qpos; dr.time = t + dt; mujoco.mj_forward(m, dr); rec(m, dr)
     if rec is not None:
         with rec:
@@ -398,10 +422,11 @@ def squat(duration=4.0, mp4=None, still=None, condim=None):
         wc = np.array([np.linalg.norm(d.cvel[b][:3]) for b in calf])
         Jc = np.vstack([T.point_jacobian(qpos, b, p) for b, p in pts])
         eom = T.crba(qpos) @ from_mj_acc(qpos, d.qvel, d.qacc) + T.bias(qpos, v) - tau - Jc.T @ Fm[Fm[:, 2] != 0].ravel()
-        log.append(np.concatenate([[d.time - t0, d.qpos[2]], F.ravel(), Fm.ravel(), wc, [np.abs(eom).max()]]))
+        acc = (Jc @ from_mj_acc(qpos, d.qvel, d.qacc) + np.concatenate([T.point_bias_acceleration(qpos, v, b, p) for b, p in pts]))
+        log.append(np.concatenate([[d.time - t0, d.qpos[2]], F.ravel(), Fm.ravel(), wc, [np.abs(eom).max(), np.abs(acc).max()]]))
         if rec is not None:
             rec(m, d)
-    rec = sim.Recorder(m, mp4, contacts=True, distance=1.2, azimuth=150, elevation=-12) if mp4 else None
+    rec = recorder(m, mp4, contacts=True, distance=1.2, azimuth=150, elevation=-12)
     if rec is not None:
         rec.n = int(np.ceil(t0 * rec.fps))           # Recorder counts frames from sim time zero
     if rec is None:
@@ -418,6 +443,7 @@ def squat(duration=4.0, mp4=None, still=None, condim=None):
                    squat_force_rms_N=float(np.sqrt(np.mean(err ** 2))), squat_force_max_N=float(err.max()),
                    squat_net_force_rms_N=float(np.sqrt(np.mean(tot ** 2))), squat_base_z_range_m=[float(A[:, 1].min()), float(A[:, 1].max())],
                    squat_calf_rate_max=float(A[:, 26:30].max()), squat_eom_residual_max=float(A[:, 30].max()),
+                   squat_contact_point_acc_max=float(A[:, 31].max()), squat_contact_point_acc_rms=float(np.sqrt(np.mean(A[:, 31] ** 2))),
                    squat_rolling_normal_acc_bound=float(A[:, 26:30].max() ** 2 * sim.FOOT_RADIUS))
 
 
@@ -436,7 +462,7 @@ def fig_two_link(L, foot_xz, th=(0.9, -1.8)):
         ax.plot(*p, 'o', ms=7, mfc=C['paper'], mec=C['est'], mew=1.5); fs.label(ax, p, name, xytext=(14, 4), color=C['est'])
     ax.plot(0, 0, 'o', ms=6, color=C['ink']); ax.plot(*knee, 'o', ms=6, color=C['ink'])
     fs.label(ax, (0, 0), r'thigh joint, $\theta_1$', xytext=(14, 10)); fs.label(ax, knee, r'knee, $\theta_2$', xytext=(-70, -6))
-    fs.label(ax, (knee / 2), r'$l_1$ = %.3f m' % L.l1, xytext=(-80, 0), color=C['muted'])
+    fs.label(ax, (knee / 2), r'$l_1$ = %.3f m' % L.l1, xytext=(-80, -14), color=C['muted'])
     fs.frame_axes(ax, (-0.21, -0.03), length=0.05, names=('x', 'z'))
     fs.label(ax, (-0.21, -0.045), 'x forward, z up (base frame)', color=C['muted'], fontsize=7.5)
     ax.plot(*foot, 'o', ms=4, color=C['ink']); fs.label(ax, foot, 'foot', xytext=(10, -2))
@@ -467,16 +493,21 @@ def fig_mass_matrix(M, Mleg):
     fs.save(fig, FIG / 'mass_matrix')
 
 
+LS = ('-', '--', ':')                      # joints and dynamic terms are told apart by line style; colour keeps its meaning
+
+
 def fig_torques(A):
     t = A[:, 0]; fig, ax = plt.subplots(3, 1, figsize=(6.4, 6.4), sharex=True)
     for j, name in enumerate(JOINTS):
-        ax[0].plot(t, A[:, 1 + j], color=[C['est'], C['est2'], C['plan']][j], label=f'FL {name}, own RNEA')
+        ax[0].plot(t, A[:, 1 + j], color=C['est'], ls=LS[j], label=f'FL {name}, own RNEA')
         ax[0].plot(t[::6], A[::6, 13 + j], 'o', ms=3, mfc='none', color=C['gt'], label='Pinocchio rnea' if j == 0 else None)
         ax[0].plot(t[3::6], A[3::6, 25 + j], 'x', ms=3, color=C['ink'], label='MuJoCo mj_inverse' if j == 0 else None)
     ax[0].set(ylabel='torque [N m]', title='Inverse dynamics of the swing trajectory (welded base)', ylim=(-1.7, 3.4)); ax[0].legend(ncol=3, fontsize=7.2, loc='upper left')
     k = 2
-    ax[1].plot(t, A[:, 37 + k], color=C['est'], label=r'$M(q)\ddot q$'); ax[1].plot(t, A[:, 49 + k], color=C['est2'], label=r'$C(q,\dot q)\dot q$')
-    ax[1].plot(t, A[:, 61 + k], color=C['plan'], label=r'$g(q)$'); ax[1].plot(t, A[:, 1 + k], color=C['ink'], lw=0.8, label=r'$\tau$')
+    ax[1].plot(t, A[:, 37 + k], color=C['ink'], ls=LS[0], lw=1.0, label=r'$M(q)\ddot q$')
+    ax[1].plot(t, A[:, 49 + k], color=C['ink'], ls=LS[1], lw=1.0, label=r'$C(q,\dot q)\dot q$')
+    ax[1].plot(t, A[:, 61 + k], color=C['ink'], ls=LS[2], lw=1.0, label=r'$g(q)$')
+    ax[1].plot(t, A[:, 1 + k], color=C['est'], lw=1.6, alpha=0.7, label=r'$\tau$, own RNEA')
     ax[1].set(ylabel='FL calf [N m]', title='Split of the FL calf torque'); ax[1].legend(ncol=4, fontsize=7.5)
     ax[2].semilogy(t, np.abs(A[:, 1:13] - A[:, 13:25]).max(1) + 1e-18, color=C['gt'], label='|own − Pinocchio|, max over 12 joints')
     ax[2].semilogy(t, np.abs(A[:, 1:13] - A[:, 25:37]).max(1) + 1e-18, color=C['ink'], lw=0.8, label='|own − MuJoCo|')
@@ -486,33 +517,37 @@ def fig_torques(A):
 
 
 def fig_ct(runs, sweep):
-    fig = plt.figure(figsize=(6.8, 6.2)); gs = fig.add_gridspec(2, 2, height_ratios=[1.3, 1], width_ratios=[1.6, 1])
+    fig = plt.figure(figsize=(6.8, 7.4)); gs = fig.add_gridspec(2, 2, height_ratios=[1.6, 1], width_ratios=[1.5, 1])
     a0, a1, a2 = fig.add_subplot(gs[0, :]), fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[1, 1])
     style = dict(ct=(C['est'], 'computed torque'), ct_implicit=(C['est2'], 'computed torque + dt·B·a'), pdg=(C['muted'], 'PD + gravity'))
     for (mode, fr), (A, r) in runs.items():
         col, name = style[mode]
         a0.semilogy(A[:, 0], np.abs(A[:, 1:13]).max(1) + 1e-9, color=col, ls='-' if fr else ':', lw=1.0,
                     label=f'{name}, friction loss {"on" if fr else "off"} (RMS {r["rms_rad"]:.2g} rad)')
-    a0.axhline(ACCEPT['ct_rms_no_friction_rad'][1], ls='--', color=C['bad'], lw=0.8, label='RMS acceptance, friction off')
-    a0.set(xlabel='time [s]', ylabel='max joint error [rad]', ylim=(1e-5, 0.5),
-           title='Tracking the swing on the welded robot, kp = 400 s⁻², kd = 40 s⁻¹'); a0.legend(fontsize=6.8, ncol=2)
+    a0.set(xlabel='time [s]', ylabel='max joint error over 12 joints [rad]', ylim=(1e-5, 0.5),
+           title='Tracking the swing on the welded robot, kp = 400 s⁻², kd = 40 s⁻¹')
+    a0.legend(fontsize=6.8, ncol=2, loc='upper center', bbox_to_anchor=(0.5, -0.16))
     A = runs[('ct', True)][0]
     for j, name in enumerate(JOINTS):
-        a1.plot(A[:, 0], A[:, 13 + j], color=[C['est'], C['est2'], C['plan']][j], lw=0.9, label=f'FL {name}')
+        a1.plot(A[:, 0], A[:, 13 + j], color=C['ink'], ls=LS[j], lw=0.9, label=f'FL {name}')
     a1.set(xlabel='time [s]', ylabel='torque [N m]', title='Command, computed torque'); a1.legend(ncol=3, fontsize=7)
     dts = np.array([float(k) for k in sweep]); rms = np.array(list(sweep.values()))
-    a2.loglog(dts * 1e3, rms, 'o-', color=C['est2'], label='measured, friction off')
+    a2.loglog(dts * 1e3, rms, 'o-', color=C['est2'], label='computed torque + dt·B·a')
     a2.loglog(dts * 1e3, rms[0] * dts / dts[0], '--', color=C['muted'], lw=0.8, label='slope 1')
-    a2.set(xlabel='timestep [ms]', ylabel='RMS error [rad]', title='Residual against the step'); a2.legend(fontsize=7)
+    a2.loglog([2.0], [runs[('ct', False)][1]['rms_rad']], 's', color=C['est'], label='computed torque')
+    a2.axhline(ACCEPT['ct_rms_no_friction_rad'][1], ls='--', color=C['bad'], lw=0.8, label='RMS acceptance')
+    a2.set_xticks([0.5, 1, 2]); a2.set_xticklabels(['0.5', '1', '2']); a2.minorticks_off()
+    a2.set(xlabel='timestep [ms]', ylabel='RMS joint error, t > 1 s [rad]', ylim=(4e-4, 2e-2),
+           title='Friction loss off, against the step'); a2.legend(fontsize=6.5, loc='upper left')
     fs.save(fig, FIG / 'computed_torque')
 
 
 def fig_flight(A):
     fig, ax = plt.subplots(figsize=(6.4, 3.0))
-    ax.semilogy(A[:, 0], A[:, 1] + 1e-18, color=C['est'], label='base position [m]')
-    ax.semilogy(A[:, 0], A[:, 2] + 1e-18, color=C['est2'], label='base orientation [rad]')
-    ax.semilogy(A[:, 0], A[:, 3] + 1e-18, color=C['plan'], label='joints, max [rad]')
-    ax.axhline(ACCEPT['flight_base_pos_dev_max_m'][1], ls='--', color=C['bad'], lw=0.8, label='acceptance')
+    ax.semilogy(A[:, 0], A[:, 1] + 1e-18, color=C['ink'], lw=0.9, label='base position [m]')
+    ax.semilogy(A[:, 0], A[:, 2] + 1e-18, color=C['muted'], lw=0.9, ls='--', label='base orientation [rad], no threshold')
+    ax.semilogy(A[:, 0], A[:, 3] + 1e-18, color=C['ink'], lw=0.9, ls=':', label='joints, max [rad]')
+    ax.axhline(ACCEPT['flight_base_pos_dev_max_m'][1], ls='--', color=C['bad'], lw=0.8, label='acceptance, base position and joints')
     ax.set(xlabel='time [s]', ylabel='own ABA − MuJoCo', title='Free flight in zero gravity: own forward dynamics against mj_step'); ax.legend(fontsize=7.5)
     fs.save(fig, FIG / 'flight_deviation')
 
@@ -548,7 +583,7 @@ def fig_squat(A, A3, mg):
     ax[1].axhline(ACCEPT['squat_force_max_over_mg'][1] * mg, ls='--', color=C['muted'], lw=0.8, label='max acceptance (0.1 m g)')
     ax[1].set(ylabel='max foot |KKT − MuJoCo| [N]', ylim=(1e-3, 50)); ax[1].legend(fontsize=7.2, loc='lower right')
     ax[2].semilogy(t, A[:, 30], color=C['bad'], lw=0.9, label='condim 6'); ax[2].semilogy(A3[:, 0], A3[:, 30] + 1e-16, color=C['est'], lw=0.9, label='condim 3')
-    ax[2].set(xlabel='time [s]', ylabel='EOM residual [N, N m]', title=r'$|M a + h - \tau - J_c^\top F|$ with MuJoCo\'s own a and F')
+    ax[2].set(xlabel='time [s]', ylabel='EOM residual [N, N m]', title=r'$|M a + h - \tau - J_c^\top F|$ with MuJoCo’s own a and F')
     ax[2].legend(fontsize=7.2, ncol=2)
     fs.save(fig, FIG / 'squat_forces')
 
@@ -559,7 +594,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--n', type=int, default=500); ap.add_argument('--no-media', action='store_true')
     args = ap.parse_args(); rng = np.random.default_rng(0); media = not args.no_media
     vid = lambda name: (MEDIA / f'{name}.mp4', MEDIA / f'{name}.png') if media else (None, None)  # noqa: E731
-    t0 = time.time(); R = {}
+    t0 = time.time(); R: dict[str, Any] = {}
     R['fundamental'] = fundamental(args.n, rng)
     R['intermediate'] = intermediate_float(args.n, rng)
     A_traj, r = traj_torques(); R['intermediate'].update(r)
@@ -583,12 +618,17 @@ def main():
     R['advanced'] = dict(stand_frictionloss_off=off, stand_frictionloss_on=on, kkt_vs_schur_max_N=off['kkt_vs_schur_max_N'],
                          stand_kkt_vs_mujoco_max_N=off['kkt_vs_mujoco_max_N'], stand_weight_ratio_err=abs(off['weight_ratio'] - 1),
                          stand_kkt_acc_max=off['kkt_acc_max'], stand_frictionloss_on_kkt_vs_mujoco_max_N=on['kkt_vs_mujoco_max_N'], **r)
-    sizes = {p.name: p.stat().st_size for p in MEDIA.glob('*.mp4')} if media else {}
+    sizes = {p.name: p.stat().st_size for p in GL['written'] if p.exists() and p.stat().st_mtime >= t0}
     R['media_bytes'] = sizes
     flat = {**R['fundamental'], **R['intermediate'], **R['advanced'],
-            'media_mp4_under_6MB': float(all(s < 6e6 for s in sizes.values()) if sizes else 1.0)}
-    R['checks'] = {k: dict(value=flat[k], op=op, threshold=thr, passed=check(k, flat[k])) for k, (op, thr) in ACCEPT.items()}
-    R['passed'] = sum(c['passed'] for c in R['checks'].values()); R['total'] = len(ACCEPT); R['wall_s'] = time.time() - t0
+            'media_mp4_under_6MB': float(all(s < 6e6 for s in sizes.values())) if sizes else None}
+    R['checks'] = {k: dict(value=flat[k], op=op, threshold=thr, post_hoc=k in POST_HOC,
+                           passed=None if flat[k] is None else check(k, flat[k])) for k, (op, thr) in ACCEPT.items()}
+    ev: dict[str, dict[str, Any]] = {k: c for k, c in R['checks'].items() if c['passed'] is not None}
+    R['not_evaluated'] = [k for k in ACCEPT if k not in ev]
+    R['passed'] = sum(c['passed'] for c in ev.values()); R['total'] = len(ev)
+    pre = [c for c in ev.values() if not c['post_hoc']]
+    R['passed_pre_registered'] = sum(c['passed'] for c in pre); R['total_pre_registered'] = len(pre); R['wall_s'] = time.time() - t0
     (HERE / 'results.json').write_text(json.dumps(R, indent=1, default=float))
     mg = R['intermediate']['total_mass_kg'] * G
     mf = mujoco.MjModel.from_xml_path(str(GO2_XML))
@@ -596,8 +636,11 @@ def main():
     fig_mass_matrix(R['intermediate']['M_stand'], R['fundamental']['worked']['M_leg_stand'])
     fig_torques(A_traj); fig_ct(runs, R['intermediate']['ct_timestep_sweep_rms_rad']); fig_flight(A_fl); fig_standing(off, on); fig_squat(A_sq, A_sq3, mg)
     for k, c in R['checks'].items():
+        if c['passed'] is None:
+            print(f'SKIP  {k:42s} not evaluated (no video written in this run)'); continue
         print(f'{"PASS" if c["passed"] else "MISS"}  {k:42s} {c["value"]:.4g}  ({c["op"]} {c["threshold"]:g})')
-    print(f'{R["passed"]} / {R["total"]} checks pass, {R["wall_s"]:.0f} s')
+    print(f'{R["passed"]} / {R["total"]} checks pass ({R["passed_pre_registered"]} / {R["total_pre_registered"]} pre-registered), '
+          f'{len(R["not_evaluated"])} not evaluated, {R["wall_s"]:.0f} s')
 
 
 if __name__ == '__main__':

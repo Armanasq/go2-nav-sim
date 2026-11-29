@@ -1,0 +1,240 @@
+{
+  "id": "B-ablate",
+  "command": "python run.py B-ablate",
+  "measured": {
+    "reference_height_m": 0.11,
+    "runs": [
+      {
+        "name": "reference_at_max_step",
+        "kind": "step",
+        "value_m": 0.11,
+        "changes": {
+          "profile": true
+        },
+        "up": "done",
+        "up_joint_torque_fraction": {
+          "FL_hip": 0.276,
+          "FL_thigh": 0.445,
+          "FL_calf": 0.362,
+          "FR_hip": 0.259,
+          "FR_thigh": 0.447,
+          "FR_calf": 0.399,
+          "RL_hip": 0.273,
+          "RL_thigh": 0.457,
+          "RL_calf": 0.337,
+          "RR_hip": 0.267,
+          "RR_thigh": 0.614,
+          "RR_calf": 0.4
+        },
+        "up_peak_joint": "RR_thigh",
+        "up_peak_fraction": 0.6137112476406715,
+        "up_peak_phase": "up:RR",
+        "up_peak_torque_Nm": 14.544956569083915,
+        "up_peak_q": [
+          -0.1523583029235823,
+          1.2971799466580212,
+          -1.34766327231931
+        ]
+      },
+      {
+        "name": "open_loop_step",
+        "kind": "step",
+        "value_m": 0.05,
+        "x_edge_m": 0.49,
+        "changes": {
+          "anchor": false
+        },
+        "up": "done",
+        "down": "done",
+        "ascent_success": true,
+        "descent_success": true,
+        "approach_stop_m": 0.0722529449185284,
+        "rear_stop_m": 0.05792200486775223,
+        "approach_slip_m": 0.003421704140308756,
+        "descent_slip_m": 0.013188529422526766,
+        "descent_min_edge_clearance_m": 0.013000000000000088,
+        "max_placement_error_m": 0.028394977631208383,
+        "min_edge_clearance_m": 0.023000000000000152,
+        "min_landing_edge_distance_m": 0.05420478853013844,
+        "max_pitch_error_deg": 1.1309686618574275,
+        "max_torque_fraction": 0.3976969648297973,
+        "max_stance_slip_m": 0.005721203266233723,
+        "n_other_contacts_max": 0
+      },
+      {
+        "name": "open_loop_obstacle",
+        "kind": "obstacle",
+        "value_m": 0.05,
+        "changes": {
+          "anchor": false
+        },
+        "outcome": "fell: body contact: RR_calf",
+        "completed": false,
+        "max_placement_error_m": 0.023747721039933226,
+        "max_placement_error_body_m": 0.003445189647970944,
+        "min_edge_clearance_m": -0.006999999999999874,
+        "min_landing_edge_distance_m": 0.018383729008254523,
+        "max_pitch_error_deg": 0.9322615710082945,
+        "max_torque_fraction": 0.4489757654951771,
+        "max_stance_slip_m": 0.0040068926656171774,
+        "n_other_contacts_max": 1
+      },
+      {
+        "name": "open_loop_stairs2",
+        "kind": "stairs2",
+        "value_m": 0.07,
+        "changes": {
+          "anchor": false
+        },
+        "outcome": "fell: body contact: RR_calf",
+        "completed": false,
+        "max_placement_error_m": 0.026015413068500227,
+        "max_placement_error_body_m": 0.0032181646535714807,
+        "min_edge_clearance_m": 0.005000000000000081,
+        "min_landing_edge_distance_m": 0.030985332307181535,
+        "max_pitch_error_deg": 0.9322615710082945,
+        "max_torque_fraction": 0.441145545981631,
+        "max_stance_slip_m": 0.004760430129325047,
+        "n_other_contacts_max": 1
+      },
+      {
+        "name": "no_lean_step",
+        "kind": "step",
+        "value_m": 0.11,
+        "x_edge_m": 0.49,
+        "changes": {
+          "lean": 0.0
+        },
+        "up": "done",
+        "down": "done",
+        "ascent_success": true,
+        "descent_success": true,
+        "approach_stop_m": 0.08025563348612497,
+        "rear_stop_m": 0.08037541118434843,
+        "approach_slip_m": 0.003966302958847276,
+        "descent_slip_m": 0.017320061853858572,
+        "descent_min_edge_clearance_m": 0.015250688141277162,
+        "max_placement_error_m": 0.006804832414514148,
+        "min_edge_clearance_m": 0.037441429725794596,
+        "min_landing_edge_distance_m": 0.07706764346963235,
+        "max_pitch_error_deg": 1.3198997761989621,
+        "max_torque_fraction": 0.6135115725946422,
+        "max_stance_slip_m": 0.006845390278724639,
+        "n_other_contacts_max": 0
+      },
+      {
+        "name": "clearance_15mm_step",
+        "kind": "step",
+        "value_m": 0.05,
+        "x_edge_m": 0.49,
+        "changes": {
+          "clearance": 0.015
+        },
+        "up": "done",
+        "down": "done",
+        "ascent_success": true,
+        "descent_success": true,
+        "approach_stop_m": 0.08008424391120172,
+        "rear_stop_m": 0.0796851690569621,
+        "approach_slip_m": 0.0046664330244687415,
+        "descent_slip_m": 0.017138516687931156,
+        "descent_min_edge_clearance_m": 0.01170530565867079,
+        "max_placement_error_m": 0.0061761774929732635,
+        "min_edge_clearance_m": 0.012477089269513415,
+        "min_landing_edge_distance_m": 0.0771291485960669,
+        "max_pitch_error_deg": 1.3070711133960455,
+        "max_torque_fraction": 0.37982334181323213,
+        "max_stance_slip_m": 0.007508893147332968,
+        "n_other_contacts_max": 0
+      },
+      {
+        "name": "calf_test_off_obstacle",
+        "kind": "obstacle",
+        "value_m": 0.05,
+        "changes": {
+          "calf": false
+        },
+        "outcome": "fell: body contact: FL_calf",
+        "completed": false,
+        "max_placement_error_m": 0.003896623622040451,
+        "max_placement_error_body_m": 0.002225672355893651,
+        "min_edge_clearance_m": 0.019000000000000093,
+        "min_landing_edge_distance_m": 0.040861835496249665,
+        "max_pitch_error_deg": 1.0718358040203853,
+        "max_torque_fraction": 0.3783181160167571,
+        "max_stance_slip_m": 0.004296327032954421,
+        "n_other_contacts_max": 1
+      },
+      {
+        "name": "descend_forward_step",
+        "kind": "step",
+        "value_m": 0.05,
+        "changes": {
+          "forward_down": true,
+          "profile": true
+        },
+        "up": "done",
+        "up_joint_torque_fraction": {
+          "FL_hip": 0.276,
+          "FL_thigh": 0.394,
+          "FL_calf": 0.29,
+          "FR_hip": 0.268,
+          "FR_thigh": 0.41,
+          "FR_calf": 0.274,
+          "RL_hip": 0.274,
+          "RL_thigh": 0.367,
+          "RL_calf": 0.282,
+          "RR_hip": 0.267,
+          "RR_thigh": 0.4,
+          "RR_calf": 0.306
+        },
+        "up_peak_joint": "FR_thigh",
+        "up_peak_fraction": 0.4099871143098187,
+        "up_peak_phase": "up:FR",
+        "up_peak_torque_Nm": -9.716694609142703,
+        "up_peak_q": [
+          0.05959907542964441,
+          0.7133958821566657,
+          -2.156190199182703
+        ],
+        "down": "fell: body contact: FL_calf",
+        "down_n_other_contacts_max": 1
+      },
+      {
+        "name": "slow_shift_step",
+        "kind": "step",
+        "value_m": 0.05,
+        "x_edge_m": 0.53,
+        "changes": {
+          "T": [
+            1.2,
+            0.2,
+            0.6,
+            0.2
+          ],
+          "x_e": 0.53
+        },
+        "up": "done",
+        "down": "done",
+        "ascent_success": true,
+        "descent_success": true,
+        "approach_stop_m": 0.07891607745527818,
+        "rear_stop_m": 0.07837400597725153,
+        "approach_slip_m": 0.00048582374606232376,
+        "descent_slip_m": 0.0010905413863054503,
+        "descent_min_edge_clearance_m": 0.02072551162796362,
+        "max_placement_error_m": 0.007706765608856497,
+        "min_edge_clearance_m": 0.03759555028046141,
+        "min_landing_edge_distance_m": 0.07575220169929364,
+        "max_pitch_error_deg": 0.41051189465638394,
+        "max_torque_fraction": 0.4086236383482399,
+        "max_stance_slip_m": 0.0008673837195720288,
+        "n_other_contacts_max": 0
+      }
+    ]
+  },
+  "outputs": [],
+  "mujoco": "3.17.0",
+  "wall_s": 433.0,
+  "load_avg_1min": 32.6
+}

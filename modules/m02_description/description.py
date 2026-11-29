@@ -17,6 +17,7 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
+from typing import Optional, TypeVar
 
 import numpy as np
 
@@ -57,6 +58,15 @@ def rpy_R(rpy):
                      [-sp, cp * sr, cp * cr]])
 
 
+_T = TypeVar('_T')
+
+
+def _req(x: Optional[_T]) -> _T:
+    """x, asserted present: a required URDF element or attribute."""
+    assert x is not None
+    return x
+
+
 def _origin(el):
     o = el.find('origin') if el is not None else None
     xyz = np.array((o.get('xyz', '0 0 0') if o is not None else '0 0 0').split(), float)
@@ -83,10 +93,10 @@ class UJoint:
     xyz: np.ndarray
     R: np.ndarray
     axis: np.ndarray
-    lower: float = None
-    upper: float = None
-    effort: float = None
-    velocity: float = None
+    lower: Optional[float] = None
+    upper: Optional[float] = None
+    effort: Optional[float] = None
+    velocity: Optional[float] = None
     damping: float = 0.0
     friction: float = 0.0
 
@@ -111,22 +121,23 @@ def parse_urdf(path=GAZEBO_URDF):
     root = ET.parse(path).getroot()
     links, joints = {}, {}
     for el in root.findall('link'):
-        inl = el.find('inertial')
+        inl = el.find('inertial'); name = _req(el.get('name'))
         if inl is None:
-            links[el.get('name')] = Link(el.get('name'), 0.0, np.zeros(3), np.zeros((3, 3)), [], False)
+            links[name] = Link(name, 0.0, np.zeros(3), np.zeros((3, 3)), [], False)
         else:
             c, R = _origin(inl)
-            t = inl.find('inertia').attrib
+            t = _req(inl.find('inertia')).attrib
             Ii = np.array([[t['ixx'], t['ixy'], t['ixz']], [t['ixy'], t['iyy'], t['iyz']], [t['ixz'], t['iyz'], t['izz']]], float)
-            links[el.get('name')] = Link(el.get('name'), float(inl.find('mass').get('value')), c, R @ Ii @ R.T, [])
-        links[el.get('name')].collisions = [g for g in map(_collision, el.findall('collision')) if g is not None]
+            links[name] = Link(name, float(_req(_req(inl.find('mass')).get('value'))), c, R @ Ii @ R.T, [])
+        links[name].collisions = [g for g in map(_collision, el.findall('collision')) if g is not None]
     for el in root.findall('joint'):
         xyz, R = _origin(el)
         ax = el.find('axis'); lim = el.find('limit'); dyn = el.find('dynamics')
-        f = lambda e, k: None if e is None or e.get(k) is None else float(e.get(k))  # noqa: E731
-        joints[el.get('name')] = UJoint(el.get('name'), el.get('type'), el.find('parent').get('link'),
-                                        el.find('child').get('link'), xyz, R,
-                                        np.array((ax.get('xyz') if ax is not None else '1 0 0').split(), float),
+        f = lambda e, k: None if e is None or (v := e.get(k)) is None else float(v)  # noqa: E731
+        name = _req(el.get('name'))
+        joints[name] = UJoint(name, _req(el.get('type')), _req(_req(el.find('parent')).get('link')),
+                                        _req(_req(el.find('child')).get('link')), xyz, R,
+                                        np.array((_req(ax.get('xyz')) if ax is not None else '1 0 0').split(), float),
                                         f(lim, 'lower'), f(lim, 'upper'), f(lim, 'effort'), f(lim, 'velocity'),
                                         f(dyn, 'damping') or 0.0, f(dyn, 'friction') or 0.0)
     refs = [g.get('reference') for g in root.findall('gazebo') if g.get('reference')]
@@ -152,7 +163,7 @@ class Body:
     name: str                   # canonical MJCF name (base, FL_hip, ...) when canonical() knows the link, else the link name
     link: str                   # the URDF link that owns the frame
     parent: int                 # index into the body list, -1 for the root
-    joint: str                  # moving URDF joint into this body, None for the root
+    joint: Optional[str]        # moving URDF joint into this body, None for the root
     pos: np.ndarray             # frame origin in the parent body frame at q = 0
     R: np.ndarray
     mass: float
@@ -190,11 +201,11 @@ def lump(links, joints):
                 visit(j.child, body, p + R @ j.xyz, R @ j.R)
             else:
                 bodies.append(Body(canonical(j.child) or j.child, j.child, body, j.name, p + R @ j.xyz, R @ j.R,
-                                   0.0, None, None, []))
+                                   0.0, np.zeros(3), np.zeros((3, 3)), []))   # mass, com, I: set by combine() below
                 parts.append([])
                 visit(j.child, len(bodies) - 1, np.zeros(3), np.eye(3))
 
-    bodies.append(Body('base', root, -1, None, np.zeros(3), np.eye(3), 0.0, None, None, [])); parts.append([])
+    bodies.append(Body('base', root, -1, None, np.zeros(3), np.eye(3), 0.0, np.zeros(3), np.zeros((3, 3)), [])); parts.append([])
     visit(root, 0, np.zeros(3), np.eye(3))
     for b, P in zip(bodies, parts):
         b.mass, b.com, b.I = combine(P)

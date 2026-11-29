@@ -1,0 +1,105 @@
+{
+  "id": "11.01-repeat",
+  "metrics": {
+    "runs": [
+      {
+        "depth_max_height_err_m": 0.0006537766374246912,
+        "depth_max_offset_err_m": 0.00044629193970102676,
+        "depth_max_yaw_err_deg": 0.03689554365438447,
+        "lidar_max_height_err_m": 0.0011457732758122507,
+        "lidar_max_offset_err_m": 0.011263894647546069,
+        "lidar_max_yaw_err_deg": 0.5154660585122359,
+        "depth_height_err_by_step_m": {
+          "3cm": -0.0003738487781975268,
+          "5cm": -0.0002773887137083597,
+          "8cm": -0.0006537766374246912,
+          "12cm": -0.000457401455783768
+        }
+      },
+      {
+        "depth_max_height_err_m": 0.001233768951674083,
+        "depth_max_offset_err_m": 0.000661447727916098,
+        "depth_max_yaw_err_deg": 0.012951188630595472,
+        "lidar_max_height_err_m": 0.0008165958266507789,
+        "lidar_max_offset_err_m": 0.005439728964302892,
+        "lidar_max_yaw_err_deg": 0.6066935784242138,
+        "depth_height_err_by_step_m": {
+          "3cm": -0.0003666716093048278,
+          "5cm": -0.0004456189214191997,
+          "8cm": -0.001233768951674083,
+          "12cm": -0.0009310626877789413
+        }
+      },
+      {
+        "depth_max_height_err_m": 0.001229869795268998,
+        "depth_max_offset_err_m": 0.00047660527280357634,
+        "depth_max_yaw_err_deg": 0.013320465852202978,
+        "lidar_max_height_err_m": 0.0009194234499179665,
+        "lidar_max_offset_err_m": 0.005064252186527618,
+        "lidar_max_yaw_err_deg": 0.6174663182385843,
+        "depth_height_err_by_step_m": {
+          "3cm": -0.00013155804367081386,
+          "5cm": -0.0002623554362618935,
+          "8cm": -0.0010644087805980612,
+          "12cm": -0.001229869795268998
+        }
+      },
+      {
+        "depth_max_height_err_m": 0.001207635316524805,
+        "depth_max_offset_err_m": 0.0006649095481559009,
+        "depth_max_yaw_err_deg": 0.05504023572734662,
+        "lidar_max_height_err_m": 0.0008704599165288429,
+        "lidar_max_offset_err_m": 0.006756478314123182,
+        "lidar_max_yaw_err_deg": 0.571901312976021,
+        "depth_height_err_by_step_m": {
+          "3cm": -0.0009549387726993826,
+          "5cm": -0.00020443771322545268,
+          "8cm": -0.001207635316524805,
+          "12cm": -0.0009001962915959755
+        }
+      },
+      {
+        "depth_max_height_err_m": 0.0007081862851489873,
+        "depth_max_offset_err_m": 0.0004131818066084314,
+        "depth_max_yaw_err_deg": 0.024585373984744863,
+        "lidar_max_height_err_m": 0.0011675437120349658,
+        "lidar_max_offset_err_m": 0.004875238659896919,
+        "lidar_max_yaw_err_deg": 0.35793697843397,
+        "depth_height_err_by_step_m": {
+          "3cm": -0.0006382681108800178,
+          "5cm": -0.00027455377344656057,
+          "8cm": -0.0007081862851489873,
+          "12cm": -0.0002429020835035961
+        }
+      }
+    ],
+    "spread": {
+      "depth_max_height_err_m": [
+        0.0006537766374246912,
+        0.001233768951674083
+      ],
+      "depth_max_offset_err_m": [
+        0.0004131818066084314,
+        0.0006649095481559009
+      ],
+      "depth_max_yaw_err_deg": [
+        0.012951188630595472,
+        0.05504023572734662
+      ],
+      "lidar_max_height_err_m": [
+        0.0008165958266507789,
+        0.0011675437120349658
+      ],
+      "lidar_max_offset_err_m": [
+        0.004875238659896919,
+        0.011263894647546069
+      ],
+      "lidar_max_yaw_err_deg": [
+        0.35793697843397,
+        0.6174663182385843
+      ]
+    }
+  },
+  "outputs": [],
+  "command": "/usr/bin/python3 tasks/s11_perceptive-locomotion/run.py 11.01-repeat"
+}

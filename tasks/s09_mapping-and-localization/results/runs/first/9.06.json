@@ -1,0 +1,31 @@
+{
+ "id": "9.06",
+ "status": "verified",
+ "metrics": {
+  "files_written": true,
+  "resolution_m": 0.05,
+  "shape": [
+   158,
+   158
+  ],
+  "live_shape": [
+   158,
+   158
+  ],
+  "saved_vs_live": 1.0,
+  "origin_diff_m": 0.003921,
+  "cells": {
+   "occupied": 1383,
+   "free": 22702,
+   "unknown": 879
+  },
+  "pgm_bytes": 24979
+ },
+ "acceptance": "files_written == True; resolution_m == 0.05; saved_vs_live >= 0.999",
+ "checks": {
+  "files_written": true,
+  "resolution_m": true,
+  "saved_vs_live": true
+ },
+ "command": "ros2 run nav2_map_server map_saver_cli -f results/maps/rooms  (end of the 9.04 run), compared with /map grabbed by loc.py grab-map"
+}

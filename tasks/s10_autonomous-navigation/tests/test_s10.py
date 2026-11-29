@@ -65,8 +65,8 @@ def test_unreachable_goals_of_10_09():
 
 def test_waypoints_are_clear():
     import run
-    for s in run.WAYPOINTS:
-        x, y, _ = map(float, s.split(','))
+    for i in range(0, len(run.WAYPOINTS), 3):
+        x, y = run.WAYPOINTS[i:i + 2]
         assert mw.clearance(mw.WORLDS['obstacles'], x, y) >= 0.6
         assert reachable(mw.WORLDS['obstacles'], mw.A, (x, y))
 
@@ -91,7 +91,10 @@ def test_map_matches_geometry():
 def test_modified_world_blocks_old_path_only_partly():
     """10.15: the modified world differs from the mapped one, and B is still reachable in it."""
     assert mw.WORLDS['obstacles_mod']['blocks'] != mw.WORLDS['obstacles']['blocks']
-    assert reachable(mw.WORLDS['obstacles_mod'], mw.A, mw.WORLDS['obstacles_mod']['goal'])
+    b, w = mw.WORLDS['obstacles'], mw.WORLDS['obstacles_mod']
+    assert reachable(w, mw.A, w['goal'])
+    both = dict(b, blocks=b['blocks'] + w['blocks'], cyls=b['cyls'] + w['cyls'])     # stale map and real obstacles together
+    assert reachable(both, mw.A, w['goal'])
 
 
 def test_path_length_ignores_sway():
@@ -129,3 +132,20 @@ def test_acceptance_has_every_task():
     for k, v in acc.items():
         if not k.startswith('_'):
             assert v['checks'] and v['runs'] >= 1
+
+
+def test_pooled_verdict(tmp_path, monkeypatch):
+    """A batch that passes on its own is failed when the ledger holds a failure; a task without an entry is left alone."""
+    import run
+    (tmp_path / 'pooled.json').write_text(json.dumps({'10.13': {'batches': [{'passed': 0, 'runs': 1, 'source': 'x'}]}}))
+    monkeypatch.setattr(run, 'RES', tmp_path)
+    out = dict(status='verified')
+    run.pooled('10.13', out, dict(runs=[dict(ok=True)] * 3))
+    assert (out['status'], out['pooled_passed'], out['pooled_runs'], out['flaky']) == ('failed', 3, 4, True)
+    out = dict(status='verified')
+    run.pooled('10.01', out, {})
+    assert out == dict(status='verified')
+    B = json.loads((HERE / 'results/pooled.json').read_text())['10.13']['batches']
+    r = json.loads((HERE / 'results/10.13.json').read_text())
+    k, n = sum(b['passed'] for b in B), sum(b['runs'] for b in B)
+    assert (r['pooled_passed'], r['pooled_runs'], r['status']) == (k, n, 'verified' if k == n else 'failed')

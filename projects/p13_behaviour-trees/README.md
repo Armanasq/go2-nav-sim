@@ -380,12 +380,14 @@ and `go_to_goal.py` ends with `RESULT SUCCEEDED  sim_time 155.8 s  ground-truth 
 Check: `Repeat ... -> SUCCESS` and `RESULT SUCCEEDED`. The 0.32 m at A is inside what Nav2 accepts: `xy_goal_tolerance`
 0.25 m on AMCL's estimate, plus AMCL's own error.
 
-This patrol does not always succeed: one of the nine fresh-stack runs in Results failed when AMCL lost the robot (see
-"If it goes wrong").
+This patrol does not always succeed: two of the twelve fresh-stack runs in Results failed, one when AMCL lost the robot and
+one when the robot stalled next to W2 (see "If it goes wrong").
 
 ## How the code works
 
-**Loading a tree.** `bt_navigator` reads `default_nav_to_pose_bt_xml` once, when it is configured, and uses that tree for
+### Loading a tree
+
+`bt_navigator` reads `default_nav_to_pose_bt_xml` once, when it is configured, and uses that tree for
 every `NavigateToPose` goal that does not name its own. The course's `nav2_params.yaml` does not contain the key, so
 `nav_bt.launch.py` adds it to a copy:
 
@@ -398,22 +400,30 @@ params['bt_navigator']['ros__parameters']['default_nav_to_pose_bt_xml'] = Launch
 file (`substitute_params` in `nav2_common/launch/rewritten_yaml.py` walks the existing leaves), so passing the key as a
 rewrite silently does nothing.
 
-**Reading the log.** `bt_navigator` publishes `/behavior_tree_log` (`nav2_msgs/BehaviorTreeLog`): a batch of
+### Reading the log
+
+`bt_navigator` publishes `/behavior_tree_log` (`nav2_msgs/BehaviorTreeLog`): a batch of
 `(node_name, previous_status, current_status)` per tick in which something changed. `bt_log.py` prints them with the
 message's stamp (simulated time) relative to the first one, and drops two kinds of line that hide the rest: changes back to
 `IDLE` (the tree resetting a node) and `GoalUpdated -> FAILURE`, which the `ReactiveFallback` re-checks on every tick while a
 recovery runs (about 100 lines per second).
 
-**Recovery order.** With `RoundRobin` the k-th recovery (counting from 0) is child `k mod 4`, so with retries `N = 6` the
+### Recovery order
+
+With `RoundRobin` the k-th recovery (counting from 0) is child `k mod 4`, so with retries `N = 6` the
 sequence is children 0, 1, 2, 3, 0, 1. Swapping children 1 and 3 changes which action runs first and last, and nothing
 else: the same six recoveries, the same `FAILURE` at the end.
 
-**Waypoints in the XML.** A port such as `goal` accepts a string that `nav2_behavior_tree/bt_conversions.hpp` converts to a
+### Waypoints in the XML
+
+A port such as `goal` accepts a string that `nav2_behavior_tree/bt_conversions.hpp` converts to a
 `PoseStamped`: `stamp;frame;x;y;z;qx;qy;qz;qw`. `bt_tools.waypoints` parses it back. The yaw of each waypoint is the direction
 of the leg that reaches it, `yaw = atan2(y_to - y_from, x_to - x_from)`, so the controller does not have to turn on the spot
 on arrival; `qz = sin(yaw/2)`, `qw = cos(yaw/2)`. The unit test checks this for all three waypoints.
 
-**Tests.** The XML handling and the log parser run without ROS:
+### Tests
+
+The XML handling and the log parser run without ROS:
 
 ```bash
 /usr/bin/python3 -m pytest -q projects/p13_behaviour-trees/tests
@@ -440,11 +450,16 @@ All runs on the arena, one robot, `ROS_DOMAIN_ID` of my own, one run per row unl
 | patrol, W2 at (-3.5, -1.5), fresh stack, 5 runs | `patrol.xml` | SUCCEEDED 5 of 5, 2 laps, final error 0.33 to 0.39 m | 158.0 to 175.2 s | none |
 | patrol, W2 at (-3.5, -1.5), fresh stack, second tester, run 1 | `patrol.xml` | FAILED on leg LegHome, final error 0.47 m | 211.2 s to LegHome FAILURE; `go_to_goal.py` 213.1 s | AMCL at (-0.86, 0.40), true pose (-4.23, -3.12) (see "If it goes wrong") |
 | patrol, W2 at (-3.5, -1.5), fresh stack, second tester, run 2 | `patrol.xml` | SUCCEEDED, 2 laps, final error 0.39 m | 158.8 s | none |
+| patrol, W2 at (-3.5, -1.5), fresh stack, recheck run 1 | `patrol.xml` | SUCCEEDED, 2 laps, final error 0.36 m | 157.8 s | none |
+| patrol, W2 at (-3.5, -1.5), fresh stack, recheck run 2 | `patrol.xml` | FAILED on leg LegW2 of lap 2, final error 2.05 m | 202.4 s to LegW2 FAILURE; `go_to_goal.py` 203.5 s | `ClearLocalW2` twice; `Failed to make progress` 3 times next to W2 (see "If it goes wrong") |
+| patrol, W2 at (-3.5, -1.5), fresh stack, recheck run 3 | `patrol.xml` | SUCCEEDED, 2 laps, final error 0.38 m | 161.1 s | none |
 
 The five-run row is `patrol_run4` to `patrol_run8` in `results/`, five fresh stacks one after another: `Repeat` reached
 `SUCCESS` at 166.0, 161.5, 161.3, 158.0 and 175.2 s, with final errors 0.33, 0.39, 0.36, 0.35 and 0.35 m, and no
-`FAILURE` line in any tree log. The two "second tester" rows are from a reviewer who ran 4.2 on a fresh stack; their logs
-are not in `results/`. Counting every fresh-stack patrol above, 8 of 9 succeeded.
+`FAILURE` line in any tree log. The two "second tester" rows are from a second machine session that ran 4.2 on a fresh stack; their logs
+are not in `results/`. The three "recheck" rows are `patrol_run9` to `patrol_run11`: I ran 4.2 three more times, each on a
+fresh stack, to reproduce the second tester's failure, at load averages of 80 to 104. Counting every fresh-stack patrol
+above, 10 of 12 succeeded.
 
 Measured action durations in the two unreachable-goal runs (`bt_tools.intervals`): `Spin` (1.57 rad) 3.35 to 3.46 s;
 `Wait` (5 s) 5.05 and 5.07 s; `BackUp` (0.30 m at 0.05 m/s) 3.48 to 3.63 s.
@@ -459,7 +474,8 @@ python3 projects/p13_behaviour-trees/plot.py
 ```
 
 The raw logs are in `results/`: `default.log`, `swapped.log`, `patrol.log` (+ `_gt.csv`, `_mission.txt`),
-`patrol_first_try*`, `patrol_run2*` and `patrol_run3*` `patrol_run4*` to `patrol_run8*` (the rows of the table, in order). `try_retries2.log` is the
+`patrol_first_try*`, `patrol_run2*`, `patrol_run3*`, `patrol_run4*` to `patrol_run8*` and `patrol_run9*` to `patrol_run11*`
+(the rows of the table, in order; `patrol_run10_amcl_vs_gt.csv` has AMCL and the true pose once per simulated second). `try_retries2.log` is the
 run behind 3.4 and `try_waitfirst.log` the run behind the Exercise.
 
 ![Ground-truth path of the first patrol (left) and of the patrol with W2 moved (right)](figures/patrol_path.png)
@@ -476,35 +492,15 @@ The goal failed at 18.52 s instead of 16.4 s; on an unreachable goal this order 
 
 ## If it goes wrong
 
-- **The new tree is not used.** `ros2 param get /bt_navigator default_nav_to_pose_bt_xml` still shows Nav2's file. The
-  key was passed as a `RewrittenYaml` override or a relative path; use `nav_bt.launch.py` with an absolute `bt_xml:=`.
-- **A waypoint the robot cannot settle on.** The first patrol put W2 at (-3.0, -1.0), 0.72 m from the orange pillar at
-  (-3.5, 0.0), with the arrival heading (144°) passing the pillar. On lap 2 the leg to W2 took 197 s: the controller logged
-  `RegulatedPurePursuitController detected collision ahead!` 199 times, all in the last 100 s (wall clock) while the robot was
-  within 0.27 m of W2 (`results/patrol_first_try_nav_warnings.log`), and one `Failed to make progress`. When the leg finally
-  succeeded, the next `ComputePathToPose` to A failed three times in 20 ms (`GridBased: failed to create plan with tolerance
-  0.30`) and the goal failed. The robot ended 0.35 m from the pillar's surface, about one robot radius (0.33 m); a start
-  inside the inscribed cost makes the planner fail this way (my inference, I did not save the costmap). Moving W2 to
-  (-3.5, -1.5), 1.1 m from the pillar, removed all of these warnings in the next run.
-- **AMCL loses the robot during a patrol, on the same stack or a fresh one.** Running the patrol again on the same stack,
-  right after a successful one, failed after 43.6 s on leg W1: `/amcl_pose` was (-0.46, -1.46) while the true pose was
-  (-0.91, -3.92). The global costmap had W1 in inscribed cost (value 99 of 100) although nothing stands there, and the
-  planner failed; with the robot placed 2.5 m off, the scans were most likely painted in the wrong place (my inference)
-  (`results/patrol_run2_nav_warnings.log`). A fresh stack does not prevent this. A second tester's first fresh-stack run
-  failed the same way: `LegHome -> FAILURE` at 211.17 s after `Controller patience exceeded`, then `GridBased` failed twice
-  to plan to (-4.50, -3.50); at the end `/amcl_pose` was (-0.86, 0.40), the true pose (-4.23, -3.12), and the global costmap
-  read 99 at W2. Their second fresh run and my seven succeeded. The tree cannot recover from a wrong AMCL pose: each leg's
-  `RecoveryNode` clears only the local costmap (4.1), and `go_to_goal.py` re-initialises AMCL from ground truth only before
-  the goal, not between legs. Watch for it during the run: `ros2 topic echo /amcl_pose --field pose.pose.position` against
-  `ros2 topic echo /odom_gt --field pose.pose.position` (add (-4.5, -3.5) to `/odom_gt`, which starts at 0 on A). If they
-  drift apart by more than about 0.5 m, stop Nav2 (`bash scripts/stop.sh nav`, then a zero `/cmd_vel`) and start the run
-  again. [Chapter 10](../../docs/10-mapping-and-navigation.md) covers AMCL.
-- **The robot keeps going after you stop the script.** Killing `go_to_goal.py` does not cancel the goal. In the first
-  patrol the script was stopped by `timeout`, and the planner log shows the next leg being planned after that.
-  `bt_navigator` keeps ticking the tree until it finishes; stop it with `bash scripts/stop.sh nav`, then publish a zero
-  `/cmd_vel`.
-- **`Behavior Tree tick rate 100.00 was exceeded!`** appeared up to 31 times per run. It means one tick took longer than
-  10 ms on a loaded machine; it did not change any result above.
+| Symptom | Cause | Fix |
+|---|---|---|
+| The new tree is not used: `ros2 param get /bt_navigator default_nav_to_pose_bt_xml` still shows Nav2's file | The key was passed as a `RewrittenYaml` override or as a relative path | Use `nav_bt.launch.py` with an absolute `bt_xml:=` |
+| The robot cannot settle on a waypoint: the controller logs `RegulatedPurePursuitController detected collision ahead!` again and again near it, and the next leg fails to plan | The first patrol put W2 at (-3.0, -1.0), 0.72 m from the orange pillar at (-3.5, 0.0), with the arrival heading (144°) passing the pillar. On lap 2 the leg to W2 took 197 s: the controller logged the collision warning 199 times, all in the last 100 s (wall clock) while the robot was within 0.27 m of W2 (`results/patrol_first_try_nav_warnings.log`), and one `Failed to make progress`. When the leg finally succeeded, the next `ComputePathToPose` to A failed three times in 20 ms (`GridBased: failed to create plan with tolerance 0.30`) and the goal failed. The robot ended 0.35 m from the pillar's surface, about one robot radius (0.33 m); a start inside the inscribed cost makes the planner fail this way (my inference, I did not save the costmap) | Keep waypoints well clear of obstacles. Moving W2 to (-3.5, -1.5), 1.1 m from the pillar, removed all of these warnings in the next run |
+| AMCL loses the robot during a patrol, on the same stack or a fresh one: `/amcl_pose` and the true pose drift apart and a leg fails to plan | Running the patrol again on the same stack, right after a successful one, failed after 43.6 s on leg W1: `/amcl_pose` was (-0.46, -1.46) while the true pose was (-0.91, -3.92). The global costmap had W1 in inscribed cost (value 99 of 100) although nothing stands there, and the planner failed; with the robot placed 2.5 m off, the scans were most likely painted in the wrong place (my inference) (`results/patrol_run2_nav_warnings.log`). A fresh stack does not prevent this. A second tester's first fresh-stack run failed the same way: `LegHome -> FAILURE` at 211.17 s after `Controller patience exceeded`, then `GridBased` failed twice to plan to (-4.50, -3.50); at the end `/amcl_pose` was (-0.86, 0.40), the true pose (-4.23, -3.12), and the global costmap read 99 at W2. Their second fresh run and my seven succeeded. I tried to reproduce their failure with three more fresh-stack runs (recheck rows in Results): it did not happen. AMCL stayed within 0.44 m of the true pose in all three (`patrol_run10_amcl_vs_gt.csv` for the run in the next row), two runs succeeded and one failed in another way (next row). The tree cannot recover from a wrong AMCL pose: each leg's `RecoveryNode` clears only the local costmap (4.1), and `go_to_goal.py` re-initialises AMCL from ground truth only before the goal, not between legs | Watch for it during the run: `ros2 topic echo /amcl_pose --field pose.pose.position` against `ros2 topic echo /odom_gt --field pose.pose.position` (add (-4.5, -3.5) to `/odom_gt`, which starts at 0 on A). If they drift apart by more than about 0.5 m, stop Nav2 (`bash scripts/stop.sh nav`, then a zero `/cmd_vel`) and start the run again. [Chapter 10](../../docs/10-mapping-and-navigation.md) covers AMCL |
+| The robot stalls next to a waypoint and the leg fails after `Failed to make progress` three times, 20 s apart | Recheck run 2 failed on lap 2's leg to W2 with AMCL on the robot. The robot reached W2's neighbourhood about 36 s into the leg and then stood there for 60 s: AMCL put it 0.16 to 0.35 m from W2, Nav2's feedback read `distance remaining 0.22 m`, and its heading (AMCL) swung between 72 and 128 degrees, never reaching W2's 153 degrees. The controller logged `Failed to make progress` at 162.17, 182.34 and 202.41 s (tree log time): the progress checker wants 0.2 m of movement in 20 s (`nav2_params.yaml`), and turning on the spot does not count. The leg's `RecoveryNode` cleared the local costmap twice, then the leg and the tree failed (`patrol_run10.log`, `patrol_run10_nav_warnings.log`). Two facts point at the cause. The goal checker accepts the position inside 0.25 m, the middle of the range where the robot hovered. And CHAMP barely walks at the slowest speed the controller sends near a goal: commanded 0.05 m/s for 8 s, the robot moved 0.012 m by ground truth; at 0.10 m/s it moved 0.45 m. My reading, not tested: the controller slows to about 0.05 m/s for the last centimetres, the robot does not cover them, and AMCL's few centimetres of noise move it in and out of the 0.25 m circle, so the controller switches between turning to W2's heading and turning back towards the point | Raising `FollowPath.min_approach_linear_velocity` (0.05 m/s by default in Humble, not set in `nav2_params.yaml`) to 0.1 would be the first thing to try; I did not run it, so I cannot say whether it helps. The two other rechecks reached W2 on both laps |
+| The robot keeps going after you stop the script | Killing `go_to_goal.py` does not cancel the goal, and `bt_navigator` keeps ticking the tree until it finishes. In the first patrol the script was stopped by `timeout`, and the planner log shows the next leg being planned after that | `bash scripts/stop.sh nav`, then publish a zero `/cmd_vel` |
+| Ctrl-C on `bt_log.py` prints a traceback ending in `rclpy.executors.ExternalShutdownException` instead of `bt_log: stopped` | A second tester saw this twice with an earlier `bt_log.py`, which caught only `KeyboardInterrupt`: rclpy's own Ctrl-C handler can shut the context down first, and `rclpy.spin` then raises this exception instead | Harmless: the traceback goes to stderr, so the file written by `tee` is complete. The current `bt_log.py` catches both exceptions |
+| `Behavior Tree tick rate 100.00 was exceeded!`, up to 31 times per run | One tick took longer than 10 ms on a loaded machine | Nothing to do: it did not change any result above |
 
 ## Further reading
 

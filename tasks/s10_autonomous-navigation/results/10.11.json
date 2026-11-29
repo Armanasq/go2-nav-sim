@@ -1,0 +1,23 @@
+{
+ "id": "10.11",
+ "status": "verified",
+ "metrics": {
+  "key_latency_ms": {
+   "teleop/cmd_vel": 0,
+   "cmd_vel_mux": 1,
+   "cmd_vel_cm": 11,
+   "cmd_vel": 60
+  },
+  "key_to_cmd_vel_ms": 60,
+  "nav2_back_s": 0.62,
+  "nav2_result": "RESULT SUCCEEDED  sim_time 71.6 s  ground-truth final error 0.25 m  final pos (3.77, 2.89)",
+  "goal_succeeded": true
+ },
+ "acceptance": "key_to_cmd_vel_ms <= 500; nav2_back_s <= 2.0; goal_succeeded == True",
+ "checks": {
+  "key_to_cmd_vel_ms": true,
+  "nav2_back_s": true,
+  "goal_succeeded": true
+ },
+ "command": "python3 run.py 10.11  (up.sh arena, NAV=0; ros2 launch projects/p11_command-arbitration/arbitration.launch.py; projects/p11_command-arbitration/measure.py override)"
+}

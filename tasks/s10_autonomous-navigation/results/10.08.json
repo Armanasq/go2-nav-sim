@@ -1,0 +1,83 @@
+{
+ "id": "10.08",
+ "status": "verified",
+ "metrics": {
+  "runs": [
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 36.93,
+    "final_error_m": 0.301,
+    "path_m": 6.64,
+    "straight_m": 4.94,
+    "min_clearance_m": 1.404,
+    "amcl_rmse_m": 0.105
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 33.46,
+    "final_error_m": 0.3,
+    "path_m": 6.13,
+    "straight_m": 4.93,
+    "min_clearance_m": 1.408,
+    "amcl_rmse_m": 0.111
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 50.87,
+    "final_error_m": 0.243,
+    "path_m": 7.06,
+    "straight_m": 4.94,
+    "min_clearance_m": 1.4,
+    "amcl_rmse_m": 0.121
+   }
+  ],
+  "n_runs": 3,
+  "success_rate": 1.0,
+  "max_final_error_m": 0.301,
+  "min_clearance_m": 1.4,
+  "mean_sim_time_s": 40.4,
+  "boxes": [
+   {
+    "x": -2.3911856992719436,
+    "y": -2.0102981047376716,
+    "yaw": 0.6766402185952238,
+    "t": 26.045,
+    "ok": true,
+    "plan_blocked_at_spawn": true,
+    "replan_s": 1.06,
+    "min_box_clearance_m": 0.77
+   },
+   {
+    "x": -2.2956351607387546,
+    "y": -2.106555506684714,
+    "yaw": 0.599522616693704,
+    "t": 27.845000000000002,
+    "ok": true,
+    "plan_blocked_at_spawn": true,
+    "replan_s": 0.91,
+    "min_box_clearance_m": 0.769
+   },
+   {
+    "x": -2.38716806005192,
+    "y": -2.0551066838965824,
+    "yaw": 0.6935680120049422,
+    "t": 26.64,
+    "ok": true,
+    "plan_blocked_at_spawn": true,
+    "replan_s": 0.59,
+    "min_box_clearance_m": 0.771
+   }
+  ],
+  "all_plans_blocked_at_spawn": true,
+  "max_replan_s": 1.06,
+  "min_box_clearance_m": 0.769
+ },
+ "acceptance": "success_rate >= 1.0; all_plans_blocked_at_spawn == True; max_replan_s <= 3.0; min_box_clearance_m >= 0.25",
+ "checks": {
+  "success_rate": true,
+  "all_plans_blocked_at_spawn": true,
+  "max_replan_s": true,
+  "min_box_clearance_m": true
+ },
+ "command": "python3 run.py 10.08  (up.sh room; nav.py replan) x 3"
+}

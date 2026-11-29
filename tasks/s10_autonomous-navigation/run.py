@@ -2,6 +2,7 @@
 """Stage 10 acceptance tests. Each task starts the stack it needs (up.sh, a fresh stack per run) and stops it at the end.
 usage: python3 run.py <task-id>|all          e.g. python3 run.py 10.04
 Writes results/<id>.json, and per run results/runs/<id>_<k>.json + .csv (true track). Thresholds: acceptance.json.
+With COSTMAPS=1 every run of the multi-run tasks also saves its global costmaps to logs/ (costmap_log.py).
 With VIDEO=1 the first run of 10.08 is also recorded from the spectator camera to media/ (wrap it in flock /tmp/go2_render.lock)."""
 import json, math, os, pathlib, re, signal, subprocess, sys, time
 
@@ -14,7 +15,7 @@ ACC = json.loads((HERE / 'acceptance.json').read_text())
 RES, RUNS, LOGS = HERE / 'results', HERE / 'results/runs', HERE / 'logs'
 PY = '/usr/bin/python3'
 ARENA = (str(ROOT / 'src/go2_nav_sim/worlds/arena.world'), str(ROOT / 'src/go2_nav_sim/maps/arena.yaml'))
-WAYPOINTS = ['-4.5,-0.8,0.0', '-0.4,-3.8,1.5708', ','.join(map(str, mw.WORLDS['obstacles']['goal']))]
+WAYPOINTS = [-4.5, -0.8, 0.0, -0.4, -3.8, 1.5708, *mw.WORLDS['obstacles']['goal']]      # x y yaw per waypoint
 P11, P13 = ROOT / 'projects/p11_command-arbitration', ROOT / 'projects/p13_behaviour-trees'
 TASKS = {}
 
@@ -81,9 +82,27 @@ def judge(tid, m, command):
                      for k, c in checks.items())
     status = 'verified' if all(verdicts.values()) else 'failed'
     out = dict(id=tid, status=status, metrics=m, acceptance=text, checks=verdicts, command=command)
+    pooled(tid, out, m)
+    status = out['status']
     (RES / f'{tid}.json').write_text(json.dumps(out, indent=1))
     print(f'{tid} {status}: ' + ', '.join(f'{k}={m.get(k)}' for k in checks))
     return status
+
+
+def pooled(tid, out, m):
+    """A repeated test is judged on every batch on record (curriculum/spec.md: a flaky task is failed, with its pass count).
+    results/pooled.json holds the batches per task id since its code last changed; this invocation's batch (runs with ok) is
+    added to it. verified only when every run on record passed. A task without an entry is left alone."""
+    f = RES / 'pooled.json'
+    P = json.loads(f.read_text()) if f.exists() else {}
+    if tid not in P:
+        return
+    B = P[tid]['batches']
+    B.append(dict(passed=sum(bool(r['ok']) for r in m['runs']), runs=len(m['runs']),
+                  source=f'results/{tid}.json of run.py {tid}, {time.strftime("%Y-%m-%d %H:%M")}'))
+    f.write_text(json.dumps(P, indent=1) + '\n')
+    k, n = sum(b['passed'] for b in B), sum(b['runs'] for b in B)
+    out.update(pooled_passed=k, pooled_runs=n, flaky=0 < k < n, status=out['status'] if k == n else 'failed')
 
 
 def keep_warnings(tid, k):
@@ -96,7 +115,11 @@ def runs_of(tid, mode, world, args, map_=None):
     runs = []
     for k in range(ACC[tid]['runs']):
         up(world, map_)
+        cm = subprocess.Popen([PY, str(HERE / 'costmap_log.py'), str(LOGS / f'{tid}_{k}_costmaps.npz')], cwd=ROOT,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) if os.environ.get('COSTMAPS') == '1' else None
         runs.append(mission(tid, k, mode, world, *args))
+        if cm:
+            cm.send_signal(signal.SIGINT); cm.wait(timeout=30)
         keep_warnings(tid, k)
         stop()
     return runs
@@ -150,15 +173,16 @@ def reject(tid):
     up('one_obstacle')
     r = mission(tid, 0, 'reject', 'one_obstacle', bx, by, 0.0, 8.0, 8.0, 0.0)
     nav_log = (LOGS / 'nav.log').read_text(errors='replace')
+    keep_warnings(tid, 0)
     stop()
     legs = r['legs'] if r else []
-    pattern = r'(Failed to create plan[^\n]*|off the global costmap[^\n]*|GridBased plugin failed[^\n]*|Goal failed[^\n]*|Aborting handle[^\n]*)'
+    pattern = r'\]: ([^\n]*(?:failed to create plan|off the global costmap|failed to generate a valid path)[^\n]*)'
     m = dict(goals=[l['goal'] for l in legs], status=[l['status'] for l in legs], status_name=[l['status_name'] for l in legs],
              time_to_abort_s=[l['sim_time_s'] for l in legs], displacement_m=[l['max_displacement_m'] for l in legs],
              all_aborted=len(legs) == 2 and all(l['status'] == 6 for l in legs),
              max_time_to_abort_s=max((l['sim_time_s'] for l in legs), default=None),
              max_displacement_m=max((l['max_displacement_m'] for l in legs), default=None),
-             planner_log=sorted(set(re.sub(r'^.*?\]: ', '', s) for s in re.findall(pattern, nav_log)))[:6])
+             planner_log=sorted(set(re.findall(pattern, nav_log, re.I)))[:6])
     return judge(tid, m, f'python3 run.py {tid}  (up.sh one_obstacle; nav.py reject {bx} {by} 0 8 8 0)')
 
 
@@ -167,7 +191,7 @@ def cancel(tid):
     up('room')
     r = mission(tid, 0, 'cancel', 'room', '--n', ACC[tid]['runs'])
     stop()
-    legs = r['legs'] if r else []
+    legs = [l for l in r['legs'] if l.get('t_cancel')] if r else []
     m = dict(trials=[{k: l.get(k) for k in ('status_name', 'stop_s', 'walked_after_cancel_m')} for l in legs],
              all_canceled=len(legs) == ACC[tid]['runs'] and all(l['status'] == 5 for l in legs),
              max_stop_s=max((l['stop_s'] for l in legs), default=None) if all(l.get('stop_s') is not None for l in legs) else None,
@@ -205,16 +229,20 @@ def override(tid):
     rc, txt = sh(f'{PY} {P11}/measure.py override --csv {csv}', timeout=900)
     end_bg(p)
     (RUNS / f'{tid}_override.txt').write_text(txt)
+    return judge(tid, parse_override(txt), f'python3 run.py {tid}  (up.sh arena, NAV=0; ros2 launch {P11.relative_to(ROOT)}/arbitration.launch.py; '
+                                           f'{P11.relative_to(ROOT)}/measure.py override)')
+
+
+def parse_override(txt):
+    """Numbers from the output of project 11's measure.py override."""
     lat = dict(re.findall(r'key -> (\S+)\s+(\d+) ms', txt))
     back = re.search(r'Nav2 back on cmd_vel ([\d.]+) s', txt)
-    res = re.search(r'nav: (RESULT .*)', txt)
-    m = dict(key_latency_ms={k: int(v) for k, v in lat.items()},
+    res = re.search(r'nav2?: (RESULT .*)', txt)
+    return dict(key_latency_ms={k: int(v) for k, v in lat.items()},
              key_to_cmd_vel_ms=int(lat['cmd_vel']) if 'cmd_vel' in lat else None,
              nav2_back_s=float(back.group(1)) if back else None,
              nav2_result=res.group(1) if res else None,
              goal_succeeded=bool(res and 'SUCCEEDED' in res.group(1)))
-    return judge(tid, m, f'python3 run.py {tid}  (up.sh arena, NAV=0; ros2 launch {P11.relative_to(ROOT)}/arbitration.launch.py; '
-                         f'{P11.relative_to(ROOT)}/measure.py override)')
 
 
 @task('10.12')
@@ -231,27 +259,40 @@ def waypoints(tid):
         missed.append(l['missed'])
     m.update(missed_waypoints=missed, max_waypoint_error_m=round(max(errs), 3) if errs else None,
              success_rate=round(sum(bool(r) and ok(r['legs'][0]) and not r['legs'][0]['missed'] for r in runs) / len(runs), 3))
-    return judge(tid, m, f'python3 run.py {tid}  (up.sh obstacles; nav.py waypoints {" ".join(WAYPOINTS)}) x {len(runs)}')
+    return judge(tid, m, f'python3 run.py {tid}  (up.sh obstacles; nav.py waypoints {" ".join(map(str, WAYPOINTS))}) x {len(runs)}')
 
 
 @task('10.13')
 def patrol(tid):
-    up(*ARENA, nav=False)
-    p = launch_bg(f'ros2 launch {P13}/nav_bt.launch.py bt_xml:={P13}/trees/patrol.xml', LOGS / 'nav_bt.log', 2)
-    bt = open(RUNS / f'{tid}_bt.log', 'w')
-    btp = subprocess.Popen([PY, str(P13 / 'bt_log.py'), '--gt', str(RUNS / f'{tid}_gt.csv')], cwd=ROOT, stdout=bt,
-                           stderr=subprocess.STDOUT, start_new_session=True)
-    rc, txt = sh(f'{PY} src/go2_nav_sim/scripts/go_to_goal.py -4.5 -3.5 -2.03', timeout=900)
-    time.sleep(2); btp.send_signal(signal.SIGINT); btp.wait(timeout=20); bt.close()
-    end_bg(p)
-    log = (RUNS / f'{tid}_bt.log').read_text()
-    res = re.search(r'RESULT (\S+)\s+sim_time ([\d.]+) s\s+ground-truth final error ([\d.]+) m', txt)
-    legs = re.findall(r'^\s*([\d.]+)\s+(Leg\w+|At\w+|Repeat)\s+RUNNING\s+-> (\w+)', log, re.M)
-    m = dict(go_to_goal=res.group(0) if res else txt[-300:], tree_events=[' '.join(x) for x in legs],
-             patrol_succeeded=any(n == 'Repeat' and s == 'SUCCESS' for _, n, s in legs) and bool(res and res.group(1) == 'SUCCEEDED'),
-             sim_time_s=float(res.group(2)) if res else None, final_error_m=float(res.group(3)) if res else None)
+    """Project 13's patrol tree, `runs` times, each on a fresh stack. Per run: results/runs/10.13_<k>_bt.log (tree states) and
+    10.13_<k>_gt.csv (true track), and the Nav2 warnings. success_rate counts the runs with Repeat SUCCESS, RESULT SUCCEEDED
+    and a final error within final_error_m."""
+    runs = []
+    for k in range(ACC[tid]['runs']):
+        up(*ARENA, nav=False)
+        p = launch_bg(f'ros2 launch {P13}/nav_bt.launch.py bt_xml:={P13}/trees/patrol.xml', LOGS / 'nav_bt.log', 2)
+        bt = open(RUNS / f'{tid}_{k}_bt.log', 'w')
+        btp = subprocess.Popen([PY, str(P13 / 'bt_log.py'), '--gt', str(RUNS / f'{tid}_{k}_gt.csv')], cwd=ROOT, stdout=bt,
+                               stderr=subprocess.STDOUT, start_new_session=True)
+        rc, txt = sh(f'{PY} src/go2_nav_sim/scripts/go_to_goal.py -4.5 -3.5 -2.03', timeout=900)
+        time.sleep(2); btp.send_signal(signal.SIGINT); btp.wait(timeout=20); bt.close()
+        lines = [l for l in (LOGS / 'nav_bt.log').read_text(errors='replace').splitlines() if '[WARN]' in l or '[ERROR]' in l]
+        (RUNS / f'{tid}_{k}_nav_warnings.log').write_text('\n'.join(lines) + '\n')
+        end_bg(p)
+        log = (RUNS / f'{tid}_{k}_bt.log').read_text()
+        res = re.search(r'RESULT (\S+)\s+sim_time ([\d.]+) s\s+ground-truth final error ([\d.]+) m', txt)
+        legs = re.findall(r'^\s*([\d.]+)\s+(Leg\w+|At\w+|Repeat)\s+RUNNING\s+-> (\w+)', log, re.M)
+        r = dict(go_to_goal=res.group(0) if res else txt[-300:], tree_events=[' '.join(x) for x in legs],
+                 patrol_succeeded=any(n == 'Repeat' and s_ == 'SUCCESS' for _, n, s_ in legs) and bool(res and res.group(1) == 'SUCCEEDED'),
+                 sim_time_s=float(res.group(2)) if res else None, final_error_m=float(res.group(3)) if res else None)
+        r['ok'] = r['patrol_succeeded'] and r['final_error_m'] is not None and r['final_error_m'] <= ACC['_common']['final_error_m']
+        print(f"  {tid} run {k}: {r['go_to_goal'] if res else 'no RESULT line'}; last tree events {r['tree_events'][-2:]}", flush=True)
+        runs.append(r)
+    errs = [r['final_error_m'] for r in runs if r['final_error_m'] is not None]
+    m = dict(runs=runs, n_runs=len(runs), success_rate=round(sum(r['ok'] for r in runs) / len(runs), 3),
+             patrol_succeeded=all(r['patrol_succeeded'] for r in runs), final_error_m=max(errs) if len(errs) == len(runs) else None)
     return judge(tid, m, f'python3 run.py {tid}  (up.sh arena, NAV=0; ros2 launch {P13.relative_to(ROOT)}/nav_bt.launch.py '
-                         f'bt_xml:=.../trees/patrol.xml; bt_log.py; go_to_goal.py -4.5 -3.5 -2.03)')
+                         f'bt_xml:=.../trees/patrol.xml; bt_log.py; go_to_goal.py -4.5 -3.5 -2.03) x {len(runs)}')
 
 
 @task('10.14')

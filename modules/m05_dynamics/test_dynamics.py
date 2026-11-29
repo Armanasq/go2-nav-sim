@@ -7,6 +7,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent)); sys.path.insert(0, str(HERE))
 from common import GO2_XML  # noqa: E402
 _spec = importlib.util.spec_from_file_location('m05_validate', HERE / 'validate.py')
+assert _spec is not None and _spec.loader is not None
 V = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(V)
 
 pytestmark = pytest.mark.skipif(not GO2_XML.exists(), reason='run modules/fetch_go2.sh first')
@@ -63,3 +64,10 @@ def test_squat_kkt_forces():
     r = V.squat(duration=1.5)[1]
     ok(r, 'squat_force_rms_over_mg', 'squat_force_max_over_mg')
     assert V.check('squat_condim3_eom_residual_max', V.squat(duration=0.5, condim=3)[1]['squat_eom_residual_max'])
+
+
+def test_quat_angle_resolves_small_rotations():
+    q = np.array([0.6, 0.0, 0.8, 0.0])
+    for ang in (1e-12, 1e-3, 3.0):
+        assert abs(V.quat_angle(q, V.quat_integrate(q, np.array([0.0, 0.0, 1.0]), ang)) - ang) < 1e-14 + 1e-12 * ang
+    assert V.quat_angle(q, -q) == 0.0                  # q and -q are the same rotation

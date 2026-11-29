@@ -1,0 +1,96 @@
+{
+  "id": "11.07",
+  "title": "Step over vs go around",
+  "status": "verified",
+  "metrics": {
+    "runs": {
+      "low": {
+        "h": 0.02,
+        "h_detected": 0.02237857364673933,
+        "decision": "step_over",
+        "crossed_bar": true,
+        "outcome": "arrived",
+        "goal_dist_m": 0.1280811280252831,
+        "max_true_step_on_path_m": 0.02,
+        "max_tilt_deg": 6.067089955689661,
+        "fell": false,
+        "contacts": 0,
+        "time_s": 16.25500000000011,
+        "path_length_m": 2.6183963397577825,
+        "n_replans": 6,
+        "tilt_removed_deg_median": 0.22456168245177105,
+        "tilt_removed_deg_max": 0.9976146860379725,
+        "n_views": 6,
+        "n_views_skipped": 0,
+        "n_lethal_cells": 3763
+      },
+      "high": {
+        "h": 0.1,
+        "h_detected": 0.10231794527573297,
+        "decision": "go_around",
+        "crossed_bar": false,
+        "outcome": "arrived",
+        "goal_dist_m": 0.14893289129314602,
+        "max_true_step_on_path_m": 0.0,
+        "max_tilt_deg": 4.391906605423797,
+        "fell": false,
+        "contacts": 0,
+        "time_s": 23.180000000000064,
+        "path_length_m": 3.746405287865493,
+        "n_replans": 9,
+        "tilt_removed_deg_median": 0.21590109102058525,
+        "tilt_removed_deg_max": 1.2353597795541027,
+        "n_views": 9,
+        "n_views_skipped": 0,
+        "n_lethal_cells": 5028
+      }
+    },
+    "decision_low": "step_over",
+    "decision_high": "go_around",
+    "reached_low": true,
+    "reached_high": true,
+    "n_falls": 0,
+    "high_bar_contacts": 0,
+    "limit_m": 0.03
+  },
+  "acceptance": "decision_low == step_over; decision_high == go_around; reached_low == True; reached_high == True; n_falls == 0; high_bar_contacts == 0. Basis: Two bars across the lane, 0.06 m deep and 1.0 m wide, 1.2 m ahead: limit - 0.01 m (was 0.03 m, see changes) and 0.10 m high. Rule: step over when the bar height from the depth height grid plus 2 sigma (11.01) is at most the limit; otherwise go around on the stage's own A* over the 2.5D grid (terrain.step_cost, replanned every second from new depth and lidar data). Goal 1.5 m past the bar on the lane; reached = ground-truth base within 0.25 m of it. Contact = any foot centre or the trunk footprint (0.70 x 0.31 m) overlapping the 10 cm bar at any time.",
+  "checks": {
+    "decision_low": {
+      "value": "step_over",
+      "rule": "== step_over",
+      "passed": true
+    },
+    "decision_high": {
+      "value": "go_around",
+      "rule": "== go_around",
+      "passed": true
+    },
+    "reached_low": {
+      "value": true,
+      "rule": "== True",
+      "passed": true
+    },
+    "reached_high": {
+      "value": true,
+      "rule": "== True",
+      "passed": true
+    },
+    "n_falls": {
+      "value": 0,
+      "rule": "== 0",
+      "passed": true
+    },
+    "high_bar_contacts": {
+      "value": 0,
+      "rule": "== 0",
+      "passed": true
+    }
+  },
+  "outputs": [
+    "figures/11.07_low.png",
+    "figures/11.07_high.png"
+  ],
+  "command": "/usr/bin/python3 tasks/s11_perceptive-locomotion/run.py 11.07",
+  "wall_s": 77.2,
+  "load_avg_1min": 63.3
+}

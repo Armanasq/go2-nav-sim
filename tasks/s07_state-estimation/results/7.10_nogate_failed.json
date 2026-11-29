@@ -1,0 +1,40 @@
+{
+  "id": "7.10",
+  "title": "Simple Kalman filter",
+  "status": "failed",
+  "metrics": {
+    "kf_rmse_m": 1.5427377460201246,
+    "meas_rmse_m": 1.6197759937280054,
+    "dead_reckoning_rmse_m": 0.09246730009839334,
+    "kf_rmse_over_meas_rmse": 0.9524389495793347,
+    "measurement_sd_m": 0.0035628584103949623,
+    "q": 0.1,
+    "kf_speed_ms": 0.7733815360598888,
+    "true_speed_ms": 0.24307469487030103,
+    "speed_error_pct_abs": 218.16620667673655,
+    "nis_mean": 68024.12722393795,
+    "nis_within_95pct": 0.15151515151515152,
+    "updates": 100,
+    "start_range_m": 10.332104410443987
+  },
+  "acceptance": "kf_rmse_over_meas_rmse <= 1.0; speed_error_pct_abs <= 5.0. Basis: stand 2 s on A facing the east wall, walk 10 s at 0.25 m/s. Measurement = start range minus the median of the 5 /scan beams around 0 deg; constant-velocity Kalman filter [p, v] written in estimation.py, v0 = the commanded speed, R from the standing range spread, q = 0.1 m2/s3. Position errors against the /odom_gt displacement along x while walking; speed = filter v averaged over the last 5 s against the true mean speed there",
+  "checks": {
+    "kf_rmse_over_meas_rmse": {
+      "value": 0.9524389495793347,
+      "rule": "<= 1.0",
+      "passed": true
+    },
+    "speed_error_pct_abs": {
+      "value": 218.16620667673655,
+      "rule": "<= 5.0",
+      "passed": false
+    }
+  },
+  "outputs": [
+    "figures/7.10_kalman_nogate.png"
+  ],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.10",
+  "world": "arena",
+  "wall_s": 32.4,
+  "note": "first run, filter without an innovation gate; kept as the failure that motivated the gate"
+}

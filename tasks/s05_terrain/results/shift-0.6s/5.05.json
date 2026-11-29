@@ -1,0 +1,163 @@
+{
+  "id": "5.05",
+  "command": "python run.py 5.05",
+  "measured": {
+    "step_height_m": 0.05,
+    "n_trials": 5,
+    "start_distances_m": [
+      0.25418306866149903,
+      0.274183068661499,
+      0.294183068661499,
+      0.31418306866149903,
+      0.33418306866149905
+    ],
+    "planned_stop_m": 0.08,
+    "stop_distances_m": [
+      0.08122491356755068,
+      0.08086769439738406,
+      0.08029550856961165,
+      0.07966696937349915,
+      0.08293534998385543
+    ],
+    "max_stop_distance_error_m": 0.0029353499838554314,
+    "fl_success_rate": 1.0,
+    "min_fl_edge_clearance_m": 0.03797342538953253,
+    "max_fl_placement_error_m": 0.005551837645445426,
+    "max_fl_placement_error_body_m": 0.0022677654746925376,
+    "fl_heights_above_platform_m": [
+      0.010603178477238628,
+      0.010575423050359994,
+      0.010552111593748498,
+      0.010539184719975545,
+      0.01048004289541625
+    ],
+    "max_roll_error_deg": 2.85215585470224,
+    "max_pitch_error_deg": 1.0771298202572468,
+    "max_abs_roll_deg": 2.850303189078712,
+    "max_abs_pitch_deg": 2.531958658254188,
+    "max_torque_fraction": 0.39775860816603376,
+    "n_other_contacts_max": 0,
+    "n_other_contact_samples": 0,
+    "max_stance_slip_m": 0.01210404910524976,
+    "max_placement_error_m": 0.005551837645445426,
+    "max_placement_error_body_m": 0.0026808705725928665,
+    "min_edge_clearance_m": 0.03797342538953253,
+    "min_landing_edge_distance_m": 0.07869166744332862,
+    "workspace": {
+      "rise_x_m": [
+        -0.06,
+        -0.049999999999999996,
+        -0.039999999999999994,
+        -0.03,
+        -0.019999999999999997,
+        -0.009999999999999995,
+        0.0,
+        0.010000000000000009,
+        0.020000000000000004,
+        0.03,
+        0.04000000000000001,
+        0.05,
+        0.06,
+        0.07,
+        0.08000000000000002,
+        0.09,
+        0.1
+      ],
+      "rise_m": [
+        0.186,
+        0.179,
+        0.17400000000000002,
+        0.17,
+        0.167,
+        0.166,
+        0.165,
+        0.165,
+        0.167,
+        0.169,
+        0.17300000000000001,
+        0.178,
+        0.184,
+        0.192,
+        0.203,
+        0.218,
+        0.245
+      ],
+      "min_rise_m": 0.165,
+      "x_at_min_rise_m": 0.0,
+      "z_stand_m": 0.009214417858178038,
+      "swing_allowance_m": 0.05278558214182196,
+      "h_kinematic_m": 0.11221441785817804,
+      "trunk_lowest_m": 0.16817958725980015,
+      "h_trunk_m": 0.14817958725980016,
+      "first_height_m": 0.05
+    },
+    "outcomes": [
+      "done",
+      "done",
+      "done",
+      "done",
+      "done"
+    ]
+  },
+  "outputs": [
+    "figures/5-05_workspace.png",
+    "figures/5-05_geometry.png"
+  ],
+  "title": "One foot onto a low platform",
+  "status": "failed",
+  "checks": {
+    "fl_success_rate": {
+      "value": 1.0,
+      "rule": "min 0.8",
+      "passed": true
+    },
+    "max_stop_distance_error_m": {
+      "value": 0.0029353499838554314,
+      "rule": "max 0.029",
+      "passed": true
+    },
+    "min_fl_edge_clearance_m": {
+      "value": 0.03797342538953253,
+      "rule": "min 0.005",
+      "passed": true
+    },
+    "max_fl_placement_error_m": {
+      "value": 0.005551837645445426,
+      "rule": "max 0.018",
+      "passed": true
+    },
+    "max_roll_error_deg": {
+      "value": 2.85215585470224,
+      "rule": "max 5.0",
+      "passed": true
+    },
+    "max_pitch_error_deg": {
+      "value": 1.0771298202572468,
+      "rule": "max 5.0",
+      "passed": true
+    },
+    "max_torque_fraction": {
+      "value": 0.39775860816603376,
+      "rule": "max 0.8",
+      "passed": true
+    },
+    "max_stance_slip_m": {
+      "value": 0.01210404910524976,
+      "rule": "max 0.01",
+      "passed": false
+    },
+    "n_other_contacts_max": {
+      "value": 0,
+      "rule": "equals 0",
+      "passed": true
+    },
+    "min_landing_edge_distance_m": {
+      "value": 0.07869166744332862,
+      "rule": "min 0.022",
+      "passed": true
+    }
+  },
+  "mujoco": "3.17.0",
+  "wall_s": 1487.7,
+  "load_avg_1min": 35.5
+}

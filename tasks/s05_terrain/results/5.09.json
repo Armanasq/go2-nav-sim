@@ -1,0 +1,125 @@
+{
+  "id": "5.09",
+  "command": "python run.py 5.09",
+  "measured": {
+    "descent_slip_by_height_m": {
+      "50mm": [
+        0.0011068645084477396,
+        0.0011186210999714551,
+        0.0010985973136502475,
+        0.0010958718631234182,
+        0.0010905413863054503
+      ],
+      "70mm": [
+        0.0011634645492520097,
+        0.0011745993727504385,
+        0.0011618987739132804,
+        0.0011590575381364764,
+        0.0011550378770441832
+      ],
+      "90mm": [
+        0.0012434720698730158,
+        0.0012369374219691458,
+        0.0012365365253640026,
+        0.0012334555926827213,
+        0.0012307317015593242
+      ],
+      "110mm": [
+        0.0013293313585460145,
+        0.001312724460233327,
+        0.0013309355660149841,
+        0.0013190616199371431,
+        0.0013177442635193784
+      ],
+      "130mm": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "step_height_m": 0.05,
+    "n_trials": 5,
+    "n_descents_tried": 5,
+    "descent_success_rate": 1.0,
+    "max_successful_descent_height_m": 0.11,
+    "descent_rate_by_height": {
+      "50mm": 1.0,
+      "70mm": 1.0,
+      "90mm": 1.0,
+      "110mm": 1.0,
+      "130mm": 0.0
+    },
+    "falls": 0,
+    "failure_reasons_by_height": {
+      "50mm": [],
+      "70mm": [],
+      "90mm": [],
+      "110mm": [],
+      "130mm": []
+    },
+    "max_roll_error_deg": 0.5724881297199449,
+    "max_pitch_error_deg": 0.36548946560954043,
+    "max_abs_roll_deg": 0.834310315200625,
+    "max_abs_pitch_deg": 8.339018712455657,
+    "max_torque_fraction": 0.3961814710611634,
+    "n_other_contacts_max": 0,
+    "n_other_contact_samples": 0,
+    "max_stance_slip_m": 0.0011186210999714551,
+    "max_placement_error_m": 0.0073016755414802275,
+    "max_placement_error_body_m": 0.0031500970196687277,
+    "min_edge_clearance_m": 0.021231376333139214,
+    "min_landing_edge_distance_m": 0.04621346042541441
+  },
+  "outputs": [
+    "figures/5-09_side_view.png"
+  ],
+  "title": "Descend one step",
+  "status": "verified",
+  "checks": {
+    "descent_success_rate": {
+      "value": 1.0,
+      "rule": "min 0.8",
+      "passed": true
+    },
+    "max_roll_error_deg": {
+      "value": 0.5724881297199449,
+      "rule": "max 5.0",
+      "passed": true
+    },
+    "max_pitch_error_deg": {
+      "value": 0.36548946560954043,
+      "rule": "max 5.0",
+      "passed": true
+    },
+    "max_torque_fraction": {
+      "value": 0.3961814710611634,
+      "rule": "max 0.8",
+      "passed": true
+    },
+    "max_stance_slip_m": {
+      "value": 0.0011186210999714551,
+      "rule": "max 0.01",
+      "passed": true
+    },
+    "n_other_contacts_max": {
+      "value": 0,
+      "rule": "equals 0",
+      "passed": true
+    },
+    "min_edge_clearance_m": {
+      "value": 0.021231376333139214,
+      "rule": "min 0.005",
+      "passed": true
+    },
+    "min_landing_edge_distance_m": {
+      "value": 0.04621346042541441,
+      "rule": "min 0.022",
+      "passed": true
+    }
+  },
+  "mujoco": "3.17.0",
+  "wall_s": 0.7,
+  "load_avg_1min": 36.2
+}

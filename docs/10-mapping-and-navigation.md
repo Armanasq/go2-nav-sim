@@ -7,8 +7,8 @@
 | Before you start | [Chapter 9](09-state-estimation.md) done: `estimation.launch.py` publishes `odom` → `base_footprint`. RViz opens `src/go2_nav_sim/rviz/go2.rviz` ([chapter 6](06-import-the-go2.md)). |
 | You will learn | how slam_toolbox owns the `map` frame while mapping; Save vs Serialise; why a map display needs Transient Local QoS; how AMCL gets its initial pose; goals from RViz and from a Simple Commander script; how to score a run you did not localise with ground truth; where 2D Nav2 is wrong for a quadruped. |
 
-The stack you started in [chapter 3](03-install-and-first-run.md) navigates on `maps/arena.yaml`, a map drawn by a generator. This chapter
-replaces it with one you build. Part A makes the map, part B navigates on it, part C lists the assumptions under both.
+The stack you started in [chapter 3](03-install-and-first-run.md) navigates on `maps/arena_xfine.yaml`, a 1.25 cm map drawn by a
+generator from the world file (`scripts/make_arena.py`). This chapter replaces it with one you build. Part A makes the map, part B navigates on it, part C lists the assumptions under both.
 
 ![ROS 2 graph of the navigation stack: nodes, topics and actions from Gazebo through Nav2 to CHAMP](img/c09-ch10-nav-graph.png)
 *Nodes and the topics, transforms and actions between them, from `launch/nav.launch.py`, `launch/estimation.launch.py` and Humble's Nav2 bringup.*
@@ -32,7 +32,7 @@ sleep 20; grep -m1 " pose=" logs/est.log
 ```
 
 ```
-[lidar_odom.py-2] [INFO] [...] [lidar_odom]: #50 pose=(0.00,-0.00,0deg) matches=281 rms=0.013 map=278 fails=0
+[lidar_odom.py-2] [INFO] [...] [lidar_odom]: #50 pose=(0.01,-0.00,0deg) matches=280 rms=0.013 map=280 fails=0 gyro_bias=+0.00000
 ```
 
 Check: `ros2 run tf2_ros tf2_echo odom base_footprint` prints a transform, and `ros2 run tf2_ros tf2_echo map odom` waits with
@@ -95,8 +95,7 @@ currently:	speed 0.25	turn 0.50
 
 The default speeds (0.5 m/s, 1.0 rad/s) are above CHAMP's limits (0.3 m/s, 0.5 rad/s), so CHAMP would clip them;
 [chapter 7](07-make-it-walk.md) measures this. The two parameters start teleop at 0.25 m/s and 0.5 rad/s, which keeps the scans
-sharp. Pressing `x` does not get there quickly: each press multiplies the linear speed by 0.9, so it takes seven presses from 0.5
-to reach 0.24 m/s. A route that covers this arena: east
+sharp; set them on the command line, because the `x` key lowers the speed only by 10 % per press. A route that covers this arena: east
 along the south wall, north along the east wall, west between the tall box and the blue pillar, west past the orange pillar, a loop
 through the north-west corner, then south along the west wall back to the start.
 
@@ -105,7 +104,7 @@ For this page I drove that route with a short waypoint script on `/odom_gt` inst
 **Views → Type** to TopDownOrtho to see the whole map.
 
 ![RViz top-down view during mapping: walls, boxes and pillars appear in the map as the robot passes them](img/c10-mapping-rviz.png)
-*After about a third of the route (RViz, `go2.rviz` switched to a top-down view, cropped to the east part of the arena): walls and obstacles seen so far, with the scan in red on their edges. Obstacle interiors stay unknown (dark grey).*
+*After about a third of the route (RViz, `go2.rviz` switched to a top-down view, cropped to the central part of the arena, east and west walls out of frame): walls and obstacles seen so far, with the scan in red on their edges. Obstacle interiors stay unknown (dark grey).*
 
 Check: the walls in RViz are single thin lines. A wall drawn twice, a few degrees apart, means the scan matching failed somewhere;
 drive back over that area or restart.
@@ -140,8 +139,10 @@ occupied_thresh: 0.65
 free_thresh: 0.25
 ```
 
-Check: `origin` is near (−1.5, −1.9). The robot started 1.5 m from the west wall and 1.5 m from the south wall, and the image
-starts a little outside the walls.
+Check: `origin` x is about −1.5 to −1.6 and y about −1.5 to −2.0. The robot started 1.5 m from the west wall and 1.5 m from the
+south wall, and the image starts a little outside the walls. y varies with the robot's heading when the estimator came up: the map
+is turned by that angle, and a turned rectangle has a larger bounding box. A second run, turned by almost nothing, gave origin
+(−1.58, −1.53) and a 240 × 202 map; the 2.54° turn of the run above gave (−1.52, −1.93) and 246 × 208.
 
 ### 1.5 Serialise the pose graph and compare it with Save
 
@@ -201,6 +202,8 @@ ros2 topic info -v /map | grep -E "Reliability|Durability"
 
 map_server is a lifecycle node: until `lifecycle_bringup` configures and activates it, it publishes nothing.
 
+Check: `ros2 topic info -v /map` shows `RELIABLE` and `TRANSIENT_LOCAL`, as above.
+
 ### 2.2 See why the Map display needs Transient Local
 
 Objective: understand why a map that is published once can be invisible.
@@ -230,14 +233,17 @@ origin:
 ```
 
 ![RViz with two Map displays on /map: the Transient Local one shows the saved map and reports Status Ok, the Volatile one shows a warning and nothing](img/c10-reloaded-map.png)
-*The reloaded map in RViz. Same topic, two displays: Transient Local draws it, Volatile warns and draws nothing. Global Status is red because nothing publishes TF in this step, so the fixed frame `map` has no transform to the robot. The map is turned by about 2.5°: its frame is the robot's heading when mapping began.*
+*The reloaded map in RViz. Same topic, two displays: Transient Local draws it, Volatile warns and draws nothing. Global Status is red because nothing publishes `map` → `odom` in this step (the simulator and estimator from 1.1 still publish `odom` → `base_footprint`), so the fixed frame `map` has no transform to the robot. The map is turned by about 2.5°: its frame is the robot's heading when mapping began.*
 
 Check: in RViz, the Map display's **Topic → Durability Policy** is Transient Local and the map appears. Every Map display in
 `go2.rviz` is already set this way.
 
 ## Part B: Localise and navigate without ground truth
 
-Part B navigates on the finished map from part A, not on a map still being built. I tried planning while mapping: Nav2 rejects a
+Part B navigates on the finished map from part A, not on a map still being built. The runs of parts A and B shown here were
+made before the stack's last changes, with CHAMP's constant trunk transform (`base_tf:=champ`), the EKF heading from the gyro
+alone (`ekf_yaw:=imu`) and Humble's stock AMCL motion noise; the commands are the same on the current stack, and the full stack
+on its own map now localises to 4.2 to 5.3 cm AMCL RMSE (README). I did not rerun parts A and B on the current defaults. I tried planning while mapping: Nav2 rejects a
 goal outside the current global costmap ("goal is off the global costmap"), and from the start corner the obstacles hide most of
 the arena, so B is not in the map yet. A rolling-window global costmap accepted the goal but did not give a usable plan. Mapping
 while navigating needs either goals inside the known area or an exploration strategy that picks frontier goals, which this
@@ -249,7 +255,15 @@ repository does not include.
 
 Objective: AMCL, the costmaps and the planners running on `my_arena.yaml`.
 
-Stop map_server (`kill %1` or Ctrl+C). Restart the simulator and estimator as in 1.1 so the robot stands at the start again, then:
+Stop everything from part A, including map_server and the simulator and estimator still running from 1.1:
+
+```bash
+bash scripts/stop.sh
+```
+
+`stop.sh` also closes RViz; start it again as in 1.3 when you reach 3.2. Then start the simulator and estimator as in 1.1, so the
+robot stands at the start again. Starting a second `sim.launch.py` while
+the first still holds the Gazebo port fails with `gzserver` exit code 255 ([chapter 12](12-troubleshooting.md)). Then:
 
 ```bash
 ros2 launch go2_nav_sim nav.launch.py map:=$HOME/go2_maps/my_arena.yaml mapper:=false > logs/nav.log 2>&1 &
@@ -262,7 +276,8 @@ sleep 15; grep -c "Managed nodes are active" logs/nav.log
 
 `mapper:=false` leaves out the passive slam_toolbox; it has nothing to add on a map you already have.
 
-Check: 2 means both lifecycle managers (localisation and navigation) are active. It took 7 s here.
+Check: 2 means both lifecycle managers (localisation and navigation) are active. It took 7 s here; a later rerun of this
+stop, restart and launch sequence (on `maps/arena.yaml`, the default then) gave 2 within 5 s.
 
 ### 3.2 Give AMCL its initial pose with 2D Pose Estimate
 
@@ -324,8 +339,11 @@ publishes no `map` frame and Nav2's costmaps never finish starting.
 ![Sequence diagram: an initial pose stamped now is dropped by AMCL; one stamped zero is accepted and repeated until /amcl_pose agrees](img/c09-ch10-initialpose.png)
 *The TF timing race behind "Failed to transform initial pose in time", and the zero-stamp repeat in `go_to_goal.py`.*
 
-The shortcut only works on `maps/arena.yaml`, whose frame is the simulator's world frame. On your map the true pose would first have
-to be moved into the map frame, and on a real robot there is no true pose at all.
+The shortcut only works on the generated arena maps (`maps/arena_xfine.yaml`, the default, and the coarser `arena_fine.yaml` and
+`arena.yaml`), whose frame is the simulator's world frame. On your map the true pose would first have to be moved into the map
+frame, and on a real robot there is no true pose at all.
+
+Check: you can say why `go_to_goal.py` works only on the generated arena maps.
 
 ## Task 4: Navigate to goals
 
@@ -333,9 +351,20 @@ to be moved into the map frame, and on a real robot there is no true pose at all
 
 Objective: one goal across the arena, planned and walked on your map.
 
-In RViz pick **2D Goal Pose**, click the far corner where marker B stands in the simulator, about (8.8, 6.1) on this map, and drag
-north-east. The tool publishes a `geometry_msgs/PoseStamped` on `/goal_pose`, which `bt_navigator` turns into a NavigateToPose
-action. The same from the command line:
+Marker B is a patch on the floor (`src/go2_nav_sim/worlds/arena.world`), so neither the scan nor your map shows it; compute where it is on your
+map. In the arena's frame B − A = (8.5, 6.5) m (A at (−4.5, −3.5), B at (4.0, 3.0)), and your map is turned by the angle α at which
+the arena's walls appear in it. To measure α, add **Publish Point** to the RViz toolbar (the + button; `go2.rviz` does not include
+it) and click twice on the south wall, west point first, with `ros2 topic echo /clicked_point` running; α = atan2(y2 − y1, x2 − x1).
+I did not measure α this way; mine comes from the fit in 1.5. B on your map is then about
+
+(8.5 cos α − 6.5 sin α, 8.5 sin α + 6.5 cos α)
+
+On my map α was −2.54°, which gives (8.78, 6.12), used below as (8.8, 6.1). On a map turned by almost nothing B is
+about (8.5, 6.5); a goal of (8.8, 6.1) sent there succeeded but ended 0.50 m from B by ground truth. The formula leaves out where
+the robot settled after spawning (0.246 m from A in my run), so expect up to that much more.
+
+In RViz pick **2D Goal Pose**, click your B and drag north-east. The tool publishes a `geometry_msgs/PoseStamped` on `/goal_pose`,
+which `bt_navigator` turns into a NavigateToPose action. The same from the command line, with my map's B (put yours in its place):
 
 ```bash
 ros2 topic pub -t 1 -w 1 /goal_pose geometry_msgs/msg/PoseStamped "{header: {frame_id: map}, pose: {position: {x: 8.8, y: 6.1}, orientation: {z: 0.383, w: 0.924}}}"
@@ -359,8 +388,9 @@ score the run.
 | 2 | succeeded | 95 s | 0.081 / 0.156 m | 0.22 m |
 | 3 | succeeded | 57 s | 0.154 / 0.270 m | 0.17 m |
 
-Runs 1 and 2 did not clear the costmaps; run 3 did. On `maps/arena.yaml` the full stack gave 8.3 to 18.7 cm AMCL RMSE (README), so runs 2 and 3 on
-your own map are in the same range.
+Runs 1 and 2 did not clear the costmaps; run 3 did. On `maps/arena.yaml` the stack of that time gave 8.3 to 18.7 cm AMCL RMSE
+(runs w1 to w3, `results/run_w*.json`), so runs 2 and 3 on the learner map were in the same range. The current defaults give 4.2
+to 5.3 cm on `maps/arena_xfine.yaml` (`docs/runs/`); I did not measure them on a learner map.
 
 ### 4.2 Send goals from a Simple Commander script
 
@@ -427,13 +457,14 @@ the corner the robot is really looking at in the middle of the map, and no plan 
 
 I did not find the cause. Things I checked: the map at the start is free (cost 0 at (0, 0)), and clearing the costmaps after the
 initial pose (run 3) did not change the result. In run 1 the robot also stood at B for 2.5 min before the script started;
-AMCL error grew to 1.9 m while it stood and recovered once it walked. The gyro is the likely contributor there: standing, `/imu/data`
-reads a mean yaw rate of 0.0047 rad/s (0.27°/s) while the true heading does not change, and the lidar odometry's
-heading rose from 43° to 49° in 29 s; AMCL has to remove that drift. A real robot can lose localisation the same way, so keep the
+AMCL error grew to 1.9 m while it stood and recovered once it walked. The gyro is the likely contributor there (my inference): the
+lidar odometry's heading rose from 43° to 49° in 29 s (0.0036 rad/s) while the true heading did not change, and AMCL has to remove
+that drift. The standing gyro bias changes between runs: 10 s measurements of the mean yaw rate on `/imu/data` gave 0.0047, 0.0036
+and −0.0008 rad/s (5.1). A real robot can lose localisation the same way, so keep the
 check from 3.2 running: watch the scan against the map, and when it no longer lies on the walls, stop the robot. I did not test
 whether a new 2D Pose Estimate recovers this case.
 
-The full stack on `maps/arena.yaml` ends its mission like this:
+The full stack of run w2 (earlier defaults, `maps/arena.yaml`) ended its mission like this:
 
 <video controls muted playsinline src="../media/c09-ch10-arrival.mp4"></video>
 
@@ -452,42 +483,63 @@ Objective: know which of Nav2's 2D assumptions this stack breaks, by how much, a
 
 | Nav2 assumes | On this Go2 | Consequence | Source |
 |---|---|---|---|
-| The base moves in a plane and `base_footprint` is on the floor | the trunk rolls and pitches with the gait; `base_footprint` → `base_link` is a constant 0.426 m because CHAMP gets no foot contacts, so `base_footprint` sits 0.209 m below the floor | every height in `base_footprint` reads 0.209 m too high; the scan band has to absorb it (5.2) | chapter 9; open issue |
-| Obstacles cross the scan plane | `/scan` keeps points 0.30 to 0.90 m above `base_footprint`, about 0.09 to 0.69 m above the real floor | anything lower or only higher, such as a kerb or a table top, is invisible | `config/scan.yaml` |
+| The base moves in a plane and `base_footprint` is on the floor | the trunk rolls by −2° to +3.6° and bobs with the gait; `trunk_tf.py` publishes `base_footprint` → `base_link` from the IMU tilt and the feet, which puts `base_footprint` 1.2 cm under the floor (Gazebo's feet sink 12 mm); CHAMP's own version (`base_tf:=champ`) is a constant 0.426 m, 0.21 m under the floor | heights in `base_footprint` read 1.2 cm high and are levelled; with `base_tf:=champ` they read 0.21 m high and tilt with the trunk (5.2) | chapter 8, Task 1.2; `research/stack-improvements.md` |
+| Obstacles cross the scan plane | `/scan` keeps points 0.09 to 0.69 m above `base_footprint`, 0.078 to 0.678 m above the real floor | anything lower or only higher, such as a kerb or a table top, is invisible | `config/scan.yaml` |
 | No steps, the floor is flat | a 2D grid has no height; a step is either a wall or nothing | the robot cannot plan over or onto a step it could climb, and does not see a drop | go2-tutorial table (`research/repos.md`) |
 | The footprint is a circle | the body is 0.65 × 0.30 m; `robot_radius` 0.33 m is smaller than its 0.358 m circumscribed radius | corners can touch obstacles in a turn (5.3); the Nav2 guide allows `robot_radius` only with holonomic planners such as NavFn | Nav2 footprint and tuning pages (`research/ros2-teaching.md`) |
-| Odometry and IMU are smooth | walking, the IMU's vertical acceleration has a standard deviation of 2.905 m/s² against 0.960 standing in place; roll and pitch rates 0.717 and 0.557 rad/s against 0.083 and 0.058 | gait noise enters every filter that uses the IMU; standing, a 0.0047 rad/s mean yaw rate became heading drift in 4.2 | `/imu/data`, 10 s each, this chapter |
+| Odometry and IMU are smooth | walking, the IMU's vertical acceleration has a standard deviation of 2.905 m/s² against 0.61 to 0.96 standing in place; roll and pitch rates 0.717 and 0.557 rad/s against 0.077 to 0.090 and 0.037 to 0.060 | gait noise enters every filter that uses the IMU; standing, the mean yaw rate ranged from −0.0008 to 0.0047 rad/s between runs, and a bias of that size becomes heading drift (4.2) | `/imu/data`, 10 s each, this chapter |
 | The lidar sees what is near the ground | the real Go2's L1 does not resolve obstacles under about 0.3 m (CMU field notes); the simulated lidar has no such limit | a course that passes here can hit low obstacles on the real robot | `autonomy_stack_go2` notes (`research/repos.md`) |
 
 Check: for each row, open the file or rerun the measurement named in the Source column. The IMU row was measured for this
-chapter: standard deviations of `linear_acceleration.z` and `angular_velocity` over 10 s of sim time, 988 samples standing and 980
-walking at 0.25 m/s.
+chapter: standard deviations of `linear_acceleration.z` and `angular_velocity` over 10 s of sim time. The standing ranges come
+from four measurements in three separate simulator runs (987 to 994 samples each) and vary between runs; the walking values are
+from one measurement at 0.25 m/s (980 samples).
 
 ### 5.2 The scan plane
 
-Objective: see where the 0.30 m in the table comes from.
+Objective: see where the 0.09 m in the table comes from, and what a wrong frame does to it.
 
 ```bash
 grep -nE "min_height|max_height" src/go2_nav_sim/config/scan.yaml
 ```
 
 ```
-10:    min_height: 0.30
-11:    max_height: 0.90
+17:    min_height: 0.09
+18:    max_height: 0.69
 ```
 
-Points between 0.30 and 0.90 m in `base_footprint` become scan hits. That frame sits 0.209 m below the real floor
-([chapter 9](09-state-estimation.md#task-2-run-the-lidar-odometry), step 1 of 2.2), so the band is about 0.09 to 0.69 m above the real ground. The first version
-used 0.12 m, which is −0.09 m in real height, below the floor. Every floor return became an obstacle and the global costmap filled
-with a smeared wall before the robot had moved. I first blamed gait tilt; the constant TF offset is the real cause, found later. At
-0.30 m the floor is excluded with 9 cm to spare, which uncompensated tilt eats at a few metres' range, so occasional floor hits still
-appear and are cleared by ray tracing. Every obstacle in this arena is at least 0.45 m tall. A correct `base_footprint` to
-`base_link` transform ([chapter 9](09-state-estimation.md#failures-worth-knowing-about)) is the proper fix.
+Points between 0.09 and 0.69 m in `base_footprint` become scan hits; `estimation.launch.py` passes the same pair for the default
+`base_tf:=legs` (and 0.30 to 0.90 m for `base_tf:=champ`). With `trunk_tf.py` that frame is gravity-aligned and lies 1.2 cm
+under the floor ([chapter 8](08-robot-and-sensors.md), Task 1.2), so the band is 0.078 to 0.678 m above the floor at every
+range, and the floor is kept out with 7.8 cm to spare.
+
+Where the margin goes. A point at horizontal distance $d$ that TF places with a tilt error $\delta$ lands $d\tan\delta$ off in
+height (chapter 5, task 1.5). The band keeps the floor out as long as
+
+$$
+d \tan\delta < 0.078\ \mathrm{m} \quad\Longleftrightarrow\quad d < \frac{0.078}{\tan\delta}.
+$$
+
+With Gazebo's noise-free IMU attitude the tilt error is about 0.1° (`trunk_eval.py`, roll and pitch RMSE 0.07 to 0.11° over
+three missions, `docs/runs/`), so the floor stays out to $0.078/\tan 0.1° = 45$ m, beyond the 15 m `range_max`. In the three
+missions 78.6 to 78.8 % of the scan points landed on the mapped walls (`scan_on_map_pct`). Without the tilt, as with
+`base_tf:=champ`, the error is the trunk's whole roll or pitch: 3.6° uses the margin up by $0.078/\tan 3.6° = 1.2$ m, so floor
+returns appear wherever the trunk rocks, and ray tracing has to clear them again. On a real Go2 the attitude comes from a
+filter; at 1° of error the margin is gone at $0.078/\tan 1° = 4.5$ m.
+
+The frame matters more than the numbers. The first version of this stack used `min_height: 0.12` in CHAMP's `base_footprint`,
+which was 0.21 m under the floor: −0.09 m in real height. Every floor return became an obstacle and the global costmap filled
+with a smeared wall before the robot had moved. The same thing happens today if `sim.launch.py` and `estimation.launch.py` get
+different `base_tf` values: with `sim.launch.py base_tf:=champ` and the default band, 866 of the 901 beams of `/scan` read
+under 1.5 m, the floor ring at 1.18 m, and `lidar_odom.py` warns at start-up
+([chapter 1](01-legged-robot-foundations.md#42-measure-base_footprint-to-base_link), Common mistakes). Every obstacle in this
+arena is at least 0.45 m tall, so the 0.678 m top of the band sees all of them.
 
 ![Side view of the 16 lidar beams, floor returns, the scan band and the first threshold below the floor](img/c09-ch10-height-band.png)
-*The 16 beams (±15°, `urdf/sensors.xacro`) from 0.317 m: the lowest reaches the floor 1.18 m out, and with the old 0.12 m threshold every red floor return counted as an obstacle.*
+*The 16 beams (±15°, `urdf/sensors.xacro`) from 0.316 m above the floor: the lowest reaches the floor 1.18 m out. The default band sits 0.078 m above the floor; the first version's 0.12 m threshold in CHAMP's frame sat below the floor, and every red floor return counted as an obstacle.*
 
-Check: in RViz, with LidarPoints and LaserScan both on, the floor rings of the cloud have no red scan points on them near the robot.
+Check: in RViz, with LidarPoints and LaserScan both on, the floor rings of the cloud have no red scan points on them near the
+robot.
 
 ### 5.3 The footprint and tight gaps
 
@@ -525,8 +577,8 @@ planner routed through it, the robot ended inside the inflated zone, and the pla
 carries inflation cost: Nav2's formula 252 · exp(−4.0 · (0.425 − 0.33)) gives about 172 at its centre, high but not lethal.
 `test_arena.py` now requires every gap between two obstacles to be wider than 0.66 m; the narrowest in the current arena is 0.86 m,
 between the corners of the two boxes at (1.0, 0.0) and (2.5, −2.5). For a real environment, use a polygon footprint and tune
-inflation instead. Project P12 (`projects/p12_tune-nav2`, not yet published: scripts and raw results, no instructions) measures
-those settings, three runs per setting.
+inflation instead. Project P12 ([`projects/p12_tune-nav2`](../projects/p12_tune-nav2/README.md)) measures those settings
+(inflation radius, cost scaling and a rectangular footprint), three runs per setting.
 
 ![Inflation cost against distance with the stack's parameters, and the cost profile across a 0.85 m and a 2 m gap](img/c09-ch10-inflation.png)
 *Nav2's inflation cost with `robot_radius` 0.33 m, `inflation_radius` 0.75 m and `cost_scaling_factor` 4.0: across a 0.85 m gap nothing drops below 172, while a 2 m gap has a zero-cost lane.*

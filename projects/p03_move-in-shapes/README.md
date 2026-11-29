@@ -38,7 +38,7 @@ scripts/up.sh
 
 Run each shape right after `scripts/up.sh`. The restart puts the robot back on marker A facing +x and resets `/odom`, which
 drifts while the robot stands (see [If it goes wrong](#if-it-goes-wrong)). Each shape starts from wherever the robot is, so
-from A there is room: the square needs 1.5 m ahead and to the left, the figure-eight 0.9 m to each side. In my eight
+from A there is room: the square needs 1.5 m ahead and to the left, the figure-eight 0.9 m to each side. In my nine
 closed-loop figure-eights from A, the trunk centre came no closer than 0.45 m to the inner face of the south wall, on the
 lower lobe.
 
@@ -85,7 +85,7 @@ log: .../projects/p03_move-in-shapes/results/square_open.csv
 
 The robot comes back close to A, but the square it walks is smaller than 1.5 m and not square. Open-loop runs differ a lot
 from one to the next, so do not expect your corner and heading errors to match mine to the centimetre; [How much one run
-differs from the next](#how-much-one-run-differs-from-the-next) gives the range over five runs.
+differs from the next](#how-much-one-run-differs-from-the-next) gives the range over nine runs.
 
 Check: `finished after 51.8 s` (the schedule is 4 × (6.0 + 1.5 + 3.93 + 1.5) = 51.7 s, plus one tick).
 
@@ -103,7 +103,7 @@ python3 projects/p03_move-in-shapes/drive.py square closed
 [INFO] [...] [drive_shapes]: finished after 50.1 s of simulated time
 ```
 
-Here nothing is timed. At each corner the robot turns until `/odom` says the heading points along the next side (within
+Here nothing is timed, so the time varies from run to run: 49.8 to 50.9 s in my six closed-loop squares on `/odom`. At each corner the robot turns until `/odom` says the heading points along the next side (within
 2 degrees), walks until `/odom` says the side is done (within 2 cm), stands 1.5 s, and at the end turns back to its start heading.
 
 Check: the robot stops at each corner, and the CSV labels go `walk0, corner0, turn1, walk1, ...`:
@@ -135,9 +135,9 @@ python3 projects/p03_move-in-shapes/drive.py figure8 closed
 ```
 
 Closed loop, the figure-eight is 24 points, one every 30 degrees on each circle. The robot walks from point to point at
-0.18 m/s without stopping and only turns on the spot at the start (0.85 s of `turn0`).
+0.18 m/s without stopping and only turns on the spot at the start (`turn0` lasted 0.84 to 0.90 s in my nine runs).
 
-There is no turn at the end: the robot stops on the last leg, heading 2 to 11 degrees left of where it started in my eight runs
+There is no turn at the end: the robot stops on the last leg, heading 2 to 11 degrees left of where it started in my nine runs
 ([Results](#results) explains why).
 
 Check: about 40 s, and `cut -d, -f2 projects/p03_move-in-shapes/results/figure8_closed.csv | uniq | tr '\n' ' '` shows
@@ -179,7 +179,9 @@ those two rows. All of it, for my logs, is in `results/analyze_output.txt`.
 `results/repeats/<shape>_<mode>_N.csv` with an unused N, and `analyze.py` adds it to the repeat and spread tables.
 
 Check: the first table has four rows, `square_open`, `square_closed`, `figure8_open`, `figure8_closed`; the next one,
-headed `Try this runs`, has the two rows that come with the repo; and the two PNG files are written.
+headed `Try this runs`, has the two rows that come with the repo; and the two PNG files are written. The last table,
+`Open loop, commanded vs achieved over all runs`, gives the range of each speed over my open-loop runs and yours: compare
+the rows of your run in the table above it with these ranges.
 
 ### 7. Record a video of a run
 
@@ -209,12 +211,13 @@ its frames and read its duration:
 
 ```bash
 ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames:format=duration -of default=noprint_wrappers=1 /tmp/figure8.mp4
-# nb_read_frames=493
-# duration=49.300000
+# nb_read_frames=511
+# duration=51.100000
 ```
 
-That was my run of 40.6 s with the recorder started 8 s before it and stopped 5 s after, so your numbers depend on how
-long you leave the recorder running.
+That was my run of 39.3 s (`results/repeats/figure8_closed_9.csv`). I started `drive.py` 8 s of wall-clock time after the
+recorder and stopped the recorder 5 s after `finished`; those 13 s gave the other 11.8 s of video, because the video counts
+simulated time and Gazebo ran slower than real time. Your numbers depend on how long you leave the recorder running.
 
 I cropped the robot's corner of the arena and played it at twice the speed. The last argument is the output file; this writes
 it to `/tmp`, not to the directory you are in:
@@ -222,7 +225,7 @@ it to `/tmp`, not to the directory you are in:
 ```bash
 ffmpeg -i /tmp/figure8.mp4 -vf "crop=480:270:20:190,scale=960:540,setpts=PTS/2" -r 20 -c:v libx264 -crf 26 -an /tmp/figure8_closed.mp4
 ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1 /tmp/figure8_closed.mp4
-# duration=24.650000
+# duration=25.550000
 ```
 
 Check: `duration` is `nb_read_frames` divided by 10, and the cropped clip is half as long.
@@ -305,8 +308,33 @@ def leg(self, x, y, yaw):
 - `s` is how far along the leg the robot is: the dot product of (robot - P) with the leg's unit vector u. `L - s` is the
   distance left. It goes negative if the robot overshoots, so the test `left < reach_tol` also catches a robot that passed
   beside the point.
-- The heading error is measured to a carrot 0.4 m further along the line than the robot. If the robot is to the side of the
-  line, the carrot pulls it back; as it gets onto the line the carrot lies straight ahead. My first version aimed at T itself.
+- The heading error is measured to a carrot `lookahead` metres further along the line than the robot: 0.4 m for the square,
+  0.25 m for the figure-eight (`drive.py` builds that `Follower` with `v=0.18, lookahead=0.25, reach_tol=0.05`). If the
+  robot is to the side of the line, the carrot pulls it back; as it gets onto the line the carrot lies straight ahead.
+  How fast it pulls back: take a robot at sideways offset e from the line that points straight at the carrot, ℓ =
+  `lookahead` ahead of its projection (ℓ, because the code's `L` is the leg length). Its heading makes the angle φ with
+  the line, where tan φ = e / ℓ. Let σ be the distance it walks (not the code's `s`, which is the distance along the
+  leg; on a nearly straight approach the two differ by a factor cos φ). Each step dσ along that heading changes the
+  offset by -sin φ dσ:
+
+  $$\frac{de}{d\sigma} = -\sin\varphi = -\frac{e}{\sqrt{e^2 + \ell^2}} \approx -\frac{e}{\ell} \quad (e \ll \ell)$$
+
+  $$\Rightarrow\quad \int_{e_0}^{e} \frac{de'}{e'} = -\frac{1}{\ell}\int_0^{\sigma} d\sigma'
+  \quad\Rightarrow\quad e(\sigma) = e_0 \exp(-\sigma / \ell).$$
+
+  The offset halves when $\exp(-\sigma/\ell) = 1/2$, that is after
+
+  $$\sigma_{1/2} = \ell \ln 2 = 0.4\ \text{m} \times 0.693 = 0.28\ \text{m} \quad (\ell = 0.4\ \text{m}), \qquad
+  0.25\ \text{m} \times 0.693 = 0.17\ \text{m} \quad (\ell = 0.25\ \text{m}).$$
+
+  A figure-eight leg is a 30-degree chord of the 0.45 m circle:
+
+  $$c = 2R\sin\frac{\Delta\theta}{2} = 2 \times 0.45\ \text{m} \times \sin 15^\circ = 0.233\ \text{m}, \qquad
+  \exp(-0.233 / 0.4) = 0.56, \qquad \exp(-0.233 / 0.25) = 0.39.$$
+
+  With the square's 0.4 m the offset would not even halve within one leg (56 % left); with 0.25 m, 39 % is left. The
+  approximation is good to about 8 % here: at e = 0.1 m and ℓ = 0.25 m the exact slope is 0.371 against 0.4. My first
+  version aimed at T itself.
   That fails near T: a 3 cm sideways offset becomes a large bearing error when T is 10 cm away, and the robot swerved
   ([If it goes wrong](#if-it-goes-wrong)).
 - `wrap` keeps the error in (-π, π], so the robot never turns 350 degrees one way instead of 10 degrees the other.
@@ -332,8 +360,10 @@ return v, clip(self.k_head * err, self.w_max), f'walk{self.i}'
 
 - Turn on the spot with w = 1.5 · err, clipped to 0.5 rad/s, with a floor of 0.12 rad/s so the last degrees do not crawl,
   until the error is under 2 degrees.
-- Walk at 0.25 m/s, slowing to `left` m/s over the last 0.25 m (but not below 0.1) so the robot does not overshoot much, and
-  steer with w = 1.0 · err.
+- Square: walk at 0.25 m/s, slowing to `left` m/s over the last 0.25 m (but not below 0.1) so the robot does not overshoot
+  much, and steer with w = 1.0 · err. A corner counts as reached 2 cm before it (`reach_tol` 0.02 m).
+- Figure-eight: walk at a constant 0.18 m/s with the same w = 1.0 · err, and count a waypoint as reached 5 cm before it
+  (`reach_tol` 0.05 m), because the robot does not slow down for it.
 - For the square (`stop_each=True`) stand for 1.5 s at each corner, then turn. For the figure-eight go straight on to the next
   leg; turn on the spot only if the next leg is more than 45 degrees off.
 
@@ -341,15 +371,15 @@ Every decision uses `/odom`. If `/odom` is wrong, the robot ends exactly where t
 
 ## Results
 
-All runs on one machine with other simulations running (Gazebo at 0.57 to 0.90 of real time in the runs where I measured
+All runs on one machine with other simulations running (Gazebo at 0.57 to 1.00 of real time in the runs where I measured
 it), each right after a fresh `scripts/up.sh`. Produced by `python3 projects/p03_move-in-shapes/analyze.py`; the full output is in
 `results/analyze_output.txt` and the logs in `results/*.csv`, so you can re-score them without the simulator.
 
 ![Square and figure-eight, open and closed loop: ground truth grey, /odom blue, intended shape dashed, corners as crosses](figures/shapes.png)
 
 Ground truth is grey, `/odom` blue, the intended shape dashed and anchored at the robot's true start pose. Grey dots are where
-the corners were measured. `/odom` is drawn in its own frame, which starts up to 8 cm from the true start because the
-robot slides when it lands after spawning.
+the corners were measured. `/odom` is drawn in its own frame, which starts up to 8 cm from the true start in these four runs (up to 17 cm in
+`results/repeats/`) because the robot slides when it lands after spawning.
 
 One run of each shape (`results/<shape>_<mode>.csv`). Single runs vary; the spread over repeats is in
 [How much one run differs from the next](#how-much-one-run-differs-from-the-next).
@@ -375,25 +405,32 @@ that; the corners show it.
 
 The closed-loop square's corners are within 5 cm, but its final error is 0.12 m: the last corner is 2 cm from the start, and
 the turn on the spot back to the start heading then moved the trunk 0.13 m (from the first to the last `final_turn` row of
-`/odom_gt`; 0.125 to 0.137 m in all seven closed-loop squares, on `/odom` and on ground truth). The two errors are not the
-same thing: the final error adds that arc to whatever was left at the last corner, so it was 0.12 to 0.17 m. Every 90-degree
-turn on the spot moved the trunk 0.17 to 0.18 m along a small arc in the open-loop run (table below). The gait turns about a
+`/odom_gt`; 0.124 to 0.137 m in all nine closed-loop squares, the three on ground truth included, while `/odom` saw 0.096 to
+0.138 m). The two errors are not the same thing: the final error adds that arc to whatever was left at the last corner, so it
+was 0.12 to 0.17 m. Every 90-degree turn on the spot moved the trunk 0.17 to 0.20 m along a small arc in the nine open-loop
+squares (table below). The gait turns about a
 point that is not the trunk origin.
 
-`/odom` itself was good over these short runs: over all 29 runs that steered on `/odom` or on nothing (the table above plus
-`results/repeats/`), its displacement from the start differed from the truth by 0.00 to 0.07 m at the end, and its heading
-drifted -4.6 to +9.1 degrees relative to the truth (`analyze_output.txt`, last columns). In the open-loop squares the drift
-was +2.8 to +9.1 degrees in all five runs, and it made the final heading error larger than what `/odom` reported.
+`/odom` was mostly good over these short runs: over all 37 runs that steered on `/odom` or on nothing (the table above plus
+`results/repeats/`), its displacement from the start differed from the truth by 0.00 to 0.15 m at the end, and its heading
+drifted -5.0 to +9.1 degrees relative to the truth (`analyze_output.txt`, last columns). These are what my runs did, not
+limits. In the first 34 runs the displacement error stayed at 0.08 m or less; the last three open-loop squares I ran
+(`repeats/square_open_7` to `_9`) gave 0.05, 0.09 and 0.15 m. In the first six open-loop squares the yaw drift was +0.8 to
++9.1 degrees, which made the final heading error larger than what `/odom` reported; in those last three it was -0.6, -1.2
+and -2.7 degrees, the other sign: the `/odom` end heading was 0.7 to 2.7 degrees more negative than the true one, so
+`/odom` now reported a larger heading error than the real one. The drift has no fixed sign from one start of the stack to
+the next, and a 0.1 to 0.15 m displacement error after a 52 s run is within what this odometry does. Much more than that,
+right after a fresh `scripts/up.sh`, is outside anything I saw.
 
-The closed-loop figure-eight's final heading error (3.9 degrees here, 2.2 to 11.2 over eight runs) comes from the controller.
+The closed-loop figure-eight's final heading error (3.9 degrees here, 2.2 to 11.2 over nine runs) comes from the controller.
 The figure-eight has no final turn. Its last leg is the chord from the 330-degree point of the right lobe back to the start,
 and a chord across 30 degrees of a circle points 15 degrees off the circle's tangent at either end: here 15 degrees left of
 the start heading. The robot follows that chord, not the circle. It enters the leg still turned along the previous chord (the
-`yaw` of the first `walk23` row in `results/figure8_closed.csv` is 41 degrees left of the start, 36 to 43 in the other runs),
+`yaw` of the first `walk23` row in `results/figure8_closed.csv` is 41 degrees left of the start, 35 to 43 in the other eight runs),
 the leg is 0.23 m long, and it stops 5 cm before the end (`reach_tol`) while the carrot is still swinging it onto the line.
-`/odom` put the end heading at +3.3 to +12.3 degrees in eight runs (column "/odom end heading"). The drift then adds or
-removes some: in this run 6.4 - 2.5 = 3.9, in `repeats/figure8_closed_2` 12.3 - 1.1 = 11.2. In my eight figure-eights the
-drift was -2.1 to +4.0 degrees, but that is a sample, not a limit: in one 52 s open-loop square (`repeats/square_open_3`) it
+`/odom` put the end heading at +3.3 to +12.3 degrees in nine runs (column "/odom end heading"). The drift then adds or
+removes some: in this run 6.4 - 2.5 = 3.9, in `repeats/figure8_closed_2` 12.3 - 1.1 = 11.2. In my nine closed-loop figure-eights
+the drift was -2.1 to +4.0 degrees, but that is a sample, not a limit: in one 52 s open-loop square (`repeats/square_open_3`) it
 reached +9.1 degrees, so a figure-eight's final heading can be off by that much more or less than its "/odom end heading"
 while the controller does the same thing. To end on the start heading, the figure-eight's `Follower` in `drive.py` would need
 `final_yaw=a0`, as the square has; I did not run that.
@@ -405,45 +442,54 @@ The table above is one run of each. I repeated the runs that vary most, each aft
 
 | Runs | Corner or crossing errors, m | Final position error, m | Final heading error, deg | `/odom` yaw drift, deg |
 |---|---|---|---|---|
-| Square, open loop, 5 runs | 0.07 (0.05 to 0.08); 0.18 (0.16 to 0.20); 0.18 (0.15 to 0.21); 0.07 (0.01 to 0.15) | 0.17 (0.13 to 0.26) | -9.2 (-14.4 to -4.7) | 5.5 (2.8 to 9.1) |
-| Square, open loop calibrated (Try this 1), 5 runs | 0.04 (0.02 to 0.07); 0.10 (0.05 to 0.14); 0.15 (0.08 to 0.21); 0.09 (0.06 to 0.16) | 0.08 (0.05 to 0.13) | -4.8 (-7.1 to -3.5) | 3.3 (2.7 to 4.0) |
-| Square, closed loop, 5 runs | 0.01 (0.01 to 0.03); 0.02 (0.01 to 0.03); 0.03 (0.01 to 0.05); 0.02 (0.01 to 0.04) | 0.15 (0.12 to 0.17) | 2.2 (0.1 to 4.3) | -2.8 (-4.6 to -1.2) |
-| Figure-eight, open loop, 6 runs | 0.05 (0.02 to 0.08) | 0.18 (0.13 to 0.21) | -0.5 (-6.5 to 4.6) | -0.5 (-3.0 to 2.2) |
-| Figure-eight, closed loop, 8 runs | 0.07 (0.05 to 0.10) | 0.06 (0.03 to 0.09) | 6.7 (2.2 to 11.2) | 1.2 (-2.1 to 4.0) |
+| Square, open loop, 9 runs | 0.07 (0.05 to 0.08); 0.20 (0.16 to 0.23); 0.19 (0.15 to 0.26); 0.09 (0.01 to 0.16) | 0.14 (0.05 to 0.26) | -8.2 (-14.4 to -4.7) | 2.7 (-2.7 to 9.1) |
+| Square, open loop calibrated (Try this 1), 6 runs | 0.04 (0.02 to 0.07); 0.10 (0.05 to 0.14); 0.15 (0.08 to 0.21); 0.10 (0.06 to 0.16) | 0.08 (0.05 to 0.13) | -5.1 (-7.1 to -3.5) | 3.3 (2.7 to 4.0) |
+| Square, closed loop, 6 runs | 0.01 (0.01 to 0.03); 0.02 (0.01 to 0.03); 0.03 (0.01 to 0.05); 0.02 (0.01 to 0.04) | 0.15 (0.12 to 0.17) | 2.1 (0.1 to 4.3) | -2.7 (-4.6 to -1.2) |
+| Figure-eight, open loop, 7 runs | 0.05 (0.02 to 0.08) | 0.17 (0.13 to 0.21) | -1.5 (-7.6 to 4.6) | -1.1 (-5.0 to 2.2) |
+| Figure-eight, closed loop, 9 runs | 0.07 (0.05 to 0.10) | 0.07 (0.03 to 0.12) | 6.8 (2.2 to 11.2) | 1.3 (-2.1 to 4.0) |
 
-Read the ranges as what my runs did, not as limits. Each is the smallest and largest of five to eight runs, and the next run
+Read the ranges as what my runs did, not as limits. Each is the smallest and largest of six to nine runs, and the next run
 often lands a little outside. When I added three closed-loop squares and two open-loop figure-eights to the earlier two and
 four, new values fell outside the old ranges: closed-loop square final heading 2.1, 3.3 and 4.3 degrees against 0.1 to 1.1, a
 corner of 0.01 m against 0.04 to 0.05, open-loop figure-eight final error 0.20 and 0.21 m against 0.13 to 0.19, and final
-heading -6.5 degrees against -0.8 to 4.6. A few centimetres or degrees outside is normal. Far outside, for example a
+heading -6.5 degrees against -0.8 to 4.6. The last batch, one more run of each shape and of Try this 1 and 2 while I
+rechecked this page, did the same: open-loop square corners 2 and 3 at 0.23 and 0.26 m against 0.16 to 0.20 and 0.15 to
+0.21 m, its final error 0.05 m against 0.13 to 0.26 m and its `/odom` drift 0.8 degrees against 2.8 to 9.1, open-loop
+figure-eight final heading -7.6 degrees against -6.5 to 4.6, and closed-loop figure-eight final error 0.12 m against 0.03 to
+0.09 m. The last three open-loop squares I added did it again: corner 4 at 0.16 m against 0.01 to 0.15 m, and a
+`/odom` drift of -0.6, -1.2 and -2.7 degrees against +0.8 to +9.1. A few centimetres or degrees outside is normal. Far outside, for example a
 closed-loop corner several times the largest here, means something else went wrong (see [If it goes
-wrong](#if-it-goes-wrong)). The open-loop square's first three corners vary by 3 to 6 cm between runs. Its fourth corner
-(0.01 to 0.15 m) and its final heading (-4.7 to -14.4 degrees) vary much more: they collect the veer of all four sides and
-the shortfall of all four turns. The run in the table above has the smallest final heading error of the five, so it is not a
-typical run. The closed-loop corners stay within 5 cm in every run.
+wrong](#if-it-goes-wrong)). The open-loop square's corners vary more the later they come: by 3 cm at the first corner, 7 cm at the
+second, 11 cm at the third and 15 cm at the fourth (0.01 to 0.16 m), and the final heading by 10 degrees (-4.7 to -14.4).
+Each corner collects the veer of every side and the shortfall of every turn before it. The run in the table above has the
+smallest final heading error of the nine, so it is not a typical run. The closed-loop corners stay within 5 cm in every run.
 
 ### Where the open-loop error comes from
 
-Commanded vs achieved, from ground truth, for every segment of the open-loop runs (rows from `analyze_output.txt`,
-"mean" over the whole segment, "steady" without its first 1.5 s and last 0.5 s):
+Commanded vs achieved, from ground truth, for every segment of my nine open-loop squares and seven open-loop figure-eights
+(the table `Open loop, commanded vs achieved over all runs` in `analyze_output.txt`; the table above it lists each segment of
+the runs in `results/square_open.csv` and `results/figure8_open.csv`). "Mean" is over the whole segment, "steady" leaves out
+its first 1.5 s and last 0.5 s:
 
 | Segment | Commanded | Achieved, mean | Achieved, steady | Result |
 |---|---|---|---|---|
-| Square side, 4 × 6.0 s | v 0.25 m/s | 0.229 to 0.238 m/s | 0.238 to 0.247 m/s | 1.365 to 1.413 m walked instead of 1.5 |
-| Stand after a side, 1.5 s | 0 | 0.021 to 0.025 m/s | | 0.030 to 0.036 m of coasting |
-| Square side, heading | w 0 | | | veered 3.3 to 8.1 degrees left per side |
-| Square turn, 4 × 3.93 s | w 0.40 rad/s | 0.370 to 0.390 rad/s | 0.377 to 0.400 rad/s | 81.6 to 87.2 degrees instead of 90 |
-| Square turn, trunk | v 0 | 0.044 to 0.047 m/s | | trunk moved 0.17 to 0.18 m |
-| Figure-eight lobe, 2 × 15.7 s | v 0.18, w ±0.40 | v 0.153 to 0.154, w ±0.409 | | 367.5 and -366.9 degrees per lobe |
+| Square side, 4 × 6.0 s | v 0.25 m/s | 0.228 to 0.238 m/s | 0.237 to 0.250 m/s | 1.356 to 1.413 m walked instead of 1.5 |
+| Stand after a side, 1.5 s | 0 | 0.021 to 0.032 m/s | | 0.030 to 0.046 m of coasting |
+| Square side, heading | w 0 | | | veered 1.5 to 11.1 degrees left per side |
+| Square turn, 4 × 3.93 s | w 0.40 rad/s | 0.350 to 0.390 rad/s | 0.354 to 0.403 rad/s | 78.2 to 87.2 degrees instead of 90 |
+| Square turn, trunk | v 0 | 0.043 to 0.050 m/s | | trunk moved 0.17 to 0.20 m |
+| Figure-eight lobe, 2 × 15.7 s | v 0.18, w ±0.40 | v 0.151 to 0.159, w ±0.400 to ±0.414 | | 360 to 373 degrees per lobe, either direction |
 
 ![Open-loop square: commanded vs achieved speed and yaw rate over time](figures/commanded_vs_achieved.png)
 
-So the first side came out at 1.374 m + 0.036 m of coasting = 1.41 m, and the first corner was 0.08 m short, which is the
-first corner error. After that, each corner adds a turn that is 3 to 8 degrees short and a side that veers a few degrees left,
-and the shape skews. The gait takes up to a second to reach speed (the ramps in the figure), and turning while walking
-slows it: on the figure-eight the robot walked at 85 % of the commanded 0.18 m/s while turning slightly faster than commanded.
-Its radius was therefore v / w = 0.153 / 0.409 = 0.37 m instead of 0.45 m: lobes 0.77 m tall instead of 0.90 m, which is what
-the figure shows.
+In the run in `results/square_open.csv` the first side came out at 1.374 m + 0.036 m of coasting = 1.41 m, and the first
+corner was 0.08 m short, which is the first corner error. After that, each corner adds a turn that is 3 to 8 degrees short
+(81.6 to 87.2 degrees, the `turn` rows of this run in `results/analyze_output.txt`) and
+a side that veers a few degrees left, and the shape skews. The gait takes up to a second to reach speed (the ramps in the
+figure), and turning while walking slows it: on the figure-eight the robot walked at 84 to 88 % of the commanded 0.18 m/s
+while turning as fast as commanded or up to 3.5 % faster. In `results/figure8_open.csv` its radius was therefore
+v / w = 0.153 / 0.409 = 0.374 m instead of 0.45 m, so each lobe should be 2 × 0.374 = 0.75 m tall instead of 0.90 m. The
+lobes in that file measure 0.765 and 0.770 m (Try this 3).
 
 The closed loop does not need to know any of this. It keeps going until `/odom` says the target is reached, so the remaining
 error is set by `/odom` and by the trunk moving when the robot turns on the spot.
@@ -470,19 +516,20 @@ The closed-loop square, 2.5× speed (22 s):
    python3 projects/p03_move-in-shapes/analyze.py      # adds a square_open_calibrated row
    ```
 
-   One run is not enough to judge this, because single open-loop runs vary by up to 14 cm at a corner
+   One run is not enough to judge this, because single open-loop runs vary by up to 15 cm at a corner
    ([How much one run differs from the next](#how-much-one-run-differs-from-the-next)). Make three or more of each and
-   compare the means. Over my five runs of each, as mean (min to max):
+   compare the means. Over my nine uncalibrated and six calibrated runs, as mean (min to max):
 
    | Corner | 1 | 2 | 3 | 4 | Final heading, deg |
    |---|---|---|---|---|---|
-   | Uncalibrated, m | 0.07 (0.05 to 0.08) | 0.18 (0.16 to 0.20) | 0.18 (0.15 to 0.21) | 0.07 (0.01 to 0.15) | -9.2 (-14.4 to -4.7) |
-   | Calibrated, m | 0.04 (0.02 to 0.07) | 0.10 (0.05 to 0.14) | 0.15 (0.08 to 0.21) | 0.09 (0.06 to 0.16) | -4.8 (-7.1 to -3.5) |
+   | Uncalibrated, m | 0.07 (0.05 to 0.08) | 0.20 (0.16 to 0.23) | 0.19 (0.15 to 0.26) | 0.09 (0.01 to 0.16) | -8.2 (-14.4 to -4.7) |
+   | Calibrated, m | 0.04 (0.02 to 0.07) | 0.10 (0.05 to 0.14) | 0.15 (0.08 to 0.21) | 0.10 (0.06 to 0.16) | -5.1 (-7.1 to -3.5) |
 
-   On average the calibration helped corner 2 by 8 cm, corners 1 and 3 by 3 cm, made corner 4 worse by 2 cm, and halved the
-   final heading error. In single runs it can look worse: one calibrated run had corners 0.03, 0.12, 0.21, 0.16 m, against
+   On average the calibration helped corner 2 by 10 cm, corner 3 by 5 cm and corner 1 by 3 cm, left corner 4 about the same
+   (0.10 m calibrated against 0.09 m uncalibrated), and cut the final heading error from -8.2 to -5.1 degrees. In single
+   runs it can look worse: one calibrated run had corners 0.03, 0.12, 0.21, 0.16 m, against
    0.19 m at corner 3 in a typical uncalibrated run. The speeds differ from side to side and turn to turn (0.229 to 0.238 m/s,
-   0.370 to 0.390 rad/s in one run), and the 3 to 8 degrees of veer on each straight side is not in the timing at all.
+   0.370 to 0.390 rad/s in one run), and the 1.5 to 11 degrees of veer on each straight side is not in the timing at all.
    Calibration removes the average error, not the variation.
 
 2. Close the loop on ground truth. Remap the topic the controller reads, so it steers on the simulator's true pose:
@@ -493,7 +540,9 @@ The closed-loop square, 2.5× speed (22 s):
    python3 projects/p03_move-in-shapes/analyze.py      # adds a square_closed_on_odom_gt row
    ```
 
-   Answer from my run: corners 0.02, 0.01, 0.01, 0.01 m, final error 0.13 m, final heading -1.9 degrees. With perfect sensing
+   Answer from my run: corners 0.02, 0.01, 0.01, 0.01 m, final error 0.13 m, final heading -1.9 degrees. Two more runs
+   (`results/repeats/square_closed_on_odom_gt_2.csv` and `_3.csv`) gave corners 0.01, 0.00, 0.02, 0.01 m and 0.02, 0.02,
+   0.01, 0.01 m, final errors 0.14 and 0.13 m, final headings -1.4 and +0.4 degrees. With perfect sensing
    the controller itself is good to 1 to 2 cm; on `/odom` the corners were 0.01 to 0.05 m, so up to about 4 cm of that is
    estimation error. The final 0.13 m is the trunk moving during the last turn on the spot, and it is there with perfect
    sensing too. To end on the start position, finish with the turn and then walk back, or end the square without the final
@@ -521,8 +570,9 @@ The closed-loop square, 2.5× speed (22 s):
    Answer: radius 0.153 / 0.409 = 0.374 m, so each lobe is 0.75 m tall instead of 0.90 m. Each lobe turns
    0.409 × 15.7 = 6.42 rad = 368 degrees, so the robot crosses the start heading 8 degrees left of where it began. Measured in
    my `results/figure8_open.csv`: lobes 0.765 and 0.770 m tall, heading at the crossing +7.5 degrees. The lobe heights repeat
-   well, the crossing heading does not: in the five runs in `results/repeats/figure8_open_*.csv` the lobes were 0.746 to
-   0.786 m tall and the crossing heading was +2.5, +6.4, +12.7, +7.7 and +5.3 degrees. A yaw rate that is 0.01 rad/s off for 15.7 s
+   well, the crossing heading does not: in the six runs in `results/repeats/figure8_open_*.csv` the lobes were 0.746 to
+   0.793 m tall and the crossing heading was +2.5, +6.4, +12.7, +7.7, +5.3 and +0.1 degrees. In the last of these the first
+   lobe turned at 0.400 rad/s, exactly as commanded, so the robot crossed on its start heading. A yaw rate that is 0.01 rad/s off for 15.7 s
    already moves the heading by 9 degrees.
 
 ## If it goes wrong
@@ -531,8 +581,8 @@ The closed-loop square, 2.5× speed (22 s):
 |---|---|---|
 | `projects/common/record_cam.py` writes a video of 1 or 2 frames | It subscribes best effort. A 960 × 540 image is 1.5 MB and goes out in many UDP fragments; on a loaded machine one lost fragment loses the image and best effort does not resend it. With it, 25 s of recording gave 17 frames and 60 s gave 2; with `record.py`, 25 s gave 222 frames, one per 0.1 s of simulated time | Use `record.py` from this project, which swaps in a reliable QoS profile and otherwise runs `record_cam.py` unchanged |
 | Closed loop: the robot swerves just before each corner and arrives at an angle | Steering at the corner point itself: near the point a small sideways offset becomes a large bearing error. My first version arrived at the first corner 31.8 degrees off the side's heading (on `/odom`) and took 9.6 s for a 1.5 m side, creeping at the minimum speed while it turned | Steer at a carrot on the leg's line, ahead of the robot's projection (`Follower.leg`). After the change the side took 7.7 s and the heading at the corner was 3.1 degrees off |
-| The closed-loop shape comes out rotated, or `drive.py` reports a start heading far from 0 right after a restart was minutes ago | `/odom` drifts while the robot stands. In one session where I left the robot standing for 5 to 6 minutes of wall-clock time after `up.sh`, `/odom` gave a heading of -18.7 degrees while the true heading was -0.9 degrees ([chapter 4](../../docs/04-ros2-from-scratch.md#check-it-against-ground-truth) measures the gyro drift behind this) | Run `scripts/up.sh` just before each shape. Closed-loop runs start from the robot's own pose, so a constant offset does no harm; drift during the run does |
-| Closed-loop square: corners within a few cm, final error over 0.1 m | The final turn on the spot moves the trunk: 0.125 to 0.137 m in all seven closed-loop squares I ran | Judge the square by its corners, or see Try this 2 |
+| The closed-loop shape comes out rotated, or `drive.py` reports a start heading far from 0 right after a restart was minutes ago | `/odom` drifts while the robot stands. In one session where I left the robot standing for 5 to 6 minutes of wall-clock time after `up.sh`, `/odom` gave a heading of -18.7 degrees while the true heading was -0.9 degrees ([chapter 4](../../docs/04-ros2-from-scratch.md#35-check-it-against-ground-truth) measures the gyro drift behind this) | Run `scripts/up.sh` just before each shape. Closed-loop runs start from the robot's own pose, so a constant offset does no harm; drift during the run does |
+| Closed-loop square: corners within a few cm, final error over 0.1 m | The final turn on the spot moves the trunk: 0.124 to 0.137 m on `/odom_gt` in all nine closed-loop squares I ran, whether they steered on `/odom` or on ground truth (`/odom` itself saw 0.096 to 0.138 m) | Judge the square by its corners, or see Try this 2 |
 | Ctrl-C on the recorder prints a traceback ending in `RCLError: failed to initialize wait set: the given context is not valid` or in `rclpy.executors.ExternalShutdownException` | `record_cam.py` catches `KeyboardInterrupt`, but rclpy's own Ctrl-C handler shuts the context down first, so the exit is not clean. Both endings have turned up | Harmless: ffmpeg still closes the file. My recorder exited the first way once and the MP4 played back at its full 58.2 s. `kill -INT <pid>` or `kill -TERM <pid>` from another terminal exits cleanly and prints the frame count: my last figure-eight recording ended with `484 frames` this way |
-| Your open-loop corner or heading errors are twice mine | Single open-loop runs vary: over five open-loop squares the fourth corner was 0.01 to 0.15 m off and the final heading -4.7 to -14.4 degrees | Compare with the spread in [How much one run differs from the next](#how-much-one-run-differs-from-the-next), not with the single run in the first table. Outside that range, check that you ran `scripts/up.sh` right before the shape |
+| Your open-loop corner or heading errors are twice mine | Single open-loop runs vary: over nine open-loop squares the third corner was 0.15 to 0.26 m off, the fourth 0.01 to 0.16 m, and the final heading -4.7 to -14.4 degrees | Compare with the spread in [How much one run differs from the next](#how-much-one-run-differs-from-the-next), not with the single run in the first table. Outside that range, check that you ran `scripts/up.sh` right before the shape |
 | `drive.py` prints its usage and exits | Wrong arguments: shape is `square` or `figure8`, mode `open` or `closed`, and the two calibration speeds go only after `square open` | `python3 projects/p03_move-in-shapes/drive.py square open` |

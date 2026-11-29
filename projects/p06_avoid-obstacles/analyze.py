@@ -4,12 +4,13 @@ usage: python3 projects/p06_avoid-obstacles/analyze.py [--runs ab1 ab2 ...] [--f
                                                        [--out figures/trials.png]
   --runs       results/NAME.csv of the trials to score (default: every ab*.csv and ba*.csv). After an optional my_ or
                apf_ prefix, a name starting with ab was a run to B, any other a run to A
-  --fail       runs to draw in the failure panel
+  --fail       more runs to draw in the failure panel; every scored run that ended over 0.5 m from its goal is drawn there
+               anyway. A run that started over 0.6 m from A (to B) or B (to A) is skipped, with a line saying so
   --nav2-bags  read /odom_gt from these Nav2 bags (needs ROS sourced) and save it to results/nav2_*.csv first
 Every run is scored the same way, on /odom_gt only: it starts when the robot has moved 5 cm from where it stood and ends
 when it last moved 5 cm from where it finished. Path is the length of the true track over that time, clearance the
 smallest distance from the true base_footprint position to an obstacle surface (arena2d.clearance)."""
-import argparse, math, pathlib, sys
+import argparse, math, os, pathlib, sys
 
 import numpy as np
 
@@ -19,6 +20,8 @@ sys.path.insert(0, str(HERE))
 import arena2d  # noqa: E402
 
 A, B = arena2d.arena.A, arena2d.arena.B
+START_TOL = 0.6     # m; a leg that reached A or B stops within 0.4 m of it (README, step 4)
+MISS_TOL = 0.5      # m; a run that ends farther than this from its goal did not arrive
 
 
 def leg(name):
@@ -92,10 +95,14 @@ def main():
 
     print(f'{"run":8} {"goal":4} {"start deg":>9} {"time s":>7} {"path m":>7} {"min clear m":>11} {"true miss m":>11} '
           f'{"odom err m":>10}')
-    rows = {}
+    rows, skipped = {}, []
     for n in runs:
         t, est, gt = load(n)
-        goal = B if leg(n) == 'ab' else A
+        goal, start = (B, A) if leg(n) == 'ab' else (A, B)
+        if math.dist(gt[0], start) > START_TOL:      # began where an earlier leg gave up: not an A-to-B or B-to-A run
+            skipped.append(f'skipped {n}: started at ({gt[0, 0]:.2f}, {gt[0, 1]:.2f}), '
+                           f'{math.dist(gt[0], start):.2f} m from {"A" if start == A else "B"}')
+            continue
         s = score(t, gt, goal)
         s['odom'] = math.dist(est[-1], gt[-1])
         rows[n] = s
@@ -106,6 +113,8 @@ def main():
         g = np.loadtxt(f, delimiter=',', skiprows=1)
         s = score(g[:, 0], g[:, 1:3], B)
         print(f'{f.stem:8} {"B":4} {"":>9} {s["time"]:7.1f} {s["path"]:7.2f} {s["clear"]:11.2f} {s["miss"]:11.2f} {"":>10}')
+    for line in skipped:
+        print(line)
 
     import matplotlib
     matplotlib.use('Agg')
@@ -117,7 +126,7 @@ def main():
             for f in nav2:
                 g = np.loadtxt(f, delimiter=',', skiprows=1)
                 ax.plot(g[:, 1], g[:, 2], color='#d08c00', lw=1.2, label='Nav2 with map, true path' if f == nav2[0] else None)
-        mine = [n for n in runs if leg(n) == way and not n.startswith(('apf_', 'my_apf_')) and rows[n]['miss'] < 0.5]
+        mine = [n for n in rows if leg(n) == way and not n.startswith(('apf_', 'my_apf_')) and rows[n]['miss'] < MISS_TOL]
         for k, n in enumerate(mine):
             t, est, gt = load(n)
             ax.plot(*gt.T, color='0.15', lw=1.2, label='reactive (vfh), true path' if k == 0 else None)
@@ -125,18 +134,20 @@ def main():
         ax.set_title(f'{goal}: {len(mine)} reactive runs that arrived' + (f', {len(nav2)} Nav2 runs' if way == 'ab' else ''))
         ax.legend(loc='upper left', fontsize=8)
     ax = axs[2]; draw_arena(ax)
-    for n, ls in zip(a.fail, ('-', '--', ':', '-.') * 3):     # true paths: black, told apart by line style
+    fail = a.fail + [n for n in rows if rows[n]['miss'] >= MISS_TOL and n not in a.fail]   # every scored run that missed
+    styles = ('-', '--', ':', '-.', (0, (5, 1, 1, 1, 1, 1)), (0, (10, 3)))
+    for n, ls in zip(fail, styles * 3):                      # true paths: black, told apart by line style
         t, est, gt = load(n)
         print(f'failure {n}: gave up at ({gt[-1, 0]:.2f}, {gt[-1, 1]:.2f}) after {t[-1]:.1f} s, '
               f'min clearance {arena2d.clearance(*gt.T).min():.2f} m')
         ax.plot(*gt.T, color='0.15', ls=ls, lw=1.4, label=f'{n}, true path')
         ax.plot(*gt[-1], 'x', color='k', ms=9)
     ax.set_title('Failures: where the robot gave up (x)')
-    if a.fail:
+    if fail:
         ax.legend(loc='upper left', fontsize=8)
     out = HERE / a.out
     fig.savefig(out, dpi=110)
-    print(f'wrote {out.relative_to(HERE.parents[1])}')
+    print(f'wrote {os.path.relpath(out, HERE.parents[1])}')
 
 
 if __name__ == '__main__':

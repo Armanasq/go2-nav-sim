@@ -1,0 +1,23 @@
+{
+ "id": "9.10",
+ "status": "failed",
+ "metrics": {
+  "before_m": 0.048,
+  "after_kidnap_m": 3.836,
+  "after_kidnap_deg": 9.7,
+  "recovered_m": 1.294,
+  "recovered_deg": 174.0,
+  "first_within_030_s": null,
+  "teleport_to": [
+   0.5,
+   1.5,
+   3.1416
+  ]
+ },
+ "acceptance": "before_m <= 0.15; recovered_m <= 0.3",
+ "checks": {
+  "before_m": true,
+  "recovered_m": false
+ },
+ "command": "python3 run.py 9.10  (up.sh loc rooms; drive.py --legs 1; loc.py kidnap --to [0.5, 1.5, 3.1416])"
+}

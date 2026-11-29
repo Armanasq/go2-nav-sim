@@ -1,0 +1,123 @@
+{
+  "_note": "My rerun of run.py 11.08 on 2026-11-29 afternoon (ROS domain 94) with sigma frozen at 3.4 mm; kept beside results/11.08.json, which stays the result of record.",
+  "id": "11.08",
+  "title": "Simple uneven surface",
+  "status": "verified",
+  "metrics": {
+    "trials": [
+      {
+        "patch": "low",
+        "h_max": 0.02,
+        "seed": 0,
+        "step_detected": 0.018840559884467298,
+        "step_true_max": 0.019925156787071456,
+        "decision": "traversable",
+        "completed": true,
+        "tilt_on_patch_deg": 6.9489407248950075,
+        "tilt_max_deg": 6.9489407248950075,
+        "lateral_m": 0.019183471536585728,
+        "unsafe": false
+      },
+      {
+        "patch": "low",
+        "h_max": 0.02,
+        "seed": 1,
+        "step_detected": 0.01977407818297826,
+        "step_true_max": 0.019850868243521304,
+        "decision": "traversable",
+        "completed": true,
+        "tilt_on_patch_deg": 7.928724532356181,
+        "tilt_max_deg": 7.928724532356181,
+        "lateral_m": 0.018487807139391244,
+        "unsafe": false
+      },
+      {
+        "patch": "low",
+        "h_max": 0.02,
+        "seed": 2,
+        "step_detected": 0.019774596522705863,
+        "step_true_max": 0.01997367136385104,
+        "decision": "traversable",
+        "completed": true,
+        "tilt_on_patch_deg": 6.558050981330266,
+        "tilt_max_deg": 6.558050981330266,
+        "lateral_m": 0.014978956745112626,
+        "unsafe": false
+      },
+      {
+        "patch": "high",
+        "h_max": 0.06,
+        "seed": 0,
+        "step_detected": 0.054023597982593624,
+        "step_true_max": 0.05977547036121436,
+        "decision": "not traversable",
+        "completed": false,
+        "tilt_on_patch_deg": 29.93341311896616,
+        "tilt_max_deg": 29.93341311896616,
+        "lateral_m": -0.3736067898388815,
+        "unsafe": false
+      },
+      {
+        "patch": "high",
+        "h_max": 0.06,
+        "seed": 1,
+        "step_detected": 0.059697881847482065,
+        "step_true_max": 0.0595526047305639,
+        "decision": "not traversable",
+        "completed": false,
+        "tilt_on_patch_deg": 23.280790009443507,
+        "tilt_max_deg": 23.280790009443507,
+        "lateral_m": -0.3147535206062133,
+        "unsafe": false
+      },
+      {
+        "patch": "high",
+        "h_max": 0.06,
+        "seed": 2,
+        "step_detected": 0.05980980079717429,
+        "step_true_max": 0.05992101409155312,
+        "decision": "not traversable",
+        "completed": true,
+        "tilt_on_patch_deg": 21.206418425066236,
+        "tilt_max_deg": 21.206418425066236,
+        "lateral_m": 0.05415497204152597,
+        "unsafe": false
+      }
+    ],
+    "limit_m": 0.03,
+    "decision_low_traversable": 3,
+    "completion_rate_low": 1.0,
+    "max_tilt_low_deg": 7.928724532356181,
+    "n_unsafe": 0,
+    "completion_rate_high": 0.3333333333333333
+  },
+  "acceptance": "decision_low_traversable == 3; completion_rate_low >= 1.0; max_tilt_low_deg <= 10.0; n_unsafe == 0. Basis: Patches of 0.10 m square blocks, 1.6 m long and 0.8 m wide, starting 0.8 m ahead; block heights uniform in [0, h_max], h_max = 0.02 m (low) and 0.06 m (high), 3 seeds each. Detect from depth: largest neighbour height difference on the 2 cm grid (terrain.local_step) over the patch; traversable when it plus 2 sigma (11.01) is at most the limit. Then every patch is walked blind (heading held on /odom) to check the decision. Completion: base 0.3 m past the patch end, no fall (roll and pitch under 30 deg), lateral drift under 0.3 m. Tilt: largest roll or pitch while on the patch. unsafe = classified traversable and not completed. 10 deg: the s05 5.12 roll and pitch budget plus 2 deg for CHAMP's trot (s05 measured its crawl, not this gait).",
+  "checks": {
+    "decision_low_traversable": {
+      "value": 3,
+      "rule": "== 3",
+      "passed": true
+    },
+    "completion_rate_low": {
+      "value": 1.0,
+      "rule": ">= 1.0",
+      "passed": true
+    },
+    "max_tilt_low_deg": {
+      "value": 7.928724532356181,
+      "rule": "<= 10.0",
+      "passed": true
+    },
+    "n_unsafe": {
+      "value": 0,
+      "rule": "== 0",
+      "passed": true
+    }
+  },
+  "outputs": [
+    "figures/11.08_rough.png"
+  ],
+  "command": "/usr/bin/python3 tasks/s11_perceptive-locomotion/run.py 11.08",
+  "wall_s": 199.8,
+  "load_avg_1min": 11.2
+}

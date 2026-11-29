@@ -1,0 +1,14 @@
+{
+ "id": "9.01",
+ "status": "failed",
+ "metrics": {},
+ "error": "IndexError: cannot do a non-empty take from an empty axes.",
+ "traceback": [
+  "  File \"<__array_function__ internals>\", line 200, in take",
+  "  File \"/home/arman/.local/lib/python3.10/site-packages/numpy/core/fromnumeric.py\", line 190, in take",
+  "    return _wrapfunc(a, 'take', indices, axis=axis, out=out, mode=mode)",
+  "  File \"/home/arman/.local/lib/python3.10/site-packages/numpy/core/fromnumeric.py\", line 57, in _wrapfunc",
+  "    return bound(*args, **kwds)",
+  "IndexError: cannot do a non-empty take from an empty axes."
+ ]
+}

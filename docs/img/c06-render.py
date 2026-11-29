@@ -221,7 +221,8 @@ def dimensions_figure():
 
 def sensors_figure():
     """Side view of the robot with the sensor frames of go2_nav.xacro, the lowest lidar beam and the camera's vertical field of view.
-    Heights: base_link at 0.216 m above the floor while standing (chapter 7), base_footprint 0.426 m below base_link (chapter 5)."""
+    Heights: base_link at 0.216 m above the floor while standing (chapter 7); base_footprint 0.228 m below base_link with the default
+    base_tf:=legs and 0.426 m with base_tf:=champ (chapter 8, task 1.2)."""
     m, d, r = setup(720, 1280)
     hb = 0.216
     stand(m, d, hb)
@@ -253,18 +254,21 @@ def sensors_figure():
                            (base, 'base_link', -120, 10)):
         ax.plot(*P(p), 'o', ms=6, mfc=fs.C['ink'], mec='white')
         tag(ax, P(p), txt, dx, dy)
-    # heights
+    # heights: trunk_tf.py (base_tf:=legs, default) read 0.228 m standing, 1.2 cm above /odom_gt (chapter 8, task 1.2);
+    # CHAMP's constant 0.426 m (base_tf:=champ) drawn dashed for comparison
     x0 = base[0] - 0.98
-    fp = np.array([x0, base[1], base[2] - 0.426])
-    for z0, z1, txt, c in ((0, base[2], f'{hb:.3f} m\nmeasured\nstanding height', fs.C['gt']),
-                           (fp[2], base[2], '0.426 m\nbase_footprint\nto base_link', fs.C['bad'])):
-        xx = x0 if c == fs.C['bad'] else base[0] - 0.56
+    fp = np.array([x0, base[1], base[2] - 0.228])
+    fc = np.array([x0, base[1], base[2] - 0.426])
+    for z0, z1, txt, c, xx in ((0, base[2], f'{hb:.3f} m\nmeasured\nstanding height', fs.C['gt'], base[0] - 0.56),
+                               (fp[2], base[2], '0.228 m\nbase_footprint\nto base_link\n(trunk_tf.py)', fs.C['est'], x0)):
         a, b = P([xx, base[1], z0]), P([xx, base[1], z1])
         ax.annotate('', xy=b, xytext=a, arrowprops=dict(arrowstyle='<->', color=c, lw=1.4, shrinkA=0, shrinkB=0))
         ax.annotate(txt, (a + b) / 2, xytext=(-5, 0), textcoords='offset points', ha='right', va='center', color=c, fontsize=8.5)
-    ax.plot(*np.array([P([x0 - 0.1, base[1], fp[2]]), P([base[0] + 0.3, base[1], fp[2]])]).T, '--', color=fs.C['bad'], lw=1.0)
-    ax.annotate('base_footprint (0.209 m below the floor)', P([base[0] + 0.3, base[1], fp[2]]), xytext=(6, 0),
-                textcoords='offset points', va='center', fontsize=8.5, color=fs.C['bad'])
+    ax.plot(*np.array([P([x0 - 0.1, base[1], fc[2]]), P([base[0] + 0.3, base[1], fc[2]])]).T, '--', color=fs.C['bad'], lw=1.0)
+    ax.annotate(f'base_footprint with base_tf:=champ: 0.426 m under base_link, {-fc[2]:.3f} m below the floor',
+                P([base[0] + 0.3, base[1], fc[2]]), xytext=(6, 0), textcoords='offset points', va='center', fontsize=8.5, color=fs.C['bad'])
+    ax.annotate(f'base_footprint (default): {-fp[2] * 100:.1f} cm below the floor', P([base[0] + 0.3, base[1], fp[2]]), xytext=(6, -10),
+                textcoords='offset points', va='center', fontsize=8.5, color=fs.C['est'])
     ax.plot(*np.array([P([x0 - 0.1, base[1], 0]), P([base[0] + 2.4, base[1], 0])]).T, '-', color=fs.C['ink'], lw=0.8)
     ax.annotate('floor', P([base[0] + 2.4, base[1], 0]), xytext=(4, 0), textcoords='offset points', ha='left', va='center', fontsize=8.5)
     ax.set_ylim(P([0, base[1], -0.3])[1], P([0, base[1], 0.75])[1])

@@ -12,6 +12,7 @@
 Writes results.json, figures/ (PNG + SVG) and media/ (MP4 + PNG).
 usage: python validate.py [--no-media]"""
 import argparse, json, os, pathlib, re, sys, time, warnings
+from typing import Any
 import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent)); sys.path.insert(0, str(HERE))
@@ -110,7 +111,7 @@ def fundamental(r, m):
     lumped = {k: D.lump(L, J) for k, (L, J, _) in parsed.items()}
     # lumping vs Pinocchio (it merges fixed joints into the parent joint's inertia as well)
     for k, p in files.items():
-        pm = pin.buildModelFromUrdf(str(p), pin.JointModelFreeFlyer())
+        pm = pin.buildModelFromUrdf(str(p), pin.JointModelFreeFlyer())  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
         err = 0.0
         for b in lumped[k]:
             I = pm.inertias[pm.getJointId('root_joint' if b.joint is None else b.joint)]
@@ -165,7 +166,7 @@ def joint_table(r, parsed):
     act = {r.joints[a.joint].name: a for a in r.actuators}
     for j in r.joints[1:]:
         leg, seg, _ = j.name.split('_')
-        row = dict(joint=j.name, mjcf=dict(lower=j.range[0], upper=j.range[1], effort=act[j.name].ctrlrange[1], velocity=None,
+        row: dict[str, Any] = dict(joint=j.name, mjcf=dict(lower=j.range[0], upper=j.range[1], effort=act[j.name].ctrlrange[1], velocity=None,
                                            damping=j.damping, friction=j.frictionloss, armature=j.armature, axis=j.axis.tolist()))
         for k, (L, J, _) in parsed.items():
             uj = next(x for x in J.values() if x.type != 'fixed' and D.canonical(x.child) == f'{leg}_{seg}')
@@ -188,7 +189,7 @@ def collision_table(m, lumped):
             row[f'{k}_aabb'] = [v.tolist() for v in D.aabb(gs)]
         rows.append(row)
     foot = lambda gs: next(g for g in gs if g['type'] == 'sphere')  # noqa: E731
-    f_m = foot(mc['FL_calf']); out = dict(rows=rows, foot={'mjcf': dict(radius=float(f_m['size'][0]), centre=f_m['pos'].tolist())})
+    f_m = foot(mc['FL_calf']); out: dict[str, Any] = dict(rows=rows, foot={'mjcf': dict(radius=float(f_m['size'][0]), centre=f_m['pos'].tolist())})
     for k, L in lumped.items():
         f = foot(by_name(L)['FL_calf'].collisions)
         out['foot'][k] = dict(radius=float(f['size'][0]), centre=f['pos'].tolist())
@@ -312,7 +313,7 @@ def regressor_checks(r, pm, rng, n=200):
         q = rng.uniform(LO, HI); g = tilted_gravity(rng, np.pi)
         tau = D.gravity_regressor(r, q, g) @ pi
         pm.gravity.linear = g
-        gp = pin.computeGeneralizedGravity(pm, pdat, np.r_[0, 0, 0, 0, 0, 0, 1, q])[6:]
+        gp = pin.computeGeneralizedGravity(pm, pdat, np.r_[0, 0, 0, 0, 0, 0, 1, q])[6:]  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
         mf.opt.gravity[:] = g; df.qpos[:] = q; df.qvel[:] = 0; mujoco.mj_forward(mf, df)
         e_pin = max(e_pin, np.abs(tau - gp).max()); e_mj = max(e_mj, np.abs(tau - df.qfrc_bias).max())
     pm.gravity.linear = np.array([0, 0, -G])
@@ -742,6 +743,7 @@ class GravityRec(sim.Recorder):
     def render(self, d):
         if not self.ok:
             return None
+        assert self.renderer is not None
         self.renderer.update_scene(d, camera=self.cam, scene_option=self.opt)
         scn = self.renderer.scene
         g = self.m.opt.gravity / np.linalg.norm(self.m.opt.gravity)
@@ -778,7 +780,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--no-media', action='store_true')
     ap.add_argument('--json', default=str(HERE / 'results.json')); a = ap.parse_args()
     t0 = time.time(); rng = np.random.default_rng(2)
-    r = A.parse(); m = mujoco.MjModel.from_xml_path(str(GO2_XML)); pm = pin.buildModelFromMJCF(str(GO2_XML))
+    r = A.parse(); m = mujoco.MjModel.from_xml_path(str(GO2_XML)); pm = pin.buildModelFromMJCF(str(GO2_XML))  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
     res = {}
     fund, parsed, lumped = fundamental(r, m)
     res['fundamental'] = fund

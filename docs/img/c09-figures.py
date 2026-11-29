@@ -190,19 +190,23 @@ def ch09_dataflow():
 
 @fig
 def ch09_heights():
-    h = 0.217; champ = 0.426; off = champ - h                                   # 0.209 m: base_footprint below the floor
+    """Chapter 9, task 2.2, steps 1 and 2 with the default base_tf:=legs: trunk_tf.py puts base_footprint 1.2 cm under the floor
+    (tf2_echo 0.228 m against /odom_gt 0.2156 m, chapter 8 task 1.2); CHAMP's constant 0.426 m (base_tf:=champ) dashed for comparison."""
+    h = 0.216; tf_legs = 0.228; champ = 0.426
+    off = tf_legs - h                                                          # 0.012 m: base_footprint below the floor
+    off_c = champ - h                                                          # 0.210 m with base_tf:=champ
     rgb, ext = go2_render(go2_pose(h), 90, 0, (0.02, 0, 0.19), 0.62)
     f, ax = plt.subplots(figsize=(8.6, 4.8))
     ax.imshow(rgb, extent=ext, zorder=1)
     ax.set_xlim(-0.62, 1.55); ax.set_ylim(-0.29, 0.86); ax.set_aspect('equal'); ax.grid(False)
     ax.axhspan(-0.29, 0, color='#eceef1', zorder=0, lw=0)
     ax.axhline(0, color=C['ink'], lw=1.0, zorder=2)
-    ax.text(-0.36, -0.02, 'real ground', va='top', fontsize=8, color=C['ink'])
-    band = (0.30 - off, 1.0 - off)
+    ax.text(1.0, 0.012, 'real ground', va='bottom', fontsize=8, color=C['ink'])
+    band = (0.09 - off, 0.79 - off)
     ax.axhspan(*band, xmin=0.0, xmax=1, color=C['est'], alpha=0.07, zorder=0, lw=0)
     for z in band:
         ax.axhline(z, color=C['est'], lw=0.8, ls='--', zorder=2)
-    ax.text(1.53, band[1] - 0.012, 'lidar_odom keeps points between\n0.30 and 1.0 m in base_footprint\n= 0.09 to 0.79 m above the ground',
+    ax.text(1.53, band[1] - 0.012, f'lidar_odom keeps points between\n0.09 and 0.79 m in base_footprint\n= {band[0]:.3f} to {band[1]:.3f} m above the ground',
             ha='right', va='top', fontsize=7.6, color=C['est'])
     # frames
     fs.frame_axes(ax, (0, h), length=0.09, color=C['ink']); ax.plot(0, h, 'o', ms=3.5, color=C['ink'], zorder=4)
@@ -211,18 +215,21 @@ def ch09_heights():
     ax.plot(0, h + 0.10, 's', ms=5, color=C['plan'], zorder=4)
     ax.annotate('lidar_link of this stack\n(base_link + 0.10 m)', (0, h + 0.10), xytext=(-150, 40), textcoords='offset points',
                 fontsize=7.6, color=C['plan'], arrowprops=dict(arrowstyle='-', color=C['plan'], lw=0.6))
-    fs.frame_axes(ax, (0, -off), length=0.07, color=C['bad']); ax.plot(0, -off, 'o', ms=3.5, color=C['bad'], zorder=4)
-    ax.text(0.10, -off - 0.04, 'base_footprint as CHAMP publishes it:\na constant 0.426 m under base_link', fontsize=7.6,
-            color=C['bad'], va='top', family=None)
+    ax.plot(0, -off, 'o', ms=3.5, color=C['est'], zorder=4)
+    ax.annotate('base_footprint from trunk_tf.py (default):\n0.228 m under base_link, 1.2 cm under the ground,\nlevelled by the IMU roll and pitch',
+                (0, -off), xytext=(30, -8), textcoords='offset points', fontsize=7.6, color=C['est'], va='top',
+                arrowprops=dict(arrowstyle='-', color=C['est'], lw=0.6))
+    ax.plot([-0.3, 0.75], [-off_c, -off_c], color=C['bad'], lw=1.0, ls='--', zorder=2)
+    ax.text(0.77, -off_c, 'base_footprint with base_tf:=champ:\na constant 0.426 m under base_link', fontsize=7.6,
+            color=C['bad'], va='center')
     # dimensions
     def dim(x, z0, z1, txt, color, side='right', ty=None):
         ax.annotate('', xy=(x, z1), xytext=(x, z0), arrowprops=dict(arrowstyle='<|-|>', color=color, lw=0.8, mutation_scale=7,
                                                                       shrinkA=0, shrinkB=0))
         ax.text(x + (0.015 if side == 'right' else -0.015), (z0 + z1) / 2 if ty is None else ty, txt, color=color, fontsize=7.8, va='center',
                 ha='left' if side == 'right' else 'right')
-    dim(0.62, 0, h, '0.217 m real trunk height\n(Gazebo, while walking)', C['ink'], ty=0.165)
-    dim(-0.40, -off, h, '0.426 m', C['bad'], side='left', ty=-0.1)
-    dim(0.48, -off, 0, '0.209 m', C['bad'])
+    dim(0.62, 0, h, f'{h:.3f} m real trunk height\n(/odom_gt, standing)', C['ink'], ty=0.165)
+    dim(-0.40, -off, h, f'{tf_legs:.3f} m', C['est'], side='left', ty=0.1)
     ax.set_xticks([]); ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8]); ax.set_ylabel('height above the real ground [m]')
     ax.spines['bottom'].set_visible(False)
     save(f, 'ch09-heights')
@@ -486,13 +493,13 @@ def ch10_tf_tree():
                     color=color or C['muted'], ha=ha, va='center', linespacing=1.15)
     P = dict(map=(2.4, 4.5), odom=(2.4, 3.45), bf=(2.4, 2.4), bl=(2.4, 1.35), lidar=(0.9, 0.3), cam=(3.15, 0.3),
              opt=(5.4, 0.3), legs=(7.6, 0.3), slam=(7.2, 4.5))
-    fr(*P['map'], 'map', C['est2']); fr(*P['odom'], 'odom', C['est']); fr(*P['bf'], 'base_footprint', C['bad'])
+    fr(*P['map'], 'map', C['est2']); fr(*P['odom'], 'odom', C['est']); fr(*P['bf'], 'base_footprint', C['ink'])
     fr(*P['bl'], 'base_link'); fr(*P['lidar'], 'lidar_link', w=1.5); fr(*P['cam'], 'camera_link', w=1.6)
     fr(*P['opt'], 'camera_optical', w=1.75); fr(*P['legs'], 'hip, thigh, calf, foot\n× 4 legs', w=1.9)
     fr(*P['slam'], 'slam_map', dashed=True)
     edge(P['map'], P['odom'], 'amcl, at each update\n(corrects drift; may jump)', C['est2'])
     edge(P['odom'], P['bf'], 'odom_ekf, 50 Hz\n(smooth, never jumps)', C['est'])
-    edge(P['bf'], P['bl'], "CHAMP base_to_footprint:\nconstant (0, 0, 0.426), no tilt", C['bad'])
+    edge(P['bf'], P['bl'], "trunk_tf.py: IMU roll, pitch,\nz from the feet (about 0.228 m)", C['est'])
     link(ax, (2.1, 1.12), (P['lidar'][0], 0.53)); link(ax, (2.4, 1.12), (P['cam'][0] - 0.2, 0.53))
     link(ax, (2.7, 1.12), (P['legs'][0] - 0.4, 0.53))
     link(ax, (P['cam'][0] + 0.8, 0.3), (P['opt'][0] - 0.875, 0.3))
@@ -508,17 +515,19 @@ def ch10_tf_tree():
 
 @fig
 def ch10_height_band():
-    off = 0.209; h_lidar = 0.217 + 0.10                                        # real heights: trunk 0.217 m, lidar mount +0.10 m
+    # base_tf:=legs (default): base_footprint 0.012 m under the floor (tf2_echo 0.228 m against /odom_gt 0.216 m, chapter 8);
+    # the first version's 0.12 m threshold was in CHAMP's base_footprint, 0.21 m under the floor (base_tf:=champ)
+    off = 0.012; off_champ = 0.426 - 0.216; h_lidar = 0.216 + 0.10                  # real heights: trunk 0.216 m, lidar mount +0.10 m
     f, ax = plt.subplots(figsize=(9.4, 4.2))
     ax.axhspan(-0.35, 0, color='#eceef1', lw=0, zorder=0); ax.axhline(0, color=C['ink'], lw=1.0)
-    band = (0.30 - off, 0.90 - off)
+    band = (0.09 - off, 0.69 - off)
     ax.axhspan(*band, color=C['est'], alpha=0.08, lw=0, zorder=0)
     for z in band:
         ax.axhline(z, color=C['est'], ls='--', lw=0.8)
-    ax.axhline(0.12 - off, color=C['bad'], ls='--', lw=0.9)
-    ax.text(7.95, 0.12 - off - 0.03, 'first version: min_height 0.12 m = 0.09 m below the floor', color=C['bad'], fontsize=7.6,
-            ha='right', va='top')
-    ax.text(7.95, band[1] - 0.02, 'scan.yaml keeps 0.30–0.90 m in base_footprint\n= 0.09–0.69 m above the real ground',
+    ax.axhline(0.12 - off_champ, color=C['bad'], ls='--', lw=0.9)
+    ax.text(7.95, 0.12 - off_champ - 0.03, "first version: min_height 0.12 m in CHAMP's base_footprint = 0.09 m below the floor",
+            color=C['bad'], fontsize=7.6, ha='right', va='top')
+    ax.text(7.95, band[1] - 0.02, f'scan.yaml keeps 0.09–0.69 m in base_footprint (trunk_tf.py)\n= {band[0]:.3f}–{band[1]:.3f} m above the real ground',
             color=C['est'], fontsize=7.6, ha='right', va='top')
     angs = np.linspace(-0.261799, 0.261799, 16)                                  # sensors.xacro: 16 beams, ±15°
     hits, obst = [], []
@@ -537,16 +546,16 @@ def ch10_height_band():
     ax.add_patch(Rectangle((5.6, 0), 0.5, 0.45, fc='#c9ced6', ec=C['muted'], lw=0.6, zorder=3))
     ax.text(5.85, 0.47, 'lowest obstacle\n0.45 m', ha='center', va='bottom', fontsize=7.4)
     ax.plot(0, h_lidar, 's', color=C['plan'], ms=6, zorder=5)
-    ax.annotate('lidar, 0.317 m above the real ground\n(0.526 m in base_footprint)', (0, h_lidar), xytext=(10, 32),
+    ax.annotate(f'lidar, {h_lidar:.3f} m above the real ground\n(0.328 m in base_footprint)', (0, h_lidar), xytext=(10, 32),
                 textcoords='offset points', fontsize=7.6, color=C['plan'], arrowprops=dict(arrowstyle='-', color=C['plan'], lw=0.6))
     ax.annotate('', xy=(3.0, 0.19), xytext=(3.0, 0.0), arrowprops=dict(arrowstyle='<|-|>', color=C['ink'], lw=0.8, mutation_scale=7))
-    ax.text(3.06, 0.06, '3.6° of tilt moves a point 3 m away\nby 0.19 m, twice the 0.09 m margin', fontsize=7.4, va='bottom')
+    ax.text(3.06, 0.07, '3.6° of tilt TF does not know about moves a point\n3 m away by 0.19 m; trunk_tf.py levels the frame,\nleaving about 0.1° (5 mm at 3 m)', fontsize=7.4, va='bottom')
     ax.text(min(hits) - 0.05, -0.05, f'the lowest beam reaches the floor {min(hits):.2f} m out', fontsize=7.4, color=C['bad'],
             va='top')
     ax.set_xlim(-0.2, 8.0); ax.set_ylim(-0.35, 1.05)
     ax.set_xlabel('horizontal distance from the lidar [m]'); ax.set_ylabel('height above the real ground [m]')
     sec = ax.secondary_yaxis('right', functions=(lambda z: z + off, lambda z: z - off))
-    sec.set_ylabel('height in base_footprint [m]', color=C['bad']); sec.tick_params(colors=C['bad'])
+    sec.set_ylabel('height in base_footprint [m]', color=C['est']); sec.tick_params(colors=C['est'])
     ax.legend(loc='upper left', fontsize=7.4)
     save(f, 'ch10-height-band')
     return min(hits)
@@ -700,7 +709,7 @@ def slam_map_fit():
 def ch11_pipeline():
     f, ax = canvas(10.4, 4.3)
     node(ax, 1.25, 3.3, 2.1, 1.3, 'scripts/run_mission.sh', '1  up.sh: fresh stack\n2  record_bag.sh in the background\n3  go_to_goal.py: A to B\n4  stop the recording')
-    node(ax, 4.15, 3.3, 2.0, 1.3, 'bags/run1', 'MCAP, zstd chunks\nabout 8 MB/s\n18 topics, sim-time stamps', fill='#fffaf0', ec=C['plan'])
+    node(ax, 4.15, 3.3, 2.0, 1.3, 'bags/run1', 'MCAP, zstd chunks\n10.4 MiB per simulated s\n(run w2: 660.7 MiB, 63.5 s)\n18 topics, sim-time stamps', fill='#fffaf0', ec=C['plan'])
     node(ax, 7.0, 3.95, 2.3, 0.62, 'bag_metrics.py', None)
     node(ax, 7.0, 2.65, 2.3, 0.62, 'render_dashboard.py', None)
     node(ax, 7.0, 1.0, 2.3, 0.62, 'export_run.py', None)
@@ -715,7 +724,7 @@ def ch11_pipeline():
         link(ax, (8.15, y), (8.6, y))
     ax.text(7.0, 3.55, 'ATE, RPE, AMCL error, time to goal;\nGT interpolated at each estimate\'s stamp', ha='center', va='top',
             fontsize=7.0, color=C['muted'])
-    ax.text(7.0, 2.25, '9 panels, --cards, --still;\n76 s run: about 3 min to render', ha='center', va='top', fontsize=7.0, color=C['muted'])
+    ax.text(7.0, 2.25, '9 panels, --cards, --still; run w2 bag\n(97.4 s wall clock): about 3 min to render', ha='center', va='top', fontsize=7.0, color=C['muted'])
     ax.text(7.0, 0.6, 'run.json (10 Hz), imu.json, slam_map,\nsnapshots for the website', ha='center', va='top', fontsize=7.0,
             color=C['muted'])
     ax.text(2.3, 2.0, 'the simulator is not needed\nfrom here on: re-render and\nre-analyse any time', ha='center', va='top',
@@ -808,11 +817,11 @@ def ch12_decision_tree():
             ('lifecycle_manager: failed to bring up', 'Cyclone DDS (env.sh); up.sh retries')]),
         ('Planner finds no path', [
             ('goal is off the global costmap', 'navigate on a complete map'),
-            ('blob in the middle of the room', 'min_height 0.30 (floor returns)'),
+            ('blob or ring of floor returns', 'same base_tf in sim and estimation'),
             ('long diagonal streaks in the costmap', '/initialpose with zero stamp, repeat'),
             ('robot sits inside the inflated zone', 'widen the gap or tune inflation')]),
         ('Waits forever', [
-            ('waitUntilNav2Active never returns', 'publish an initial pose (go_to_goal.py)'),
+            ('waitUntilNav2Active never returns', 'AMCL publishes no /amcl_pose: check it,\nor localizer=<other node> (ch. 10, 4.2)'),
             ('spin_once loop never sees TF', 'drain in a loop or TF listener thread')]),
         ('Slow', [
             ('camera 5–6 Hz in a Python script', 'measure with ros2 bag record / info'),
@@ -821,7 +830,7 @@ def ch12_decision_tree():
             ('pkill -f kills your terminal (144)', 'stop.sh skips its own ancestors'),
             ('stopping one stack kills another', 'own ROS_DOMAIN_ID and Gazebo port')]),
         ('Wrong numbers', [
-            ('base_footprint→base_link constant 0.426', 'open: publish it from IMU tilt\nand a kinematic height')]),
+            ('base_footprint→base_link constant 0.426', 'base_tf:=champ was set: use the\ndefault base_tf:=legs (trunk_tf.py)')]),
     ]
     n_leaf = sum(len(b) for _, b in tree) + 0.6 * len(tree)
     Hh = n_leaf * 0.36 + 0.7

@@ -11,7 +11,7 @@ The stack records to a rosbag and renders the dashboard from the bag. That keeps
 same run can be re-rendered or re-analysed later.
 
 ![Pipeline from run_mission.sh to the bag, then to bag_metrics.py, render_dashboard.py and export_run.py and their outputs](img/c09-ch11-pipeline.png)
-*One recording feeds three offline tools; the topic count is from `scripts/record_bag.sh`.*
+*One recording feeds three offline tools; the topic count is from `scripts/record_bag.sh`, the size and render time are run w2's (Task 1.1, Task 2.1).*
 
 ## Task 1: Record and score a mission
 
@@ -23,25 +23,32 @@ Objective: a fresh stack, a bag and a drive from A to B in one command.
 scripts/run_mission.sh bags/run1      # fresh stack, record, drive A to B, stop (about 3 minutes)
 ```
 
+Every output in this task comes from run w2, recorded with `scripts/run_mission.sh bags/w2`. Its last line, from
+`site/evidence/missions.txt`:
+
 ```
-RESULT SUCCEEDED  sim_time 54.8 s  ground-truth final error 0.21 m  final pos (3.79, 2.99)
+RESULT SUCCEEDED  sim_time 54.8 s  ground-truth final error 0.22 m  final pos (3.79, 2.95)
 ```
 
-(That output is from the same three steps run by hand: `scripts/up.sh`, `scripts/record_bag.sh`, `go_to_goal.py`.) The script
-starts its recorder with `setsid`, so the recorder leads its own process group, and at the end it stops only that group
+The script starts its recorder with `setsid`, so the recorder leads its own process group, and at the end it stops only that group
 (`kill -INT -- -"$REC"`). A recording you run beside it in another terminal keeps running.
 
 The bag is MCAP with zstd chunk compression. Topics are listed in `scripts/record_bag.sh`; the timestamps that matter are in the
-message headers (simulation time). The 124 s recording above (75 s of mission, then standing) took 785.5 MiB (`Bag size` in `ros2 bag info`).
+message headers (simulation time).
 
 ```bash
-ros2 bag info bags/run1 | grep -E "Duration|Messages"
+ros2 bag info bags/w2 | grep -E "Bag size|Duration|Messages"      # bags/run1 for your own run
 ```
 
 ```
-Duration:          123.555770692s
-Messages:          64093
+Bag size:          660.7 MiB
+Duration:          97.397691864s
+Messages:          54541
 ```
+
+`Duration` is wall-clock time, from the recorder's start to its stop. The `/clock` messages in the same bag span 63.5 s of
+simulated time, so the recording took 10.4 MiB per simulated second, close to the 10.5 MiB in the header of `record_bag.sh`.
+Per wall-clock second it was 6.8 MiB, a figure that changes with the real-time factor.
 
 Check: `RESULT SUCCEEDED`, and `ros2 bag info` lists the 18 topics of `record_bag.sh`.
 
@@ -69,13 +76,22 @@ Objective: a 1080p video and a still, with no simulator running.
 python3 src/go2_nav_sim/scripts/render_dashboard.py bags/run1 videos/run1.mp4 --cards --still videos/run1.png
 ```
 
-```
-wrote videos/run1.mp4: 1848 frames
+The script ends with a `wrote videos/run1.mp4: <n> frames` line. Run w2's video, `media/go2_a2b_dashboard.mp4`, was rendered
+this way from `bags/w2`:
+
+```bash
+ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames,r_frame_rate,duration -of default=nw=1 media/go2_a2b_dashboard.mp4
 ```
 
-Rendering run w2 (a 97.4 s bag, `ros2 bag info bags/w2`) into `media/go2_a2b_dashboard.mp4` (103.5 s at 15 fps and
-1920 × 1080, from `ffprobe`) took about three minutes on an idle machine. The 124 s bag above took about 7 minutes on a
-machine running seven other simulators. Fonts are Roboto and DejaVu Sans Mono if present, with a fallback.
+```
+r_frame_rate=15/1
+duration=103.466667
+nb_frames=1552
+```
+
+`--cards` adds a 2.5 s title card (37 frames) and a 4 s closing card (60 frames). The other 1455 frames, 97.0 s at 15 fps, step
+through the bag from the first moment that has ground truth, a camera image and a lidar cloud; the bag's `Duration` is 97.4 s.
+The render took about three minutes on an idle machine. Fonts are Roboto and DejaVu Sans Mono if present, with a fallback.
 
 ![Dashboard with each panel numbered and labelled with the topic it is drawn from](img/c09-ch11-dashboard.png)
 *The dashboard still of run w2 (`docs/img/dashboard.png`), each panel labelled with the topics `render_dashboard.py` draws it from.*

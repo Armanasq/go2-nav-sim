@@ -49,7 +49,7 @@ this 3 explains how a reader's robot ended up against it).
 | `go_to_pose.py` | the node: runs the goals in turn on `/odom`, publishes `/cmd_vel`, prints the errors, logs every 20 Hz tick to `results/NAME.csv` (`--name`, default `my_run`) |
 | `analyze.py` | scores the logs per goal, prints the tables, draws `figures/trajectories.png` and `figures/gains.png` from my logs, or `figures/my_trajectories.png` and `figures/my_gains.png` from yours with `--mine` |
 | `test_polar.py` | unit tests: the controller driving an ideal unicycle |
-| `results/` | my 11 logs (`run`, `repeat`, `repeat2`, `on_odom_gt`, `on_odom_gt_2`, `high_gains`, `k_alpha_20`, `k_alpha_20_2`, `k_alpha_20_3`, `no_vmin`, `no_vmin_2`) and `analyze_output.txt` |
+| `results/` | my 12 logs (`run`, `repeat`, `repeat2`, `on_odom_gt`, `on_odom_gt_2`, `high_gains`, `k_alpha_20`, `k_alpha_20_2`, `k_alpha_20_3`, `no_vmin`, `no_vmin_2`, `no_vmin_3`) and `analyze_output.txt` |
 
 The node is one process, so there is no launch file.
 
@@ -144,6 +144,15 @@ Columns:
 - `/odom` error and True error: when the node printed them, 1.5 s after `done`.
 - True path: length of the `/odom_gt` path for that goal.
 - Turn reversals: how often the commanded w changed sign, counting only commands above 0.25 rad/s.
+
+A log you stopped with Ctrl-C or `kill -TERM` still scores. The goal that was running has no `done` row, so its outcome
+reads `interrupted`, its errors are those of the last logged tick, and the `all` row leaves it out. When I stopped step 2
+with `kill -TERM` at 8 s (log `my_term`), the table had one row, `| 1 | 6.7 | interrupted | 0.226 | ...`, and the line
+`1 goal(s) interrupted`. A measurement or figure that needs a goal the log never reached prints `skipped ...` instead.
+The node writes the CSV header at start-up and the first row only once `/odom` arrives, so a Ctrl-C in the first
+moments leaves a file with the header alone; `analyze.py` prints `skipped my_NAME: no rows (stopped before the first
+tick)` for it and goes on with the other logs.
+Record such a log again under the same name before you compare it with mine.
 
 Check: five rows with outcome `done`, and `figures/my_trajectories.png`.
 
@@ -398,7 +407,7 @@ node: the robot walked on for about 35 s until they published zero by hand. With
 plain `KeyboardInterrupt`, the context is still valid in `stop()`, and the second line makes `kill -TERM` behave the
 same way.
 
-`d0` is the `/odom` distance to the goal when the goal was set, and `LEASH` is 0.5 m. In my 11 logs in `results/`, with
+`d0` is the `/odom` distance to the goal when the goal was set, and `LEASH` is 0.5 m. In my 12 logs in `results/`, with
 all the gains in this project, the distance never grew by more than 0.03 m above `d0`, so the leash only trips when the
 robot walks away from the goal. It does not catch a robot that pushes against an obstacle: its distance to the goal
 stays about where it was (If it goes wrong). After `abort`, `report()` skips the remaining goals, because the controller would steer
@@ -426,9 +435,20 @@ run: true heading sway walking straight (1-5 s): peak to peak 6.9 deg, std 2.2 d
 
 α is computed from that heading, so the controller passes the sway straight into w: 2.3 degrees (0.040 rad) times
 k_α = 1.5 is 0.06 rad/s, times k_α = 20 is 0.80 rad/s, above the 0.5 rad/s limit. Near the goal it gets worse, because α
-is the bearing to a point that is only centimetres away: with the goal 0.1 m ahead, a 2 cm sideways step of the trunk
-changes α by atan(0.02 / 0.1) = 11 degrees. With k_α = 20 the command flips between +0.5 and -0.5 rad/s, and `saturate()`
-cuts v by the same factor:
+is the bearing to a point that is only centimetres away. Put the goal straight ahead at distance ρ and let the trunk
+step sideways by δ while the heading θ stays the same:
+
+$$\alpha = \operatorname{atan2}(y_g - y,\ x_g - x) - \theta
+\quad\Rightarrow\quad \Delta\alpha = \arctan\frac{\delta}{\rho} \approx \frac{\delta}{\rho}
+\quad\Rightarrow\quad \Delta w = k_\alpha\, \Delta\alpha \approx \frac{k_\alpha\, \delta}{\rho}.$$
+
+The sensitivity grows as 1/ρ. With the goal 0.1 m ahead and a 2 cm step:
+
+$$\Delta\alpha = \arctan\frac{0.02\ \text{m}}{0.1\ \text{m}} = 0.197\ \text{rad} = 11.3^\circ, \qquad
+\Delta w = 1.5 \times 0.197 = 0.30\ \text{rad/s}\ (k_\alpha = 1.5), \quad 20 \times 0.197 = 3.9\ \text{rad/s}\ (k_\alpha = 20).$$
+
+At 1.5 m the same step moves α by only 0.013 rad. The 3.9 rad/s is eight times the 0.5 rad/s limit, so with k_α = 20
+the command flips between +0.5 and -0.5 rad/s, and `saturate()` cuts v by the same factor:
 
 ```
 run, goal 2: within 0.3 m after 8.0 s, then 3.7 s of drive with median v 0.10 m/s and |w| at the 0.5 rad/s limit 16% of the time
@@ -480,6 +500,7 @@ All runs, per run (mean over the goals, heading as mean of the absolute error):
 | `k_alpha_20_3` | same, `--name k_alpha_20_3` | 3 of 5 | 281.1 | 0.081 | 0.130 | 0.155 | 35.9 | 21.61 | 802 |
 | `no_vmin` | `... --v-min 0 --goals 1 2` | 0 of 2 | 180.0 | 0.100 | 0.094 | 0.056 | 53.2 | 10.44 | 42 |
 | `no_vmin_2` | same, `--name no_vmin_2` | 1 of 2 | 104.3 | 0.073 | 0.082 | 0.072 | 16.7 | 7.59 | 43 |
+| `no_vmin_3` | `... --v-min 0 --goals 1` (Try this 3) | 0 of 1 | 90.0 | 0.093 | 0.105 | 0.025 | 35.8 | 5.28 | 29 |
 
 For a goal that ended in `timeout`, "error at end of drive" is the error at the timeout.
 
@@ -561,16 +582,24 @@ What the numbers say:
 
    Watch the robot in Gazebo while it runs, and press Ctrl-C if it heads for an obstacle (step 2).
 
-   Expected outcome: goal 1 either stalls 6 to 12 cm short until the 90 s `timeout`, or creeps the last centimetres at
-   0.02 to 0.10 m/s and ends `done` late. Which one happens changes from run to run. My run of this command:
+   Expected outcome: goal 1 either stalls 5 to 12 cm short on `/odom` until the 90 s `timeout`, or creeps the last centimetres at
+   0.02 to 0.10 m/s and ends `done` late. Which one happens changes from run to run. My latest run of this command,
+   logged as `results/no_vmin_3.csv` (`--name no_vmin_3` instead of `my_no_vmin`):
 
    ```
-   [INFO] [...] [go_to_pose]: goal 1 (2.0, 0.0, 0): done after 17.7 s; error on odom 0.058 m +2.2 deg, true 0.065 m +3.9 deg
+   [INFO] [...] [go_to_pose]: goal 1 (2.0, 0.0, 0): timeout after 90.0 s; error on odom 0.105 m -37.9 deg, true 0.025 m -35.8 deg
    ```
 
-   The robot was 0.20 m short at 7.5 s, crept to 0.08 m short by 14 s with `v_cmd` 0.04 m/s, stayed 0.07 m short for 3 s
-   and then ended `done` (`awk -F, '$2==1' projects/p04_go-to-pose/results/my_no_vmin.csv` shows `v_cmd` and `x`). The two
-   logs in `results/` come from an earlier version of this step that ran goals 1 and 2. In `no_vmin`, goal 1 got to
+   The robot was 0.16 m short at 8 s. From 10 s to the timeout `/odom` put it 0.05 to 0.12 m short while `v_cmd` stayed
+   at 0.03 to 0.06 m/s: it stepped in place. At ρ ≈ 0.1 m a centimetre of sideways trunk sway moves α by about
+   0.01 / 0.1 = 0.1 rad ≈ 6 degrees (the 1/ρ sensitivity in "Why k_α = 20 hunts"), so w swung between -0.50 and +0.40 rad/s and the true heading wandered from +12 to -36
+   degrees (`awk -F, '$2==1' projects/p04_go-to-pose/results/no_vmin_3.csv` shows `v_cmd`, `x` and `yaw`). The true
+   distance ended at 0.025 m, inside the 5 cm tolerance: while the robot stepped in place, the `/odom` position slipped
+   0.086 m away from the truth (its heading stayed within 7 degrees of the truth), so the controller kept chasing a goal that
+   it had in fact reached. A reader's timeout run showed the opposite split, with `/odom` heading 27 degrees off the
+   truth after 80 s of stepping in place, so stepping without progress corrupts the estimate either way. The `done` outcome of an earlier run of mine
+   (17.7 s; 0.20 m short at 7.5 s, 0.08 m short by 14 s at 0.04 m/s) was not kept. The logs `no_vmin` and `no_vmin_2`
+   come from an earlier version of this step that ran goals 1 and 2. In `no_vmin`, goal 1 got to
    about 0.1 m short within 12 s and then stayed 0.06 to 0.12 m short for the remaining 79 s, with v = k_ρ ρ = 0.04 to
    0.05 m/s, stepping without moving forward, until the 90 s timeout ended it. In `no_vmin_2`, goal 1 crept from 0.20 m
    to 0.05 m short in 7 s at 0.03 to 0.10 m/s and ended `done after 14.3 s`. Either way the floor-free goal takes 14 to
@@ -590,7 +619,7 @@ What the numbers say:
 | A goal prints `abort` and a warning `walking away from the goal on /odom`, and the remaining goals are skipped | `/odom` put the robot 0.5 m further from the goal than when the goal was set. The `/odom` heading has drifted away from the true heading (it is integrated from the IMU's yaw rate), so the controller steers the wrong way. Long turning in place at k_α = 20 causes this (step 5) | Run `scripts/up.sh` again, which resets `/odom`, before the next run. If the robot is heading for a wall before the node notices, press Ctrl-C in the node's terminal; it sends zero velocity before it exits |
 | The robot turns left and right in place near a goal, and the goal takes tens of seconds | k_α too high: the trunk's heading sway is multiplied into w, w saturates, and `saturate()` cuts v with it (step 5) | Keep k_α · (heading sway) well below the 0.5 rad/s limit: with 2.3 degrees of sway, k_α = 1.5 gives 0.06 rad/s |
 | The robot walks into an obstacle and keeps pushing against it, and no `abort` comes | The leash only measures how far `/odom` puts the robot from the goal, and pushing against an obstacle does not change that much; the lidar odometry also jumps while the trunk is against a box. It happens when a goal starts from where a timed-out goal left the robot (Try this 3) | Press Ctrl-C in the node's terminal, or run `ros2 topic pub -t 5 /cmd_vel geometry_msgs/msg/Twist {}`, then `scripts/up.sh` before the next run |
-| The robot stops 5 to 10 cm short and the goal ends in `timeout` | v = k_ρ ρ below the speed at which the gait makes progress | Keep the 0.1 m/s floor (`--v-min`, default 0.1); Try this 3 |
+| The robot stops 5 to 12 cm short (on `/odom`) and the goal ends in `timeout` | v = k_ρ ρ below the speed at which the gait makes progress | Keep the 0.1 m/s floor (`--v-min`, default 0.1); Try this 3 |
 | "error on odom" is 0.08 to 0.11 m although the tolerance is 5 cm | The turn on the spot in `align` moved the trunk: goal 2 of `run`, 0.043 m at the end of the drive, 0.095 m after the turn | Expected with this gait. Compare the `/odom error at end of drive` column in `analyze.py` with the final one to see it |
 | The true heading error is several degrees, always of the same sign, while "error on odom" is within 3 degrees | `/odom` heading drift; the controller cannot correct what it cannot see | Restart before each run (project 3); confirm with Try this 1 |
 | `analyze.py` showed `Time` 0.0 s for goals 2 to 5 | In my first version the node switched to the next goal before writing the row, so the first row of each goal still carried the previous goal's `done` | `tick()` now writes the row first and calls `report()` after it |

@@ -17,9 +17,11 @@ import subprocess
 import sys
 import threading
 import time
+from typing import Any, Optional
 
 import numpy as np
 import rclpy
+import rclpy.parameter
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
@@ -40,7 +42,7 @@ P02 = ROOT / 'projects/p02_teleop-and-safety'
 PY = sys.executable
 GAIT = {'default': HERE / 'params/gait.yaml', 'stance035': HERE / 'params/gait_stance035.yaml',
         'swing008': HERE / 'params/gait_swing008.yaml'}
-STATE = {'gait': None}                 # gait of the running stack (None: unknown, --keep assumes default)
+STATE: dict[str, Optional[str]] = {'gait': None}                 # gait of the running stack (None: unknown, --keep assumes default)
 FOOT_C = dict(lf=fs.C['est'], rf=fs.C['plan'], lh=fs.C['good'], rh=fs.C['bad'])
 
 
@@ -62,9 +64,9 @@ def bring_up(gait='default'):
     subprocess.run(['bash', 'scripts/stop.sh'], cwd=ROOT)
     port = os.environ.get('GAZEBO_MASTER_URI', 'http://localhost:11345').rsplit(':', 1)[1]
     wait_for(lambda: not ok(f'ss -ltn | grep -q ":{port} "'), 40, 'the Gazebo port to be free')
-    (ROOT / 'logs').mkdir(exist_ok=True)
+    (HERE / 'logs').mkdir(exist_ok=True)
     subprocess.Popen(['ros2', 'launch', str(HERE / 'launch/sim_gait.launch.py'), f'gait:={GAIT[gait]}'], cwd=ROOT,
-                     stdout=open(ROOT / 'logs/s04_sim.log', 'w'), stderr=subprocess.STDOUT, start_new_session=True)
+                     stdout=open(HERE / 'logs/sim.log', 'w'), stderr=subprocess.STDOUT, start_new_session=True)
     wait_for(lambda: ok('timeout 10 gz stats -d 1 | grep -q Factor'), 300, 'gazebo')
     wait_for(lambda: ok('timeout 10 ros2 topic echo --once /imu/data --no-daemon'), 150, '/imu/data')
     want = '0.35' if gait == 'stance035' else '0.25'
@@ -119,22 +121,25 @@ class Rec(Node):
             time.sleep(0.05)
 
 
-NODE = None
+NODE: Optional['Rec'] = None
+EXEC: Optional[SingleThreadedExecutor] = None
+SPIN = []
 
 
 def node():
-    global NODE
+    global NODE, EXEC
     if NODE is None:
         rclpy.init()
+        EXEC = SingleThreadedExecutor()
         NODE = Rec()
         # spin in a thread: spin_once in the drive loop fell behind the 1 kHz /clock and delivered link states up to 1 s late
-        ex = SingleThreadedExecutor()
-        ex.add_node(NODE)
-        threading.Thread(target=ex.spin, daemon=True).start()
+        EXEC.add_node(NODE)
+        SPIN.append(threading.Thread(target=EXEC.spin, daemon=True))
+        SPIN[0].start()
     return NODE
 
 
-def drive(name, segs, pre=1.0, tail=2.0):
+def drive(name, segs, pre=1.0, tail=2.0) -> dict[str, Any]:
     """Stand for pre seconds, run segs = [(seconds, vx, vy, wz)] at 20 Hz on simulated time, then zeros for tail seconds.
     Returns the run in the start frame (pose at the end of pre): dict of arrays, also saved to results/<name>.npz."""
     n = node()
@@ -169,7 +174,7 @@ def drive(name, segs, pre=1.0, tail=2.0):
     return run
 
 
-def load(name):
+def load(name) -> dict[str, Any]:
     d = np.load(RES / f'{name}.npz')
     return {k: (d[k].item() if d[k].ndim == 0 else d[k]) for k in d.files}
 
@@ -251,7 +256,7 @@ def t401():
 
 def t402():
     run = drive('4.02', [(4.0, 0.2, 0, 0)])
-    s = g.gait_stats(run['ft'], swings_of(run), 2.0, run['t_end'])
+    s = g.gait_stats(run['ft'], swings_of(run), 2.0, run['t_end']); assert s is not None
     met = dict(stride_period_s=s['period'], duty_factor=s['duty'], phase_rf=s['phase']['rf'], phase_lh=s['phase']['lh'],
                phase_rh_wrapped=g.wrapped_phase(s['phase']['rh']), n_lifts=s['n_lifts'])
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(6.4, 4.4), sharex=True, gridspec_kw=dict(height_ratios=[2, 1]))
@@ -267,11 +272,14 @@ def t403():
     rec = None
     with render_lock():
         MEDIA.mkdir(exist_ok=True)
-        rec = subprocess.Popen([PY, str(ROOT / 'projects/common/record_cam.py'), str(MEDIA / '4-03_walk_in_place.mp4'),
+        rec = subprocess.Popen([PY, str(ROOT / 'projects/common/record_cam.py'),
+                                str(MEDIA / '4-03_walk_in_place.mp4'),
                                 '--topic', '/side/cam/image_raw', '--fps', '20', '--width', '640'], start_new_session=True)
         time.sleep(3)
-        run = drive('4.03', [(10.0, 0.001, 0, 0)])
-        rec.send_signal(signal.SIGINT); rec.wait(timeout=60)
+        try:
+            run = drive('4.03', [(10.0, 0.001, 0, 0)])
+        finally:                                     # never leave the recorder running (it outlives run.py otherwise)
+            rec.send_signal(signal.SIGINT); rec.wait(timeout=60)
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-ss', '6', '-i', str(MEDIA / '4-03_walk_in_place.mp4'),
                     '-frames:v', '1', str(MEDIA / '4-03_walk_in_place.png')])
     sw = swings_of(run)
@@ -314,21 +322,38 @@ def translation(tid):
 
 
 TURNS = {'4.09': 45, '4.10': 90, '4.11': 180}
+REPEATS = 3                            # 4.09-4.12, 4.14 and 4.16 vary by several degrees / cm from run to run; the worst run is scored
+
+
+def rep_names(tid, n=REPEATS):
+    return [tid] + [f'{tid}_r{k}' for k in range(1, n)]
+
+
+def spread(runs, key):
+    v = [r[key] for r in runs]
+    return dict(mean=float(np.mean(v)), min=float(min(v)), max=float(max(v)), worst=max(v, key=abs))
 
 
 def turn(tid):
     deg = TURNS[tid]
     T = math.radians(deg) / 0.5
-    run = drive(tid, [(T, 0, 0, 0.5)])
-    met = dict(final_heading_deg=math.degrees(run['yaw'][-1]), heading_error_deg=math.degrees(run['yaw'][-1]) - deg,
-               position_drift_m=float(np.max(np.hypot(run['x'], run['y']))))
+    runs = []
+    for name in rep_names(tid):
+        run = drive(name, [(T, 0, 0, 0.5)])
+        runs.append(dict(final_heading_deg=math.degrees(run['yaw'][-1]), heading_error_deg=math.degrees(run['yaw'][-1]) - deg,
+                         position_drift_m=float(np.max(np.hypot(run['x'], run['y'])))))
+    e, d = spread(runs, 'heading_error_deg'), spread(runs, 'position_drift_m')
+    met = dict(runs=runs, heading_error=e, drift=d, heading_error_deg=e['worst'], position_drift_m=d['max'],
+               scored='worst of the repeats')
     fig, ax = plt.subplots(figsize=(6.0, 3.4))
     for k, dg in TURNS.items():
-        if (RES / f'{k}.npz').exists():
-            r = load(k)
-            line, = ax.plot(r['t'], np.degrees(r['yaw']), label=f'{k} turn {dg} deg')
-            ax.axhline(dg, color=line.get_color(), ls=':', lw=1)
-    ax.set_xlabel('time [s]'); ax.set_ylabel('heading [deg]'); ax.set_title('4.09-4.11 wz 0.5 rad/s for angle / 0.5 s (dotted: target)')
+        for i, name in enumerate(n for n in rep_names(k) if (RES / f'{n}.npz').exists()):
+            r = load(name)
+            line, = ax.plot(r['t'], np.degrees(r['yaw']), lw=1.2, color=f'C{list(TURNS).index(k)}',
+                            label=f'{k} turn {dg} deg' if i == 0 else None)
+            if i == 0:
+                ax.axhline(dg, color=line.get_color(), ls=':', lw=1)
+    ax.set_xlabel('time [s]'); ax.set_ylabel('heading [deg]'); ax.set_title(f'4.09-4.11 wz 0.5 rad/s for angle / 0.5 s, {REPEATS} runs each (dotted: target)')
     ax.legend(fontsize=7.5)
     return met, save(fig, '4-09_turns')
 
@@ -336,18 +361,23 @@ def turn(tid):
 def t412():
     v, w = 0.2, 0.3
     T = (math.pi / 2) / w
-    run = drive('4.12', [(T, v, 0, w)])
     r = v / w
-    dev = g.arc_deviation(run['x'], run['y'], r)
-    met = dict(radius_m=r, max_radial_deviation_m=float(dev.max()), rms_radial_deviation_m=float(np.sqrt(np.mean(dev ** 2))),
-               end_heading_error_deg=math.degrees(run['yaw'][-1]) - 90.0,
-               end_angle_on_arc_deg=math.degrees(math.atan2(run['x'][-1], r - run['y'][-1])))
     th = np.linspace(0, math.pi / 2, 60)
     fig, ax = plt.subplots(figsize=(4.6, 4.2))
     ax.plot(r * np.sin(th), r - r * np.cos(th), color=fs.C['plan'], ls=':', label='commanded arc, r = 0.667 m')
-    ax.plot(run['x'], run['y'], color=fs.C['gt'], lw=1.6, label='ground truth')
+    runs = []
+    for i, name in enumerate(rep_names('4.12')):
+        run = drive(name, [(T, v, 0, w)])
+        dev = g.arc_deviation(run['x'], run['y'], r)
+        runs.append(dict(max_radial_deviation_m=float(dev.max()), rms_radial_deviation_m=float(np.sqrt(np.mean(dev ** 2))),
+                         end_heading_error_deg=math.degrees(run['yaw'][-1]) - 90.0,
+                         end_angle_on_arc_deg=math.degrees(math.atan2(run['x'][-1], r - run['y'][-1]))))
+        ax.plot(run['x'], run['y'], color=fs.C['gt'], lw=1.2, label='ground truth, 3 runs' if i == 0 else None)
+    d, h = spread(runs, 'max_radial_deviation_m'), spread(runs, 'end_heading_error_deg')
+    met = dict(radius_m=r, runs=runs, deviation=d, rms=spread(runs, 'rms_radial_deviation_m'), end_heading=h,
+               max_radial_deviation_m=d['max'], end_heading_error_deg=h['worst'], scored='worst of the repeats')
     ax.set_aspect('equal'); ax.set_xlabel('x, start frame [m]'); ax.set_ylabel('y [m]'); ax.legend(fontsize=7.5)
-    ax.set_title(f"4.12 curve: max deviation {100 * dev.max():.1f} cm")
+    ax.set_title(f"4.12 curve: max deviation {100 * d['min']:.1f} to {100 * d['max']:.1f} cm")
     return met, save(fig, '4-12_curve')
 
 
@@ -360,6 +390,7 @@ def t413():
     r10, r90 = g.crossing_time(tc, v, 0.1 * steady, t_on - 0.3), g.crossing_time(tc, v, 0.9 * steady, t_on - 0.3)
     f90 = g.crossing_time(tc, v, 0.9 * steady, t_off - 0.3, rising=False)
     f10 = g.crossing_time(tc, v, 0.1 * steady, t_off - 0.3, rising=False)
+    assert r10 is not None and r90 is not None and f90 is not None and f10 is not None
     met = dict(steady_speed_m_s=steady, steady_ratio=steady / v0, rise_time_s=r90 - r10, fall_time_s=f10 - f90,
                delay_on_s=r10 - t_on, delay_off_s=f90 - t_off,
                window_note='0.5 s centred window: a perfect step would show a 0.4 s 10-90 % time')
@@ -375,38 +406,47 @@ def t413():
 SWEEP = [0.05, 0.10, 0.15, 0.20, 0.25, 0.30]
 
 
-def sweep_run():
-    if (RES / '4.14.npz').exists() and ARGS.id == 'all' and '4.14' in DONE:
-        return load('4.14')
-    return drive('4.14', [(6.0, v, 0, 0) for v in SWEEP])
+def sweep_runs(n=REPEATS):
+    names = rep_names('4.14', n); assert ARGS is not None
+    if ARGS.id == 'all' and '4.14' in DONE and all((RES / f'{m}.npz').exists() for m in names):
+        return [load(m) for m in names]
+    return [drive(m, [(6.0, v, 0, 0) for v in SWEEP]) for m in names]
 
 
 def t414():
-    run = sweep_run()
+    runs = sweep_runs()
     rows = []
     for k, vc in enumerate(SWEEP):
-        ta, tb = run['pre'] + 6.0 * k + 2.0, run['pre'] + 6.0 * (k + 1)
-        i, j = np.searchsorted(run['t'], [ta, tb])
-        v = math.hypot(run['x'][j - 1] - run['x'][i], run['y'][j - 1] - run['y'][i]) / (run['t'][j - 1] - run['t'][i])
-        rows.append(dict(cmd=vc, speed=v, error_pct=100 * (v - vc) / vc))
-    met = dict(steps=rows, max_tracking_error_pct=max(abs(r['error_pct']) for r in rows))
+        sp, hd = [], []
+        for run in runs:
+            ta, tb = run['pre'] + 6.0 * k + 2.0, run['pre'] + 6.0 * (k + 1)
+            i, j = np.searchsorted(run['t'], [ta, tb])
+            v, psi = g.heading_speed(run['t'][i:j], run['x'][i:j], run['y'][i:j], run['yaw'][i:j])
+            sp.append(v); hd.append(math.degrees(psi))
+        err = [100 * (v - vc) / vc for v in sp]
+        rows.append(dict(cmd=vc, speed=sp, error_pct=err, mean_heading_deg=hd, speed_mean=float(np.mean(sp)),
+                         error_mean_pct=float(np.mean(err)), error_min_pct=min(err), error_max_pct=max(err)))
+    met = dict(steps=rows, max_tracking_error_pct=max(abs(e) for r in rows for e in r['error_pct']), runs=len(runs),
+               speed='signed displacement along the mean heading of the window over its duration')
     fig, ax = plt.subplots(figsize=(5.2, 3.6))
     ax.plot([0, 0.32], [0, 0.32], color=fs.C['plan'], ls=':', label='speed = command')
-    ax.plot([r['cmd'] for r in rows], [r['speed'] for r in rows], 'o', color=fs.C['gt'], label='measured, last 4 s of 6 s')
+    for i in range(len(runs)):
+        ax.plot([r['cmd'] for r in rows], [r['speed'][i] for r in rows], 'o', ms=4, mfc='none', color=fs.C['gt'],
+                label=f'measured, last 4 s of 6 s, {len(runs)} runs' if i == 0 else None)
     for r in rows:
-        ax.annotate(f"{r['error_pct']:+.0f} %", (r['cmd'], r['speed']), textcoords='offset points', xytext=(6, -10), fontsize=7.5)
+        ax.annotate(f"{r['error_mean_pct']:+.0f} %", (r['cmd'], r['speed_mean']), textcoords='offset points', xytext=(6, -10), fontsize=7.5)
     ax.set_xlabel('commanded vx [m/s]'); ax.set_ylabel('ground-truth speed [m/s]'); ax.legend(fontsize=7.5)
     ax.set_title('4.14 speed sweep')
     return met, save(fig, '4-14_speeds')
 
 
 def t415():
-    run = sweep_run()
+    run = sweep_runs(1)[0]
     sw = swings_of(run)
     st = {}
     for k in (0, len(SWEEP) - 1):
         ta, tb = run['pre'] + 6.0 * k + 2.0, run['pre'] + 6.0 * (k + 1)
-        s = g.gait_stats(run['ft'], sw, ta, tb)
+        s = g.gait_stats(run['ft'], sw, ta, tb); assert s is not None
         st[SWEEP[k]] = dict(period_s=s['period'], duty=s['duty'], phase={f: s['phase'][f] for f in g.FEET}, window=(ta, tb))
     slow, fast = st[SWEEP[0]], st[SWEEP[-1]]
     changes = abs(slow['phase']['lh'] - fast['phase']['lh']) > 0.15 or abs(slow['duty'] - fast['duty']) > 0.1
@@ -423,7 +463,7 @@ def t415():
 def stride(run):
     """Stride period and length per foot from the lift-off times and the foot position at each touchdown."""
     sw = swings_of(run)
-    s = g.gait_stats(run['ft'], sw, 2.0, run['t_end'])
+    s = g.gait_stats(run['ft'], sw, 2.0, run['t_end']); assert s is not None
     lens = [math.dist(run['feet'][b1, 3 * k:3 * k + 2], run['feet'][b0, 3 * k:3 * k + 2])
             for k, f in enumerate(g.FEET) for (_, b0, _), (a1, b1, _) in zip(sw[f], sw[f][1:]) if 2.0 <= run['ft'][a1] <= run['t_end']]
     peaks = [p for f in g.FEET for a, b, p in sw[f] if 2.0 <= run['ft'][a] <= run['t_end']]
@@ -433,20 +473,33 @@ def stride(run):
                 duty=s['duty'])
 
 
-def gait_pair(tid, changed):
+def gait_pair(tid, changed, n=1):
+    """n runs on the default gait and n on the changed one; returns two lists of runs."""
     ensure('default')
-    a = drive(f'{tid}_default', [(6.0, 0.2, 0, 0)])
+    a = [drive(m, [(6.0, 0.2, 0, 0)]) for m in rep_names(f'{tid}_default', n)]
     bring_up(changed)
-    b = drive(f'{tid}_{changed}', [(6.0, 0.2, 0, 0)])
+    b = [drive(m, [(6.0, 0.2, 0, 0)]) for m in rep_names(f'{tid}_{changed}', n)]
     bring_up('default')
     return a, b
 
 
+def mean_stride(runs) -> dict[str, Any]:
+    s = [stride(r) for r in runs]
+    return dict(runs=s, **{k: float(np.mean([x[k] for x in s])) for k in s[0]},
+                **{f'{k}_range': [min(x[k] for x in s), max(x[k] for x in s)] for k in ('stride_m', 'speed_m_s', 'period_s')})
+
+
 def t416():
-    a, b = gait_pair('4.16', 'stance035')
-    sa, sb = stride(a), stride(b)
-    met = dict(default=sa, stance035=sb, period_error_default_s=sa['period_s'] - 0.5, period_error_changed_s=sb['period_s'] - 0.6,
-               stride_length_increase_pct=100 * (sb['stride_m'] / sa['stride_m'] - 1))
+    ra, rb = gait_pair('4.16', 'stance035', REPEATS)
+    a, b = ra[0], rb[0]
+    sa, sb = mean_stride(ra), mean_stride(rb)
+    met = dict(default=sa, stance035=sb,
+               period_error_default_s=max((x['period_s'] - 0.5 for x in sa['runs']), key=abs),
+               period_error_changed_s=max((x['period_s'] - 0.6 for x in sb['runs']), key=abs),
+               stride_length_increase_pct=100 * (sb['stride_m'] / sa['stride_m'] - 1),
+               speed_increase_pct=100 * (sb['speed_m_s'] / sa['speed_m_s'] - 1),
+               scored=f'stride: mean of {REPEATS} runs per setting; period: worst run')
+    sa, sb = sa['runs'][0], sb['runs'][0]                       # the figure shows the first run of each
     fig, axs = plt.subplots(2, 1, figsize=(6.4, 3.8), sharex=True)
     for ax, r, lab, s in zip(axs, (a, b), ('stance_duration 0.25 s', 'stance_duration 0.35 s'), (sa, sb)):
         clearance_axes(ax, r, 3.0, 5.0); ax.set_xlim(3.0, 5.0); ax.set_xlabel('')
@@ -456,7 +509,7 @@ def t416():
 
 
 def t417():
-    a, b = gait_pair('4.17', 'swing008')
+    (a,), (b,) = gait_pair('4.17', 'swing008')
     sa, sb = stride(a), stride(b)
     met = dict(default=sa, swing008=sb, clearance_increase_m=sb['peak_clearance_m'] - sa['peak_clearance_m'],
                changed_clearance_m=sb['peak_clearance_m'])
@@ -480,7 +533,7 @@ def measure_stop(topic, csv, zero=False):
     m = STOP_RE.search(out)
     if m:
         return dict(stopped=True, time_s=float(m[1]), distance_m=float(m[2]), line=out)
-    m = NOTSTOP_RE.search(out)
+    m = NOTSTOP_RE.search(out); assert m is not None
     return dict(stopped=False, watched_s=float(m[1]), distance_m=float(m[2]), speed_end_m_s=float(m[3]), line=out)
 
 
@@ -515,7 +568,7 @@ def t419():
     with safety_node():
         n.gt.clear()
         p = subprocess.Popen([PY, str(P02 / 'key_drive.py'), 'i 3, - 3, j 3, - 3'], stdout=subprocess.PIPE, text=True)
-        p.wait()
+        p.wait(); assert p.stdout is not None
         lines = p.stdout.read().strip().splitlines()
     print('\n'.join(lines), flush=True)
     starts = [float(ln.split()[0]) for ln in lines if re.match(r'\s*[\d.]+\s+\S+ for', ln)]
@@ -524,12 +577,14 @@ def t419():
     p0, p1, p2, p3 = at(starts[0]), at(starts[2]), at(starts[2]), at(starts[3] + 3.0)
     yaw0 = p0[4]
     fwd = (p1[1] - p0[1]) * math.cos(yaw0) + (p1[2] - p0[2]) * math.sin(yaw0)
+    ph = at(starts[1])                               # the key is released ('-'): the rest of fwd is the dead-man coast
+    held = (ph[1] - p0[1]) * math.cos(yaw0) + (ph[2] - p0[2]) * math.sin(yaw0)
     turn_deg = math.degrees(g.wrap(p3[4] - p2[4]))
     m = gt[:, 0] > starts[3] + 2.0
     tail = gt[m]
     moved = math.hypot(tail[-1, 1] - tail[0, 1], tail[-1, 2] - tail[0, 2])
     spun = abs(math.degrees(g.wrap(tail[-1, 4] - tail[0, 4])))
-    met = dict(forward_on_i_m=fwd, turn_on_j_deg=turn_deg, last_1s_move_m=moved, last_1s_turn_deg=spun,
+    met = dict(forward_on_i_m=fwd, forward_while_i_held_m=held, coast_after_i_m=fwd - held, turn_on_j_deg=turn_deg, last_1s_move_m=moved, last_1s_turn_deg=spun,
                stopped_after_release=bool(moved < 0.02 and spun < 1.0), key_log=lines)
     fig, ax = plt.subplots(figsize=(5.0, 4.0))
     sel = gt[:, 0] >= starts[0] - 1
@@ -604,10 +659,13 @@ def main():
         bring_up()
     for tid in ids:
         score(tid, TASKS[tid])
-    node().send()
+    node().send(); assert EXEC is not None and NODE is not None
+    EXEC.shutdown()                    # stop and join the spin thread first, or rclpy aborts at exit
+    SPIN[0].join(timeout=10)
+    NODE.destroy_node()
     rclpy.try_shutdown()
 
 
-ARGS = None
+ARGS: Optional[argparse.Namespace] = None
 if __name__ == '__main__':
     main()

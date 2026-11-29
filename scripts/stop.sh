@@ -7,7 +7,7 @@
 # lifecycle_manager can ignore SIGTERM and then spin at 100% CPU for hours.
 DOM=${ROS_DOMAIN_ID:-42}
 NAV='/lib/[a-z0-9_]+/(controller_server|planner_server|behavior_server|bt_navigator|smoother_server|waypoint_follower|velocity_smoother|lifecycle_manager|map_server|map_saver_server|amcl|async_slam_toolbox_node)( |$)|ros2 launch go2_nav_sim nav\.launch\.py'
-ALL="$NAV"'|(^| |/)gz(server|client)( |$)|/lib/[a-z0-9_]+/(ekf_node|rviz2|robot_state_publisher|pointcloud_to_laserscan_node|quadruped_controller_node|state_estimation_node|component_container_isolated|spawner)( |$)|ros2 launch go2_|ros2 bag record|install/go2_nav_sim/lib/go2_nav_sim/|spawn_entity\.py'
+ALL="$NAV"'|(^| |/)gz(server|client)( |$)|(^|/)rviz2( |$)|install/go2_tutorials/lib/go2_tutorials/|/lib/[a-z0-9_]+/(ekf_node|rviz2|robot_state_publisher|pointcloud_to_laserscan_node|quadruped_controller_node|state_estimation_node|component_container_isolated|spawner)( |$)|ros2 launch go2_|ros2 bag record|install/go2_nav_sim/lib/go2_nav_sim/|spawn_entity\.py'
 PAT=$([ "$1" = nav ] && echo "$NAV" || echo "$ALL")
 
 anc=" "; p=$$; while [ "${p:-1}" -gt 1 ]; do anc="$anc$p "; p=$(awk '/^PPid/{print $2}' /proc/$p/status 2>/dev/null); done

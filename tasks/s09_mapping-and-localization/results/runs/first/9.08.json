@@ -1,0 +1,18 @@
+{
+ "id": "9.08",
+ "status": "verified",
+ "metrics": {
+  "initial_m": 0.307,
+  "initial_deg": 7.69,
+  "final_m": 0.1178,
+  "final_deg": 0.01,
+  "converged_after_s": 22.950000000000003,
+  "walked_m": 7.13
+ },
+ "acceptance": "final_m <= 0.15; final_deg <= 3.0",
+ "checks": {
+  "final_m": true,
+  "final_deg": true
+ },
+ "command": "python3 run.py 9.08  (up.sh loc rooms; loc.py init --offset [0.3, -0.2, 8.0]; drive.py rooms --legs 2 --steer odom)"
+}

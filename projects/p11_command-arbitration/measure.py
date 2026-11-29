@@ -24,6 +24,7 @@ from arbitration_check import first_after, is_key, load, stop_gap
 
 A = (-4.5, -3.5)                             # /odom_gt starts at 0 on marker A (go_to_goal.py, make_arena.py)
 TOPICS = ['teleop/cmd_vel', 'nav/cmd_vel', 'cmd_vel_mux', 'cmd_vel_cm', 'cmd_vel']
+DRIFT_M, DRIFT_DEG = 0.5, 25.0                # odom_drift() warns above these
 BOX = (0.4, 0.8, 0.5)                        # depth along the walk, width, height (m)
 
 
@@ -32,12 +33,14 @@ class Probe(Node):
         super().__init__('p11_measure', parameter_overrides=[Parameter('use_sim_time', value=True)])
         self.log = {k: [] for k in TOPICS + ['e_stop']}  # (wall, sim, vx, wz); e_stop: (wall, sim, 1.0 locked / 0.0, 0)
         self.gt = []                         # (sim, x, y, yaw) in map coordinates
+        self.odom = None                     # latest /odom (x, y, yaw); /odom and /odom_gt both start at 0 on A after up.sh
         for k in TOPICS:
             self.create_subscription(Twist, k, lambda m, k=k: self.log[k].append(
                 (time.monotonic(), self.now(), m.linear.x, m.angular.z)), 50)  # type: ignore[reportAttributeAccessIssue]  # rclpy: create_subscription leaves msg_type untyped, so the callback argument is typed object
         self.create_subscription(Bool, 'e_stop', lambda m: self.log['e_stop'].append(
             (time.monotonic(), self.now(), float(m.data), 0.0)), 10)  # type: ignore[reportAttributeAccessIssue]  # rclpy: create_subscription leaves msg_type untyped, so the callback argument is typed object
         self.create_subscription(Odometry, 'odom_gt', self.on_gt, 50)
+        self.create_subscription(Odometry, 'odom', self.on_odom, 10)
         self.teleop = self.create_publisher(Twist, 'teleop/cmd_vel', 10)
         self.lock = self.create_publisher(Bool, 'e_stop', 10)
 
@@ -47,6 +50,10 @@ class Probe(Node):
     def on_gt(self, m):
         p, q = m.pose.pose.position, m.pose.pose.orientation
         self.gt.append((self.now(), p.x + A[0], p.y + A[1], 2 * math.atan2(q.z, q.w)))
+
+    def on_odom(self, m):
+        p, q = m.pose.pose.position, m.pose.pose.orientation
+        self.odom = (p.x, p.y, 2 * math.atan2(q.z, q.w))
 
     def wait(self, secs):
         t0 = self.now()
@@ -77,16 +84,28 @@ class Probe(Node):
         return f.result()
 
 
+def odom_drift(n):
+    """How far /odom is from ground truth. Both start at 0 on A after scripts/up.sh, so this is the drift since then. A drifted
+    /odom pulls AMCL off, and AMCL then paints scans into the global costmap in the wrong place (If it goes wrong)."""
+    n.until(lambda: n.odom and n.gt, 10, '/odom and /odom_gt')
+    (ox, oy, oyaw), (_, gx, gy, gyaw) = n.odom, n.gt[-1]
+    d, dyaw = math.hypot(ox - gx + A[0], oy - gy + A[1]), math.degrees(abs(math.remainder(oyaw - gyaw, 2 * math.pi)))
+    print(f'odometry drift since scripts/up.sh: {d:.2f} m, {dyaw:.0f} deg' +
+          ('  WARNING: restart the stack before measuring (If it goes wrong)' if d > DRIFT_M or dyaw > DRIFT_DEG else ''))
+
+
 def start_goal(goal):
     cmd = [sys.executable, str(ROOT / 'src/go2_nav_sim/scripts/go_to_goal.py'), *map(str, goal)]
     return subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
 
-def finish_goal(p, timeout=240):
-    try:
-        out, _ = p.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        p.terminate(); out, _ = p.communicate()
+def finish_goal(n, p, timeout=240):
+    t0 = n.now()                                        # simulated seconds: on a loaded machine 240 s of wall clock was too short
+    while p.poll() is None and n.now() - t0 < timeout:
+        time.sleep(0.2)
+    if p.poll() is None:
+        p.terminate()
+    out, _ = p.communicate()
     res = [l for l in out.splitlines() if l.startswith('RESULT')]
     print('nav2:', res[0] if res else 'no RESULT line (go_to_goal.py did not finish)')
 
@@ -96,6 +115,7 @@ def ms(a, b):
 
 
 def override(n, a):
+    odom_drift(n)
     goal = start_goal(a.goal)
     n.until(n.nav_driving, 120, 'Nav2 walking (nav/cmd_vel > 0.15 m/s for 3 s)')
     master, slave = pty.openpty()
@@ -120,10 +140,11 @@ def override(n, a):
     print(f'Nav2 back on cmd_vel {back[0] - last_key:.2f} s (simulated) after the last key event' if back else 'Nav2 never came back')
     nav_during = [1 for _, s, _, _ in n.log['nav/cmd_vel'] if s_key <= s <= s_rel]
     print(f'Nav2 kept publishing during the override: {len(nav_during)} messages in {s_rel - s_key:.1f} s')
-    finish_goal(goal)
+    finish_goal(n, goal)
 
 
 def estop(n, a):
+    odom_drift(n)
     goal = start_goal(a.goal)
     n.until(n.nav_driving, 120, 'Nav2 walking (nav/cmd_vel > 0.15 m/s for 3 s)')
     n.lock.publish(Bool(data=True)); t_lock = n.now()
@@ -139,7 +160,7 @@ def estop(n, a):
     n.wait(3.0)
     back = first_after([(s, vx) for _, s, vx, _ in n.log['cmd_vel']], t_un, lambda v: abs(v) > 0.05)  # a command, not /odom_gt motion
     print(f'unlock: Nav2 command reaches cmd_vel again {back[0] - t_un:.2f} s later' if back else 'unlock: no motion command within 3 s')
-    finish_goal(goal)
+    finish_goal(n, goal)
 
 
 def box(n, a):

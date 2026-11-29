@@ -230,18 +230,21 @@ timeout stops the robot before its own hold would run out.
 - The ROS side was never run against a robot. It cannot run here: `unitree_api` is not installed.
 
 ```bash
-cd src/go2_tutorials && python3 -m go2_tutorials.sport_bridge
+source env.sh
+(cd src/go2_tutorials && python3 -m go2_tutorials.sport_bridge)
 ```
 
 ```
 ModuleNotFoundError: No module named 'unitree_api'
 ```
 
+Without `source env.sh` in that shell the same command stops one step earlier, at `No module named 'rclpy'`.
+
 The logic is tested without ROS (`test/test_sport_bridge.py`: clamping on each axis, one StopMove on timeout and none after it,
 nothing before the first command, and a stop on NaN or infinity):
 
 ```bash
-cd src/go2_tutorials && python3 -m pytest -q test/test_sport_bridge.py
+(cd src/go2_tutorials && python3 -m pytest -q test/test_sport_bridge.py)
 ```
 
 ```
@@ -268,6 +271,10 @@ ros2 bag record /utlidar/cloud /utlidar/imu /sportmodestate
 
 Not run: no robot. This is CMU's recording command plus the robot's state (V §1.8). Drive with the remote while recording. I found
 no public Go2 bag of these topics, so there is nothing to download in place of this step (U).
+
+Check: `ros2 bag info` on the new bag lists `/utlidar/cloud` and `/utlidar/imu`, each with a nonzero message count. Divide the
+cloud's count by the duration: the L1 page gives an 11 Hz scan (V §1.9), but I have not seen the rate the robot publishes (U).
+Not run: no robot.
 
 ### 6.2 Publish the L1's mount
 
@@ -306,28 +313,45 @@ Objective: the chapter 9 lidar odometry reading a bag whose topics have the robo
 `lidar_odom.py` subscribes to `lidar/points` and `imu/data`, so remap them. Here the same command runs on the simulator bag `bags/w2`,
 renamed on playback to the robot's names, to check the remapping:
 
+`bags/w2` was recorded with CHAMP's constant trunk transform (`base_tf:=champ`), so its `/tf` puts `base_footprint` 0.21 m
+under the floor; give the node the band that `estimation.launch.py base_tf:=champ` uses:
+
 ```bash
-ros2 run go2_nav_sim lidar_odom.py --ros-args -r lidar/points:=/utlidar/cloud -r imu/data:=/utlidar/imu -p use_sim_time:=true &
+ros2 run go2_nav_sim lidar_odom.py --ros-args -r lidar/points:=/utlidar/cloud -r imu/data:=/utlidar/imu -p use_sim_time:=true \
+  -p min_height:=0.30 -p max_height:=1.0 &
 ros2 bag play bags/w2 --clock --topics /lidar/points /imu/data /tf /tf_static \
   --remap /lidar/points:=/utlidar/cloud /imu/data:=/utlidar/imu
 ```
 
 ```
-[lidar_odom]: #50 pose=(0.02,-0.03,0deg) matches=282 rms=0.029 map=273 fails=0
-[lidar_odom]: #100 pose=(-0.11,-0.06,22deg) matches=320 rms=0.043 map=380 fails=0
+[lidar_odom]: height band 0.30-1.00 m in base_footprint, base_link at z = 0.426 m
+[lidar_odom]: #50 pose=(0.02,-0.03,0deg) matches=283 rms=0.028 map=273 fails=0 gyro_bias=+0.00000
+[lidar_odom]: #100 pose=(-0.12,-0.04,20deg) matches=315 rms=0.021 map=380 fails=0 gyro_bias=+0.00000
 ...
-[lidar_odom]: #250 pose=(1.59,2.61,44deg) matches=250 rms=0.034 map=631 fails=0
+[lidar_odom]: #250 pose=(1.53,2.54,47deg) matches=246 rms=0.021 map=627 fails=0 gyro_bias=+0.00000
 ```
 
+Without the two `-p` the node keeps its default band, 0.09 to 0.79 m, which assumes `base_footprint` on the floor. On this bag
+it warned `height band starts -0.12 m above the floor (base_footprint -> base_link z = 0.426 m, band from 0.09 m)` and took the
+floor in: 644 matched points and a local map of 2620 at scan 250 instead of 246 and 627, and a registration residual of 0.047
+against 0.021 m. In this small room the pose still came out within 5 cm of the run above, (1.55, 2.58, 48°); in a larger room
+the floor ring, which moves with the robot, pulls the match toward standing still. The start-up line is the check: it prints
+the band and the trunk height it found in TF.
+
 On a robot bag, play only `/utlidar/cloud` and `/utlidar/imu`, keep 6.2's transform running, and add
-`-p lidar_frame:=utlidar_lidar -p base_frame:=base_link`. The estimator's height band (0.30 m, [chapter 10](10-mapping-and-navigation.md)
-5.2) is measured from this simulator's `base_footprint`; set it again for your base frame. Disconnect from the robot first, or its live topics mix with the bag
+`-p lidar_frame:=utlidar_lidar -p base_frame:=base_link`. The estimator keeps points between `min_height` and `max_height` of its
+`base_frame` (defaults 0.09 and 0.79 m, for a `base_footprint` on the floor; [chapter 9](09-state-estimation.md#22-read-the-six-steps),
+step 2). With `base_frame:=base_link` the floor lies at minus the trunk height in that frame (−0.216 m on the simulated Go2 standing), and the band must move with it:
+set both with `-p min_height:=... -p max_height:=...` from the height of `base_link` you measure on your robot, and check the
+start-up line. `base_link` also tilts with the trunk, so without a levelled frame the margin above the floor shrinks with range
+as $d\tan\delta$ ([chapter 10](10-mapping-and-navigation.md#52-the-scan-plane)). Disconnect from the robot first, or its live topics mix with the bag
 (V §1.8). Robot stamps are not host time; CMU shifts them by a one-off offset (V §1.8).
 
 `lidar_odom.py` reads the gyro's z axis and the IMU's roll and pitch straight from the message, without TF. In simulation the IMU
 is level in the trunk. The L1's IMU is in the inverted lidar frame, so its z rate has the opposite sign and its roll and pitch
 are wrong (my inference from the code and 6.2). Rotate `utlidar/imu` into `base_link` before the estimator, as CMU's
-`transform_everything.py` does (V §1.8).
+`transform_everything.py` does: the same 2.8782 rad pitch as the cloud plus an extra yaw of π for the IMU (V §1.8). 6.2's
+transform alone would leave the IMU's x and y axes reversed (my inference from that yaw).
 
 Check: `pose=` lines appear and `fails=0`. On robot data, turn the robot left by hand during recording: the replayed yaw must increase.
 

@@ -4,20 +4,57 @@
   "status": "failed",
   "metrics": {
     "radius_m": 0.6666666666666667,
-    "max_radial_deviation_m": 0.12678848655135433,
-    "rms_radial_deviation_m": 0.07930776553943221,
-    "end_heading_error_deg": 3.609845186364126,
-    "end_angle_on_arc_deg": 85.48682385414655
+    "runs": [
+      {
+        "max_radial_deviation_m": 0.12700825011626493,
+        "rms_radial_deviation_m": 0.07571113271267062,
+        "end_heading_error_deg": 2.4976165700205257,
+        "end_angle_on_arc_deg": 83.75985638463416
+      },
+      {
+        "max_radial_deviation_m": 0.10879106210748057,
+        "rms_radial_deviation_m": 0.06238548260092499,
+        "end_heading_error_deg": 0.34537940105828113,
+        "end_angle_on_arc_deg": 83.87521891758743
+      },
+      {
+        "max_radial_deviation_m": 0.10745164015921504,
+        "rms_radial_deviation_m": 0.06404864513194242,
+        "end_heading_error_deg": -0.2687151885977528,
+        "end_angle_on_arc_deg": 84.22734059071001
+      }
+    ],
+    "deviation": {
+      "mean": 0.11441698412765351,
+      "min": 0.10745164015921504,
+      "max": 0.12700825011626493,
+      "worst": 0.12700825011626493
+    },
+    "rms": {
+      "mean": 0.06738175348184601,
+      "min": 0.06238548260092499,
+      "max": 0.07571113271267062,
+      "worst": 0.07571113271267062
+    },
+    "end_heading": {
+      "mean": 0.8580935941603514,
+      "min": -0.2687151885977528,
+      "max": 2.4976165700205257,
+      "worst": 2.4976165700205257
+    },
+    "max_radial_deviation_m": 0.12700825011626493,
+    "end_heading_error_deg": 2.4976165700205257,
+    "scored": "worst of the repeats"
   },
   "acceptance": "max_radial_deviation_m <= 0.1; |end_heading_error_deg| <= 10.0",
   "checks": {
     "max_radial_deviation_m": {
-      "value": 0.12678848655135433,
+      "value": 0.12700825011626493,
       "rule": "max_radial_deviation_m <= 0.1",
       "passed": false
     },
     "end_heading_error_deg": {
-      "value": 3.609845186364126,
+      "value": 2.4976165700205257,
       "rule": "|end_heading_error_deg| <= 10.0",
       "passed": true
     }
@@ -27,5 +64,5 @@
     "figures/4-12_curve.png"
   ],
   "gait": "default",
-  "wall_s": 8.3
+  "wall_s": 26.2
 }

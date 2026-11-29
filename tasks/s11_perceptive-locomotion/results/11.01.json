@@ -1,0 +1,191 @@
+{
+  "id": "11.01",
+  "title": "Detect a step (RGB-D or lidar)",
+  "status": "verified",
+  "metrics": {
+    "trials": [
+      {
+        "h": 0.03,
+        "yaw_deg": 12.0,
+        "ahead": 1.2,
+        "side": 0.0,
+        "depth": {
+          "detected": true,
+          "height": 0.029645241447206858,
+          "height_err": -0.0003547585527931413,
+          "offset": 1.1720278344672985,
+          "offset_err": 0.0004662904321832695,
+          "yaw_err_deg": 0.09776384993309165,
+          "edge_src": "riser",
+          "n_top": 38886,
+          "n_face": 3234,
+          "true_offset": 1.1715615440351153,
+          "true_yaw_deg": 11.996347104221943,
+          "sigma_h": 1.2753513338538264e-05,
+          "rms_line_m": 0.0017962101813428907
+        },
+        "lidar": {
+          "detected": true,
+          "height": 0.029643547618498085,
+          "height_err": -0.00035645238150191355,
+          "offset": 1.1666832406919763,
+          "offset_err": -0.00487830334313899,
+          "yaw_err_deg": 0.7525697185533915,
+          "edge_src": "riser",
+          "n_top": 352,
+          "n_face": 40,
+          "true_offset": 1.1715615440351153,
+          "true_yaw_deg": 11.996347104221943,
+          "sigma_h": 0.0001192904437023044,
+          "rms_line_m": 0.00986048042637937
+        }
+      },
+      {
+        "h": 0.05,
+        "yaw_deg": -8.0,
+        "ahead": 1.2,
+        "side": 0.1,
+        "depth": {
+          "detected": true,
+          "height": 0.04974106701490352,
+          "height_err": -0.00025893298509648,
+          "offset": 1.171864011993672,
+          "offset_err": -0.00018674893161341188,
+          "yaw_err_deg": -0.035445291996422,
+          "edge_src": "riser",
+          "n_top": 36170,
+          "n_face": 8629,
+          "true_offset": 1.1720507609252855,
+          "true_yaw_deg": -7.994279916865582,
+          "sigma_h": 1.4166954896934275e-05,
+          "rms_line_m": 3.402094981087389e-05
+        },
+        "lidar": {
+          "detected": true,
+          "height": 0.04986081069071843,
+          "height_err": -0.00013918930928157047,
+          "offset": 1.1743723472029435,
+          "offset_err": 0.0023215862776579943,
+          "yaw_err_deg": 0.08067481199839742,
+          "edge_src": "riser",
+          "n_top": 333,
+          "n_face": 44,
+          "true_offset": 1.1720507609252855,
+          "true_yaw_deg": -7.994279916865582,
+          "sigma_h": 0.00018393623349935927,
+          "rms_line_m": 0.00886971778341065
+        }
+      },
+      {
+        "h": 0.08,
+        "yaw_deg": 15.0,
+        "ahead": 1.0,
+        "side": -0.1,
+        "depth": {
+          "detected": true,
+          "height": 0.07866755448854049,
+          "height_err": -0.0013324455114595152,
+          "offset": 0.9396520465413768,
+          "offset_err": 0.00034814484324463546,
+          "yaw_err_deg": 0.026714299763393116,
+          "edge_src": "riser",
+          "n_top": 49608,
+          "n_face": 20165,
+          "true_offset": 0.9393039016981322,
+          "true_yaw_deg": 15.031541255718116,
+          "sigma_h": 1.1570805101165744e-05,
+          "rms_line_m": 2.220330317574236e-05
+        },
+        "lidar": {
+          "detected": true,
+          "height": 0.07942050466193776,
+          "height_err": -0.0005794953380622442,
+          "offset": 0.9408809721969565,
+          "offset_err": 0.0015770704988243844,
+          "yaw_err_deg": 0.04336355597852781,
+          "edge_src": "riser",
+          "n_top": 463,
+          "n_face": 97,
+          "true_offset": 0.9393039016981322,
+          "true_yaw_deg": 15.031541255718116,
+          "sigma_h": 0.00019037955886908059,
+          "rms_line_m": 0.00955874779651496
+        }
+      },
+      {
+        "h": 0.12,
+        "yaw_deg": 0.0,
+        "ahead": 1.6,
+        "side": 0.0,
+        "depth": {
+          "detected": true,
+          "height": 0.1200834222478602,
+          "height_err": 8.342224786020425e-05,
+          "offset": 1.5996898486519981,
+          "offset_err": 0.00013817404988247795,
+          "yaw_err_deg": -0.07034436800944535,
+          "edge_src": "riser",
+          "n_top": 10838,
+          "n_face": 12904,
+          "true_offset": 1.5995516746021157,
+          "true_yaw_deg": 0.03541370055396363,
+          "sigma_h": 2.982485246847995e-05,
+          "rms_line_m": 7.258932906688642e-05
+        },
+        "lidar": {
+          "detected": true,
+          "height": 0.11855398516435658,
+          "height_err": -0.001446014835643411,
+          "offset": 1.5988686202045927,
+          "offset_err": -0.0006830543975229197,
+          "yaw_err_deg": 0.07846763111735298,
+          "edge_src": "riser",
+          "n_top": 188,
+          "n_face": 93,
+          "true_offset": 1.5995516746021157,
+          "true_yaw_deg": 0.03541370055396363,
+          "sigma_h": 0.00023230093120856732,
+          "rms_line_m": 0.009510535588151082
+        }
+      }
+    ],
+    "depth_detect_rate": 1.0,
+    "depth_max_height_err_m": 0.0013324455114595152,
+    "depth_max_offset_err_m": 0.0004662904321832695,
+    "depth_max_yaw_err_deg": 0.09776384993309165,
+    "lidar_detect_rate": 1.0,
+    "lidar_max_height_err_m": 0.001446014835643411,
+    "lidar_max_offset_err_m": 0.00487830334313899,
+    "lidar_max_yaw_err_deg": 0.7525697185533915,
+    "z_floor_m": 0.014932187728687651
+  },
+  "acceptance": "depth_detect_rate >= 1.0; depth_max_height_err_m <= 0.01; depth_max_offset_err_m <= 0.03; depth_max_yaw_err_deg <= 3.0. Basis: 4 steps spawned in front of the robot standing on A: heights 0.03, 0.05, 0.08, 0.12 m, edge normal yaw +12, -8, +15, 0 deg, edge 1.2, 1.2, 1.0, 1.6 m ahead. Depth: median of 3 images. Offset = distance from base_footprint to the edge line along its normal; yaw = direction of that normal in base_footprint. 1 cm height: the s05 step sweep moves in 2 cm increments and a foothold needs the height to well under one increment; 3 cm and 3 deg: the stop-distance budget of the s05 single-step sequence (max_stop_distance_error_m 0.029). The lidar runs the same detector on one cloud; its errors are measured and compared, not judged.",
+  "checks": {
+    "depth_detect_rate": {
+      "value": 1.0,
+      "rule": ">= 1.0",
+      "passed": true
+    },
+    "depth_max_height_err_m": {
+      "value": 0.0013324455114595152,
+      "rule": "<= 0.01",
+      "passed": true
+    },
+    "depth_max_offset_err_m": {
+      "value": 0.0004662904321832695,
+      "rule": "<= 0.03",
+      "passed": true
+    },
+    "depth_max_yaw_err_deg": {
+      "value": 0.09776384993309165,
+      "rule": "<= 3.0",
+      "passed": true
+    }
+  },
+  "outputs": [
+    "figures/11.01_step_detect.png"
+  ],
+  "command": "/usr/bin/python3 tasks/s11_perceptive-locomotion/run.py 11.01",
+  "wall_s": 55.9,
+  "load_avg_1min": 28.8
+}

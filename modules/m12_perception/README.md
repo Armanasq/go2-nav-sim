@@ -209,8 +209,12 @@ robot of the Go2's size; they are not from a Unitree specification.
 #### Semantic labels
 
 Rules on the same features, later rules overriding earlier ones: flat; slope if $\theta \ge 6°$; rough if $\rho \ge 1$ cm or
-$s \ge 3$ cm; stairs if $s \ge 8$ cm; obstacle if $s \ge 18$ cm. The thresholds separate the course's classes on the true grid: block
-residual ranges stay below the 5.5 cm spread of the block heights, and the obstacle is 25 cm tall. A stair window holds one 12 cm
+$s \ge 3$ cm; stairs if $s \ge 8$ cm; obstacle if $s \ge 18$ cm. The thresholds separate the course's classes on the true grid.
+On the 476 interior rough cells $s$ ranges from 3.67 to 7.08 cm (`true_grid_rough_inner_step_min_m`,
+`true_grid_rough_inner_step_max_m`). 40% of them exceed the 5.5 cm spread of the block heights
+(`true_grid_rough_inner_step_frac_gt_5p5cm`): the fitted plane tilts towards the high blocks, so the residual range can be larger
+than the raw height spread. The largest rough value is 0.92 cm below the 8 cm stairs threshold and 2.35 cm below the smallest stair
+value of 9.43 cm (`stairs_inner_step_min_true_m`); the obstacle is 25 cm tall. A stair window holds one 12 cm
 riser, but by the derivation above it reads $s = 0.79\Delta$ to $0.89\Delta$, 9.4 to 10.7 cm, so the 8 cm stairs threshold has 1.4 cm
 of margin at the weakest edge position and 1.9 cm at the median of 9.86 cm (`stairs_inner_step_median_true_m`), not the 4 cm that
 a full 12 cm step would leave. A map that flattens the riser by 2 cm loses half of the stair windows; that is what happens
@@ -358,8 +362,11 @@ the platform give $t = 0$ on the true grid; the map agrees on $t > 0$ for 99.7% 
 
 Flat, slope and rough interior cells are recalled at 0.96, 1.00 and 1.00 (`label_recall_interior`). Stair cells are recalled at 0.48; the
 rest are labelled rough. 47% of the interior cells (`label_unknown_frac_interior`) have no label because part of their window was never
-observed; they are left out of the accuracy and counted here. On the true grid the same rules label every interior cell correctly
-(`label_acc_true_grid_interior` = 1.00), so the stair misses come from the map, not from the rules.
+observed; they are left out of the accuracy and counted here. On the true grid the same rules label every interior cell that the map
+also observed correctly (`label_acc_true_grid_interior` = 1.00), so the stair misses come from the map, not from the rules. Over all
+3552 interior non-obstacle cells the true-grid rules reach 0.9955 (`label_acc_true_grid_interior_all`): 16 flat platform cells at
+x = 3.775 to 3.825 m, |y| = 0.875 to 1.025 m are labelled obstacle because their 7 × 7 window reaches the 0.36 m side drop
+(`label_true_grid_interior_wrong_*` keys). The map gives none of them a label, since part of each window was not observed.
 
 [Video: map building over the 51 scans](media/map_building.mp4)
 

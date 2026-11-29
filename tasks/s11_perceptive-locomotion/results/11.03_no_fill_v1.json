@@ -1,0 +1,43 @@
+{
+  "id": "11.03",
+  "title": "Foothold estimate",
+  "status": "failed",
+  "metrics": {
+    "h": 0.05,
+    "h_detected": 0.05273830668719065,
+    "res_m": 0.02,
+    "n_valid_top": 2121,
+    "n_true_valid_seen": 3664,
+    "foothold_precision": 0.9976426214049976,
+    "foothold_recall": 0.5728711790393013,
+    "min_valid_edge_margin_m": 0.03455751415717362,
+    "min_valid_side_margin_m": 0.018311975974456995,
+    "n_valid_top_true_grid": 5263,
+    "top_area_valid_m2": 0.8484,
+    "top_area_seen_m2": 1.5684
+  },
+  "acceptance": "foothold_precision >= 0.99; min_valid_edge_margin_m >= 0.022; foothold_recall >= 0.8. Basis: One 5 cm step, edge normal +10 deg, edge 1.1 m ahead. Depth points (3 images) in the world with the planar ground-truth pose of that instant (this isolates the perception error; 11.04 adds the odometry), 2 cm cells holding the mean height of at least 3 points, module 14 foothold_cost (slope 20 deg, roughness 2 cm, edge margin 3 cm). Valid top cells are compared with the true top: precision = valid cells whose centre lies on the true top at least the foot radius (0.022 m) from its edges; margin = smallest distance of a valid top cell to the true near edge (a foot sphere must fit); recall = valid cells among the true top cells that the camera saw (at least 3 points) and that lie 0.03 m or more from the edges.",
+  "checks": {
+    "foothold_precision": {
+      "value": 0.9976426214049976,
+      "rule": ">= 0.99",
+      "passed": true
+    },
+    "min_valid_edge_margin_m": {
+      "value": 0.03455751415717362,
+      "rule": ">= 0.022",
+      "passed": true
+    },
+    "foothold_recall": {
+      "value": 0.5728711790393013,
+      "rule": ">= 0.8",
+      "passed": false
+    }
+  },
+  "outputs": [
+    "figures/11.03_footholds.png"
+  ],
+  "command": "/usr/bin/python3 tasks/s11_perceptive-locomotion/run.py 11.03",
+  "wall_s": 9.0,
+  "load_avg_1min": 27.7
+}

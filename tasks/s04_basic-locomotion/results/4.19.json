@@ -1,0 +1,44 @@
+{
+  "id": "4.19",
+  "title": "Keyboard control",
+  "status": "verified",
+  "metrics": {
+    "forward_on_i_m": 1.0272639186609416,
+    "forward_while_i_held_m": 0.7456786024416457,
+    "coast_after_i_m": 0.28158531621929583,
+    "turn_on_j_deg": 96.92834673288041,
+    "last_1s_move_m": 0.0017522376650914947,
+    "last_1s_turn_deg": 0.030500409727950088,
+    "stopped_after_release": true,
+    "key_log": [
+      "159.50  i for 3.0 s",
+      "  162.50  - for 3.0 s",
+      "  165.51  j for 3.0 s",
+      "  168.51  - for 3.0 s"
+    ]
+  },
+  "acceptance": "forward_on_i_m >= 0.5; turn_on_j_deg >= 45.0; stopped_after_release == true",
+  "checks": {
+    "forward_on_i_m": {
+      "value": 1.0272639186609416,
+      "rule": "forward_on_i_m >= 0.5",
+      "passed": true
+    },
+    "turn_on_j_deg": {
+      "value": 96.92834673288041,
+      "rule": "turn_on_j_deg >= 45.0",
+      "passed": true
+    },
+    "stopped_after_release": {
+      "value": true,
+      "rule": "stopped_after_release == true",
+      "passed": true
+    }
+  },
+  "command": "python3 run.py 4.19",
+  "outputs": [
+    "figures/4-19_keyboard.png"
+  ],
+  "gait": "default",
+  "wall_s": 29.3
+}

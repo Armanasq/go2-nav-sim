@@ -1,0 +1,731 @@
+{
+  "id": "5.10",
+  "command": "python run.py 5.10",
+  "measured": {
+    "design_value_m": 0.05,
+    "outcome": "done",
+    "completed": true,
+    "end_on_last_level": true,
+    "max_roll_error_deg": 2.028925941596285,
+    "max_pitch_error_deg": 1.340576628749981,
+    "max_abs_roll_deg": 2.0308430267664286,
+    "max_abs_pitch_deg": 1.3084178911520885,
+    "max_torque_fraction": 0.46057450343653894,
+    "n_other_contacts_max": 0,
+    "n_other_contact_samples": 0,
+    "max_stance_slip_m": 0.007754646122664265,
+    "min_edge_clearance_m": 0.00900000000000014,
+    "min_landing_edge_distance_m": 0.040861835496249665,
+    "max_placement_error_m": 0.004649001943298886,
+    "max_placement_error_body_m": 0.0029730423953242503,
+    "distance_m": 0.7883082401920904,
+    "duration_s": 46.79800000001634,
+    "max_completed_value_m": 0.05,
+    "sweep": [
+      {
+        "kind": "obstacle",
+        "value_m": 0.05,
+        "outcome": "done",
+        "end_on_last_level": true,
+        "completed": true,
+        "distance_m": 0.7883082401920904,
+        "duration_s": 46.79800000001634,
+        "max_roll_error_deg": 2.028925941596285,
+        "max_pitch_error_deg": 1.340576628749981,
+        "max_abs_roll_deg": 2.0308430267664286,
+        "max_abs_pitch_deg": 1.3084178911520885,
+        "max_torque_fraction": 0.46057450343653894,
+        "n_other_contacts_max": 0,
+        "n_other_contact_samples": 0,
+        "max_stance_slip_m": 0.007754646122664265,
+        "n_placements": 28,
+        "min_edge_clearance_m": 0.00900000000000014,
+        "min_landing_edge_distance_m": 0.040861835496249665,
+        "max_placement_error_m": 0.004649001943298886,
+        "max_placement_error_body_m": 0.0029730423953242503,
+        "all_placed_in_contact": true
+      },
+      {
+        "kind": "obstacle",
+        "value_m": 0.08,
+        "outcome": "fell: body contact: FL_calf",
+        "end_on_last_level": false,
+        "completed": false,
+        "distance_m": 0.2609311924909988,
+        "duration_s": 15.998000000000012,
+        "max_roll_error_deg": 3.499913758791827,
+        "max_pitch_error_deg": 1.9408628188353352,
+        "max_abs_roll_deg": 3.499913758791827,
+        "max_abs_pitch_deg": 1.7842563090225887,
+        "max_torque_fraction": 0.5571300472231634,
+        "n_other_contacts_max": 2,
+        "n_other_contact_samples": 139,
+        "max_stance_slip_m": 0.010256754170717614,
+        "n_placements": 10,
+        "min_edge_clearance_m": 0.013000000000000088,
+        "min_landing_edge_distance_m": 0.040861835496249665,
+        "max_placement_error_m": 0.03012994219985965,
+        "max_placement_error_body_m": 0.028325488930406807,
+        "all_placed_in_contact": false
+      },
+      {
+        "kind": "obstacle",
+        "value_m": 0.11,
+        "outcome": "rejected: no_foothold: no flat foothold between x = 0.410 and 0.650 m at y = 0.145 m",
+        "end_on_last_level": false,
+        "completed": false,
+        "distance_m": 0.298232652335989,
+        "duration_s": 14.398000000000899,
+        "max_roll_error_deg": 1.051495474654033,
+        "max_pitch_error_deg": 1.0718358040203853,
+        "max_abs_roll_deg": 1.1610076663082662,
+        "max_abs_pitch_deg": 1.0493311569704435,
+        "max_torque_fraction": 0.3783181160167571,
+        "n_other_contacts_max": 0,
+        "n_other_contact_samples": 0,
+        "max_stance_slip_m": 0.004402927211521508,
+        "n_placements": 9,
+        "min_edge_clearance_m": 0.019000000000000093,
+        "min_landing_edge_distance_m": 0.040861835496249665,
+        "max_placement_error_m": 0.003896623622040451,
+        "max_placement_error_body_m": 0.002225672355893651,
+        "all_placed_in_contact": true
+      },
+      {
+        "kind": "obstacle",
+        "value_m": 0.14,
+        "outcome": "rejected: no_foothold: no flat foothold between x = 0.410 and 0.650 m at y = 0.145 m",
+        "end_on_last_level": false,
+        "completed": false,
+        "distance_m": 0.298232652335989,
+        "duration_s": 14.398000000000899,
+        "max_roll_error_deg": 1.051495474654033,
+        "max_pitch_error_deg": 1.0718358040203853,
+        "max_abs_roll_deg": 1.1610076663082662,
+        "max_abs_pitch_deg": 1.0493311569704435,
+        "max_torque_fraction": 0.3783181160167571,
+        "n_other_contacts_max": 0,
+        "n_other_contact_samples": 0,
+        "max_stance_slip_m": 0.004402927211521508,
+        "n_placements": 9,
+        "min_edge_clearance_m": 0.019000000000000093,
+        "min_landing_edge_distance_m": 0.040861835496249665,
+        "max_placement_error_m": 0.003896623622040451,
+        "max_placement_error_body_m": 0.002225672355893651,
+        "all_placed_in_contact": true
+      }
+    ],
+    "design_placements": [
+      {
+        "leg": "RL",
+        "t": 5.399999999999627,
+        "target": [
+          -0.07026022346894059,
+          0.145231805904014,
+          0.009214417592663143
+        ],
+        "foot": [
+          -0.06746937716416038,
+          0.1442670111973991,
+          0.0098179384240282
+        ],
+        "placement_error_m": 0.0030139491231122454,
+        "placement_error_x_m": 0.0027908463047802146,
+        "placement_error_body_m": 0.0012853718190755207,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.5174693771641604
+      },
+      {
+        "leg": "FL",
+        "t": 6.999999999999451,
+        "target": [
+          0.31581727485977545,
+          0.14239461884822752,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.31687324529384875,
+          0.14153363131491697,
+          0.009888538608888303
+        ],
+        "placement_error_m": 0.0015201355974614752,
+        "placement_error_x_m": 0.0010559704340732945,
+        "placement_error_body_m": 0.0014017319542754933,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.13312675470615126
+      },
+      {
+        "leg": "RR",
+        "t": 8.599999999999541,
+        "target": [
+          -0.0702609680953323,
+          -0.14774779392007445,
+          0.009214417592663143
+        ],
+        "foot": [
+          -0.06711223060647442,
+          -0.1460359471115114,
+          0.00960293020666364
+        ],
+        "placement_error_m": 0.0036049839557152,
+        "placement_error_x_m": 0.0031487374888578834,
+        "placement_error_body_m": 0.0015327864199839137,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.5171122306064744
+      },
+      {
+        "leg": "FR",
+        "t": 10.200000000000076,
+        "target": [
+          0.31581672920472637,
+          -0.14377089468859044,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.3160480171882978,
+          -0.14147257028675259,
+          0.010104977734411269
+        ],
+        "placement_error_m": 0.002475658812013143,
+        "placement_error_x_m": 0.00023128798357141545,
+        "placement_error_body_m": 0.0020076114759081673,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.13395198281170223
+      },
+      {
+        "leg": "RL",
+        "t": 11.80000000000061,
+        "target": [
+          0.052715149127266214,
+          0.14822865893037812,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.05543517304808945,
+          0.14629478390559508,
+          0.009847346579934815
+        ],
+        "placement_error_m": 0.0033969106323627307,
+        "placement_error_x_m": 0.002720023920823239,
+        "placement_error_body_m": 0.0015783161628919215,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.39456482695191053
+      },
+      {
+        "leg": "FL",
+        "t": 13.400000000001144,
+        "target": [
+          0.4087926474559822,
+          0.14231240180574523,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.40913816450375035,
+          0.14050019778768968,
+          0.009830780039493142
+        ],
+        "placement_error_m": 0.001945088198313208,
+        "placement_error_x_m": 0.0003455170477681402,
+        "placement_error_body_m": 0.0015454036062477767,
+        "contact": true,
+        "edge_clearance_m": 0.019000000000000093,
+        "edge_distance_m": 0.040861835496249665
+      },
+      {
+        "leg": "RR",
+        "t": 15.000000000001679,
+        "target": [
+          0.0527144045008745,
+          -0.14880990973844954,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.05613409538747574,
+          -0.14701885785244517,
+          0.009745005034636905
+        ],
+        "placement_error_m": 0.003896623622040451,
+        "placement_error_x_m": 0.00341969088660124,
+        "placement_error_body_m": 0.0015430578683657457,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.39386590461252424
+      },
+      {
+        "leg": "FR",
+        "t": 16.60000000000168,
+        "target": [
+          0.40879210180093317,
+          -0.1409035856485045,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.408590972004909,
+          -0.13799398192409695,
+          0.01012385992786538
+        ],
+        "placement_error_m": 0.0030550503087499346,
+        "placement_error_x_m": -0.0002011297960241576,
+        "placement_error_body_m": 0.002225672355893651,
+        "contact": true,
+        "edge_clearance_m": 0.019000000000000093,
+        "edge_distance_m": 0.041409027995091
+      },
+      {
+        "leg": "RL",
+        "t": 18.20000000000079,
+        "target": [
+          0.16069404199009718,
+          0.14995196236343275,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.16343707697835502,
+          0.1481877903905064,
+          0.009922225093520587
+        ],
+        "placement_error_m": 0.003337294586208362,
+        "placement_error_x_m": 0.002743034988257842,
+        "placement_error_body_m": 0.0016209610428487464,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.286562923021645
+      },
+      {
+        "leg": "FL",
+        "t": 19.799999999999905,
+        "target": [
+          0.5767715403188133,
+          0.14195230032378972,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.5762926223787952,
+          0.1384762247337502,
+          0.010063925664297257
+        ],
+        "placement_error_m": 0.003610280856763255,
+        "placement_error_x_m": -0.0004789179400180865,
+        "placement_error_body_m": 0.0022187652439332162,
+        "contact": true,
+        "edge_clearance_m": 0.013000000000000088,
+        "edge_distance_m": 0.0762926223787952
+      },
+      {
+        "leg": "RR",
+        "t": 21.399999999999018,
+        "target": [
+          0.16069329736370547,
+          -0.1497397960802142,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.16299368817248427,
+          -0.14826031255830244,
+          0.009431529435805497
+        ],
+        "placement_error_m": 0.002743684915793928,
+        "placement_error_x_m": 0.002300390808778807,
+        "placement_error_body_m": 0.001500959896677444,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.28700631182751574
+      },
+      {
+        "leg": "FR",
+        "t": 22.99999999999813,
+        "target": [
+          0.5767709946637642,
+          -0.13776565844934643,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.5771171055137723,
+          -0.1356594312543084,
+          0.010004099725342844
+        ],
+        "placement_error_m": 0.00227586985310773,
+        "placement_error_x_m": 0.000346110850008019,
+        "placement_error_body_m": 0.0016794622476735135,
+        "contact": true,
+        "edge_clearance_m": 0.013000000000000088,
+        "edge_distance_m": 0.07711710551377227
+      },
+      {
+        "leg": "RL",
+        "t": 24.599999999997245,
+        "target": [
+          0.2974787650962141,
+          0.15012145468473956,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.3003440315625351,
+          0.14782602927186328,
+          0.009931007141720752
+        ],
+        "placement_error_m": 0.003740618976976968,
+        "placement_error_x_m": 0.0028652664663209593,
+        "placement_error_body_m": 0.0017768748936001322,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.14965596843746493
+      },
+      {
+        "leg": "FL",
+        "t": 26.199999999996358,
+        "target": [
+          0.6835562634249301,
+          0.13768125153534172,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.6849814462006011,
+          0.13755350715189493,
+          0.009727757913788146
+        ],
+        "placement_error_m": 0.0015201917171409826,
+        "placement_error_x_m": 0.0014251827756709412,
+        "placement_error_body_m": 0.0011485575138430282,
+        "contact": true,
+        "edge_clearance_m": 0.05899999999999996,
+        "edge_distance_m": 0.18498144620060109
+      },
+      {
+        "leg": "RR",
+        "t": 27.79999999999547,
+        "target": [
+          0.2974780204698224,
+          -0.15039696986934756,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.30102988033806394,
+          -0.14843314573729943,
+          0.009734463236009433
+        ],
+        "placement_error_m": 0.004091791932198255,
+        "placement_error_x_m": 0.0035518598682415248,
+        "placement_error_body_m": 0.0017561838515085034,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.14897011966193607
+      },
+      {
+        "leg": "FR",
+        "t": 29.399999999994584,
+        "target": [
+          0.6835557177698811,
+          -0.1347650515132956,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.6838375783444701,
+          -0.13265884960290467,
+          0.009999904841873075
+        ],
+        "placement_error_m": 0.002265507027028043,
+        "placement_error_x_m": 0.00028186057458901015,
+        "placement_error_body_m": 0.0018903172695370523,
+        "contact": true,
+        "edge_clearance_m": 0.060999999999999964,
+        "edge_distance_m": 0.18383757834447012
+      },
+      {
+        "leg": "RL",
+        "t": 30.999999999993697,
+        "target": [
+          0.405931439831071,
+          0.15228619189815634,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.40879360454535363,
+          0.15013106234201154,
+          0.010006143971944603
+        ],
+        "placement_error_m": 0.003669250729386534,
+        "placement_error_x_m": 0.0028621647142826334,
+        "placement_error_body_m": 0.0017956901898819432,
+        "contact": true,
+        "edge_clearance_m": 0.019000000000000093,
+        "edge_distance_m": 0.04120639545464638
+      },
+      {
+        "leg": "FL",
+        "t": 32.59999999999388,
+        "target": [
+          0.807008938159787,
+          0.13883946325081234,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.807029910290211,
+          0.1363109097427453,
+          0.00988825874968595
+        ],
+        "placement_error_m": 0.0026168845175724774,
+        "placement_error_x_m": 2.0972130423957402e-05,
+        "placement_error_body_m": 0.0017590199739546156,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.307029910290211
+      },
+      {
+        "leg": "RR",
+        "t": 34.19999999999583,
+        "target": [
+          0.4059306952046793,
+          -0.1519297464341511,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.40882983254481753,
+          -0.15003806752239163,
+          0.009639138296713229
+        ],
+        "placement_error_m": 0.003487668863098704,
+        "placement_error_x_m": 0.002899137340138247,
+        "placement_error_body_m": 0.0015035938964013558,
+        "contact": true,
+        "edge_clearance_m": 0.019000000000000093,
+        "edge_distance_m": 0.04117016745518248
+      },
+      {
+        "leg": "FR",
+        "t": 35.79999999999779,
+        "target": [
+          0.807008392504738,
+          -0.1329019300895056,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.8070387864386928,
+          -0.1302618169226547,
+          0.009988723316595838
+        ],
+        "placement_error_m": 0.002751485176975452,
+        "placement_error_x_m": 3.0393933954764307e-05,
+        "placement_error_body_m": 0.001995693649754766,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.30703878643869276
+      },
+      {
+        "leg": "RL",
+        "t": 37.39999999999974,
+        "target": [
+          0.5809813122365813,
+          0.1531630799441302,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.5837156909411829,
+          0.15081854015779195,
+          0.009832988443000568
+        ],
+        "placement_error_m": 0.0036546304336811945,
+        "placement_error_x_m": 0.002734378704601581,
+        "placement_error_body_m": 0.0016562225438070707,
+        "contact": true,
+        "edge_clearance_m": 0.013000000000000088,
+        "edge_distance_m": 0.08371569094118292
+      },
+      {
+        "leg": "FL",
+        "t": 39.0000000000017,
+        "target": [
+          0.9220588105652974,
+          0.1370636737581151,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.9230370906077372,
+          0.13637542056560079,
+          0.009621422969482624
+        ],
+        "placement_error_m": 0.0012634784031403852,
+        "placement_error_x_m": 0.0009782800424398275,
+        "placement_error_body_m": 0.0011429776339347217,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.4230370906077372
+      },
+      {
+        "leg": "RR",
+        "t": 40.600000000003654,
+        "target": [
+          0.5809805676101897,
+          -0.15180528742218571,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.5849084668306511,
+          -0.1499136918519319,
+          0.009747544580041248
+        ],
+        "placement_error_m": 0.004392123685892314,
+        "placement_error_x_m": 0.003927899220461439,
+        "placement_error_body_m": 0.0016373042983084743,
+        "contact": true,
+        "edge_clearance_m": 0.00900000000000014,
+        "edge_distance_m": 0.08490846683065112
+      },
+      {
+        "leg": "FR",
+        "t": 42.20000000000561,
+        "target": [
+          0.9220582649102483,
+          -0.12959767422206345,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.9224860959167026,
+          -0.12782639895112025,
+          0.009981987736501913
+        ],
+        "placement_error_m": 0.001977275747398742,
+        "placement_error_x_m": 0.0004278310064542712,
+        "placement_error_body_m": 0.0019312488834012276,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.4224860959167026
+      },
+      {
+        "leg": "RL",
+        "t": 43.800000000007564,
+        "target": [
+          0.6000003723131958,
+          0.15423747771084717,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.6027498673664831,
+          0.15200823328623597,
+          0.010465463502707884
+        ],
+        "placement_error_m": 0.0037542468781036316,
+        "placement_error_x_m": 0.002749495053287254,
+        "placement_error_body_m": 0.0023151502049035587,
+        "contact": true,
+        "edge_clearance_m": 0.06699999999999998,
+        "edge_distance_m": 0.10274986736648306
+      },
+      {
+        "leg": "FL",
+        "t": 45.40000000000952,
+        "target": [
+          0.9860778706419119,
+          0.13747263861744652,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.9850914639488548,
+          0.13373236464506832,
+          0.010071227020753082
+        ],
+        "placement_error_m": 0.0039619149345513855,
+        "placement_error_x_m": -0.0009864066930570514,
+        "placement_error_body_m": 0.0022078714654418822,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.48509146394885483
+      },
+      {
+        "leg": "RR",
+        "t": 47.000000000011475,
+        "target": [
+          0.599999627686804,
+          -0.15475640092698517,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.6017885296706321,
+          -0.15202447279407003,
+          0.009972155216619039
+        ],
+        "placement_error_m": 0.0033522780221687484,
+        "placement_error_x_m": 0.001788901983828084,
+        "placement_error_body_m": 0.00101021426888508,
+        "contact": true,
+        "edge_clearance_m": 0.06699999999999998,
+        "edge_distance_m": 0.10178852967063212
+      },
+      {
+        "leg": "FR",
+        "t": 48.60000000001343,
+        "target": [
+          0.9860773249868628,
+          -0.1292142290985725,
+          0.009214417592663143
+        ],
+        "foot": [
+          0.9861947392655088,
+          -0.12466455940634075,
+          0.010163068554584709
+        ],
+        "placement_error_m": 0.004649001943298886,
+        "placement_error_x_m": 0.00011741427864597753,
+        "placement_error_body_m": 0.0029730423953242503,
+        "contact": true,
+        "edge_clearance_m": Infinity,
+        "edge_distance_m": 0.4861947392655088
+      }
+    ]
+  },
+  "outputs": [
+    "figures/5-10_obstacle.png"
+  ],
+  "title": "Step over a low obstacle",
+  "status": "verified",
+  "checks": {
+    "completed": {
+      "value": true,
+      "rule": "equals True",
+      "passed": true
+    },
+    "max_roll_error_deg": {
+      "value": 2.028925941596285,
+      "rule": "max 5.0",
+      "passed": true
+    },
+    "max_pitch_error_deg": {
+      "value": 1.340576628749981,
+      "rule": "max 5.0",
+      "passed": true
+    },
+    "max_torque_fraction": {
+      "value": 0.46057450343653894,
+      "rule": "max 0.8",
+      "passed": true
+    },
+    "max_stance_slip_m": {
+      "value": 0.007754646122664265,
+      "rule": "max 0.01",
+      "passed": true
+    },
+    "n_other_contacts_max": {
+      "value": 0,
+      "rule": "equals 0",
+      "passed": true
+    },
+    "min_edge_clearance_m": {
+      "value": 0.00900000000000014,
+      "rule": "min 0.005",
+      "passed": true
+    },
+    "min_landing_edge_distance_m": {
+      "value": 0.040861835496249665,
+      "rule": "min 0.022",
+      "passed": true
+    }
+  },
+  "mujoco": "3.17.0",
+  "wall_s": 179.5,
+  "load_avg_1min": 45.8
+}

@@ -1,0 +1,89 @@
+{
+ "name": "freeze_safety_2",
+ "map": "arena_slam.yaml",
+ "map_pose": [
+  -4.498,
+  -3.513,
+  0.010297442586766544
+ ],
+ "box": true,
+ "chain": {
+  "/cmd_vel": [
+   "cmd_safety"
+  ],
+  "/nav/cmd_vel": [
+   "behavior_server",
+   "behavior_server",
+   "behavior_server",
+   "behavior_server",
+   "behavior_server",
+   "velocity_smoother"
+  ]
+ },
+ "localised": true,
+ "result": "SUCCEEDED",
+ "missed_waypoints": [],
+ "time_s": 155.9,
+ "leg_times_s": [
+  38.6,
+  39.3,
+  56.8,
+  21.2
+ ],
+ "path_m": 30.41,
+ "final_error_m": 0.25,
+ "amcl_rmse_m": 0.045,
+ "amcl_max_m": 0.098,
+ "amcl_rmse_no_frame_fix_m": 5.642,
+ "plans": 159,
+ "cmd": {
+  "n_in": 3232,
+  "n_out": 3099,
+  "vx_max_in": 0.25,
+  "vx_max_out": 0.25,
+  "wz_max_in": 0.5,
+  "wz_max_out": 0.499,
+  "age_ms_median": 20.0,
+  "age_ms_p95": 45.0,
+  "age_ms_max": 1020.0
+ },
+ "t_start": 38.59,
+ "arrivals": [
+  77.17,
+  116.49000000000001,
+  173.27
+ ],
+ "t_end": 194.455,
+ "box_run": {
+  "x": 3.93,
+  "y": -0.43,
+  "t": 88.56500000000001,
+  "ok": true,
+  "robot": [
+   3.96,
+   -2.41
+  ],
+  "plan_before_clear_m": 0.0,
+  "plan_before_len_m": 4.1,
+  "replan_after_s": 1.0,
+  "plan_after_clear_m": 0.5,
+  "plan_after_len_m": 4.45,
+  "t_replan": 89.53500000000001,
+  "robot_clear_m": 0.72
+ },
+ "freeze": {
+  "t": 58.620000000000005,
+  "pid": 765460,
+  "t_resume": 61.135000000000005,
+  "wall_s": 2.52,
+  "t_last_in": 58.580000000000005,
+  "v_out_at_freeze": 0.25,
+  "zero_out_after_s": 1.07,
+  "standstill_after_s": 1.42,
+  "walked_m": 0.259,
+  "predicted": [
+   1.1,
+   0.212
+  ]
+ }
+}

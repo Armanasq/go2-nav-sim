@@ -390,7 +390,7 @@ def tf_tree():
         for j, part in enumerate(('hip_link', 'upper_leg_link', 'lower_leg_link', 'foot_link')):
             pos[f'{leg}_{part}'] = (x, 5.2 - j * 1.35)
     edges = [('map', 'odom', 'amcl', '10.3 Hz'), ('odom', 'base_footprint', 'ekf', '50.3 Hz'),
-             ('base_footprint', 'base_link', 'champ', '49.8 Hz'),
+             ('base_footprint', 'base_link', 'champ', '50.3 Hz'),
              ('base_link', 'trunk', 'static', ''), ('base_link', 'lidar_link', 'static', ''), ('base_link', 'camera_link', 'static', ''),
              ('base_link', 'chase_cam', 'static', ''), ('trunk', 'imu_link', 'static', ''),
              ('lidar_link', 'lidar_visual', 'static', ''), ('camera_link', 'camera_optical', 'static', '')]
@@ -407,9 +407,9 @@ def tf_tree():
     for name, (x, y) in pos.items():
         bold = name in ('map', 'odom', 'base_footprint', 'base_link')
         node(ax, x, y, W, H, name, C['ink'] if bold else C['muted'], fs_=6.9 if len(name) > 14 else 7.4, lw=1.2 if bold else 0.8)
-    ax.text(11.9, 9.75, 'constant (0, 0, 0.426):\nwrong, see below', fontsize=7.2, color=C['bad'], va='center')
+    ax.text(11.9, 9.75, 'IMU roll, pitch and the height\nof the feet: about 0.228 m standing', fontsize=7.2, color=pub['champ'], va='center')
     lx, ly = 13.6, 12.6
-    for i, (k, lab) in enumerate((('amcl', 'amcl'), ('ekf', 'odom_ekf'), ('champ', 'base_to_footprint_ekf (CHAMP)'),
+    for i, (k, lab) in enumerate((('amcl', 'amcl'), ('ekf', 'odom_ekf'), ('champ', 'trunk_tf (base_tf:=legs)'),
                                   ('rsp', 'robot_state_publisher, 250 Hz from /joint_states'), ('static', 'static (/tf_static)'))):
         y = ly - i * 0.5
         ax.plot([lx, lx + 0.7], [y, y], color=pub[k], lw=1.4 if k != 'static' else 0.8, ls='--' if k == 'static' else '-')

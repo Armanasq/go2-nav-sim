@@ -1,0 +1,292 @@
+{
+ "_about": "Pass/fail thresholds for stage 11, written 2026-11-28 before run.py first ran an acceptance test. Two scratch sessions came first and are not results: one depth image and one lidar cloud of an 8 cm step (to find that the largest plane in view can be the step top, not the floor), and blind CHAMP walks onto 2 to 8 cm steps with both gaits (to choose the height sweep). Each check compares one key of results/<id>.json 'metrics' with max (value <= x), min (value >= x) or equals. Thresholds are not loosened to make a task pass; a changed threshold keeps its old value and the reason under 'changes'. 'limit' below means the decision limit limit_m (0.03 m), frozen on 2026-11-29 (see changes); 11.02 checks it against a 10-trial sweep of the raised gait. It was the value of results/11.02.json metrics.limit_raised_m until then. 'sigma' in the decision rules below means sigma_m (0.0034 m), the depth height error of 11.01, frozen on 2026-11-29 at the largest value of all 11.01 runs on record (see changes); until then every task read it from the latest results/11.01.json. The stage runs CHAMP with swing_height 0.08 m (tasks/s04_basic-locomotion/params/gait_swing008.yaml) unless a task says otherwise.",
+ "limit_m": 0.03,
+ "sigma_m": 0.0034,
+ "11.01": {
+  "title": "Detect a step (RGB-D or lidar)",
+  "checks": {
+   "depth_detect_rate": {
+    "min": 1.0
+   },
+   "depth_max_height_err_m": {
+    "max": 0.01
+   },
+   "depth_max_offset_err_m": {
+    "max": 0.03
+   },
+   "depth_max_yaw_err_deg": {
+    "max": 3.0
+   }
+  },
+  "basis": "4 steps spawned in front of the robot standing on A: heights 0.03, 0.05, 0.08, 0.12 m, edge normal yaw +12, -8, +15, 0 deg, edge 1.2, 1.2, 1.0, 1.6 m ahead. Depth: median of 3 images. Offset = distance from base_footprint to the edge line along its normal; yaw = direction of that normal in base_footprint. 1 cm height: the s05 step sweep moves in 2 cm increments and a foothold needs the height to well under one increment; 3 cm and 3 deg: the stop-distance budget of the s05 single-step sequence (max_stop_distance_error_m 0.029). The lidar runs the same detector on one cloud; its errors are measured and compared, not judged. sigma_frozen_m and within_frozen_sigma (this run's depth height error is at most sigma_m) are reported, not judged."
+ },
+ "11.02": {
+  "title": "Traversable or not",
+  "checks": {
+   "limit_found": {
+    "equals": true
+   },
+   "n_unsafe": {
+    "equals": 0
+   },
+   "n_agree": {
+    "min": 2
+   },
+   "rate_at_limit": {
+    "min": 0.9
+   },
+   "n_traversable": {
+    "min": 1
+   }
+  },
+  "basis": "Blind ascent, per gait (default swing_height 0.04 m, raised 0.08 m): steps of 2, 3, 4, ... cm, edge 0.6 m ahead, 10 trials per height, heading held on ground truth (this measures the gait, not perception). A trial succeeds when all four foot centres end at least h/2 above their standing height and past the edge by more than the foot radius, standing roll and pitch under 5 deg. The sweep of a gait stops after the first height with no success in 10, or at 0.08 m. Success rate per height with its 95 % Clopper-Pearson interval. limit_raised_m (measured, reported): the highest height at which it and every lower height succeeded at least 9 times in 10. The decision limit used by every task is limit_m = 0.03 m (frozen, see changes). rate_at_limit: the lowest success rate of the raised gait over the sweep heights up to limit_m. limit_found: the raised-gait sweep reached a height with fewer than 9 successes in 10. Decision test, raised gait: steps of 2, 2.5, 4.5 and 6.5 cm (2 cm is a sweep height, the others are not) detected from depth and classified traversable when h + 2 sigma <= limit_m, sigma = sigma_m (frozen, see changes); then walked blind 10 times each, as a sweep height. A test step is climbable when at least 9 of its 10 walks succeed (the sweep's rule). unsafe = classified traversable and not climbable; agree = (decision is traversable) equals climbable. n_traversable = decisions classified traversable; at least one, so that n_unsafe can fail. The s05 MuJoCo limit (results/5.08.json max_successful_height_m) is reported."
+ },
+ "11.03": {
+  "title": "Foothold estimate",
+  "checks": {
+   "foothold_precision": {
+    "min": 0.99
+   },
+   "min_valid_edge_margin_m": {
+    "min": 0.022
+   },
+   "foothold_recall": {
+    "min": 0.8
+   }
+  },
+  "basis": "One 5 cm step, edge normal +10 deg, edge 1.1 m ahead. Depth points (3 images) in the world with the planar ground-truth pose of that instant (this isolates the perception error; 11.04 adds the odometry), 2 cm cells holding the mean height of at least 3 points, module 14 foothold_cost (slope 20 deg, roughness 2 cm, edge margin 3 cm). Valid top cells are compared with the true top: precision = valid cells whose centre lies on the true top at least the foot radius (0.022 m) from its edges; margin = smallest distance of a valid top cell to the true near edge (a foot sphere must fit); recall = valid cells among the true top cells that the camera saw (at least 3 points) and that lie 0.03 m or more from the edges."
+ },
+ "11.04": {
+  "title": "Approach and align",
+  "checks": {
+   "max_front_foot_dist_err_m": {
+    "max": 0.03
+   },
+   "max_yaw_err_deg": {
+    "max": 3.0
+   },
+   "n_contact": {
+    "equals": 0
+   },
+   "n_done": {
+    "equals": 9
+   }
+  },
+  "basis": "3 trials, steps 0.04, 0.04, 0.10 m with edge normal +15, -12, +8 deg, edge 1.8, 2.0, 1.7 m ahead and 0.3, -0.3, 0 m to the side, the three run 3 times (9 approaches; changes). Detect from depth, walk on /odom to a pre-pose 1.0 m before the edge (project 4 controller), detect again, turn on the spot until the detection says the normal is within 1.5 deg, then walk along the detected normal of the last detection (heading reference = odom heading when the walk starts plus the detected direction in base_footprint, gain 0.8 1/s), progress measured along that normal on /odom from where the walk starts, to put the front feet 0.08 m before the edge (s05 D_STOP); after the 1.5 s stand, turn on the spot back to the heading reference when /odom says the heading is more than 1 deg off it. Scored with ground truth: front foot error = mean distance of the two front foot centres to the true edge line minus 0.08 m; yaw error = heading minus the true normal; contact = a foot centre closer to the edge than the foot radius at the end. 0.03 m and 3 deg as in 11.01 (the s05 stop budget). The checks take the worst of the 9 approaches."
+ },
+ "11.05": {
+  "title": "Climb one step autonomously",
+  "checks": {
+   "climb_success_rate": {
+    "min": 0.8
+   },
+   "max_standing_tilt_deg": {
+    "max": 5.0
+   },
+   "n_falls": {
+    "equals": 0
+   }
+  },
+  "basis": "5 trials on a step of height limit - 0.01 m (raised gait), edge normal -10, -5, 0, +5, +10 deg, 1.8 m ahead: detect, classify (must be traversable), approach and align as 11.04, then walk on /odom with the heading held on the detected normal until the base is 0.50 m past the detected edge, stand 1.5 s. Success: all four foot centres on the top (at least h/2 above their standing height on the floor, measured before the trial, and past the true edge by more than the foot radius; was 'higher than h + 0.01 m', see changes), standing roll and pitch under 5 deg. Fall: roll or pitch over 30 deg at any time. The MuJoCo path (s05 lib_step.cross_edge driven by a perceived height) is used only when results/5.08.json exists with status verified."
+ },
+ "11.06": {
+  "title": "Descend one step autonomously",
+  "checks": {
+   "descent_success_rate": {
+    "min": 0.8
+   },
+   "max_drop_height_err_m": {
+    "max": 0.01
+   },
+   "n_falls": {
+    "equals": 0
+   }
+  },
+  "basis": "5 trials: the robot is put on a platform of height limit - 0.01 m, 2.4 m long, 1.15 m before its far edge, heading -10, -5, 0, +5, +10 deg off the edge normal. Detect the drop from depth (the support plane is the platform top), turn to the detected normal, walk on /odom until the base is 0.55 m past the detected edge, stand 1.5 s. Success: all four foot centres on the floor (less than h/2 above the floor-standing height, i.e. the standing height on the platform minus h; was 'below 0.03 m', see changes) past the true edge by more than the foot radius, standing roll and pitch under 5 deg. Height error: detected drop against the true platform height, 1 cm as in 11.01."
+ },
+ "11.07": {
+  "title": "Step over vs go around",
+  "checks": {
+   "decision_low": {
+    "equals": "step_over"
+   },
+   "decision_high": {
+    "equals": "go_around"
+   },
+   "reached_low": {
+    "equals": true
+   },
+   "reached_high": {
+    "equals": true
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "high_bar_contacts": {
+    "equals": 0
+   }
+  },
+  "basis": "Two bars across the lane, 0.06 m deep and 1.0 m wide, 1.2 m ahead: limit - 0.01 m (was 0.03 m, see changes) and 0.10 m high. Rule: step over when the bar height from the depth height grid plus 2 sigma (11.01) is at most the limit; otherwise go around on the stage's own A* over the 2.5D grid (terrain.step_cost, replanned every second from new depth and lidar data). Goal 1.5 m past the bar on the lane; reached = ground-truth base within 0.25 m of it. Contact = any foot centre or the trunk footprint (0.70 x 0.31 m) overlapping the 10 cm bar at any time."
+ },
+ "11.08": {
+  "title": "Simple uneven surface",
+  "checks": {
+   "decision_low_traversable": {
+    "equals": 3
+   },
+   "completion_rate_low": {
+    "min": 1.0
+   },
+   "max_tilt_low_deg": {
+    "max": 10.0
+   },
+   "n_unsafe": {
+    "equals": 0
+   }
+  },
+  "basis": "Patches of 0.10 m square blocks, 1.6 m long and 0.8 m wide, starting 0.8 m ahead; block heights uniform in [0, h_max], h_max = 0.02 m (low) and 0.06 m (high), 3 seeds each. Detect from depth: largest neighbour height difference on the 2 cm grid (terrain.local_step) over the patch; traversable when it plus 2 sigma (11.01) is at most the limit. Then every patch is walked blind (heading held on /odom) to check the decision. Completion: base 0.3 m past the patch end, no fall (roll and pitch under 30 deg), lateral drift under 0.3 m. Tilt: largest roll or pitch while on the patch. unsafe = classified traversable and not completed. 10 deg: the s05 5.12 roll and pitch budget plus 2 deg for CHAMP's trot (s05 measured its crawl, not this gait)."
+ },
+ "11.09": {
+  "title": "Traversability-aware route",
+  "checks": {
+   "reached_goal": {
+    "equals": true
+   },
+   "max_true_step_on_path_m": {
+    "max": "limit"
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "high_slab_contacts": {
+    "equals": 0
+   }
+  },
+  "basis": "An 0.08 m slab (1.0 m deep, 1.6 m wide) across the lane 1.2 m ahead of A and a 0.025 m slab beside it; goal 4.0 m ahead of A. The robot plans with the stage's A* on the 2.5D grid from depth and lidar, step cost and lethal cells above the limit, replanning every second, and follows the path on /odom. Scored with ground truth: reached = base within 0.25 m of the goal; max true step on path = largest true height jump under the four feet along the executed trajectory. The plan from the 2D scan (the 0.09 to 0.69 m height band Nav2 sees) is computed on the same grid for comparison. Contact as 11.07 (feet within the foot radius or trunk footprint overlapping the 0.08 m slab), added 2026-11-29 (changes)."
+ },
+ "11.10": {
+  "title": "Mixed-terrain environment",
+  "checks": {
+   "reached_goal": {
+    "equals": true
+   },
+   "max_true_step_on_path_m": {
+    "max": "limit"
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "high_block_contacts": {
+    "equals": 0
+   }
+  },
+  "basis": "Course 5.5 m long from A: a 0.025 m bar, a rough patch (blocks up to 0.02 m), a 0.15 m block on the direct line, and the lane walls of the arena. Same planner and follower as 11.09, no knowledge of the course. Scored as 11.09; contact as 11.07. The course runs 5 times, each from A on a fresh estimation (changes); reached_goal holds when every run reached the goal, max_true_step_on_path_m is the largest over the runs, n_falls and high_block_contacts are summed.",
+  "runs": 5
+ },
+ "changes": [
+  {
+   "date": "2026-11-29",
+   "task": "11.07",
+   "what": "height of the low bar (test design; no threshold changed)",
+   "old": "0.03 m",
+   "new": "limit - 0.01 m (0.02 m with the measured limit of 0.03 m)",
+   "reason": "The basis was written before 11.02 measured the limit. The measured limit is 0.03 m, so the 0.03 m bar sits exactly at the limit, where the rule h + 2 sigma <= limit must refuse it (detected 0.0303 m + 2 x 1.33 mm = 0.033 m > 0.03 m): the first run went around both bars, as the rule says, and failed decision_low. The task needs one bar below and one above the limit, so the low bar is now one sweep increment below the limit, as in 11.05. The first run is kept: results/11.07_bar30_v1.json."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "11.02 (and every task that reads the limit)",
+   "what": "blind ascent protocol and the source of the decision limit; thresholds n_unsafe, n_agree and limit_found kept, rate_at_limit added",
+   "old": "Blind ascent limit, per gait (default swing_height 0.04 m, raised 0.08 m): steps of 2, 3, 4, ... cm, edge 0.6 m ahead, 2 trials per height, heading held on ground truth (this measures the gait, not perception); a height passes when both trials put all four feet on the top with roll and pitch under 5 deg standing; the sweep stops at the first height that does not pass; the limit is the highest passing height. limit_found: the raised gait passed at least one height and failed one. Decision test, raised gait: steps of 2.5, 4.5 and 6.5 cm (none of them a sweep height) detected from depth and classified traversable when h + 2 sigma <= limit, sigma = the largest depth height error of 11.01; then walked blind. unsafe = classified traversable and the ascent failed; agree = decision equals outcome. The s05 MuJoCo limit (results/5.08.json max_successful_height_m) is reported when it exists.",
+   "new": "Blind ascent, per gait (default swing_height 0.04 m, raised 0.08 m): steps of 2, 3, 4, ... cm, edge 0.6 m ahead, 10 trials per height, heading held on ground truth (this measures the gait, not perception). A trial succeeds when all four foot centres end at least h/2 above their standing height and past the edge by more than the foot radius, standing roll and pitch under 5 deg. The sweep of a gait stops after the first height with no success in 10, or at 0.08 m. Success rate per height with its 95 % Clopper-Pearson interval. limit_raised_m (measured, reported): the highest height at which it and every lower height succeeded at least 9 times in 10. The decision limit used by every task is limit_m = 0.03 m (frozen, see changes). rate_at_limit: the lowest success rate of the raised gait over the sweep heights up to limit_m. limit_found: the raised-gait sweep reached a height with fewer than 9 successes in 10. Decision test, raised gait: steps of 2.5, 4.5 and 6.5 cm (none of them a sweep height) detected from depth and classified traversable when h + 2 sigma <= limit_m, sigma = the largest depth height error of 11.01; then walked blind once each. unsafe = classified traversable and the ascent failed; agree = decision equals outcome. The s05 MuJoCo limit (results/5.08.json max_successful_height_m) is reported.",
+   "reason": "With 2 trials per height the limit is a coin toss wherever the success rate is between about 0.3 and 0.9: the first run gave 0.03 m (4 cm passed 1 of 2), a reviewer's rerun gave 0.04 m (4 cm 2 of 2, 5 cm failed) and n_agree 3. Every downstream test height (11.05 and 11.06 platforms, 11.07 low bar = limit - 0.01 m) and every '<= limit' check moved with it. 10 trials per height turn pass/fail into a rate. The decision limit is frozen at 0.03 m, the value the downstream tasks were designed and run with, so that their heights do not change between runs; 11.02 now has to show with 10 trials per height that the frozen value is safe (rate_at_limit >= 0.9), and reports the rate-based limit, which may be higher. Written before the 10-trial sweep ran."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "11.05",
+   "what": "success test text corrected to the test the code runs (no threshold changed)",
+   "old": "all four foot centres on the top (higher than h + 0.01 m and past the true edge)",
+   "new": "at least h/2 above their standing height on the floor, measured before the trial, and past the true edge by more than the foot radius",
+   "reason": "A reviewer found that climb_trial() used h/2 above standing while the basis said h + 0.01 m, and nothing recorded it. The written test assumed the foot centre stands one sphere radius (22 mm) above the surface. Measured in Gazebo it stands 7.2 to 8.2 mm above the world floor (results/11.02.json, feet_z_floor of 2026-11-28; the soft contact sinks the sphere), so on a 2 cm top the centres are at 2.7 to 2.8 cm, below h + 0.01 m = 3 cm: the written test would fail every successful climb. Half the height above the measured standing height puts the threshold halfway between floor and top for any h."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "11.06",
+   "what": "success test text corrected to the test the code runs (no threshold changed)",
+   "old": "all four foot centres on the floor (below 0.03 m) past the true edge",
+   "new": "less than h/2 above the floor-standing height past the true edge by more than the foot radius",
+   "reason": "Same error as 11.05, found while checking it: with centres 8 mm above the surface, a robot still standing on the 2 cm platform has its feet at 2.8 cm, below 0.03 m, so the written test would have called it down."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "11.09",
+   "what": "check added: high_slab_contacts == 0",
+   "old": "no contact check",
+   "new": "high_slab_contacts == 0: no foot centre within the foot radius of, and no trunk-footprint point inside, the 0.08 m slab at any time",
+   "reason": "11.07 and 11.10 have this check and 11.09 did not; a reviewer's rerun recorded contacts = 1 with slab_high and still verified. Going around a slab the legs cannot climb means not touching it."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "11.04",
+   "what": "3 trials run 3 times; n_done 3 -> 9 (all must finish); final walk along the detected normal; thresholds 0.03 m, 3 deg, 0 contacts unchanged",
+   "old": "3 trials, steps 0.04, 0.04, 0.10 m with edge normal +15, -12, +8 deg, edge 1.8, 2.0, 1.7 m ahead and 0.3, -0.3, 0 m to the side. Detect from depth, walk on /odom to a pre-pose 1.0 m before the edge (project 4 controller), detect again, turn to the new normal, walk straight to put the front feet 0.08 m before the edge (s05 D_STOP). Scored with ground truth: front foot error = mean distance of the two front foot centres to the true edge line minus 0.08 m; yaw error = heading minus the true normal; contact = a foot centre closer to the edge than the foot radius at the end. 0.03 m and 3 deg as in 11.01 (the s05 stop budget).",
+   "new": "3 trials, steps 0.04, 0.04, 0.10 m with edge normal +15, -12, +8 deg, edge 1.8, 2.0, 1.7 m ahead and 0.3, -0.3, 0 m to the side, the three run 3 times (9 approaches; changes). Detect from depth, walk on /odom to a pre-pose 1.0 m before the edge (project 4 controller), detect again, turn on the spot until the detection says the normal is within 1.5 deg, then walk along the detected normal of the last detection (heading reference = odom heading of that image plus the detected direction, gain 0.8 1/s), progress measured along that normal on /odom from the odom pose of the image, to put the front feet 0.08 m before the edge (s05 D_STOP). Scored with ground truth: front foot error = mean distance of the two front foot centres to the true edge line minus 0.08 m; yaw error = heading minus the true normal; contact = a foot centre closer to the edge than the foot radius at the end. 0.03 m and 3 deg as in 11.01 (the s05 stop budget). The checks take the worst of the 9 approaches.",
+   "reason": "A reviewer reran the run of 2026-11-28 (front feet within 2.29 cm, heading 1.13 deg) twice and it failed both times (4.70 cm and 3.56 deg; 4.89 deg). Two reruns of my own with the walk traced (results/11.04_v3_rerun_a.json and _b.json) showed two causes: the heading was held on the odom heading at the start of the walk, so the residual left by the turn (up to 1.5 deg) stayed; and the odometry distance of the 0.7 m blind walk was off by up to 7.4 cm. The walk now follows the detected normal (gain lowered from 1.5 to 0.8 1/s; a later spectrum of the traces showed that the +-4.5 deg heading wobble during the walk is the 2 Hz trot, the same at both gains, so the gain is not what changed the result). One run of 3 is not evidence either way, so the same 3 trials run 3 times and every approach must pass. Written before the 9-approach run."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "11.04",
+   "what": "final walk measured from where it starts, not from the odom pose of the image (thresholds unchanged)",
+   "old": "3 trials, steps 0.04, 0.04, 0.10 m with edge normal +15, -12, +8 deg, edge 1.8, 2.0, 1.7 m ahead and 0.3, -0.3, 0 m to the side, the three run 3 times (9 approaches; changes). Detect from depth, walk on /odom to a pre-pose 1.0 m before the edge (project 4 controller), detect again, turn on the spot until the detection says the normal is within 1.5 deg, then walk along the detected normal of the last detection (heading reference = odom heading of that image plus the detected direction, gain 0.8 1/s), progress measured along that normal on /odom from the odom pose of the image, to put the front feet 0.08 m before the edge (s05 D_STOP). Scored with ground truth: front foot error = mean distance of the two front foot centres to the true edge line minus 0.08 m; yaw error = heading minus the true normal; contact = a foot centre closer to the edge than the foot radius at the end. 0.03 m and 3 deg as in 11.01 (the s05 stop budget). The checks take the worst of the 9 approaches.",
+   "new": "3 trials, steps 0.04, 0.04, 0.10 m with edge normal +15, -12, +8 deg, edge 1.8, 2.0, 1.7 m ahead and 0.3, -0.3, 0 m to the side, the three run 3 times (9 approaches; changes). Detect from depth, walk on /odom to a pre-pose 1.0 m before the edge (project 4 controller), detect again, turn on the spot until the detection says the normal is within 1.5 deg, then walk along the detected normal of the last detection (heading reference = odom heading when the walk starts plus the detected direction in base_footprint, gain 0.8 1/s), progress measured along that normal on /odom from where the walk starts, to put the front feet 0.08 m before the edge (s05 D_STOP). Scored with ground truth: front foot error = mean distance of the two front foot centres to the true edge line minus 0.08 m; yaw error = heading minus the true normal; contact = a foot centre closer to the edge than the foot radius at the end. 0.03 m and 3 deg as in 11.01 (the s05 stop budget). The checks take the worst of the 9 approaches.",
+   "reason": "The 9-approach run of the previous version failed: 0 of 9 within the limits, front-foot errors -18.4 to +10.3 cm, heading up to 3.42 deg (results/11.04_v5_image_anchor_9runs.json). The odometry error of the walk itself was only -5.7 to +3.6 cm; the rest came from placing the goal with the odom pose of the image, taken seconds before the walk while the robot stood still, and /odom moved in between. It is the error of 11.04 version 2 again, made a second way. Written before the next run."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "11.04",
+   "what": "heading correction after the stop (thresholds unchanged)",
+   "old": "3 trials, steps 0.04, 0.04, 0.10 m with edge normal +15, -12, +8 deg, edge 1.8, 2.0, 1.7 m ahead and 0.3, -0.3, 0 m to the side, the three run 3 times (9 approaches; changes). Detect from depth, walk on /odom to a pre-pose 1.0 m before the edge (project 4 controller), detect again, turn on the spot until the detection says the normal is within 1.5 deg, then walk along the detected normal of the last detection (heading reference = odom heading when the walk starts plus the detected direction in base_footprint, gain 0.8 1/s), progress measured along that normal on /odom from where the walk starts, to put the front feet 0.08 m before the edge (s05 D_STOP). Scored with ground truth: front foot error = mean distance of the two front foot centres to the true edge line minus 0.08 m; yaw error = heading minus the true normal; contact = a foot centre closer to the edge than the foot radius at the end. 0.03 m and 3 deg as in 11.01 (the s05 stop budget). The checks take the worst of the 9 approaches.",
+   "new": "3 trials, steps 0.04, 0.04, 0.10 m with edge normal +15, -12, +8 deg, edge 1.8, 2.0, 1.7 m ahead and 0.3, -0.3, 0 m to the side, the three run 3 times (9 approaches; changes). Detect from depth, walk on /odom to a pre-pose 1.0 m before the edge (project 4 controller), detect again, turn on the spot until the detection says the normal is within 1.5 deg, then walk along the detected normal of the last detection (heading reference = odom heading when the walk starts plus the detected direction in base_footprint, gain 0.8 1/s), progress measured along that normal on /odom from where the walk starts, to put the front feet 0.08 m before the edge (s05 D_STOP); after the 1.5 s stand, turn on the spot back to the heading reference when /odom says the heading is more than 1 deg off it. Scored with ground truth: front foot error = mean distance of the two front foot centres to the true edge line minus 0.08 m; yaw error = heading minus the true normal; contact = a foot centre closer to the edge than the foot radius at the end. 0.03 m and 3 deg as in 11.01 (the s05 stop budget). The checks take the worst of the 9 approaches.",
+   "reason": "The previous version (results/11.04_v7_walk_relative_9runs.json) put the front feet within 3 cm in 8 of 9 approaches (worst -4.1 cm) but ended 3.46, 3.64 and 4.52 deg off. The traces show why: the heading rocks by +-4.5 deg at the 2 Hz trot frequency and the stop freezes it at a random phase; over the walk, the heading change seen by /odom agreed with the true one within 0.95 deg in all 9. A turn back on /odom after the stop uses exactly that. Written before the next run."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "11.01 to 11.08 (every decision that uses sigma)",
+   "what": "source of sigma in the rule h + 2 sigma <= limit: frozen value sigma_m instead of the latest results/11.01.json (no threshold changed)",
+   "old": "sigma = the largest depth height error of the latest 11.01 run (prior('11.01', 'depth_max_height_err_m'))",
+   "new": "sigma = sigma_m = 0.0034 m, the largest depth height error of all 11.01 runs on record, rounded up to 0.1 mm: results/11.01.json 1.33 mm, results/11.01-repeat_v1.json 2.26, 1.25, 1.11 mm, results/11.01_domain85.json 3.34 mm, results/11.01-repeat.json (5 runs, 2026-11-29) 0.65 to 1.23 mm",
+   "reason": "A reviewer's rerun of run.py all failed 11.02 because its 11.01 read the 8 cm step 3.34 mm low, the decision test took sigma = 3.34 mm from it, and the 2.5 cm step (detected 2.467 cm) became not traversable: 2.467 + 0.668 > 3 cm. The decision of every later task moved with the noise of one 11.01 run, the same problem the frozen limit_m solved. Freezing sigma at the largest value seen makes the decisions repeatable and keeps the margin honest. With 3.4 mm, the decisions recorded in results/11.05, 11.06, 11.07 and 11.08 are unchanged (largest detection classified traversable: the 11.07 low bar, 2.008 cm; 2.008 + 0.68 = 2.69 cm <= 3 cm). Written before the runs that use it."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "11.02",
+   "what": "decision test judged on 10 blind walks per test step instead of 1 (n_unsafe, n_agree thresholds unchanged)",
+   "old": "Decision test, raised gait: steps of 2.5, 4.5 and 6.5 cm (none of them a sweep height) detected from depth and classified traversable when h + 2 sigma <= limit_m, sigma = the largest depth height error of 11.01; then walked blind once each. unsafe = classified traversable and the ascent failed; agree = decision equals outcome.",
+   "new": "as in the basis: 10 walks per test step, climbable = at least 9 of 10",
+   "reason": "One walk is a sample of a rate: in the reviewer's rerun the 4.5 cm step, which sits between 4 cm (9/10) and 5 cm (8/10 and 6/10 in two sweeps), climbed on its single walk, so the not-traversable decision 'disagreed' with a lucky outcome. A decision is about the rate, so the test compares it with the rate, measured as the sweep measures it. Written before the run that uses it."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "11.10",
+   "what": "the course runs 5 times and every run must reach the goal (thresholds unchanged); mixed depth pixels removed from the 2.5D map (procedure, 11.07 to 11.10)",
+   "old": "one run of the course; the map took every 3rd depth point of each view",
+   "new": "5 runs, checks over all of them; the map takes every 3rd depth point after terrain.drop_mixed has removed the pixels at occlusion edges whose depth lies between the near and the far surface",
+   "reason": "The verified run (results/11.10.json of 2026-11-29 03:27) did not reproduce: a reviewer's rerun stopped 1.68 m from the goal with 'no path' (results/11.10_domain85.json, map 11.10_domain85_map.npz). Its map held 2.2 to 3.7 cm on flat floor 0.4 to 0.9 m behind the 15 cm block, along the edge of the block's shadow; the 0.25 m inflation around those cells covered the goal cell, and five A* misses in a row ended the run. One standing view (run.py 11.10-mixed) shows the cause: Gazebo's depth image puts one pixel between the near and the far depth at an occlusion edge, a point in mid-air on the ray past the block's top edge. One run could not have shown that the course is reliable either, so it now runs 5 times. Written before the runs."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "11.02",
+   "what": "a fourth decision step of 2 cm and a new check n_traversable >= 1 (n_unsafe, n_agree, rate_at_limit, limit_found unchanged)",
+   "old": "Decision test: steps of 2.5, 4.5 and 6.5 cm; checks limit_found, n_unsafe == 0, n_agree >= 2, rate_at_limit >= 0.9",
+   "new": "steps of 2, 2.5, 4.5 and 6.5 cm; the same checks plus n_traversable >= 1",
+   "reason": "With limit_m 0.03 and sigma_m 0.0034 frozen, a detected height above h_lim - 2 sigma = 2.32 cm is never traversable. All three old steps are above it, so every decision was 'not traversable' by construction and n_unsafe == 0 could not fail. n_agree >= 2 then held only when the 4.5 cm step climbed 8 or fewer times in 10: 2.5 cm climbs (10 of 10) and disagrees, 6.5 cm never climbs and agrees, and 4.5 cm sits between 4 cm (28 of 30) and 5 cm (18 of 30), so at a rate near 0.77 it reaches 9 of 10 with probability 0.29 and the test failed on a coin flip. A 2 cm step (detected at 1.87 to 2.00 cm in the 15 decisions of results/11.05.json, 11.05_rerun_frozen_sigma.json and 11.06.json, all traversable) puts a traversable decision and its climb into the test; n_traversable >= 1 keeps the safety check from becoming vacuous again. Written before the run that uses it."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "11.10",
+   "what": "verdict over every batch on record (results/pooled.json), thresholds unchanged",
+   "old": "verified when the latest 5-run batch passed",
+   "new": "verified only when every run of every batch on record since the mixed-pixel fix passed; otherwise failed, with pooled_passed, pooled_runs and flaky in the result file",
+   "reason": "Batch a failed (3 of 5) and batches b and c passed on the same code. The latest batch alone published the task as verified while its own page counted it failed (flaky); curriculum/spec.md: a flaky task is failed, with its pass count."
+  }
+ ]
+}
