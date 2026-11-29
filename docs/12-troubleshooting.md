@@ -107,6 +107,100 @@ end prints a warning: unlike the QoS case, a type mismatch is silent.
 Check: `ros2 topic list -t` shows two types for `/cmd_vel`, and x changed by millimetres. Publish a zero `Twist` afterwards; CHAMP holds the last command it
 received.
 
+## Derivations behind the rows
+
+Several rows of the table are arithmetic in disguise. Values marked "my run" come from starts of `sim.launch.py` (and, where
+named, `estimation.launch.py`) in a separate ROS domain, `ROS_DOMAIN_ID=92` with `GAZEBO_MASTER_URI=http://localhost:11392`,
+on 2026-11-29.
+
+### Which QoS pairs match
+
+Order each policy from weaker to stronger: BEST_EFFORT < RELIABLE, VOLATILE < TRANSIENT_LOCAL. A subscription matches a
+publisher when, for each policy, what the publisher offers is at least what the subscription requests:
+
+$$
+\text{match} \iff \mathrm{rel}_{\mathrm{offered}} \ge \mathrm{rel}_{\mathrm{requested}}
+\ \wedge\ \mathrm{dur}_{\mathrm{offered}} \ge \mathrm{dur}_{\mathrm{requested}} .
+$$
+
+| Publisher offers | Subscription requests | Match | Example here |
+|---|---|---|---|
+| BEST_EFFORT | RELIABLE | no, one warning | `/scan` and a Reliable echo (Task 1) |
+| BEST_EFFORT | BEST_EFFORT | yes | `/scan` and `go2.rviz` |
+| TRANSIENT_LOCAL | VOLATILE | yes, but no stored message | `/map` and a Volatile display ([chapter 10](10-mapping-and-navigation.md#22-see-why-the-map-display-needs-transient-local), 2.2) |
+| TRANSIENT_LOCAL | TRANSIENT_LOCAL | yes, with the stored map | `/map` and `go2.rviz` |
+
+The third row is the trap: the pair matches, so nothing warns, but only a Transient Local subscription is handed the message
+that was published before it joined.
+
+### Ports per ROS domain
+
+DDS turns a domain $d$ and a participant index $i$ into UDP ports by the RTPS rule (port base 7400, domain gain 250):
+
+$$
+\begin{aligned}
+\text{discovery multicast} &= 7400 + 250\,d,\\
+\text{discovery unicast} &= 7400 + 250\,d + 10 + 2i,\\
+\text{user unicast} &= 7400 + 250\,d + 11 + 2i.
+\end{aligned}
+$$
+
+For $d = 92$ that is 30400, $30410 + 2i$ and $30411 + 2i$. With the simulator and estimator running in domain 92,
+`ss -ulnp` in my run listed ports 30410 to 30431, participant indices up to 10, and no 30400, because `config/cyclonedds.xml`
+turns multicast off and keeps traffic on `lo`. The default domain 42 would start at 17900. In my second run
+`ROS_DOMAIN_ID=93 ros2 topic list --no-daemon` printed only `/parameter_events` and `/rosout`: a graph in another domain is
+invisible, which is the point of giving every stack its own. All ports must stay below Linux's ephemeral range, which starts at
+32768 here (`/proc/sys/net/ipv4/ip_local_port_range`), so $7400 + 250\,d + 11 + 2i < 32768$. With 120 participants that allows
+$d \le 100$.
+
+### A lookup at the wrong clock
+
+A TF lookup at time $t$ succeeds only when $t$ lies inside what the buffer holds, about
+$[\,t_{\mathrm{newest}} - 10\ \mathrm{s},\ t_{\mathrm{newest}}\,]$ with tf2's default 10 s cache. A node on wall-clock time asks for
+$t \approx 1.8\times10^{9}$ s while the newest simulated stamp is a few hundred seconds, so every lookup lies about
+$1.8\times10^{9}$ s in the future and fails. My estimator log shows the two clocks side by side: its lines are stamped
+`[1795942086.975583470]` (wall clock, the logger's own time) while the simulator's clock stood near 100 s.
+
+### Image size and the Python subscriber row
+
+A depth image is $640\cdot 360\cdot 4 = 921{,}600$ B, the 0.9 MB of the camera row; at 10 Hz that is 9.2 MB/s through one
+subscription. I measured both ends on an idle simulator (factor 1.00, load average between 2 and 9 on 32 threads during my
+runs): a Python subscriber with sensor-data QoS received 191 depth and 191 RGB images over 19.8 s of simulated time,
+9.60 Hz each (190 intervals over 19.8 s), while `ros2 bag record` of the same window counted 10.00 Hz of depth and 9.92 Hz of RGB. Offline,
+`rclpy.serialization.deserialize_message` took 1.03 ms per depth image (60 images from `bags/w2`), a hundredth of the 100 ms
+between frames. So on this machine the Python subscriber lost 4 %, not half. I did not reproduce the 5 to 6 Hz of the row and do not know the
+load it was seen at. The row's fix still holds: count with `ros2 bag record` when the rate matters.
+
+### A command that never arrived
+
+A walk commanded at $v$ for $T$ seconds should move the robot about $vT$; Task 2's 0.2 m/s for 8 s is 1.6 m. The measured
+0.005 m is 0.3 % of that. A displacement below about a tenth of $vT$ means the command never reached CHAMP (type, QoS, topic
+name or domain), not that it walked slowly.
+
+## Pitfalls and checks
+
+A general order for "data never arrives although nothing crashes", from cheapest to dearest:
+
+1. Domain and middleware: `printenv ROS_DOMAIN_ID RMW_IMPLEMENTATION` in both terminals. After changing either, or
+   `CYCLONEDDS_URI`, run `ros2 daemon stop`: the daemon keeps the settings it started with and lists a stale graph.
+2. Both ends exist: `ros2 node list`, and `ros2 topic info -v <topic>` with publisher and subscription counts of at least 1.
+3. Same type: `ros2 topic list -t` shows one type per topic (Task 2).
+4. Compatible QoS: compare the Reliability and Durability lines of both ends in `ros2 topic info -v` against the table above.
+5. Data flows in simulated time: `ros2 topic hz -s <topic>`.
+6. Same clock: every node that reads sensors or TF runs with `use_sim_time:=true`.
+7. TF complete: `ros2 run tf2_ros tf2_echo <fixed frame> <frame of the data>`.
+
+What healthy and broken look like:
+
+- `ros2 topic info -v /scan` healthy: one publisher `BEST_EFFORT`, each subscription `BEST_EFFORT`. Broken: a `RELIABLE`
+  subscription (no data, one warning) or `Publisher count: 0`.
+- `ros2 topic list -t | grep cmd_vel` healthy: `/cmd_vel [geometry_msgs/msg/Twist]`. Broken: two types on one line (Task 2).
+- `/odom_gt` x after a commanded walk: about $vT$ (healthy) or millimetres (the command never arrived).
+
+Units and conventions that cause silent failures: `/cmd_vel` is m/s and rad/s, and CHAMP clips at 0.3 m/s and 0.5 rad/s, so a
+command of 1.0 rad/s turns at 0.5 rad/s; stamps are seconds plus nanoseconds, and a stamp of zero means "use
+the latest" for TF, which is why `go_to_goal.py` publishes its initial pose with stamp zero.
+
 ## Exercise
 
 A learner reports: "RViz shows the map and the costmap, the planner draws a path, but the LaserScan display is empty and the robot
@@ -116,6 +210,15 @@ Answer: the Best Effort row. The scan reaches Nav2 (the costmap updates, the rob
 only RViz's subscription fails to match. `ros2 topic info -v /scan` shows the publisher's Reliability (`BEST_EFFORT`) and RViz's
 subscription (`RELIABLE`) side by side; `ros2 topic echo --qos-reliability best_effort /scan` prints messages, which proves the
 data is there.
+
+## Go deeper
+
+- [Module 18 · ROS 2 system integration](../modules/m18_ros2/README.md) measures most rows of this table on a MuJoCo bridge:
+  [4. QoS: who matches whom](../modules/m18_ros2/README.md#4-qos-who-matches-whom), [9. tf2 lookups and time](../modules/m18_ros2/README.md#9-tf2-lookups-and-time),
+  [8. Executors, callback groups and the GIL](../modules/m18_ros2/README.md#8-executors-callback-groups-and-the-gil) (the
+  `spin_once` row), and a list of [checks that tell a healthy bridge from a broken one](../modules/m18_ros2/README.md#checks-that-tell-a-healthy-bridge-from-a-broken-one).
+- [Module 07 · Low-level control](../modules/m07_control/README.md) for what holds the robot up in the first place: joint PD
+  gains chosen from the joint inertia and gravity compensation, the controller that is missing in the "stands limp" row.
 
 ## Further reading
 

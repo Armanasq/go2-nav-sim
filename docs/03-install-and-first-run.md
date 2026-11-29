@@ -346,6 +346,48 @@ Localisation, not odometry, limits how close to B the robot stops.
 
 *The same effect in the recorded runs (`site/data/runs/wN/run.json`): in w3 the last `/amcl_pose` was 0.23 m from B and the robot 0.34 m.*
 
+## Pitfalls and checks
+
+Clocks. Every rate in this course is per simulated second. A wall-clock rate is the simulated rate times the real-time factor
+$r$:
+
+$$
+f_{\mathrm{wall}} = r\,f_{\mathrm{sim}}, \qquad r = \frac{\Delta t_{\mathrm{sim}}}{\Delta t_{\mathrm{wall}}} .
+$$
+
+The lidar at 5.99 Hz instead of 10.03 Hz in 2.2 is $r \approx 0.6$. When I halved Gazebo's update rate (`gz physics -u 500`,
+`gz stats` factor 0.50), `ros2 topic hz /imu/data` read 49.855 and `ros2 topic hz -s /imu/data` 100.000. The
+[derivation in chapter 4](04-ros2-from-scratch.md#25-predict-how-old-a-queued-sample-is) also gives the largest factor Gazebo
+can reach: `max_step_size` × `real_time_update_rate` = 0.001 s × 1000 /s = 1 in `arena.world`.
+
+Disk. A mission bag grows at 9.9 to 11.4 MiB per simulated second ([chapter 0](00-overview.md), Task 2.2): 761.7 MiB over the
+67.1 s of run n2 in 3.3 is 11.35 MiB/s. Multiply before you record a long run.
+
+A run that looks fine and is not:
+
+| Symptom | Healthy | Broken, and the cause |
+|---|---|---|
+| last line of `up.sh` | `stack up` | `TIMEOUT waiting for: ...` names the layer that did not start; its log is in `logs/` |
+| `ros2 topic hz -s` | 10, 100, 10 and 50 Hz for lidar, IMU, scan and odometry (2.2) | the same four numbers scaled by one common factor: `-s` left out |
+| `run_mission.sh` | a bag in `bags/<name>` | `exit code 0` but `logs/bag.log` has one line: the bag folder already existed (3.1) |
+| result line | true final error near or below 0.25 m | `SUCCEEDED` with a true error above 0.25 m: AMCL was off, not Nav2 (Exercise) |
+| after `stop.sh` | `ros2 node list --no-daemon` prints nothing (4.1) | nodes listed: ones you started by hand, such as `ros2 topic pub` or your own scripts, which `stop.sh` does not match; stop them with Ctrl-C |
+
+`stop.sh` stops only processes whose environment has the caller's `ROS_DOMAIN_ID`. Run it from a shell with the same domain as
+the stack you started. For a second stack, export a domain and a Gazebo port of its own first, for example
+`ROS_DOMAIN_ID=91` and `GAZEBO_MASTER_URI=http://localhost:11391`; with those, after `scripts/stop.sh` from that shell the
+Gazebo port 11391 was free again (`ss -ltn | grep -c 11391` printed 0).
+
+## Go deeper
+
+- [Module 03, simulation](../modules/m03_simulation/README.md): the integrator and soft contact behind every Gazebo and MuJoCo
+  step, including a steady foot penetration of 12.6 mm on the MuJoCo Go2, the same order as the 12 mm Gazebo foot sink of
+  [chapter 1](01-legged-robot-foundations.md#42-measure-base_footprint-to-base_link).
+- [Module 17, validation](../modules/m17_validation/README.md#how-sure-is-20-out-of-20): how many missions you need before a
+  success rate means something; one run of 3.1 proves only that the stack can reach B.
+- [Module 11, estimation](../modules/m11_estimation/README.md): the Umeyama alignment behind the aligned ATE of 3.3, derived and
+  checked against scipy.
+
 ## Further reading
 
 - Nav2, "Simple Commander API" (https://docs.nav2.org/rolling/configuration_and_development/simple_commander_api/simple_commander_api/):

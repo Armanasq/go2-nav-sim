@@ -18,6 +18,7 @@ import mujoco  # noqa: E402
 import pinocchio as pin  # noqa: E402
 from scipy.optimize import least_squares  # noqa: E402
 from scipy.spatial.transform import Rotation  # noqa: E402
+from common import GO2_XML  # noqa: E402
 from rotations import (R_LINK_OPTICAL, R_to_quat, R_to_rpy, Ry, exp_so3, log_so3, quat_to_R, rpy_rates, rpy_to_R,  # noqa: E402
                        se2_compose, se2_inverse, se3, se3_inverse, skew)
 from lie import SMALL, jl_so3, jl_inv_so3, jr_inv_so3, jr_so3, se2_exp, se2_log, se2_plus  # noqa: E402
@@ -550,9 +551,45 @@ def video_calibration(m, d, C):
     return path
 
 
+def break_quaternion_order(n=100000):
+    """Break it on purpose: hand MuJoCo's (w, x, y, z) quaternion to code that expects (x, y, z, w) (scipy, ROS messages,
+    Pinocchio's configuration vector). Measured: the rotation error over n uniform rotations against the closed form
+    2 acos|wz + xw + yx + zy|, the yaw-only sweep, the round trip that does not notice, and the standing Go2's FL knee height
+    from Pinocchio with the MuJoCo qpos copied unchanged against reordered."""
+    Q = Rotation.random(n, random_state=0).as_quat()                     # scipy order x y z w
+    qw = np.c_[Q[:, 3], Q[:, :3]]                                        # the same rotations in MuJoCo order w x y z
+    err = np.degrees((Rotation.from_quat(Q).inv() * Rotation.from_quat(qw)).magnitude())
+    w, x, y, z = qw.T
+    pred = np.degrees(2 * np.arccos(np.clip(np.abs(w * z + x * w + y * x + z * y), 0, 1)))
+    psi = np.radians(np.linspace(-180, 180, 3601)); qy = np.c_[np.cos(psi / 2), 0 * psi, 0 * psi, np.sin(psi / 2)]
+    ey = np.degrees((Rotation.from_quat(np.c_[qy[:, 1:], qy[:, 0]]).inv() * Rotation.from_quat(qy)).magnitude())
+    rt = Rotation.from_quat(qw).as_quat(); rt *= np.sign(np.sum(rt * qw, 1))[:, None]   # misread, then written back the same way
+    m, d = sim.load(); sim.stand(m, d, settle=1.0); mujoco.mj_forward(m, d)
+    pm = pin.buildModelFromMJCF(str(GO2_XML)); pdat = pm.createData()          # type: ignore[reportAttributeAccessIssue]
+    knee = pm.getFrameId('FL_calf'); out = {}
+    for name, q in (('reordered', np.r_[d.qpos[:3], d.qpos[4:7], d.qpos[3], d.qpos[7:]]), ('copied', d.qpos.copy())):
+        pin.framesForwardKinematics(pm, pdat, q)                          # type: ignore[reportAttributeAccessIssue]
+        out[name] = float(pdat.oMf[knee].translation[2] - d.qpos[2])
+    return dict(n=n, err_deg_min=float(err.min()), err_deg_median=float(np.median(err)), err_deg_max=float(err.max()),
+                err_frac_below_30deg=float(np.mean(err < 30)), err_frac_below_90deg=float(np.mean(err < 90)),
+                err_vs_closed_form_deg=float(np.abs(err - pred).max()),
+                err_deg_at_identity=float(np.degrees(Rotation.from_quat([1.0, 0, 0, 0]).magnitude())),
+                yaw_only_err_deg_min=float(ey.min()), yaw_only_err_deg_max=float(ey.max()),
+                yaw_only_argmin_deg=float(abs(np.degrees(psi[np.argmin(ey)]))),
+                roundtrip_err_max=float(np.abs(rt - qw).max()),
+                go2_fl_knee_minus_base_z_mujoco_m=float(d.xpos[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, 'FL_calf')][2] - d.qpos[2]),
+                go2_fl_knee_minus_base_z_pinocchio_reordered_m=out['reordered'],
+                go2_fl_knee_minus_base_z_pinocchio_copied_m=out['copied'])
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--n', type=int, default=100000); ap.add_argument('--n-jac', type=int, default=20000)
-    ap.add_argument('--no-media', action='store_true'); ap.add_argument('--json', default=str(HERE / 'results.json')); a = ap.parse_args()
+    ap.add_argument('--no-media', action='store_true'); ap.add_argument('--json', default=str(HERE / 'results.json'))
+    ap.add_argument('--break-only', action='store_true', help='run only break_quaternion_order and add it to the existing results.json')
+    a = ap.parse_args()
+    if a.break_only:
+        res = json.loads(pathlib.Path(a.json).read_text()); res['break_it'] = dict(quaternion_order=break_quaternion_order(a.n))
+        pathlib.Path(a.json).write_text(json.dumps(res, indent=2) + '\n'); print(json.dumps(res['break_it'], indent=2)); return
     t0 = time.time(); res = fundamentals(a.n)
     jac, Jd = jacobians(a.n_jac); reg, Rd = registration()
     m, d = sim.load(); cal, Cd = calibration(m, d)
@@ -567,6 +604,7 @@ def main():
     print('\nacceptance:')
     for k, c in res['checks'].items():
         print(f'  {"PASS" if c["passed"] else "MISS"}  {k:50s} {c["measured"]:.3g}  ({c["op"]} {c["threshold"]})')
+    res['break_it'] = dict(quaternion_order=break_quaternion_order(a.n))
     res['wall_time_s'] = round(time.time() - t0, 1)
     pathlib.Path(a.json).write_text(json.dumps(res, indent=2) + '\n')
     print(f'wrote {a.json} in {res["wall_time_s"]} s')

@@ -35,6 +35,8 @@ route for a controller whose limits were measured first.
 - [06 · Sensors](../m06_sensors/README.md): `Inertial` (white noise, bias random walk, quantisation) and `quantise`.
 - Maths: a first-order linear ODE and its step response, the unicycle model, the triangle inequality, and what "unobservable"
   means for a Kalman filter (module 11).
+- Tutorial: [chapter 10](../../docs/10-mapping-and-navigation.md) runs the same A-to-B task with Nav2, AMCL and slam_toolbox
+  in Gazebo; this module replaces each of those parts with one written here, in MuJoCo.
 
 ## Theory
 
@@ -367,6 +369,10 @@ Design choices and why:
 
 ```bash
 DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m15_navigation/validate.py      # about 20 min, writes results.json, figures/, media/
+DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m15_navigation/validate.py --cache runs.pkl   # same run, and keeps the physics runs in runs.pkl
+DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m15_navigation/validate.py --cache runs.pkl   # again with the file present: post-processing, figures and videos only, no simulation
+.venv-modules/bin/python modules/m15_navigation/validate.py --no-media --cache runs.pkl                  # the quickest re-check of the tables from kept runs
+.venv-modules/bin/python modules/m15_navigation/validate.py --spread       # 12 s: oracle box mission only, adds the spread of unicycle_lag_model_gain
 .venv-modules/bin/python -m pytest -q modules/m15_navigation
 ```
 
@@ -422,7 +428,7 @@ other key reproduced to the last digit, and so did every value I compared. The `
 | yaw-rate gain $k$ | 1.0000 | 0.9 to 1.1 | pass | `fopdt_yaw_gain` |
 | speed gain $k$ | 1.0052 | 0.9 to 1.1 | pass | `fopdt_v_gain` |
 | yaw fit residual, rms | 0.0087 rad | ≤ 0.02 rad | pass | `fopdt_yaw_fit_rms_rad` |
-| 1 s prediction error, plain unicycle over unicycle with the fitted per-channel lags, medians | 1.20 (1.03 / 0.86 cm) | ≥ 1.2 | pass (margin 0.0006) | `unicycle_lag_model_gain` |
+| 1 s prediction error, plain unicycle over unicycle with the fitted per-channel lags, medians | 1.20 (1.03 / 0.86 cm); spread over the windows 0.87 to 1.31 (5th to 95th percentile, block bootstrap) | ≥ 1.2 | pass by 0.0006, inside its own spread | `unicycle_lag_model_gain`, `unicycle_lag_model_gain_boot_p05`, `_p95` |
 | gyro bias error, average from t = 0 over average after the drop, median of 8 seeds | 5.8 | ≥ 2 | pass | `bias_static_err_ratio` |
 | gyro bias error after the drop, median norm | 1.07 mrad/s | ≤ 1.0 mrad/s | **missed** | `bias_static_err_settled_rad_s` |
 | height from the feet: change of (true − fed) over the A-to-B run | 0.27 mm | ≤ 5 mm | pass | `height_feet_drift_mm` |
@@ -469,6 +475,39 @@ horizon the gain moves the way the theory predicts (sway is a bounded oscillatio
 changes, each leaving its along-track offset): 1.15 at 0.5 s and 1.26 at 2 s (same script). The practical reading is unchanged: the walking robot
 departs from the unicycle by about 1 cm over the first second, mostly sway, and the 2 cm lookup pad module 14 added to its
 margin covers it.
+
+The six rollouts vary the model. The spread from the sample alone is a separate question: the 106 windows come from one
+10.6 s mission, a window starts every 0.1 s and lasts 1 s, so ten neighbouring windows share most of their commands and are
+not independent draws. A moving-block bootstrap respects that. With $e_u$ and $e_\ell$ the plain and lagged errors of the
+$n$ = 106 windows, and blocks of $\ell$ = 10 consecutive windows (one window length),
+
+$$
+\hat g = \frac{\operatorname{med}(e_u)}{\operatorname{med}(e_\ell)}, \qquad
+\hat g^{*(b)} = \frac{\operatorname{med}\big(e_u[I^{(b)}]\big)}{\operatorname{med}\big(e_\ell[I^{(b)}]\big)}, \qquad
+I^{(b)} = \bigcup_{j=1}^{\lceil n/\ell \rceil} \{s_j, s_j + 1, \dots, s_j + \ell - 1\}, \quad s_j \sim \mathcal{U}\{0, \dots, n - \ell\},
+$$
+
+with the same index set $I^{(b)}$ (cut to $n$ entries) for both errors, so each draw stays paired, and percentiles of
+$\hat g^{*}$ over 4000 draws (`gain_spread` in `validate.py`, seed 0). I ran it with
+
+```bash
+.venv-modules/bin/python modules/m15_navigation/validate.py --spread   # 12 s: step response and oracle box mission only
+```
+
+which reruns only the step response and the oracle box mission, stops unless all seven recorded `unicycle_*` keys come out
+equal (they did, to the last digit), and adds the new keys to `results.json` without touching the old ones. The 5th to
+95th percentile of the gain is 0.87 to 1.31, the bootstrap median 1.05, and 86 % of the draws fall below 1.2
+(`unicycle_lag_model_gain_boot_p05`, `_p50`, `_p95`, `_frac_below_1.2`). Paired window by window, the lagged rollout is
+the closer one in 56 % of the windows and the median per-window ratio is 1.04 (`unicycle_lag_better_frac`,
+`unicycle_lag_gain_per_window_median`).
+
+The recorded 1.20 sits high in its own spread because the plain unicycle's errors have a gap at their median: sorted, the
+52nd and 53rd of the 106 are 0.93 and 1.02 cm (a probe I ran on the same windows, not kept), and the median is the mean of
+the 53rd and 54th. A resample that shifts the median down by one window moves the numerator by 5.3 % ((0.93 + 1.02)/2
+against 1.03 cm), and by two windows about 10 %. A ratio of two medians is fragile when either sample has a gap at its middle; a paired statistic (the per-window ratio, or the fraction
+of windows the model wins) is the steadier one to register next time. What the check can support: the speed lag helps on
+average, by an amount one mission does not resolve, and the planner contract does not hang on it, since the 2 cm pad
+covers the 1 cm departure either way.
 
 ![Gyro bias averaged at rest, and yaw error on A to B with and without it](figures/gyro_bias.png)
 
@@ -771,7 +810,8 @@ then the planner's 8 cm is a number from one prototype seed, and the course happ
   too short to matter; the sway dominates". The check was testing a different model from the one the theory derives: the
   rollout lagged both channels with the yaw-rate fit (24 ms, 1 ms), so the speed channel's 117 ms lag, the one that matters,
   was never in it, and its Euler step rang on the 1 ms time constant (Theory, the contract). With each channel behind its own
-  fit the gain is 1.2006 and the check passes, by 0.0006 (Validation, fundamental, with the table of rollout variants). The
+  fit the gain is 1.2006 and the check passes, by 0.0006, inside a block-bootstrap spread of 0.87 to 1.31 (Validation,
+  fundamental, with the table of rollout variants and the bootstrap). The
   old explanation was half right: the sway is the larger error. It was wrong about the lag: the speed lag is worth 17 % of the
   median error, the yaw lag nothing.
 

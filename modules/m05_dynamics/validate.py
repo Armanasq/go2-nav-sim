@@ -7,7 +7,8 @@
       robot integrated with the own ABA against MuJoCo's integrator.
   advanced: contact-constrained dynamics as a KKT system: standing on four feet and a squat, contact forces against MuJoCo's.
 Writes results.json, figures/ (PNG + SVG) and media/ (MP4 + PNG).
-usage: python validate.py [--n 500] [--no-media]"""
+usage: python validate.py [--n 500] [--no-media] [--pitfalls-only]
+  --pitfalls-only reruns only pitfalls() (two broken-on-purpose variants) and adds its key to the existing results.json."""
 import argparse, json, pathlib, sys, time
 from typing import Any
 import numpy as np
@@ -262,11 +263,14 @@ def traj_torques(duration=4.0, dt=0.01):
                    traj_torque_abs_max_Nm=float(np.abs(A[:, 1:13]).max()))
 
 
-def computed_torque(mode, friction, duration=4.0, kp=400.0, kd=40.0, mp4=None, still=None, timestep=None):
+def computed_torque(mode, friction, duration=4.0, kp=400.0, kd=40.0, mp4=None, still=None, timestep=None, armature=True):
     """Welded robot tracks q_des. mode 'ct': tau = RNEA(q, dq, a_c) + b dq with a_c = a_d + kp e + kd de.
     mode 'ct_implicit': adds dt b a_c, which cancels the implicit damping of MuJoCo's Euler step (M + dt B) a = f (README).
-    mode 'pdg': tau = diag(M(q_stand)) (kp e + kd de) + g(q) + b dq, the same stiffness per joint without the model's coupling."""
+    mode 'pdg': tau = diag(M(q_stand)) (kp e + kd de) + g(q) + b dq, the same stiffness per joint without the model's coupling.
+    armature=False removes the rotor inertia from the controller's model (not from MuJoCo's), for pitfalls()."""
     m = welded_model(); d = mujoco.MjData(m); idx = sim.index(m); T = Tree(m)
+    if not armature:                                      # pitfall: rotor inertia left out of the controller's model only
+        T.armature = np.zeros_like(T.armature)
     if not friction:
         m.dof_frictionloss[:] = 0
     if timestep:
@@ -298,6 +302,44 @@ def computed_torque(mode, friction, duration=4.0, kp=400.0, kd=40.0, mp4=None, s
     A = np.array(log); after = A[:, 0] > 1.0; err = A[after, 1:13]
     return A, dict(rms_rad=float(np.sqrt(np.mean(err ** 2))), max_rad=float(np.abs(err).max()),
                    torque_max_Nm=float(np.abs(A[:, 13:]).max()))
+
+
+# ---- pitfalls: the same computations broken on purpose (README, Pitfalls and checks) -------------------------------------------
+
+def pitfalls(n=200):
+    """Two mistakes, each measured against the correct version.
+    mujoco_qvel_as_nu: MuJoCo's qvel and qacc, whose base linear part is in the world frame, passed to RNEA without from_mj_vel
+        and from_mj_acc; n floating-base states from random_float_state with default_rng(0).
+    no_armature_in_controller: the ct_implicit controller with the rotor inertia removed from its model only (MuJoCo keeps it),
+        friction loss off and on, against the same controller with it."""
+    m = no_passive(mujoco.MjModel.from_xml_path(str(GO2_XML))); T = Tree(m); rng = np.random.default_rng(0); eb, ej = [], []
+    for _ in range(n):
+        qpos, qvel, qacc = random_float_state(m, rng)
+        err = np.abs(T.rnea(qpos, qvel, qacc) - T.rnea(qpos, from_mj_vel(qpos, qvel), from_mj_acc(qpos, qvel, qacc)))
+        eb.append(err[:6].max()); ej.append(err[6:].max())
+    out = dict(mujoco_qvel_as_nu=dict(n_states=n, base_wrench_err_max=float(max(eb)), base_wrench_err_median=float(np.median(eb)),
+                                      joint_torque_err_max_Nm=float(max(ej)), joint_torque_err_median_Nm=float(np.median(ej))))
+    # Three hand-made states, standing joints at rest: where the two conventions agree and where they do not.
+    qs = np.r_[0, 0, 0.3, 1, 0, 0, 0, np.tile(STAND, 4)]; yaw90 = qs.copy(); yaw90[3:7] = [np.cos(np.pi / 4), 0, 0, np.sin(np.pi / 4)]
+    cases = dict(level_accelerating=(qs, np.zeros(18), np.r_[1.0, 0, 0, np.zeros(15)]),          # 1 m/s^2 forward, yaw 0
+                 yawed_90_accelerating=(yaw90, np.zeros(18), np.r_[1.0, 0, 0, np.zeros(15)]),    # the same, base turned 90 deg
+                 level_steady_turn=(qs, np.r_[1.0, 0, 0, 0, 0, 1.0, np.zeros(12)], np.r_[0, 1.0, 0, np.zeros(15)]))  # 1 m/s, 1 rad/s
+    out['mujoco_qvel_as_nu']['cases'] = {}
+    for name, (qpos, qvel, qacc) in cases.items():
+        err = T.rnea(qpos, qvel, qacc) - T.rnea(qpos, from_mj_vel(qpos, qvel), from_mj_acc(qpos, qvel, qacc))
+        out['mujoco_qvel_as_nu']['cases'][name] = dict(base_force_err_N=err[:3].tolist(), base_moment_err_Nm=err[3:6].tolist(),
+                                                        joint_torque_err_max_Nm=float(np.abs(err[6:]).max()))
+    out['no_armature_in_controller'] = {}
+    for fr in (False, True):
+        A, without = computed_torque('ct_implicit', fr, armature=False); e = A[A[:, 0] > 1.0, 1:13].reshape(-1, 4, 3)
+        without.update(rms_by_joint_rad=dict(zip(('hip', 'thigh', 'calf'), np.sqrt((e ** 2).mean((0, 1))).tolist())),
+                       max_by_joint_rad=dict(zip(('hip', 'thigh', 'calf'), np.abs(e).max((0, 1)).tolist())))
+        out['no_armature_in_controller']['friction' if fr else 'no_friction'] = dict(with_armature=computed_torque('ct_implicit', fr)[1],
+                                                                                    without_armature=without)
+    Mw = Tree(welded_model()).crba(np.tile(STAND, 4))
+    out['no_armature_in_controller'].update(joint_armature_kg_m2=float(T.armature.max()),   # same on every Go2 joint, 0 on the base
+                                            M_diag_FL_stand_kg_m2=np.diag(Mw)[:3].tolist())
+    return out
 
 
 # ---- intermediate: free flight, own ABA against MuJoCo's integrator ----------------------------------------------------------
@@ -592,7 +634,11 @@ def fig_squat(A, A3, mg):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--n', type=int, default=500); ap.add_argument('--no-media', action='store_true')
+    ap.add_argument('--pitfalls-only', action='store_true')
     args = ap.parse_args(); rng = np.random.default_rng(0); media = not args.no_media
+    if args.pitfalls_only:                                # keeps every other key of the existing results.json unchanged
+        R0 = json.loads((HERE / 'results.json').read_text()); R0['pitfalls'] = pitfalls()
+        (HERE / 'results.json').write_text(json.dumps(R0, indent=1, default=float)); print(json.dumps(R0['pitfalls'], indent=1)); return
     vid = lambda name: (MEDIA / f'{name}.mp4', MEDIA / f'{name}.png') if media else (None, None)  # noqa: E731
     t0 = time.time(); R: dict[str, Any] = {}
     R['fundamental'] = fundamental(args.n, rng)
@@ -628,6 +674,7 @@ def main():
     R['not_evaluated'] = [k for k in ACCEPT if k not in ev]
     R['passed'] = sum(c['passed'] for c in ev.values()); R['total'] = len(ev)
     pre = [c for c in ev.values() if not c['post_hoc']]
+    R['pitfalls'] = pitfalls()
     R['passed_pre_registered'] = sum(c['passed'] for c in pre); R['total_pre_registered'] = len(pre); R['wall_s'] = time.time() - t0
     (HERE / 'results.json').write_text(json.dumps(R, indent=1, default=float))
     mg = R['intermediate']['total_mass_kg'] * G

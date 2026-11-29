@@ -36,6 +36,10 @@ module subclasses module 09's controller and changes only where the stance force
 below is the force planner. Maths: matrix exponential, convex QPs and their KKT conditions, the augmented Lagrangian,
 proximal operators (only the projection onto a box is needed).
 
+Tutorial: [chapter 7](../../docs/07-make-it-walk.md) drives CHAMP's trot in Gazebo, and
+[chapter 1](../../docs/01-legged-robot-foundations.md) sets CHAMP, convex MPC and a learned policy side by side; this module
+builds the convex MPC column of that comparison.
+
 ## Theory
 
 Notation: $m$ = 15.2064 kg total mass, $g$ = 9.81 m/s², world $z$ up. $c$ is the CoM, $p_i$ the contact point of foot $i$
@@ -569,7 +573,8 @@ and in Failure analysis: the Newton check (first 1e-6 m/s, see "MuJoCo's step do
 the trajectory-optimisation defect (first a 2 mm position bound, which the exact linear part met trivially; replaced by the
 attitude check), and the SCP convergence check (first "at most 15 iterations", which a run stopped at the 15-iteration cap
 also met). Some thresholds sit close to the prototype values they were set from: the settle ratio 0.8 against prototypes of
-0.69 and 0.78, the 18 N s tilt ratio 0.5 against 0.48. Read those rows as "the prototype result reproduced", not as margin.
+0.69 and 0.78, the 18 N s tilt ratio 0.5 against 0.48. Those two rows say "reproduction check" in the Result column: read
+them as "the prototype result reproduced", not as margin.
 
 | Level | Check | Measured | Acceptance | Result | `results.json` key (`checks.`) |
 |---|---|---|---|---|---|
@@ -599,7 +604,7 @@ also met). Some thresholds sit close to the prototype values they were set from:
 | intermediate | $\omega_z$ ∈ {±0.5, ±1, ±1.5}: max error | 0.0314 rad/s | < 0.100 rad/s | pass | `sweep_wz_max_err_radps` |
 | intermediate | roll peak-to-peak at 0.6 m/s, MPC over module 09 | 0.126 | < 0.500 | pass | `sweep_roll_ptp_ratio_0.6` |
 | intermediate | largest sideways impulse survived during the 0.5 m/s trot, MPC over module 09 | 1.62 | >= 1.25 | pass | `push_max_survived_ratio` |
-| intermediate | peak tilt after an 18 N s push, MPC over module 09 | 0.481 | < 0.500 | pass | `push_tilt_ratio_18` |
+| intermediate | peak tilt after an 18 N s push, MPC over module 09 | 0.481 | < 0.500 | pass, reproduction check (prototype 0.48) | `push_tilt_ratio_18` |
 | advanced | roll peak-to-peak at 0.6 m/s, N = 10 over N = 1 | 0.244 | < 0.500 | pass | `horizon_roll_ratio_N10_over_N1` |
 | advanced | SCP runs with T ≥ $T_{impulse}$ not converged in 15 iterations | 0 | <= 0 | pass | `to_unconverged_feasible` |
 | advanced | optimised forces outside the pyramid, max over the sweep | 2.76e-12 N | < 1.00e-6 N | pass | `to_friction_viol_max_N` |
@@ -607,7 +612,7 @@ also met). Some thresholds sit close to the prototype values they were set from:
 | advanced | move times below $T_{impulse}$ reached within 1 mm (falsification test) | 0 | <= 0 | pass | `to_reached_below_impulse_bound` |
 | advanced | plan against nonlinear SRB with the same forces, CoM path, max | 3.89e-16 m | < 1.00e-9 m | pass | `to_nonlinear_defect_m` |
 | advanced | same, roll, max | 2.26 ° | < 3 ° | pass | `to_nonlinear_roll_defect_deg` |
-| advanced | MuJoCo, time to stay within 5 mm of the 6 cm shift, optimised over minimum-jerk reference | 0.782 | < 0.800 | pass | `shift_settle_ratio_to_over_minjerk` |
+| advanced | MuJoCo, time to stay within 5 mm of the 6 cm shift, optimised over minimum-jerk reference | 0.782 | < 0.800 | pass, reproduction check (prototypes 0.69 and 0.78) | `shift_settle_ratio_to_over_minjerk` |
 | advanced | WBC: module 05 forward dynamics with the WBC's $\tau$, $f$ returns its $\dot\nu$, 30 states, max | 2.27e-13 | < 1.00e-9 | pass | `wbc_closure_fd_max` |
 | advanced | WBC: MuJoCo `mj_inverse` at $(q, \nu, \dot\nu)$ against $S^\top\tau + J_c^\top f$, max | 1.14e-13 N, N m | < 1.00e-8 | pass | `wbc_vs_mj_inverse_max` |
 | advanced | WBC: stance feet at zero acceleration, swing feet on their task, max | 1.49e-14 m/s² | < 1.00e-9 m/s² | pass | `wbc_task_acc_err_max` |

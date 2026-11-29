@@ -846,9 +846,63 @@ def video_reorient():
     return path
 
 
+def break_fixed_base_gravity(T=1.0):
+    """Break it on purpose: hold the standing Go2 with the joint rows of g(q) alone, the gravity compensation a fixed-base arm
+    would use. The weight of the trunk reaches the motors only through the contact forces, u = g_q - sum_j J_j^T f_j, so this
+    drops it. Measured after sim.stand (1.5 s): g_q and the settled torques; the residual of u = g_q - J^T f with module 04's
+    Jacobian at the foot-sphere centre, with mj_jac at the contact points, and with those plus the contact moments and friction
+    loss removed; then T seconds of three controllers from the same state: joint PD, g_q only, the settled torques held fixed."""
+    def settled(frictionloss=True):
+        m, d = sim.load()
+        if not frictionloss:
+            m.dof_frictionloss[:] = 0.0
+        sim.stand(m, d, settle=1.5); return m, d
+
+    def g_q(m, d):
+        d2 = mujoco.MjData(m); d2.qpos[:] = d.qpos; mujoco.mj_forward(m, d2); return d2.qfrc_bias[6:].copy()
+
+    def residual(m, d, at='centre', moments=False):
+        ix = sim.index(m); tau = g_q(m, d)
+        if at == 'centre':
+            F = sim.foot_forces(m, d)
+            for li, leg in enumerate(LEGS):
+                tau[3 * li:3 * li + 3] -= Leg(m, leg).jacobian(d.qpos[ix.legs[leg]['qpos']]).T @ F[li]
+        else:
+            for P_, F_, T_, b in zip(*contact_wrenches(m, d), contact_bodies(m, d)):
+                jp, jr = np.zeros((3, m.nv)), np.zeros((3, m.nv)); mujoco.mj_jac(m, d, jp, jr, P_, b)
+                tau -= (jp.T @ F_ + (jr.T @ T_ if moments else 0.0))[6:]
+        return float(np.abs(tau - d.actuator_force[ix.act]).max())
+    m, d = settled(); ix = sim.index(m); u0 = d.actuator_force[ix.act].copy(); g0 = g_q(m, d)
+    out = dict(stand_torque_Nm=u0.tolist(), g_q_stand_Nm=g0.tolist(), stand_height_m=float(d.qpos[2]),
+               identity_residual_foot_centre_Nm=residual(m, d), identity_residual_contact_point_Nm=residual(m, d, 'contact'),
+               identity_residual_contact_point_moments_no_frictionloss_Nm=residual(*settled(False), 'contact', True))
+    for name in ('joint_pd', 'g_q_only', 'settled_torque_held'):
+        m, d = settled(); u_hold = d.actuator_force[sim.index(m).act].copy()
+        ctrl = dict(joint_pd=sim.joint_pd(m, sim.Q_STAND), g_q_only=g_q, settled_torque_held=lambda m_, d_: u_hold)[name]
+        z = np.array(sim.run(m, d, ctrl, duration=T, on_step=lambda m_, d_: float(d_.qpos[2])))
+        t = (np.arange(len(z)) + 1) * m.opt.timestep; drop = z < z[0] - 0.05
+        out[name] = dict(base_z_end_m=float(z[-1]), base_z_min_m=float(z.min()), t_drop_5cm_s=float(t[np.argmax(drop)]) if drop.any() else None)
+    return out
+
+
+def contact_bodies(m, d):
+    """Robot body of each robot-world contact, in the order contact_wrenches returns them."""
+    out = []
+    for i in range(d.ncon):
+        c = d.contact[i]; b1, b2 = m.geom_bodyid[c.geom1], m.geom_bodyid[c.geom2]
+        if (b1 == 0) != (b2 == 0):
+            out.append(int(b2 if b2 != 0 else b1))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--n', type=int, default=1000); ap.add_argument('--no-media', action='store_true')
-    ap.add_argument('--json', default=str(HERE / 'results.json')); a = ap.parse_args()
+    ap.add_argument('--json', default=str(HERE / 'results.json'))
+    ap.add_argument('--break-only', action='store_true', help='run only break_fixed_base_gravity and add it to the existing results.json')
+    a = ap.parse_args()
+    if a.break_only:
+        res = json.loads(pathlib.Path(a.json).read_text()); res['break_it'] = dict(fixed_base_gravity=break_fixed_base_gravity())
+        pathlib.Path(a.json).write_text(json.dumps(res, indent=2, default=float) + '\n'); print(json.dumps(res['break_it'], indent=2)); return
     t0 = time.time(); r = A.parse(); m = mujoco.MjModel.from_xml_path(str(GO2_XML)); pm = pin.buildModelFromMJCF(str(GO2_XML))  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
     res = {}
     res['fundamental'] = fundamental(r, m, pm)
@@ -903,6 +957,7 @@ def main():
     print('\nacceptance:')
     for k, c in res['checks'].items():
         print(f'  {"PASS" if c["passed"] else "MISS"}  {k:42s} {c["measured"]:.4g}  ({c["op"]} {c["threshold"]})')
+    res['break_it'] = dict(fixed_base_gravity=break_fixed_base_gravity())
     res['wall_time_s'] = round(time.time() - t0, 1); res['load_average_1min_at_end'] = round(os.getloadavg()[0], 1)
     pathlib.Path(a.json).write_text(json.dumps(res, indent=2, default=float) + '\n')
     print(f'wrote {a.json} in {res["wall_time_s"]} s')

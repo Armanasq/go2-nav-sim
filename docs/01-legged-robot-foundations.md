@@ -428,6 +428,53 @@ gives the same numbers.
 
 *The bands of the exercise drawn against the floor; the dashed line under each is where `base_footprint` lies.*
 
+## Pitfalls and checks
+
+Names and order. The same robot has two naming schemes and two joint orders in this repository. The expanded URDF lists its
+revolute joints as rf, lf, rh, lh (`xacro ... | grep 'type="revolute"'`); the MuJoCo Menagerie model used by the modules
+lists FL, FR, RL, RR (`grep '<joint name=' modules/assets/unitree_go2/go2.xml`). `hind` (h) is Unitree's rear (R), and
+`upper_leg` / `lower_leg` are `thigh` / `calf`. Index joints by name, never by position in an array.
+
+Limits differ between files. The knee effort limit is 35.55 N·m in the URDF and 45.43 N·m (`ctrlrange`) in the Menagerie
+MJCF, and the URDF gives the hind thighs the front range, −1.5708 to 3.4907 rad, where the MJCF gives them −0.5236 to
+4.5379 rad. Say which model a limit comes from.
+
+Signs. The knee range, −2.7227 to −0.83776 rad, is entirely negative: a bent knee has a negative angle in both files. Under
+REP-103 a positive pitch turns x towards −z, nose down, so the standing robot in Task 4.2 with $\theta = -0.0030$ rad is
+pitched nose up. Quaternions in ROS messages are (x, y, z, w). MuJoCo's `qpos` stores (w, x, y, z); Pinocchio's free-flyer
+configuration stores (x, y, z, w), but its `pin.Quaternion(w, x, y, z)` constructor takes w first.
+
+Units. Effort limits in N·m, velocity limits in rad/s (30.1 for hip and thigh, 20.06 for the knee), lengths in metres, IMU
+acceleration in m/s². A standing IMU reads `az` near +9.8 m/s², not 0 and not −9.8: an accelerometer measures the support force
+per unit mass, which points up.
+
+What healthy looks like against broken, for `base_footprint` to `base_link`:
+
+| Reading | Healthy (`base_tf:=legs`) | Broken |
+|---|---|---|
+| height standing | 0.22 to 0.23 m, 1.2 cm above `/odom_gt` (Task 4.2) | 0.426 m at every stamp: `base_tf:=champ`, no contacts |
+| roll and pitch | a fraction of a degree standing, a few degrees walking (roll −2.1 to 3.6°, pitch −2.0 to 1.9° in chapter 7, Task 4.4) | exactly zero while walking: the tilt is not reaching TF |
+| `/scan` with the default band | 216 beams under 1.5 m at A, the walls | 866 of 901 under 1.5 m: the floor ring, mismatched `base_tf` |
+
+Quick checks: 12 revolute joints and 15.10 kg (Task 1.1); `stance_duration` 0.25 s and a 4.0 Hz trunk ripple (Task 2.1);
+`lidar_odom.py` prints no `height band starts ... below the floor` warning at start-up (Task 4.2).
+
+## Go deeper
+
+- [Module 01, anatomy](../modules/m01_anatomy/README.md): the 18 degrees of freedom and why six of them, the base, have no
+  motor ([degrees of freedom](../modules/m01_anatomy/README.md#degrees-of-freedom),
+  [what the base rows say](../modules/m01_anatomy/README.md#what-the-base-rows-say)), and a trunk that turns 12.4° in 5 joint
+  cycles with zero angular momentum.
+- [Module 04, kinematics](../modules/m04_kinematics/README.md): forward and closed-form inverse kinematics of one leg, the
+  [worked standing pose](../modules/m04_kinematics/README.md#worked-example-the-standing-pose) that gives the foot positions
+  of Task 4.2, and the statics $\tau = J^\top f$.
+- [Module 00, maths](../modules/m00_math/README.md#roll-pitch-yaw-from-the-matrix): the roll, pitch and yaw extraction used in
+  Task 4.2, and what is lost at ±90° pitch (gimbal lock).
+- [Module 09, locomotion](../modules/m09_locomotion/README.md#the-gait-scheduler) for the trot timing, and
+  [chapter 7](07-make-it-walk.md#trot-timing) for the same derivation with CHAMP's numbers.
+- [Module 11, estimation](../modules/m11_estimation/README.md): leg odometry from stance feet, the measurement Task 2.2 says is
+  missing here, and where its height drifts.
+
 ## Further reading
 
 - R. Tedrake, *Underactuated Robotics*: https://underactuated.csail.mit.edu/

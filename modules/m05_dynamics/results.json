@@ -913,5 +913,107 @@
  "total": 37,
  "passed_pre_registered": 34,
  "total_pre_registered": 35,
- "wall_s": 198.92051649093628
+ "wall_s": 198.92051649093628,
+ "pitfalls": {
+  "mujoco_qvel_as_nu": {
+   "n_states": 200,
+   "base_wrench_err_max": 464.4178813495235,
+   "base_wrench_err_median": 121.28530321604947,
+   "joint_torque_err_max_Nm": 3.639847166042816,
+   "joint_torque_err_median_Nm": 0.9572992158137874,
+   "cases": {
+    "level_accelerating": {
+     "base_force_err_N": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "base_moment_err_Nm": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "joint_torque_err_max_Nm": 0.0
+    },
+    "yawed_90_accelerating": {
+     "base_force_err_N": [
+      15.206408000000001,
+      15.206408000000003,
+      0.0
+     ],
+     "base_moment_err_Nm": [
+      0.3255152569711952,
+      -0.32551525697119743,
+      -0.03298454813108559
+     ],
+     "joint_torque_err_max_Nm": 0.072094292742799
+    },
+    "level_steady_turn": {
+     "base_force_err_N": [
+      0.0,
+      15.206408,
+      0.0
+     ],
+     "base_moment_err_Nm": [
+      0.3255152569711959,
+      0.0,
+      -0.03298454813108548
+     ],
+     "joint_torque_err_max_Nm": 0.072094292742799
+    }
+   }
+  },
+  "no_armature_in_controller": {
+   "no_friction": {
+    "with_armature": {
+     "rms_rad": 0.0024220781628160326,
+     "max_rad": 0.0043442726038551704,
+     "torque_max_Nm": 11.754639872282834
+    },
+    "without_armature": {
+     "rms_rad": 0.05057625483714053,
+     "max_rad": 0.12268918502471604,
+     "torque_max_Nm": 13.361044787094718,
+     "rms_by_joint_rad": {
+      "hip": 0.01557463910634967,
+      "thigh": 0.02393501686393512,
+      "calf": 0.08281556764572863
+     },
+     "max_by_joint_rad": {
+      "hip": 0.029346702471286845,
+      "thigh": 0.04466529457601387,
+      "calf": 0.12268918502471604
+     }
+    }
+   },
+   "friction": {
+    "with_armature": {
+     "rms_rad": 0.01293031766375707,
+     "max_rad": 0.027372271291861594,
+     "torque_max_Nm": 11.862425039155692
+    },
+    "without_armature": {
+     "rms_rad": 0.054699446986681374,
+     "max_rad": 0.13540518099918342,
+     "torque_max_Nm": 13.176335831990855,
+     "rms_by_joint_rad": {
+      "hip": 0.021803249879902235,
+      "thigh": 0.025898589599948132,
+      "calf": 0.08848711687785024
+     },
+     "max_by_joint_rad": {
+      "hip": 0.035193064208538384,
+      "thigh": 0.04687298897421821,
+      "calf": 0.13540518099918342
+     }
+    }
+   },
+   "joint_armature_kg_m2": 0.01,
+   "M_diag_FL_stand_kg_m2": [
+    0.033571731451046485,
+    0.030390244427565966,
+    0.016326302457873296
+   ]
+  }
+ }
 }

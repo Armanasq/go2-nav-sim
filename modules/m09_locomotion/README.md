@@ -26,6 +26,10 @@ friction loss as torque disturbances, foot impedance), and [module 08](../m08_ba
 static margin, the GRF QP and its active-set solver, the PD wrench, the linear inverted pendulum and the capture point).
 Maths: Bernstein polynomials (defined below), the hyperbolic functions, a scalar linear recurrence and its stability.
 
+Tutorial: [chapter 7](../../docs/07-make-it-walk.md) runs CHAMP's trot on the Gazebo Go2 and measures commanded against
+achieved speed; this module builds a trotting controller of the same kind (gait clock, Raibert footholds, swing curves,
+stance forces) from first principles in MuJoCo.
+
 ## Theory
 
 Notation: $m$ = 15.2064 kg total mass, of which 8.29 kg are the four legs (`fundamental.nominal.leg_mass_kg`),
@@ -421,6 +425,7 @@ $v_x$ means nothing.
 ```bash
 DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m09_locomotion/validate.py   # 377 s in my run, see below
 OMP_NUM_THREADS=1 .venv-modules/bin/python -m pytest -q modules/m09_locomotion          # 10 tests, 40 s, see below
+.venv-modules/bin/python modules/m09_locomotion/validate.py --marginal   # no-clip windup trial only, adds the QP's marginal gain (Failure analysis)
 ```
 
 Every trial: `place_on_ground`, 0.5 s under the stand gait, then the gait starts at $t$ = 0 with its cycle aligned to that
@@ -530,6 +535,12 @@ clip the same staircase reaches 0.601 m/s at 0.6 and 0.799 m/s at 0.8 (`advanced
 
 ![Oscillation and cost of transport against speed](figures/oscillation_cot.png)
 
+*Peak-to-peak height and attitude, and the cost of transport, against achieved speed. Roll grows almost linearly with
+speed (7.06° at 0.6 m/s, `osc_roll_ptp_0.6_deg`) while pitch stays below 1.4° (0.58° at 0.6 m/s): the diagonal roll mode is the one the trot
+excites. In the right panel the dashed curve (work into joint damping) sits just under the solid one at every speed, so
+the cost of transport is set by the MJCF damping, not by the gait (3.70 at 0.6 m/s, `cot_0.6`). A controller that wastes
+work on the gait itself would open a gap between the two curves.*
+
 ![Commanded and MuJoCo normal force of one foot in the trot in place, two touchdown settings, and the 0.5 m/s trade-off](figures/force_tracking.png)
 
 *Left and middle: FR normal force over three cycles of the trot in place (`touchdown_sweep`), commanded (amber) and
@@ -542,9 +553,25 @@ mid-stance RMS, is not on this plot; that variant still misses it (8.5 N against
 
 ![Ablations at 0.8 m/s](figures/ablations.png)
 
+*One design choice removed per row, at 0.8 m/s (`advanced.ablations`). Read the roll and force columns together. $b$ is the
+gain of the controller's $b\dot q$ term, which cancels the MJCF joint damping, so b = 0 leaves that damping in the legs. It
+cuts the roll from 8.98° to 0.88° but raises the forward-force error from 6.1 to 20.1 N, so the passive joint damping is the
+only damping the diagonal roll mode has. Tripling the Raibert gain (k × 3, past the LIP stability limit) more than doubles
+the roll (22.9°); removing the position term costs 0.11 m/s of speed.*
+
 ![Lifting one foot: foot height, tripod margin, CoM path](figures/lift_one_foot.png)
 
+*Left: FL foot height against the commanded apex (grey against dashed amber; the apex is reached to 1.0 mm,
+`lift_height_err_m`) and the static margin of the tripod (green, right axis), with a minimum of 32.2 mm
+(`lift_margin_min_m`). Right: the CoM's ground track moves into the tripod before the foot lifts. A broken shift shows up as a
+margin that touches zero at lift-off: without the shift it would be −2.8 mm (`lift_margin_unshifted_m`).*
+
 ![Turning in place and on an arc](figures/turning.png)
+
+*Left: the base path on the arc and the circle fitted to it, radius 0.787 m against the commanded 0.8 m
+(`arc_radius_m`, 1.6% error). Right: integrated command and MuJoCo yaw lie on top of each other through the 90° turn in
+place (final error 0.034°, `turn90_final_err_deg`) and the arc. A heading drift would show as the two curves separating
+with time.*
 
 Videos (amber discs: Raibert targets of the swing feet; green discs: stance feet; amber arrow: commanded velocity; grey
 arrow: MuJoCo's base velocity):
@@ -710,8 +737,8 @@ Speed is not free: at 0.8 m/s the roll peak-to-peak rises from 8.98° to 10.6° 
 0.8 m/s I would ship the speed-scaled clip.
 The windup trial was added later, so that the anti-windup text is backed by a run.
 
-The forward force the PD asks for is cut roughly in half before it reaches the stance feet, and the windup trial now
-stores each step of that loss. At 0.6 m/s without the clip (`advanced.windup["e_max = inf (no clip)"][2]`) the position
+The stance QP halves the forward force the PD asks for, and the stance feet receive about a third of it (10.3 of 30.8 N);
+the windup trial stores each step of that loss. At 0.6 m/s without the clip (`advanced.windup["e_max = inf (no clip)"][2]`) the position
 term asks for 31.0 N along the heading (`pos_term_fx_N`, $m\,\omega_{n,x}^2$ times the mean forward error) and the whole
 wrench for 30.8 N (`qp_budget.asked_Fx_N`; the velocity term is −0.2 N because the robot runs about 1 mm/s fast). The stance
 QP commands 15.4 N (`forces.net_fx_cmd_N`), and the stance feet deliver 10.3 N in MuJoCo (`forces.stance_fx_meas_N`);
@@ -738,9 +765,27 @@ further). The attitude controller asks for a mean nose-down pitch moment of 1.95
 lower level: the position term is capped at 27.4 N, the velocity term adds 2.6 N because the robot runs 14 mm/s slow, and
 the QP commands 15.3 N (`advanced.windup["e_max = 5 cm (default)"][2]`).
 
-What I take from it: in a trot the stance QP, not the PD gain, sets how much forward force reaches the ground, and about
-half the request is lost before contact physics is involved. Raising $K_p$ or the clip buys forward force at about
-0.5 N per newton asked (15.4 of 30.8 N here; the QP is linear in the request while no constraint is active). Weighting attitude less ($s$ in $S$) or planning the moment over several stances would buy it directly.
+The average ratio (15.4 of 30.8 N) is not what one more newton of request buys. The QP is affine in the request while
+no inequality is active, $f_x(F_x) = k\,F_x - f_0$, so the average ratio $f_x / F_x = k - f_0 / F_x$ is below the slope $k$.
+I measured the slope with `.venv-modules/bin/python modules/m09_locomotion/validate.py --marginal`: it reruns the no-clip windup trial
+(10.0 to 10.5 s here), requires every recorded non-timing `qp_budget` key to come out equal (all 16 did, to the last
+digit), re-solves each of the 375 stance QPs with $F_x$ raised by 3 N, and adds the result to `qp_budget` if it is not there
+yet (a rerun that finds the keys leaves `results.json` unchanged):
+
+$$
+k = \frac{\overline{f_x}(F_x + 3\ \text{N}) - \overline{f_x}(F_x)}{3\ \text{N}} = \frac{17.76 - 15.35}{3} = 0.800,
+\qquad f_0 = k\,F_x - f_x = 0.800 \times 30.82 - 15.35 = 9.31\ \text{N}
+$$
+
+(`qp_budget.marginal_N_per_N`, `qp_budget.fixed_offset_N`). With the moment request removed the slope is 0.807
+(`marginal_moment_zero_N_per_N`), and both sit at the two-foot closed form of Theory, 0.794
+(`diagonal_qp_check["FL-RR"].ratio_closed_form`). So the steps of the table above other than the first are a fixed offset of
+about 9.3 N that does not scale with the request: the CoM 24.5 mm off the stance line and the 1.95 N m pitch request.
+
+What I take from it: in a trot the stance QP, not the PD gain, sets how much forward force reaches the ground, and half
+the request is lost before contact physics is involved. Raising $K_p$ or the clip buys about 0.8 N per newton asked. Of the
+15.5 N lost, the 9.3 N offset is 60 % and the slope below 1 the other 6.2 N ($0.200 \times 30.82$), so weighting attitude less ($s$ in $S$), keeping the CoM on the stance line, or
+planning the moment over several stances would buy it back directly.
 
 ### Missed: in the walk a front foot unloads in mid stance
 

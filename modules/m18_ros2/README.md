@@ -208,9 +208,8 @@ five would miss when three or more do:
 $$ P_{miss} = \sum_{k=3}^{5} \binom{5}{k} p^k (1-p)^{5-k}, \qquad p = 0.2 \Rightarrow 0.058, \qquad p = 0.4 \Rightarrow 0.317. $$
 
 Back-to-back windows share the same load, so they are not independent and these numbers are optimistic (my inference). The
-median does not hide a CPU that is short of time: when I called `pacing_offline()` directly at load 22.7, before the
-validation run (cpus 0, 1, 8, 9, 40 to 49 % busy; printed, not kept in a file), the five windows gave 1.0008, 0.9835,
-0.8766, 0.9981 and 0.8876, two of them with a re-anchor, median 0.9835: a miss on both rows. The three validation runs of
+median does not hide a CPU that is short of time for the whole check: when three of the five windows fall short, the
+median falls short with them, and the first window, which the single-window row scores, is one of the five. The three validation runs of
 this revision (Failure analysis 1) gave a miss on the first window and a pass on the median at load 12.6, and a pass on
 both at load 10.3.
 
@@ -610,9 +609,13 @@ seven rows; I have not read the source to confirm it (my inference). What I can 
 `--start-paused` and a resume once the consumers are up (0 lost at the start), or a subscriber depth larger than the burst.
 At 2x the burst is about 60 messages, so `qos_profile_sensor_data`'s depth of 5 is too small for any replay.
 
-The losses "later" are a different effect: the Python probe could not take 1750 messages per second at 2x under load, so
-best-effort messages were dropped mid-replay (2 to 21 here). That is the consumer falling behind, which the replay does not
-wait for.
+The losses after the start-up burst (2 to 21 here, `lost_after_steady`) are best-effort messages dropped mid-replay, and
+this module does not separate their cause. Two mechanisms fit the description, and the stored fields cannot tell them
+apart: the consumer falling behind (the Python probe has to take 1750 messages per second at 2x, and a pause of
+$n$ periods loses about $n - q$ messages at depth $q$), or the player stalling and writing a short burst again, the same
+starved-queue effect as at the start. Telling them apart needs the write gap next to each loss: a loss after an arrival
+gap while the player wrote on schedule is the consumer's, a loss among write gaps far from $T_r$ is the player's. Neither
+waits for the other: a replay has no back-pressure on best-effort topics.
 
 The player re-offers the QoS it recorded: the late transient-local `/tf_static` subscription received the transform from the
 player (1) and the volatile one did not (0), and the probe's reliable `/imu/data` subscription got the same incompatible-QoS
@@ -689,8 +692,8 @@ Design choices and their reasons:
 ## Experiment
 
 ```bash
-.venv-modules/bin/python modules/m18_ros2/validate.py            # about 8 min (456 s in run 4): offline checks, the ROS runs below, figures, video
-.venv-modules/bin/python modules/m18_ros2/validate.py --reuse    # re-analyse the ROS runs kept in /tmp/m18_arman/runs; re-runs the offline part
+.venv-modules/bin/python modules/m18_ros2/validate.py            # 457 s in run 3 (history/run3.json, wall_s): offline checks, the ROS runs below, figures, video
+.venv-modules/bin/python modules/m18_ros2/validate.py --reuse    # re-analyse the ROS runs kept in /tmp/m18_arman/runs (gone after a reboot: run the full command first); re-runs the offline part
 .venv-modules/bin/python modules/m18_ros2/validate.py --reuse --bag-burst   # also the seven start-up replays of the kept bag (Theory 10)
 .venv-modules/bin/python -m pytest -q modules/m18_ros2           # 9 tests, about 11 s (one live ROS run)
 /usr/bin/python3 -m pytest -q src/go2_mujoco_bridge/test         # 5 pure-Python tests of the core
@@ -958,11 +961,11 @@ Which checks depend on load, and where they failed:
   RTF 0.9604 in one of three tries); I did not repeat that run. The load average is a poor predictor because the check
   measures something narrower than "is the CPU busy". By Theory 1 the single-window error is
   $(\sum_j L_j + \lambda_{end})/W$: any re-anchor fails it, and so does a lag above 7.5 ms at the moment the window is cut,
-  which a stall of tens of milliseconds in the last 0.15 s produces (60 ms injected at 1.45 s: RTF 0.9612). The earlier
-  sentence here, that the absolute schedule loses real time only when $\bar c > T$ over a stretch, was incomplete: that holds
-  over a long window, and a 1.5 s window also loses whatever lag is still owed at its end and whatever a re-anchor gave up.
+  which a stall of tens of milliseconds in the last 0.15 s produces (60 ms injected at 1.45 s: RTF 0.9612). The absolute
+  schedule loses real time only when $\bar c > T$ over a stretch if the window is long; a 1.5 s window also loses whatever
+  lag is still owed at its end and whatever a re-anchor gave up.
   The median of five windows (`pacing_absolute_rtf_err_median`) passed in both calls of this revision (0.0012 at load 12.6,
-  0.00096 at 10.3) and missed when I ran the windows directly at load 22.7 (0.0165, Theory 1). A check on the lag itself
+  0.00096 at 10.3); by the formula of Theory 1 it misses once three windows in five run slow. A check on the lag itself
   (count of re-anchors, lag p99 over many seconds) would say more than any single RTF number, and the ROS `pcore` run already
   reports both.
 - `cli_topic_hz_rel_err` (< 2 %): the verifier's reproduction printed 161.8 to 195.6 Hz with the unpinned bridge at RTF 0.691.

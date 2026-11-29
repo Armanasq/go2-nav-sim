@@ -13,6 +13,10 @@ controller, say why a push is or is not recoverable, and compute the momentum qu
 
 ## Prerequisites
 
+Chapter link: [chapter 7, Make it walk](../../docs/07-make-it-walk.md), Task 4, tilts and lowers the Gazebo Go2's trunk through
+CHAMP's body-pose command with the feet on the ground. This module computes when such a pose can be held at all (support
+polygon, margin), which foot forces hold it, and how large a push it survives.
+
 [Module 05](../m05_dynamics/README.md) (`Tree`: kinematics, RNEA, body Jacobians, spatial inertias) and
 [module 07](../m07_control/README.md) (contact Jacobian, the split $\tau = g_j - J_j^\top f$ of the standing robot, friction
 loss as a torque disturbance). Convex hulls, linear least squares, the Karush-Kuhn-Tucker (KKT) conditions of a convex QP,
@@ -216,7 +220,8 @@ Design choices and their reasons:
 
 ```bash
 .venv-modules/bin/python modules/m08_balance/validate.py              # 431 s in the run behind results.json (wall_time_s); --no-media skips the videos
-.venv-modules/bin/python -m pytest -q modules/m08_balance             # 37 to 52 s (three runs, load average 21 to 33)
+.venv-modules/bin/python -m pytest -q modules/m08_balance             # 11 tests, 16 s at load average 3
+.venv-modules/bin/python modules/m08_balance/break_it.py              # 11 s; the attitude-error sign on purpose, adds `break_it` to results.json (Pitfalls and checks)
 ```
 
 The test suite is meant to finish in under 60 s (`MODULE_SPEC.md`). Before the change below it took 56 s at load average 25
@@ -385,19 +390,22 @@ module 08 solution satisfies the KKT conditions to 1.0e-11, and its cost is neve
 SLSQP's own stationarity residual, computed with least-squares multipliers on its active set, is 2.3e-4 at worst
 (`intermediate.slsqp_stationarity_max`). The net wrenches of the two solutions differ by at most 2.4e-4
 (`qp_vs_slsqp_wrench_max`), 22 times less than the forces: they differ along the internal-force directions, which the cost
-weights only by $\alpha = 10^{-3}$. Why SLSQP stops there was not measured. Module 04's independent
-active-set solver agrees with module 08's to 1.1e-10 N. The criterion was set without knowing how flat the cost is in those
-directions; it stays missed.
+weights only by $\alpha = 10^{-3}$. Why SLSQP stops there was not measured. Module 04's independent active-set solver
+agrees with module 08's to 1.1e-10 N. The criterion was set without knowing how flat the cost is in those directions; it stays
+missed.
 
 ### Friction loss sets the steady error
 
 1.5 s after the pitch step the attitude error is 1.35° (criterion 0.5°). In world axes it is (−1.11, +0.76, −0.04)°
-(`attitude_step_final_err_rpy_deg`): the base pitches 4.24° of the 5° target and carries 1.11° of roll. The roll is not a
-remainder of the lateral CoM step, during which it held at −0.95°; it crossed zero at 2.13 s, 0.13 s after the CoM target
-returned to the centre and the pitch target changed in the same tick, and stayed near +1.1° (balance_steps figure; my rerun
-of the step sequence: −0.94° at 1.99 s, first positive sample at 2.128 s). The CoM step leaves
-1.89 mm. With the MJCF friction loss (0.2 N m per joint) set to zero, the same runs end at 0.12° (roll 0.09°, pitch 0.08°)
-and 0.18 mm (`attitude_step_final_err_*_no_frictionloss`, `com_step_final_err_mm_no_frictionloss`): friction loss causes
+(`attitude_step_final_err_rpy_deg`): the base pitches 4.24° of the 5° target and carries 1.11° of roll. The error is
+$\log(R_d R^\top)$, target minus actual, so for a small tilt its roll component is minus the roll angle
+$\log(R R_0^\top)$ that the balance_steps figure plots: an error of −1.11° is a plotted roll of +1.11°
+(`break_it.steps_rerun.final_angle_rpy_deg`; the two roll values sum to −0.0025°). The roll is not a remainder of the lateral
+CoM step, during which the plotted roll stayed between −0.96° and −0.90° (mean −0.92°, 1.0 to 2.0 s,
+`break_it.steps_rerun.roll_1_to_2s_deg`); it crossed zero at 2.13 s, 0.13 s after the CoM target returned to the centre and
+the pitch target changed in the same tick (first positive sample at 2.128 s in my rerun, `roll_first_positive_s`), and stayed
+near +1.1°. The CoM step leaves 1.89 mm. With the MJCF friction loss (0.2 N m per joint) set to zero, the same runs end at
+0.12° (roll 0.09°, pitch 0.08°) and 0.18 mm (`attitude_step_final_err_*_no_frictionloss`, `com_step_final_err_mm_no_frictionloss`): friction loss causes
 about 90% of each error. The controller has no integral term and no friction model; module 07 measured the same disturbance
 for joint-space control (1.08° attitude error).
 
@@ -468,6 +476,115 @@ torque map (module 07's contact-consistent inverse dynamics with the QP forces) 
 - Joint PD with 60 N m/rad is a stiff baseline. Its backward limit (13.1 N s) ends with the rear shins on the floor and the
   feet sliding 7 cm; whether gravity compensation would raise it was not tested.
 - The push is applied at the base COM; a push higher on the body would add a moment and lower every limit.
+
+## Pitfalls and checks
+
+### Sign and frame conventions
+
+- The attitude error is $\log(R_d R^\top)$, a world-frame rotation vector from the actual to the target orientation. The
+  plotted tilt is $\log(R R_0^\top)$, the other way round, so for small angles the error is the target minus the plotted
+  angle; at the end of the pitch step the error's roll is −1.11° and the plotted roll +1.11° (`break_it.steps_rerun`). Writing
+  $\log(R R_d^\top)$ by mistake gives exactly the negative, $\log(A^\top) = -\log(A)$, and turns the tilt loop unstable
+  (break-it experiment below).
+- `rot_log` divides by $\sin\theta$. Near 180° the axis is undefined; the failed sideways push in Validation ends at 179° of
+  tilt. Stop trusting the controller's error once a fall contact is detected.
+- $\omega$ in the moment law is in world axes, `R @ v[3:6]`, where `v[3:6]` from module 05 is in base axes. At the start pose the
+  base is level and at zero yaw, so the two are equal and a missing `R` passes every standing test; check at a yawed pose.
+- $f_i$ is the force of the ground on foot $i$, $f_{i,z} \ge 0$, and $\tau = g_j - J_j^\top f$. The contact points sit on the
+  floor under the sphere centres. Taking the sphere centre instead raises each point by the 22 mm foot radius and changes the
+  moment of every horizontal force about the CoM by 22 mm times that force; MuJoCo's own contact point is 6.5 mm from the
+  floor point (Implementation).
+- The friction pyramid with $\mu' = \mu/\sqrt2$ = 0.566 lies inside MuJoCo's cone ($\mu$ = 0.8). A QP that uses $\mu$ on the
+  pyramid's faces allows corner forces of $\sqrt2\,\mu f_z$, which MuJoCo's cone does not.
+
+### Units
+
+- The wrench $w = [F; \tau]$ mixes newtons and newton metres; $S$ = diag(1, 1, 1, 20, 20, 10) is in those units. Work in
+  millimetres or N mm and the same $S$ means something else.
+- $\alpha\|f\|^2$ with $\alpha = 10^{-3}$ is in N²; the entries of $S$ are 1 to 20, so a newton of foot force costs at least
+  a thousand times less than a newton of wrench error, and the term only decides directions the wrench does not fix (the internal forces; Failure analysis, SLSQP).
+- Check the weight first: $m g$ = 15.2064 × 9.81 = 149.18 N must be the sum of the standing $f_z$.
+
+### What a healthy plot looks like, and a broken one
+
+| Figure | Healthy | Broken, and the usual cause |
+|---|---|---|
+| `balance_steps` | after the 5° pitch step the pitch rises towards the target and stops at 4.24°; the roll sits near ±1° (friction loss) | the pitch moves away from the target and grows as a straight line on a log scale: the attitude error has the wrong sign |
+| `com_shift` | the right feet unload linearly, within 0.50 N of the statics, until the target leaves the polygon | loads that do not follow the statics inside the polygon: the CoM, the contact points or $A_w$ are wrong |
+| `push_grf` | standing, commanded and measured forces agree to 0.0023 N RMS | a gap of newtons while standing: the torque map ($g_j$, $J_j$, or the sign of $J_j^\top f$); during a push a gap of 9.2 N RMS is expected (static torque map) |
+
+### Quick checks, in order
+
+1. Static loads against MuJoCo after `sim.stand`: 33.45 / 41.13 N predicted, 0.039 N worst difference.
+2. The QP alone on the standing wrench: forces summing to 149.18 N and a KKT residual near the 1e-11 of the 300 random
+   problems.
+3. The sign of every feedback term: tilt the target by a degree about one axis and check that the commanded moment has the sign
+   of the error about that axis, before the robot is simulated.
+4. Standing under the controller: commanded against measured forces (0.0023 N RMS), lateral internal force below 0.001 N.
+5. Only then steps and pushes.
+
+### Break it on purpose: the attitude-error sign
+
+For one tilt axis with small angles, $\log(R_d R^\top) \approx \theta_d - \theta$, and the moment law with the locked inertia
+$I$ gives
+
+$$ I\ddot\theta = I\left(K_r(\theta_d - \theta) - K_\omega\dot\theta\right) \quad\Longrightarrow\quad \ddot x + 2\zeta\omega_r\dot x + \omega_r^2 x = 0, \qquad x = \theta - \theta_d . $$
+
+With the error written the wrong way round the stiffness changes sign and the damping does not:
+
+$$ \ddot x + 2\zeta\omega_r\dot x - \omega_r^2 x = 0 \quad\Longrightarrow\quad s = \omega_r\left(-\zeta \pm \sqrt{\zeta^2 + 1}\right), $$
+
+and at $\omega_r$ = 15 rad/s, $\zeta$ = 1 the unstable root is $15(\sqrt2 - 1)$ = 6.21 s⁻¹, an e-folding time of 0.16 s.
+
+I ran the 5° pitch step from the same start as the Validation run with the flipped error (`break_it.py`). The pitch went the
+wrong way, through −10° at 0.424 s and −30° at 0.726 s, and a thigh or the base touched the floor at 0.846 s
+(`flipped_sign`). Fitted between 6° and 20° from the target, the error grew at 2.75 s⁻¹, less than half the prediction. That
+surprised me, because the tilt model above has no other term that could slow it. Zeroing the MJCF joint damping (2 N m s/rad) raised the rate to
+5.49 s⁻¹, and zeroing joint damping and friction loss together to 6.00 s⁻¹, 3.4% below the prediction
+(`flipped_sign_no_joint_damping`, `flipped_sign_no_damping_no_frictionloss`). The joint damping was the missing term.
+
+Its size follows from the stance kinematics. With the feet fixed, $J_b\nu_b + J_j\dot q = 0$, so a base rotation about the CoM
+at rate $\dot\theta$ (unit twist $\hat\nu$) moves the joints at
+
+$$ \dot q = a\,\dot\theta, \qquad a = -J_j^{-1}J_b\,\hat\nu \quad \text{(rad per rad)} . $$
+
+The damping torques $-b\dot q$ do the power $-b\,\dot q^\top\dot q = -b\|a\|^2\dot\theta^2$, so on the tilt coordinate they act
+as a moment $-D\dot\theta$ with
+
+$$ D = b\,\|a\|^2, \qquad I\ddot x + (2\zeta\omega_r I + D)\,\dot x - \omega_r^2 I\,x = 0 . $$
+
+At the start state the rear thighs turn 1.41 rad and the calves about 1.1 rad per radian of pitch, and $D$ = 18.5 N m s/rad in
+pitch and 7.66 N m s/rad in roll, against the designed $2\zeta\omega_r I$ = 14.4 and 4.98 N m s/rad (`reflected_damping`). With
+$I$ = 0.478 kg m² the unstable root becomes
+
+$$ s = \frac{-(14.35 + 18.54) + \sqrt{(14.35 + 18.54)^2 + 4 \cdot 0.4784^2 \cdot 225}}{2 \cdot 0.4784} = 3.13\ \mathrm{s^{-1}}, $$
+
+against the measured 2.75 s⁻¹ with friction loss still in.
+
+This does not contradict Theory, where internal torques "cannot change the total momentum". Joint damping is internal, so it
+cannot slow the tilt by itself. With the feet fixed, the damping torques $-b\dot q$ load the stance legs, and the legs pass that
+load to the ground: the forces the ground actually applies differ from the QP's commanded forces by a reaction that opposes the
+rotation (or the damping moves some momentum into the legs). $D$ is that difference written as a moment on the tilt coordinate.
+So the moment the ground delivered in the flipped runs was not the commanded one; commanded and measured contact forces were
+not logged there, so the size of the gap is inferred from $D$ and the growth rates, not measured. The same term acts on the correct-sign controller: its tilt loop has
+an effective damping ratio $(2\zeta\omega_r I + D)/(2\omega_r I)$ of 2.29 in pitch and 2.54 in roll, not the designed 1 (my
+inference from the model; the closed-loop step was not refitted). Adding $b\dot q$ to the joint torques, as module 07's
+model-based laws do, would remove it; that was not tried here.
+
+### Debugging order
+
+Statics first (CoM, polygon, static loads against MuJoCo), then the QP on its own against SLSQP, then the sign of each
+feedback term without simulating, then standing, then steps, then pushes. When a step goes the wrong way, check the error
+convention before the gains; when it is slower than designed, look for a torque the controller does not model (joint damping,
+friction loss) before raising the gains.
+
+### What it means for the rest of the robot
+
+A walking controller is a balance controller whose support polygon changes every step: module 09's trot keeps two feet down,
+so its polygon is a line and the static margin is zero, and only the capture-point view of this module's push experiments
+carries over. The GRF QP and the torque map are the output stage of module 10's MPC. The reflected joint damping found above
+belongs in the model of any controller that runs on this MJCF, and on hardware the damping and friction of the real
+actuators take its place, with values that have to be identified.
 
 ## References
 

@@ -301,8 +301,8 @@ because $z(\cos\delta - 1) \approx -z\delta^2/2$ is second order (0.7 mm at 3.6�
 down under REP-103) raises the reported point. The same error is often written $d\tan\delta$: that is the picture of a beam
 that leaves the lidar horizontal in the sensor frame and hits a wall at horizontal distance $d$, where the hit is
 $d\tan\delta$ off the height the level assumption gives it. In both forms $d$ is the horizontal distance to the point, not the
-slant range along the beam, and for small $\delta$ the two agree to first order ($\sin\delta \approx \tan\delta \approx
-\delta$ in radians).
+slant range along the beam, and for small $\delta$ the two agree to first order
+($\sin\delta \approx \tan\delta \approx \delta$ in radians).
 
 Worked example. At the 3.6° of roll measured while walking in chapter 7, a wall 3 m to the side moves by
 $3 \sin 3.6° = 0.188$ m ($3 \tan 3.6° = 0.189$ m, $3 \times 0.0628 = 0.188$ m), which is a third of the 0.6 m scan band.
@@ -663,6 +663,69 @@ task 1.1 and 1.6, then check it with `lookup_transform('base_link', 'camera_opti
 
 Answer: in `camera_link` the point is $R\,(0,0,2)^\top = (2, 0, 0)$; adding the 0.28 m forward and 0.03 m up of `camera_link`
 gives (2.28, 0, 0.03) m in `base_link`. TF printed `[2.28000000e+00 5.35897930e-08 3.00000536e-02]`.
+
+## Pitfalls and checks
+
+Direction. `tf2_echo A B` and `lookup_transform(A, B, t)` give the pose of B in A, the transform that maps B coordinates
+into A. Swapping the arguments gives the inverse,
+
+$$
+T_{AB} = \begin{bmatrix} R & t \\ 0 & 1 \end{bmatrix}
+\quad\Longrightarrow\quad
+T_{BA} = T_{AB}^{-1} = \begin{bmatrix} R^\top & -R^\top t \\ 0 & 1 \end{bmatrix},
+$$
+
+which follows from solving $p_A = R\,p_B + t$ for $p_B$. Only when $R = I$ is the inverse translation just $-t$. On the
+running stack, `tf2_echo base_link lidar_link` printed `[0.000, 0.000, 0.100]` and `tf2_echo lidar_link base_link`
+`[0.000, 0.000, -0.100]`; `base_link camera_link` printed `[0.280, 0.000, 0.030]` and `camera_link base_link`
+`[-0.280, 0.000, -0.030]`, all with the identity rotation. With a rotation, as for `lf_foot_link` (quaternion
+`[0.009, -0.519, -0.006, 0.854]` in `base_link`, standing), negating the translation is wrong.
+
+Conventions to keep straight.
+
+- REP-103 body axes: x forward, y left, z up; optical frames z forward, x right, y down (1.6).
+- ROS quaternions are (x, y, z, w); `tf2_echo` labels them `(xyzw)`. MuJoCo's are (w, x, y, z).
+- URDF `rpy="r p y"` means $R = R_z(y)\,R_y(p)\,R_x(r)$: roll about the fixed x axis first, then pitch, then yaw.
+- `At time 0.0` marks a static transform; a static chain never raises an `ExtrapolationException`.
+
+Time. Looking up a scan's transform at `Time()` instead of at its stamp puts the points where the robot is now, not where it
+was. For a robot turning at $\omega$ and a lookup $\Delta t$ late, a point at range $d$ moves sideways by about
+
+$$
+\Delta y \approx d\,\omega\,\Delta t ,
+$$
+
+the arc length of a rotation $\omega\,\Delta t$ at radius $d$. Worked example: at $\omega$ = 0.5 rad/s, the 0.071 s by which
+`/lidar_odom` lags its scan ([chapter 4](04-ros2-from-scratch.md#24-measure-on-the-right-clock)) and a wall 5 m away,
+$\Delta y = 5 \times 0.5 \times 0.071 = 0.18$ m, more than three 5 cm map cells. Use the stamp, with a timeout (2.1).
+
+Healthy against broken:
+
+| Check | Healthy | Broken |
+|---|---|---|
+| `view_frames` | one tree from `map` down to every sensor and foot (1.4) | two trees, or a frame missing: a publisher is absent (3.4) |
+| `tf2_echo base_footprint base_link` | z 0.22 to 0.23 m, small roll and pitch (1.5) | z 0.426 m, zero tilt: `base_tf:=champ` |
+| `floor_ring.py` median z | +0.012 m (1.5) | +0.211 m: `base_footprint` 0.21 m under the floor |
+| `tf2_echo camera_link camera_optical` | third column (1, 0, 0) (1.6) | optical axis along another link axis: wrong `rpy` (3.5) |
+| requested time in an `ExtrapolationException` | a few ms to s from the buffer: a late publisher or a young listener | near 1.8e9 s: a node on the wall clock (2.3) |
+
+Quick checks: a rotation matrix from `tf2_echo` has orthonormal columns and determinant +1, and a printed quaternion has norm
+1 to three decimals; the Exercise's point (2.28, 0, 0.03) m checks the whole camera chain at once. When a frame is wrong,
+find it with `tf2_echo` and `tf2_monitor` (3.2, 3.3), then fix the launch file or URDF that publishes it; a second publisher
+for the same child does not override the first (3.5).
+
+## Go deeper
+
+- [Module 00, maths](../modules/m00_math/README.md): [Rodrigues' formula](../modules/m00_math/README.md#rodrigues-formula),
+  [quaternion to matrix and back](../modules/m00_math/README.md#quaternion-to-matrix-and-back),
+  [SE(2) and SE(3)](../modules/m00_math/README.md#se2-and-se3), the [optical frame](../modules/m00_math/README.md#camera-optical-frame)
+  from the URDF `rpy`, and the [height error from an uncorrected tilt](../modules/m00_math/README.md#height-error-from-an-uncorrected-tilt),
+  each checked against scipy and Pinocchio.
+- [Module 18, tf2 lookups and time](../modules/m18_ros2/README.md#9-tf2-lookups-and-time): how often a lookup at `now()`
+  succeeds on simulated time (0.46 of the time, because `/tf` comes at half the `/clock` rate there), and what a timeout and
+  a separate listener node change.
+- [Module 06, sensors](../modules/m06_sensors/README.md#time-offset-by-cross-correlation): a 6 ms delay between two IMUs found
+  from their data, the case where the stamps themselves are wrong.
 
 ## Further reading
 

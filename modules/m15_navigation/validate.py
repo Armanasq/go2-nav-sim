@@ -253,6 +253,23 @@ def bias_at_rest(seeds=range(1, 9), settle=1.5, avg_from=(0.0, 0.5)):
     return {a: dict(err=np.array(out[a]), wbar=np.array(wbar[a]), T=settle - a) for a in avg_from}
 
 
+def box_runs(estimators=('truth', 'inekf')):
+    """Box mission, oracle and estimate; navigator ticks logged for the unicycle check."""
+    m, d = N.build_model(BOXW)
+    occ, org = N.occupancy(BOXW, 0.05, (-1, 5), (-2, 2))
+    runs = {}
+    for est in estimators:
+        nav = N.Navigator(occ, 0.05, org, BOX_GOAL); navlog = []
+
+        def on_nav(m, d, br, nav, st, navlog=navlog):
+            R = quat_to_R(d.qpos[3:7]); navlog.append((d.time, d.qpos[0], d.qpos[1], np.arctan2(R[1, 0], R[0, 0]),
+                                                       st['cmd'][0], st['cmd'][2]))
+        o = N.run_mission(m, d, N.Mission(BOX_START, BOX_GOAL, 25.0, SEED), nav, estimator=est, on_nav=on_nav)
+        o['navlog'] = np.array(navlog); runs[est] = strip(o)
+        print('box', est, summary(o), flush=True)
+    return runs
+
+
 def fundamental(media):
     r, keep = {}, {}
     sr = step_response(); keep['step'] = sr
@@ -273,20 +290,7 @@ def fundamental(media):
     r['bias_static_true_wbar_settled_median'] = float(np.median(ba[0.5]['wbar']))
     print('bias at rest', r['bias_static_err_from0_median'], r['bias_static_err_settled_rad_s'], flush=True)
 
-    # box mission, oracle and estimate; navigator ticks logged for the unicycle check
-    m, d = N.build_model(BOXW)
-    occ, org = N.occupancy(BOXW, 0.05, (-1, 5), (-2, 2))
-    runs = {}
-    for est in ('truth', 'inekf'):
-        nav = N.Navigator(occ, 0.05, org, BOX_GOAL); navlog = []
-
-        def on_nav(m, d, br, nav, st, navlog=navlog):
-            R = quat_to_R(d.qpos[3:7]); navlog.append((d.time, d.qpos[0], d.qpos[1], np.arctan2(R[1, 0], R[0, 0]),
-                                                       st['cmd'][0], st['cmd'][2]))
-        o = N.run_mission(m, d, N.Mission(BOX_START, BOX_GOAL, 25.0, SEED), nav, estimator=est, on_nav=on_nav)
-        o['navlog'] = np.array(navlog); runs[est] = strip(o)
-        print('box', est, summary(o), flush=True)
-    keep['box'] = runs
+    runs = box_runs(); keep['box'] = runs
     pa, pb = runs['truth']['p'][:, :2], runs['inekf']['p'][:, :2]
     r['oracle_vs_est_box_dev_max_m'] = float(max(np.min(np.hypot(*(pb[None] - q[None, None]).reshape(-1, 2).T)) for q in pa))
     r['box_oracle'] = summary(runs['truth']); r['box_inekf'] = summary(runs['inekf'])
@@ -534,6 +538,43 @@ def unicycle_check(r, keep):
     r['unicycle_err_1s_median_m'], r['unicycle_err_1s_p95_m'] = float(np.median(eu)), float(np.percentile(eu, 95))
     r['unicycle_lag_err_1s_median_m'], r['unicycle_lag_err_1s_p95_m'] = float(np.median(el)), float(np.percentile(el, 95))
     r['unicycle_lag_model_gain'] = float(np.median(eu) / np.median(el))
+    r.update(gain_spread(eu, el))
+
+
+def gain_spread(eu, el, block=10, n_boot=4000, seed=0):
+    """Spread of the gain median(eu) / median(el) from the sample of windows alone: moving-block bootstrap. Windows start
+    one navigator tick apart and last 1 s, so block = 10 windows (one window length); neighbouring windows inside a block
+    share most of their commands and are not independent. Percentiles 5, 50 and 95 of the resampled gain."""
+    rng = np.random.default_rng(seed); n = len(eu); nb = -(-n // block)
+    g = np.empty(n_boot)
+    for b in range(n_boot):
+        idx = (rng.integers(0, n - block + 1, nb)[:, None] + np.arange(block)).ravel()[:n]
+        g[b] = np.median(eu[idx]) / np.median(el[idx])
+    p05, p50, p95 = np.percentile(g, [5, 50, 95])
+    return {'unicycle_lag_model_gain_boot_p05': float(p05), 'unicycle_lag_model_gain_boot_p50': float(p50),
+            'unicycle_lag_model_gain_boot_p95': float(p95), 'unicycle_lag_model_gain_boot_frac_below_1.2': float(np.mean(g < 1.2)),
+            'unicycle_lag_model_gain_boot_block_windows': block, 'unicycle_lag_model_gain_boot_draws': n_boot,
+            # paired view of the same windows: per-window ratio, and how often the lagged rollout is the closer one
+            'unicycle_lag_gain_per_window_median': float(np.median(eu / el)), 'unicycle_lag_better_frac': float(np.mean(el < eu))}
+
+
+def spread_only():
+    """--spread: rerun only the step response and the oracle box mission, recompute the unicycle check, require every
+    recorded unicycle key to come out equal, and add the bootstrap keys to results.json. No recorded key is changed."""
+    t0 = time.time()
+    keep = {'step': step_response(), 'box': box_runs(('truth',))}
+    r = {}; unicycle_check(r, keep)
+    old = json.loads((HERE / 'results.json').read_text())
+    same = {k: (old[k], r[k]) for k in r if k in old}
+    bad = {k: v for k, v in same.items() if v[0] != v[1]}
+    print('reproduced:', sorted(same), 'differ:', bad)
+    if bad:
+        raise SystemExit('the rerun does not reproduce the recorded unicycle keys; results.json left unchanged')
+    new = {k: v for k, v in r.items() if k not in old}
+    new['unicycle_spread_rerun_wall_s'] = time.time() - t0
+    old.update(new)
+    (HERE / 'results.json').write_text(json.dumps(old, indent=1))
+    print('added', new)
 
 
 def detour(res, keep):
@@ -991,5 +1032,7 @@ if __name__ == '__main__':
     ap.add_argument('--no-media', action='store_true')
     ap.add_argument('--cache', help='pickle of the physics runs: load it if present (post-processing, figures and videos '
                     'only), else run all three levels and write it')
+    ap.add_argument('--spread', action='store_true', help='rerun the oracle box mission only, add the bootstrap spread of '
+                    'unicycle_lag_model_gain to results.json (about 12 s)')
     a = ap.parse_args()
-    main(media=not a.no_media, cache=a.cache)
+    spread_only() if a.spread else main(media=not a.no_media, cache=a.cache)

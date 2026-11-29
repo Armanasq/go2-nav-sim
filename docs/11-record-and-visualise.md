@@ -108,6 +108,73 @@ so.
 Check: `ffprobe -v error -show_entries stream=width,height -of csv=p=0 videos/run1.mp4` prints `1920,1080`, and the still shows
 the robot between A and B.
 
+## Derivations behind the numbers
+
+### The size of a bag
+
+Each topic $k$ adds its rate times its message size for every second recorded, and the storage divides the sum by a
+compression ratio $c$:
+
+$$
+B = \frac{T}{c}\sum_k f_k\,s_k .
+$$
+
+An image's size is its pixel count times the bytes per pixel: `rgb8` at 640 × 360 is $640\cdot 360\cdot 3 = 691{,}200$ B, and
+`32FC1` depth $640\cdot 360\cdot 4 = 921{,}600$ B. I read every message of `bags/w2` with `rosbag2_py` and summed the serialized
+sizes per topic; the largest six:
+
+| Topic | Messages | Serialized | Per message | Share |
+|---|---|---|---|---|
+| `/spectator/cam/image_raw` | 405 | 600.7 MiB | 1555.3 kB | 28.7 % |
+| `/camera/depth/image_raw` | 584 | 513.3 MiB | 921.7 kB | 24.5 % |
+| `/camera/image_raw` | 628 | 414.0 MiB | 691.3 kB | 19.8 % |
+| `/chase/cam/image_raw` | 620 | 408.7 MiB | 691.3 kB | 19.5 % |
+| `/lidar/points` | 635 | 122.5 MiB | 202.2 kB | 5.8 % |
+| `/tf` | 22819 | 19.6 MiB | 0.9 kB | 0.9 % |
+
+The 54,541 messages sum to 2094.2 MiB, and `du -sb bags/w2` gives 692,763,287 bytes (660.7 MiB), so zstd chunk compression
+gave $c = 3.17$. Per simulated second that is $2094.2/63.5 = 33.0$ MiB raw and 10.4 MiB on disk, the figure in Task 1.1. The
+four cameras are 92.5 % of the raw bytes, and the two that only the video uses (spectator and chase) 48.2 %. The three topics of
+the Exercise below are 4.5 MiB serialized for the whole run.
+
+The counts check the rates: $6293/63.5 = 99.1$ Hz for `/imu/data`, $3171/63.5 = 49.9$ Hz for `/odom_gt` and 10.0 Hz for
+`/lidar/points`, all nominal, but 9.9 Hz for the RGB image, 9.2 Hz for depth and 6.4 Hz for the spectator camera against
+10 Hz asked for. The rendered cameras fell behind in that run; the physics did not.
+
+### The frames of the video
+
+At $f_v = 15$ fps the bag part of the video has $15 \cdot 97.0 = 1455$ frames. `--cards` adds $\lfloor 15\cdot 2.5\rfloor = 37$
+and $15\cdot 4 = 60$, which gives the 1552 frames `ffprobe` counted.
+
+### What holding a pose between updates costs
+
+AMCL publishes a pose only when the robot has moved enough, so a comparison at every ground-truth sample has to hold the last
+pose. If a pose is updated every $s$ metres of travel and held in between, its error grows from 0 to $s$ and starts again, and
+the RMS of that sawtooth is
+
+$$
+\sqrt{\frac1s\int_0^s x^2\,dx} = \frac{s}{\sqrt3}.
+$$
+
+Run w2 had 171 AMCL updates over 11.6 m, 6.8 cm apart on average, so holding adds $6.8/\sqrt3 = 3.9$ cm. Added in quadrature
+to the 12.0 cm at the updates this gives $\sqrt{12.0^2 + 3.9^2} = 12.6$ cm, against the 13.1 cm the held comparison measured
+(the pairing figure in [chapter 9](09-state-estimation.md#42-from-a-bag-for-a-whole-mission)). The two errors are not
+independent, so read this as a check of size. It is why `bag_metrics.py` compares AMCL only at its own stamps.
+
+## Pitfalls and checks
+
+- Time: `Duration` in `ros2 bag info` is wall clock, header stamps are simulated time. Divide counts by the `/clock` span
+  (63.5 s for w2), not by `Duration` (97.4 s), or every rate reads 35 % low.
+- Replay: nodes with `use_sim_time:=true` wait for `/clock`. `ros2 bag play` publishes it only with `--clock`; without it they
+  never see time move.
+- Storage: `-s mcap`, or Humble writes SQLite and `bag_metrics.py` cannot open the bag.
+- Disk: at 10.4 MiB per simulated second a 10 min mission needs about 6.1 GiB. For an analysis bag, leave out the spectator and
+  chase cameras.
+- Stopping: stop the recorder with SIGINT (Ctrl-C, or `kill -INT` as `run_mission.sh` does) so it closes the file itself.
+- A healthy video starts with the ground-truth and odometry paths on top of each other at A, fills the map panel as the robot
+  walks, and keeps every panel moving. A panel that freezes or stays empty means its topic is missing or sparse in the bag:
+  compare the counts of `ros2 bag info` with rate times the `/clock` span, as above.
+
 ## Exercise
 
 You only want the numbers of chapter 9, Task 4.2, not the video. Record the smallest bag that `bag_metrics.py` can score.
@@ -120,6 +187,18 @@ ros2 bag record -s mcap -o bags/small /odom /odom_gt /amcl_pose
 ```
 
 is enough. Without `-s mcap` the recorder writes SQLite on Humble and `bag_metrics.py` cannot open it.
+
+## Go deeper
+
+- [Module 18 · ROS 2 system integration](../modules/m18_ros2/README.md): section
+  [10](../modules/m18_ros2/README.md#10-bags-record-once-replay-on-simulated-time) records the MuJoCo bridge, replays it at 1×
+  and 2× on simulated time and measures the `--clock` pitfall, and section
+  [2](../modules/m18_ros2/README.md#2-which-instant-a-message-describes) says which instant a stamp describes, which decides how
+  to pair messages offline.
+- [Module 11](../modules/m11_estimation/README.md#scoring-ate-with-umeyama-alignment-rpe) derives ATE with Umeyama alignment and
+  RPE, the numbers `bag_metrics.py` prints.
+- [Module 17 · System validation](../modules/m17_validation/README.md) on how many recorded runs a claim needs: Wilson intervals
+  for success rates and paired tests for comparing two settings on the same seeds.
 
 ## Further reading
 

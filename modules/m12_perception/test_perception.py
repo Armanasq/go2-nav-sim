@@ -139,3 +139,16 @@ def test_lidar_sweep_equals_slab_raycast(posed):
     ok = np.isfinite(r)
     assert (ok != np.isfinite(t)).sum() <= thr('lidar_vs_multiray_valid_mismatch')
     assert np.abs(r[ok] - t[ok]).max() < thr('lidar_vs_multiray_range_max_m')
+
+
+def test_break_it_range_as_depth():
+    # break_it.py: feeding the ray range to measure() as depth moves each point out along its ray by |d_C|; on the flat start the
+    # height error is (|d_C| - 1)(h - z_cam) per pixel, down to -16 cm in the image corners
+    s = importlib.util.spec_from_file_location('m12_break_it', HERE / 'break_it.py'); BI = importlib.util.module_from_spec(s)
+    s.loader.exec_module(BI)
+    boxes, cam, m, d, site = V.setup()
+    legs = [V.Leg(m, l) for l in V.LEGS]; nominal = np.array([L.fk(V.sim.Q_STAND[:3]) for L in legs])
+    d.qpos[:] = V.pose_on_terrain(m, boxes, legs, nominal, 0.0); mujoco.mj_forward(m, d)
+    t_wb, _, R_wb = V.sim.base_pose(d)
+    r = BI.point_check(cam, dict(x=0.0, z0=P.scan(m, d, cam, site)[0], R=R_wb, t=t_wb))
+    assert r['height_err_vs_formula_max_m'] < 1e-12 and r['height_err_min_m'] < -0.15 and r['height_err_max_m'] < 0, r

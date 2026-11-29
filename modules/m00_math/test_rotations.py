@@ -107,3 +107,19 @@ def test_tilted_point_height_shift():
     assert np.isclose(3 * np.sin(np.deg2rad(3.6)), 0.1884, atol=1e-4)
     p = rpy_to_R(0, -np.deg2rad(3.6), 0) @ [3, 0, 0]   # z up, y left: negative pitch is nose up
     assert np.isclose(p[2], 3 * np.sin(np.deg2rad(3.6)))
+
+
+def test_break_quaternion_order_pins_the_misread():
+    """Break it on purpose (results.json break_it.quaternion_order): MuJoCo's w x y z read as x y z w."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('m00_validate', pathlib.Path(__file__).resolve().parent / 'validate.py')
+    assert spec is not None and spec.loader is not None
+    V = importlib.util.module_from_spec(spec); spec.loader.exec_module(V)
+    b = V.break_quaternion_order(20000)
+    assert b['err_deg_at_identity'] == pytest.approx(180.0)                 # level robot read as upside down
+    assert b['err_vs_closed_form_deg'] < 1e-9                                # 2 acos|wz + xw + yx + zy|
+    assert b['yaw_only_err_deg_min'] == pytest.approx(120.0, abs=1e-9)       # a pure yaw is off by 120 to 180 deg
+    assert b['err_deg_median'] > 140.0
+    assert b['roundtrip_err_max'] < 1e-14                                    # a round-trip test cannot see it
+    assert b['go2_fl_knee_minus_base_z_pinocchio_reordered_m'] == pytest.approx(b['go2_fl_knee_minus_base_z_mujoco_m'], abs=1e-9)
+    assert b['go2_fl_knee_minus_base_z_pinocchio_copied_m'] > 0.1            # knee above the trunk

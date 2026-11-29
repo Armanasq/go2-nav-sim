@@ -33,6 +33,12 @@ nothing there steps the dynamics. [Module 01](../m01_anatomy/README.md) derives 
 Maths: ordinary differential equations, the explicit Runge-Kutta family, eigenvalues of a 2×2 matrix, Coulomb friction,
 and constrained optimisation at the level of a first-order optimality condition.
 
+Chapters that use this module: [chapter 6, task 3](../../docs/06-import-the-go2.md#task-3-compare-visual-and-collision-geometry)
+shows the Gazebo model's contact geometry (four 0.02 m foot spheres, friction 0.6), whose soft contact, friction and
+timestep questions are the ones measured here for MuJoCo; [chapter 7](../../docs/07-make-it-walk.md) runs the walking robot in
+that simulator. The Pitfalls and checks part and the break-it experiment in Failure analysis carry the numbers over to the
+Gazebo stack's PD gains.
+
 ## Theory
 
 Notation: $h$ is the timestep, $t = nh$, $g = 9.81$ m/s², $m$ a mass, $q, v$ position and velocity, $M$ the mass matrix.
@@ -281,11 +287,51 @@ Design choices and their reasons:
 - `inverse_weight` takes $J_c$ and $M$ from MuJoCo as inputs. Only the formula is written here; the Jacobian and mass
   matrix are module 01's and module 04's subject.
 
+### Pitfalls and checks
+
+Settings that change a MuJoCo result without an error message, each with where this module measured it:
+
+| Pitfall | What happens | Check |
+|---|---|---|
+| a derivative gain computed in the controller | it reaches MuJoCo as an explicit force; past $k_d = 2I/h + b$ the joint velocity flips sign every step and grows | Failure analysis, break it on purpose: 18.3 N m s/rad on the knee bench, 27.2 on the standing Go2 |
+| joint ranges written in radians without `<compiler angle="radian"/>` | MuJoCo reads them as degrees; the limit engages at once | Setup errors below (the first knee bench reached 31 rad/s). `go2.xml` sets radians |
+| one geom's `solref`/`solimp` set, the other left at the default | `solmix` averages the two, so the value under test is not the one simulated | set both, or use `priority` as the Menagerie foot does |
+| `timeconst` below $2h$ | `refsafe` replaces it by $2h$ without a warning | sphere at τ = 2 ms, $h$ = 2 ms sinks exactly as τ = 4 ms predicts |
+| the default pyramidal cone | friction depends on the direction of the slope: $\mu/\sqrt2$ at 45° | μ = 0.8 slides at 29.55° instead of 38.66°; `go2.xml` uses `cone="elliptic"` |
+| soft friction | a held block still creeps at $R_t f_t / B$ | 3.65 mm/s at `impratio` 1, 0.0365 mm/s at 100 |
+| soft contact depth | the standing foot sphere sinks 12.56 mm, its centre about 9 mm above the floor | subtract it before calling a foot height an error (`MODULE_SPEC.md`) |
+| torque limits | `sim.run` clips the command; a hand-written loop does not, but `ctrllimited` clamps `actuator_force` | log `actuator_force`, not `ctrl`: the rise demanded 2.64 times the limit and applied 1.00 |
+
+Units, all SI: `solref` time constant in seconds, `damping` in N m s/rad for a hinge, `armature` in kg m², `frictionloss`
+in N m, `timestep` in seconds. MuJoCo's `Euler` treats `damping` and `armature` implicitly and everything in `ctrl`
+explicitly; that split is the source of the first row.
+
+What a healthy plot looks like here against a broken one:
+
+- Energy drift against timestep on log-log axes: a straight line of slope 1 for the Euler variants (measured 1.01, 1.01,
+  1.00). A flat line means something other than integration error dominates: damping, friction loss or a constraint left on.
+  RK4 gives slope 2 on the floating base, not 4 (Failure analysis); a slope of 4 appears only with the base welded.
+- A joint velocity after a disturbance: healthy, it decays over tens of milliseconds without changing sign every step.
+  Broken by an explicit gain, it is a sawtooth with period $2h$ (250 Hz at 2 ms), and with the torque limit on its size is set
+  by the limit, not by the physics. On the standing Go2 at $k_d$ = 30 the FL knee velocity changed sign 99 times in 100 steps.
+- A block below its friction threshold: a straight line of position against time at the creep speed, not a flat one. That is
+  the soft contact, not a bug.
+
+Quick sanity checks, in the order I would run them on a new model or a new MuJoCo version:
+
+1. Free fall with `Euler`: the height error at 1 s is $-\tfrac12 g h t$, −9.81 mm at $h$ = 2 ms.
+2. Standing under joint PD: the vertical foot forces sum to $m g$, 149.2 N for the Go2 (module 01: 33.4 N per front foot,
+   41.2 N per rear foot), and each foot sinks about 12.6 mm.
+3. Halve $h$. If a result moves by about half its error, the error is first-order integration. If it changes completely,
+   the run was unstable. If it does not move, the cause is a model parameter (contact, friction, limits), and the table above
+   is the list to go through.
+
 ## Experiment
 
 ```bash
 .venv-modules/bin/python modules/m03_simulation/validate.py      # 65 s wall time, 1-min load average 69 on 32 cores
-.venv-modules/bin/python -m pytest -q modules/m03_simulation       # 8 tests, 20 s
+.venv-modules/bin/python -m pytest -q modules/m03_simulation       # 9 tests, 9 s on the run for this section
+.venv-modules/bin/python modules/m03_simulation/validate.py --break-only   # only the break-it experiment, 2 s
 ```
 
 | Experiment | Inputs | Measured |
@@ -457,7 +503,96 @@ Shown in the oscillator figure (bottom right) and the validation table: with `eu
 the velocity by −2 every step. On the Go2 the joint damping alone is far from this limit (calf: $2I/b = 16$ ms at
 $I$ = 0.0163 kg m²), but a PD derivative gain computed by the controller reaches MuJoCo as an explicit actuator force. With
 the joint damping $b$ still implicit, the velocity factor per step is $1 - h(k_d + b)/(I + hb)$, stable while
-$k_d < 2I/h + b$: 18 N m s/rad for the calf at $h$ = 2 ms. This was derived, not run on the Go2.
+$k_d < 2I/h + b$: 18 N m s/rad for the calf at $h$ = 2 ms. The next section runs it on the knee bench and on the
+standing Go2.
+
+### Break it on purpose: the controller's derivative gain past $2I/h + b$
+
+Intuition: a damper computed by the controller pushes against the velocity the joint had at the start of the step. If it
+is strong enough to more than stop the joint within one step, it overshoots, reverses the velocity, and the next step
+overshoots more. Joint damping set in the model does not do this in MuJoCo's `Euler`, because it uses the velocity at the
+end of the step.
+
+Derivation, one hinge with inertia $I$ (link plus armature), model damping $b$ (implicit), a controller torque
+$u_k = -k_p x_k - k_d v_k$ evaluated at the start of step $k$ (explicit), friction loss neglected. MuJoCo's `Euler` solves
+
+$$
+(I + h b)\, v_{k+1} = I v_k + h u_k = (I - h k_d)\, v_k - h k_p x_k ,\qquad x_{k+1} = x_k + h v_{k+1} .
+$$
+
+With $k_p = 0$ this is one number per step:
+
+$$
+v_{k+1} = \rho\, v_k,\qquad \rho = \frac{I - h k_d}{I + h b} .
+$$
+
+$\rho < 1$ for every $k_d > -b$, so the only way out is $\rho \le -1$:
+
+$$
+I - h k_d > -(I + h b) \quad\Leftrightarrow\quad k_d < \frac{2I}{h} + b .
+$$
+
+Units: $I/h$ is kg m² / s = N m s/rad, the unit of $k_d$ and $b$. With the stiffness kept, write $\beta = h k_p / (I + h b)$; the
+state $(x, v)$ is multiplied each step by
+
+$$
+A = \begin{bmatrix} 1 - h\beta & h\rho \\ -\beta & \rho \end{bmatrix},\qquad \operatorname{tr} A = 1 - h\beta + \rho,\qquad \det A = \rho .
+$$
+
+An eigenvalue crosses $-1$ when $1 + \operatorname{tr} A + \det A = 0$, so stability needs $\rho > -1 + h\beta/2$, which gives
+
+$$
+k_d < \frac{2I}{h} + b - \frac{h k_p}{2} .
+$$
+
+For $k_p$ = 60 N m/rad at $h$ = 2 ms the stiffness term is 0.06 N m s/rad: the damping limit is the one that matters.
+
+Worked example, the FL knee bench of this module (`break_explicit_kd`, results.json `break_it.explicit_kd`): $I$ = 0.016326
+kg m² (calf plus 0.01 kg m² armature), $b$ = 2 N m s/rad, $h$ = 2 ms, so the limit is $2 \cdot 0.016326 / 0.002 + 2$ =
+18.33 N m s/rad. At $k_d$ = 25 the prediction is $\rho = (0.016326 - 0.05)/(0.016326 + 0.004) = -1.6567$, and a speed of
+1 rad/s passes 1000 rad/s after $\ln 1000 / \ln 1.6567 = 13.7$ steps.
+
+| Run (knee bench: no gravity, no torque limit, $k_p$ = 0, start at 1 rad/s, 0.5 s) | Measured | Predicted |
+|---|---|---|
+| critical $k_d$ by bisection (to 0.01), friction loss removed | 18.33 N m s/rad (`bench_kd_crit_meas_no_frictionloss`) | 18.33 |
+| critical $k_d$ with the Go2's 0.2 N m friction loss | 18.52 N m s/rad (`bench_kd_crit_meas`) | slightly above 18.33 |
+| velocity factor per step at $k_d$ = 25 | −1.65663 (`bench_factor_meas_at_kd_bad`) | −1.65666 |
+| steps until $\lvert v\rvert$ > 1000 rad/s at $k_d$ = 25 | 14 | 13.7 |
+| $k_d$ = 25 moved into the model's `damping` (implicit), speed after 0.5 s | 2.6e-11 rad/s | stable for every $k_d$ |
+
+| Run (standing Go2, `sim.stand` 1 s, then knees kicked by 1 rad/s, `sim.joint_pd` with $k_p$ = 60 for 1 s) | $k_d$ = 2 | $k_d$ = 25 | $k_d$ = 30 |
+|---|---|---|---|
+| knee speed RMS over the last 0.5 s | 0.0017 rad/s | 0.0007 rad/s | 2.07 rad/s |
+| FL knee velocity sign changes in the last 100 steps | 0 | 0 | 99 |
+| share of actuator commands at the torque limit, last 0.5 s | 0 | 0 | 72% |
+| base height at the end | 0.256 m | 0.256 m | 0.197 m |
+
+The critical $k_d$ on the standing robot, by bisection to 0.25 with "knee speed RMS above 0.1 rad/s" as the test, is 27.2
+N m s/rad (`stand_kd_crit_meas`).
+
+What I saw. Without a kick, nothing happened at any gain I tried up to 40: the standing robot is at rest, friction loss holds
+it, and there is no velocity to amplify. The instability only showed after I gave the knees 1 rad/s. On the bench the
+first bisection gave 18.52 against the predicted 18.33, and I suspected the bisection before the model; rerunning it with
+friction loss set to zero gave 18.326, the prediction to the bisection tolerance. Friction loss takes a fixed 0.2 N m out of
+each step, which a slowly growing oscillation just past the limit cannot overcome. Below the limit, $k_d$ = 17 and 18 both
+stopped dead within 0.2 s; $k_d$ = 19 grew by 6.6% per step. On the standing Go2 the limit was 27.2, not 18.3. My
+inference, not checked: with the foot on the ground the knee also moves the trunk, so the inertia the knee motor drives in
+stance is larger than the calf's alone. At $k_d$ = 30 the torque limit kept the knees from diverging: they chattered at 250 Hz
+with 72% of the commands at the limit, and the trunk sank 59 mm in one second. That is the signature to look for: a robot
+that sags while its joint torques buzz at half the control rate.
+
+The remedies follow from the derivation: put the damping where the integrator treats it implicitly (`dof_damping`, or a
+`position` actuator with `kv` under `implicitfast`, which I did not run), or shorten $h$, since the limit grows as $1/h$. The diagonal of the
+mass matrix at the stand pose (module 01: 0.0336, 0.0304 and 0.0163 kg m² for hip, thigh and knee) gives a first estimate of
+the limit per joint at 2 ms: 35.6, 32.4 and 18.3 N m s/rad.
+
+The same arithmetic for the Gazebo stack, computed, not run there: `ros_control.yaml` gives every joint `p: 100.0, d: 1.0`;
+`arena.world` steps ODE at 1 ms; the URDF has no armature field, so the calf seen by the knee is the lumped URDF calf alone,
+0.00587 kg m² about the knee axis (module 02's `lump`, computed for this section), with `damping` 0.01. If the effort
+controller applies $d$ explicitly, the limit is $2 \cdot 0.00587 / 0.001 + 0.01 = 11.8$ N m s/rad, twelve times the gain in
+use. On the real Go2 the motor driver runs the PD loop itself from the $k_p$ and $k_d$ sent per motor
+([chapter 13](../../docs/13-toward-the-real-go2.md)), so the limit there is set by the driver's loop rate and its velocity
+filter, which this course does not model.
 
 ### Pyramidal cones are anisotropic
 

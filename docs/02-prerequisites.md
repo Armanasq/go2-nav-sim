@@ -243,6 +243,51 @@ Answer: ROS 2 Humble uses Fast DDS when `RMW_IMPLEMENTATION` is unset. `env.sh` 
 `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp` and `CYCLONEDDS_URI=file://<repository>/config/cyclonedds.xml`, which keeps Cyclone on
 the loopback interface. Check with `printenv RMW_IMPLEMENTATION CYCLONEDDS_URI`.
 
+## Pitfalls and checks
+
+Most set-up faults print nothing at the moment they happen and show up later as a silent topic or a failed build. Check these
+before chapter 3.
+
+- One middleware per graph. Two terminals with different `RMW_IMPLEMENTATION` values do not see each other reliably. On the
+  same domain as a running simulator I ran `ros2 topic list --no-daemon` twice: 54 topics with `env.sh` (Cyclone DDS on
+  loopback, from `config/cyclonedds.xml`), 2 topics after `unset RMW_IMPLEMENTATION`, which
+  falls back to Fast DDS. Nothing warned.
+- One domain per stack. `env.sh` sets `ROS_DOMAIN_ID` to 42 and `GAZEBO_MASTER_URI` to port 11345 only when they are unset.
+  For a second stack on the same machine, export both before `source env.sh`; I ran chapter 7's checks that way with
+  `ROS_DOMAIN_ID=91` and `GAZEBO_MASTER_URI=http://localhost:11391`.
+- A virtualenv on `PATH` breaks `colcon build` (3.2). `which python3` must print `/usr/bin/python3` in the build terminal.
+- Versions are checked package by package (2.2), because the launch files load `controller-manager`,
+  `joint-state-broadcaster` and `joint-trajectory-controller`, not the metapackages.
+
+Quick checks, in one terminal after `source env.sh`:
+
+```bash
+printenv ROS_DOMAIN_ID RMW_IMPLEMENTATION GAZEBO_MASTER_URI
+ros2 doctor --report | grep -E 'middleware name|distribution name'
+which python3
+```
+
+On the test machine, with the domain and port of the second stack set first:
+
+```
+91
+rmw_cyclonedds_cpp
+http://localhost:11391
+middleware name    : rmw_cyclonedds_cpp
+distribution name      : humble
+/usr/bin/python3
+```
+
+## Go deeper
+
+- [Module 03, simulation](../modules/m03_simulation/README.md): what the simulator integrates in each step, and how its soft
+  contact and the time step interact. [Module 18](../modules/m18_ros2/README.md#1-holding-250-hz-schedules-and-the-real-time-factor)
+  measures why the real-time factor falls below 1 when the loop shares a core.
+- [Module 18, real-time scheduling](../modules/m18_ros2/README.md#11-real-time-scheduling): what `SCHED_FIFO` and core pinning
+  change for a 250 Hz loop, and that this user may not set `SCHED_FIFO`.
+- The modules use their own Python environment, `.venv-modules` from `modules/setup.sh`, kept apart from the ROS build
+  (3.2); [the module index](../modules/README.md) has the commands.
+
 ## Further reading
 
 - Gazebo, "Installing Gazebo with ROS": https://gazebosim.org/docs/latest/ros_installation/

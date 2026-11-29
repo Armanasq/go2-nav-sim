@@ -813,9 +813,63 @@ def rk4_diagnostics():
         dict(hs_fixed=hs, rk4_fixed=np.array(e), order_rk4_fixed=P.fit_order(hs, e))
 
 
+def break_explicit_kd(h=0.002, v0=1.0, T=0.5, kd_bad=25.0):
+    """Break it on purpose: put the PD derivative gain in the controller (an explicit force, as sim.joint_pd does) and raise it
+    past the limit derived in the README, k_d < 2 I / h + b. Knee bench (no gravity, no torque limit, kp 0, start at
+    v0 rad/s mid-range): measured critical k_d by bisection, the per-step velocity factor at kd_bad against
+    (I - h k_d) / (I + h b), and the same k_d moved into MuJoCo's implicit joint damping. Standing Go2 (sim.stand, kp 60,
+    knees kicked by 1 rad/s, 1 s): the critical k_d and what the robot does at kd_bad."""
+    m_go2, _ = sim.load(scene=False)
+
+    def bench(kd, implicit=False, frictionloss=True):
+        m, d = model(P.knee_bench_xml(m_go2, h=h)); m.actuator_ctrlrange[:] = (-1e6, 1e6)
+        if not frictionloss:
+            m.dof_frictionloss[:] = 0.0
+        if implicit:
+            m.dof_damping[0] += kd
+        d.qpos[0], d.qvel[0] = -1.8, v0; v = [v0]
+        for _ in range(round(T / h)):
+            d.ctrl[0] = 0.0 if implicit else -kd * d.qvel[0]
+            mujoco.mj_step(m, d); v.append(float(d.qvel[0]))
+            if abs(v[-1]) > 1e3:
+                break
+        return np.array(v), m, d
+
+    def bisect(unstable, lo, hi, tol):
+        while hi - lo > tol:
+            mid = 0.5 * (lo + hi); lo, hi = (lo, mid) if unstable(mid) else (mid, hi)
+        return 0.5 * (lo + hi)
+    _, mb, db = bench(0.0); mujoco.mj_forward(mb, db); M = np.zeros((1, 1)); mujoco.mj_fullM(mb, db, M)
+    I, b = float(M[0, 0]), float(mb.dof_damping[0])
+    v, _, _ = bench(kd_bad)
+    out = dict(h_s=h, bench_I_kgm2=I, bench_b=b, bench_kd_crit_pred=2 * I / h + b,
+               bench_kd_crit_meas=bisect(lambda kd: abs(bench(kd)[0][-1]) > v0, 5.0, 40.0, 0.01),
+               bench_kd_crit_meas_no_frictionloss=bisect(lambda kd: abs(bench(kd, frictionloss=False)[0][-1]) > v0, 5.0, 40.0, 0.01),
+               bench_factor_pred_at_kd_bad=(I - h * kd_bad) / (I + h * b), bench_factor_meas_at_kd_bad=float(v[-1] / v[-2]),
+               bench_steps_to_1e3_rad_s_at_kd_bad=len(v) - 1,
+               bench_implicit_speed_after_T_at_kd_bad=float(abs(bench(kd_bad, implicit=True)[0][-1])), kd_bad=kd_bad, T_s=T)
+
+    def stand(kd):
+        m, d = sim.load(); sim.stand(m, d, settle=1.0); d.qvel[6:] += np.tile([0.0, 0.0, 1.0], 4)
+        hi = m.actuator_ctrlrange[:, 1]; dq, sat = [], []
+        sim.run(m, d, sim.joint_pd(m, sim.Q_STAND, kp=60.0, kd=kd), duration=1.0,
+                on_step=lambda m_, d_: (dq.append(d_.qvel[6:].copy()), sat.append(float(np.mean(np.abs(d_.ctrl) >= hi - 1e-9)))))
+        dq = np.array(dq)[len(dq) // 2:]
+        return dict(knee_rms_rad_s=float(np.sqrt(np.mean(dq[:, 2::3] ** 2))), saturated_frac=float(np.mean(sat[len(sat) // 2:])),
+                    fl_knee_sign_flips_last_100=int(np.sum(np.diff(np.sign(dq[-100:, 2])) != 0)), base_z_m=float(d.qpos[2]))
+    out['stand_kd_crit_meas'] = bisect(lambda kd: stand(kd)['knee_rms_rad_s'] > 0.1, 18.0, 40.0, 0.25)
+    out['stand_at_kd2'] = stand(2.0); out['stand_at_kd_bad'] = stand(kd_bad); out['stand_at_kd30'] = stand(30.0)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--no-media', action='store_true')
-    ap.add_argument('--json', default=str(HERE / 'results.json')); a = ap.parse_args()
+    ap.add_argument('--json', default=str(HERE / 'results.json'))
+    ap.add_argument('--break-only', action='store_true', help='run only break_explicit_kd and add it to the existing results.json')
+    a = ap.parse_args()
+    if a.break_only:
+        res = json.loads(pathlib.Path(a.json).read_text()); res['break_it'] = dict(explicit_kd=break_explicit_kd())
+        pathlib.Path(a.json).write_text(json.dumps(res, indent=2, default=float) + '\n'); print(json.dumps(res['break_it'], indent=2)); return
     t0 = time.time()
     res: dict[str, Any] = {'fundamental': {}, 'intermediate': {}, 'advanced': {}}
     F, I, A = res['fundamental'], res['intermediate'], res['advanced']
@@ -847,6 +901,7 @@ def main():
     res['checks'] = {k: dict(measured=flat[k], op=op, threshold=thr, passed=check(k, flat[k])) for k, (op, thr) in ACCEPT.items()
                      if k in flat}
     res['skipped_checks'] = [k for k in ACCEPT if k not in flat]
+    res['break_it'] = dict(explicit_kd=break_explicit_kd())
     res['wall_time_s'] = time.time() - t0
     res['load_average_1min_at_end'] = os.getloadavg()[0]
     for k, c in res['checks'].items():

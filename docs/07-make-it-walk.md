@@ -420,7 +420,10 @@ height 0.206 to 0.219 m   roll -2.1 to 3.6 deg   pitch -2.0 to 1.9 deg
 Standing, the trunk is at 0.216 m with roll and pitch within about 0.5 degrees of level. Walking, the height oscillates at
 4.0 Hz at every speed tested, twice per 0.5 s stride ([background](#background-trot)). Standing, the four foot points sat at a
 mean of -0.207 and -0.209 m in `base_link` (TF, two measurements) against the 0.225 m `nominal_height`, so the trunk sits 1.6 to
-1.8 cm lower over its feet than commanded; the likely cause is the PID tracking error under the robot's weight. `/odom_gt`
+1.8 cm lower over its feet than commanded; the likely cause is the PID tracking error under the robot's weight. On the MuJoCo
+Go2, joint PD 60 / 2 with no model term sinks the base 19.6 mm, and the static torques of
+[module 07](../modules/m07_control/README.md#the-standing-robot-contact-consistent-inverse-dynamics) remove that sag; the gains
+of the two simulators differ, so the similar size is a pointer, not a proof. `/odom_gt`
 read 0.215 and 0.216 m at the same times: it measures `base_link` above the floor, and the foot points sit about 0.8 cm above
 the floor.
 
@@ -584,13 +587,115 @@ The top of the swing moved up by 2.1 cm from the 0.04 m runs (-0.185 m) for the 
 
 ## Background: how CHAMP's trot moves the feet and the trunk
 
-This section derives, from the CHAMP source and `gait.yaml`, the stroke, the swing height and the trunk bounce that Tasks 4.4
-and 5 measure. It needs no simulator.
+This section derives, from the CHAMP source and `gait.yaml`, the gait timing, where each foot lands, the stroke, the swing
+height and the trunk bounce that Tasks 3, 4.4 and 5 measure. The derivations need no simulator; the
+[check at the end](#check-the-derivation-on-the-simulator) runs one.
 
-The stroke. `raibertHeuristic` in `leg_controller.h` returns (`stance_duration` / 2) × v, the distance the body travels in half
-a stance. `transformLeg` doubles it, because that is only half of the foot's path, so the stroke is 2 × (0.25 / 2) × v =
-0.25 v: 2.5 cm at 0.1 m/s, 5.0 cm at 0.2 m/s and 7.5 cm at the 0.3 m/s clip. In stance, `trajectory_planner.h` pushes the foot
-back over the stroke L along x = L/2 × (1 - 2s), z = -`stance_depth` × cos(πx/L), for the stance phase s from 0 to 1.
+The picture. A foot on the ground does not move, so for the trunk to go forward at $v$ the stance foot has to move backwards
+relative to the hip at $v$, like a point on a treadmill. CHAMP puts the foot down ahead of the hip by half the distance it
+will travel, so the hip passes over the foot at mid-stance and the leg leaves as far behind as it arrived in front. While one
+diagonal pair does that, the other pair swings forward to its next landing point, and the pairs swap every quarter second.
+
+### Trot timing
+
+`phase_generator.h` hard-codes the swing at $T_{sw}$ = 0.25 s and takes the stance from `stance_duration`, $T_{st}$ = 0.25 s.
+One stride is a stance plus a swing:
+
+$$
+T = T_{st} + T_{sw} = 0.25\ \mathrm{s} + 0.25\ \mathrm{s} = 0.5\ \mathrm{s}, \qquad f_{\mathrm{stride}} = \frac{1}{T} = 2\ \mathrm{Hz}.
+$$
+
+Each leg $i$ has its own clock, the time since the last stride started minus an offset, $c_i = t - o_i T$, with
+$o = (0, 0.5, 0.5, 0)$ for (lf, rf, lh, rh) (`leg_clocks` in `run`). Leg $i$ is in stance while $0 < c_i < T_{st}$ and in swing
+otherwise. The fraction of the stride a foot is down, the duty factor, is
+
+$$
+\beta = \frac{T_{st}}{T} = \frac{0.25}{0.5} = 0.5 .
+$$
+
+lf and rh share offset 0, rf and lh offset 0.5: the diagonal pairs. Pair lf + rh stands during $[0, T_{st})$ of each stride and
+pair rf + lh during $[T/2, T/2 + T_{st})$. With $\beta = 0.5$ the second window starts exactly where the first ends, so two
+feet are down at every instant, never four and never none. The time the pairs overlap per half stride is
+
+$$
+\Delta t_{\mathrm{overlap}} = T_{st} - \frac{T}{2} = \frac{T_{st} - T_{sw}}{2} = 0 ,
+$$
+
+positive (four feet down) for `stance_duration` above 0.25 s and negative (no foot down) below it. A pair touches down every
+half stride, so the trunk takes a new load at $f_{\mathrm{touchdown}}$, while each foot's own height repeats once per stride:
+
+$$
+f_{\mathrm{touchdown}} = \frac{2}{T} = 4\ \mathrm{Hz}, \qquad f_{\mathrm{foot}} = \frac{1}{T} = 2\ \mathrm{Hz}.
+$$
+
+For the first 0.125 s after a command the `has_swung_` rule holds every foot; the trot then starts half-way through a stance.
+
+### Where the foot lands: Raibert's rule without its feedback term
+
+Take the hip as the origin, $x$ forward, and assume the trunk moves at a constant $v$ and the stance foot does not slip. The
+foot, fixed on the ground, then moves backwards relative to the hip:
+
+$$
+x_f(t) = x_{td} - v\,t, \qquad 0 \le t \le T_{st},
+$$
+
+where $x_{td}$ is where it touched down. At lift-off $x_{lo} = x_{td} - v\,T_{st}$, so the stroke, the length of ground the
+foot covers relative to the hip, is
+
+$$
+L = x_{td} - x_{lo} = v\,T_{st}.
+$$
+
+Raibert's condition is that the stance be symmetric: the hip passes over the foot at mid-stance, $x_f(T_{st}/2) = 0$. A leg
+that pushes from the foot towards the hip slows the trunk while the foot is ahead and speeds it up while the foot is behind;
+equal times on both sides leave the speed unchanged (Raibert, 1986). Substituting,
+
+$$
+x_{td} - v\,\frac{T_{st}}{2} = 0 \quad\Longrightarrow\quad x_{td} = +\frac{v\,T_{st}}{2}, \qquad x_{lo} = -\frac{v\,T_{st}}{2}.
+$$
+
+That is `raibertHeuristic` in `leg_controller.h`, which returns (`stance_duration` / 2) × v, and `transformLeg` doubles it
+into the stroke $L$ because it is only half of the foot's path. Raibert's full rule adds a correction from the measured
+speed, $x_{td} = v\,T_{st}/2 + k\,(v - v_{\mathrm{cmd}})$. CHAMP passes the commanded velocity as $v$ and measures nothing, so
+in effect $k = 0$, and a speed error, once there, is never corrected.
+
+In stance, `trajectory_planner.h` moves the foot back over the stroke along $x = \tfrac{L}{2}(1 - 2s)$,
+$z = -d_{st}\cos(\pi x / L)$, for the stance progress $s$ from 0 to 1 and `stance_depth` $d_{st}$ = 0.01 m.
+
+The swing has to bring the foot from $x_{lo}$ to the next $x_{td}$, a distance $L$ relative to the hip, in $T_{sw}$. Its mean
+speed relative to the hip and over the ground is
+
+$$
+\bar v_{sw,\mathrm{hip}} = \frac{L}{T_{sw}} = v\,\frac{T_{st}}{T_{sw}}, \qquad
+\bar v_{sw,\mathrm{ground}} = v + \bar v_{sw,\mathrm{hip}} = v\,\frac{T}{T_{sw}} = \frac{v}{1 - \beta},
+$$
+
+and the foot moves forward over the ground by one step, $vT$, per stride.
+
+The trunk speed follows from the same assumption. With exactly one pair down at all times and no slip, the trunk moves the
+stroke in each stance, $L / T_{st} = v$. A measured speed $v_{\mathrm{body}}$ that differs from the command therefore means
+the feet slipped, by
+
+$$
+s = (v_{\mathrm{cmd}} - v_{\mathrm{body}})\,T_{st}
+$$
+
+per stance, if the joints follow their targets. Units: m/s × s = m throughout.
+
+### Worked example with this robot
+
+At the command $v$ = 0.2 m/s: $L = 0.2 \times 0.25 = 0.050$ m, so the foot lands $x_{td}$ = +2.5 cm ahead of its nominal
+point and lifts off 2.5 cm behind it. Each foot moves $vT = 0.2 \times 0.5 = 0.10$ m over the ground per stride. In swing it
+travels at a mean $0.05 / 0.25 = 0.2$ m/s relative to the hip and $0.2 / (1 - 0.5) = 0.4$ m/s over the ground. At the
+0.3 m/s clip: $L$ = 7.5 cm, $x_{td}$ = 3.75 cm, a step of 15 cm per stride. At 0.1 m/s: $L$ = 2.5 cm.
+
+Slip at 0.1 m/s. The trunk reached 0.062 m/s in my runs below (0.063 in Task 3.3), so
+$s = (0.100 - 0.062) \times 0.25 = 0.0095$ m: about 9.5 mm of the 25 mm stroke is lost to the feet slipping or to the joints
+not following, every stance. At 0.3 m/s, $s = (0.300 - 0.303) \times 0.25 = -0.75$ mm, zero within the spread of the runs.
+These runs do not separate the two causes. A foot can slide only where its tangential force exceeds $\mu$ times its normal
+force, and in a simulator it can creep below that limit too: [module 03](../modules/m03_simulation/README.md#block-on-an-incline)
+measures the sliding onset and the creep on MuJoCo's contact, which is softer than Gazebo's ODE here, so treat its numbers as
+the mechanism, not as this stack's values.
 
 The swing. `trajectory_planner.h` holds 12 reference control points for a Bézier curve drawn for a 0.4 m step 0.15 m high.
 `updateControlPointsLength` scales their x values by L / 0.4 and pins the first and last at -L/2 and +L/2;
@@ -624,9 +729,8 @@ stroke at both ends: at 0.2 m/s it reaches 0.92 cm behind and 0.75 cm in front o
 control points sit at up to 0.3 / 0.4 = 0.75 of the stroke from the middle. With the 1 cm `stance_depth` dip, the commanded
 foot moves 5.13 cm up and down; Task 5.4 measured 2.9 to 3.4 cm.
 
-The trunk. `phase_generator.h` fixes the swing at 0.25 s, so one stride is 0.25 s of stance plus 0.25 s of swing, 0.5 s.
-The diagonal pairs lf + rh and rf + lh are half a stride apart, so a pair touches down and takes the weight every 0.25 s, twice
-per stride. The trunk height follows those touchdowns: 2 / 0.5 s = 4.0 Hz, the frequency Task 4.4 measured.
+The trunk. A pair touches down and takes the weight every $T/2$ = 0.25 s, and the trunk height follows those touchdowns at
+$f_{\mathrm{touchdown}}$ = 4.0 Hz ([trot timing](#trot-timing)), the frequency Task 4.4 measured.
 
 ![Timing diagram of the four legs over 1.5 s: lf and rh in stance together, rf and lh in stance together, alternating every 0.25 s, with a hatched first 0.125 s in which no leg moves](img/c06-gait-timing.png)
 
@@ -639,6 +743,186 @@ per stride. The trunk height follows those touchdowns: 2 / 0.5 s = 4.0 Hz, the f
 <video controls muted playsinline src="../media/c06-trot-kinematic.mp4"></video>
 
 *The same gait on the MuJoCo Go2 at half speed, 0.2 m/s, with the timing strip above and a cursor. Foot paths from the two headers, joint angles from the closed-form IK in `modules/m04_kinematics`, trunk moved at the commanded speed at a fixed height. Kinematics only: no physics and no CHAMP code runs, so there is no slip and no trunk bounce. Made by `docs/img/c06-videos.py`.*
+
+### Check the derivation on the simulator
+
+The derivation predicts four things that can be measured: a foot height that repeats at 2 Hz, a trunk height at 4 Hz at every
+speed, a foot that sweeps further in `base_link` in proportion to the command, and a body speed equal to the command where
+the feet do not slip. Save this as `stride_check.py`. It walks for 13 s of `/odom_gt` time, then stops, and over the last
+10 s prints the body speed along the starting heading, the range of the left front foot's x in `base_link` (one TF lookup per
+`/joint_states` message) and the strongest frequency in the foot's and the trunk's height:
+
+```python
+"""Walk at vx for 13 s of /odom_gt time, then stop. Over the last 10 s print the body speed, the left front foot's x range in
+base_link, and the strongest frequency in the foot height and in the trunk height.
+usage: python3 stride_check.py vx    (m/s)"""
+import math, sys, numpy as np, rclpy
+from rclpy.time import Time
+from geometry_msgs.msg import Twist
+from nav_msgs.msg import Odometry
+from sensor_msgs.msg import JointState
+from tf2_ros import Buffer, TransformListener
+
+rclpy.init()
+node = rclpy.create_node('stride_check', parameter_overrides=[rclpy.parameter.Parameter('use_sim_time', value=True)])
+tf = Buffer(); TransformListener(tf, node)
+pub = node.create_publisher(Twist, 'cmd_vel', 1)
+odom, foot = [], []                                  # (t, x, y, z, yaw) of the trunk; (t, x, z) of lf_foot_link in base_link
+stamp = lambda h: h.stamp.sec + 1e-9 * h.stamp.nanosec
+node.create_subscription(Odometry, 'odom_gt', lambda m: odom.append(
+    (stamp(m.header), m.pose.pose.position.x, m.pose.pose.position.y, m.pose.pose.position.z,
+     2 * math.atan2(m.pose.pose.orientation.z, m.pose.pose.orientation.w))), 10)      # yaw of a nearly level trunk
+
+def on_joints(m):                                    # one foot sample per /joint_states message (250 Hz)
+    try:
+        p = tf.lookup_transform('base_link', 'lf_foot_link', Time()).transform.translation
+        foot.append((stamp(m.header), p.x, p.z))
+    except Exception:
+        pass
+node.create_subscription(JointState, 'joint_states', on_joints, 50)
+
+cmd = Twist(); cmd.linear.x = float(sys.argv[1])
+while not odom:
+    rclpy.spin_once(node)
+t0 = last = odom[-1][0]
+pub.publish(cmd)
+while odom[-1][0] - t0 < 13.0:
+    rclpy.spin_once(node, timeout_sec=0.01)
+    if odom[-1][0] - last >= 0.05:                   # 20 Hz in simulated time
+        pub.publish(cmd); last = odom[-1][0]
+pub.publish(Twist())                                 # always stop
+
+def peak_hz(t, z, dt=0.004):                         # strongest frequency of z(t), resampled on a uniform grid
+    tu = np.arange(t[0], t[-1], dt); zu = np.interp(tu, t, z); zu -= zu.mean()
+    spec = abs(np.fft.rfft(zu * np.hanning(len(zu))))
+    return np.fft.rfftfreq(len(zu), dt)[1:][spec[1:].argmax()]
+
+o = np.array([s for s in odom if s[0] >= t0 + 3]); f = np.array([s for s in foot if s[0] >= t0 + 3])
+d = o[-1, 1:3] - o[0, 1:3]                           # displacement, expressed along the heading at the window start
+v = (math.cos(o[0, 4]) * d[0] + math.sin(o[0, 4]) * d[1]) / (o[-1, 0] - o[0, 0])
+print(f"command {cmd.linear.x:+.2f} m/s: body {v:+.3f} m/s, foot x {100 * f[:, 1].min():.1f} to {100 * f[:, 1].max():.1f} cm "
+      f"(span {100 * np.ptp(f[:, 1]):.1f} cm), foot z peak {peak_hz(f[:, 0], f[:, 2]):.2f} Hz, "
+      f"trunk z peak {peak_hz(o[:, 0], o[:, 3], 0.02):.2f} Hz")
+```
+
+With `sim.launch.py odom:=gt` up, in this order, which keeps the robot on the free line y = −3.5 m of the arena:
+
+```bash
+for v in 0.3 0.2 0.1 -0.3 0.3 -0.2; do python3 stride_check.py $v; done
+ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist "{}"
+```
+
+```
+command +0.30 m/s: body +0.303 m/s, foot x 14.0 to 24.8 cm (span 10.8 cm), foot z peak 2.00 Hz, trunk z peak 4.00 Hz
+command +0.20 m/s: body +0.185 m/s, foot x 15.7 to 23.3 cm (span 7.5 cm), foot z peak 2.00 Hz, trunk z peak 4.00 Hz
+command +0.10 m/s: body +0.062 m/s, foot x 17.5 to 21.4 cm (span 3.9 cm), foot z peak 2.00 Hz, trunk z peak 4.00 Hz
+command -0.30 m/s: body -0.376 m/s, foot x 15.0 to 25.2 cm (span 10.2 cm), foot z peak 2.00 Hz, trunk z peak 4.00 Hz
+command +0.30 m/s: body +0.301 m/s, foot x 14.0 to 24.7 cm (span 10.7 cm), foot z peak 2.00 Hz, trunk z peak 4.00 Hz
+command -0.20 m/s: body -0.260 m/s, foot x 16.4 to 23.7 cm (span 7.3 cm), foot z peak 2.00 Hz, trunk z peak 4.00 Hz
+```
+
+These ran at a real-time factor of 1.00 (`gz stats`). Over a 10 s window the frequency resolution is 0.1 Hz.
+
+| Command | Predicted foot x span (swing loop) | Measured span | Body speed | Slip per stance $s$ |
+|---|---|---|---|---|
+| 0.1 m/s | 3.34 cm | 3.9 cm | 0.062 m/s | 9.5 mm |
+| 0.2 m/s | 6.67 cm | 7.5 cm | 0.185 m/s | 3.8 mm |
+| 0.3 m/s | 10.01 cm | 10.8, 10.7 cm | 0.303, 0.301 m/s | −0.8, −0.3 mm |
+| −0.2 m/s | 6.67 cm | 7.3 cm | −0.260 m/s | 15 mm, the trunk ahead of the feet |
+| −0.3 m/s | 10.01 cm | 10.2 cm | −0.376 m/s | 19 mm, the trunk ahead of the feet |
+
+The predicted span is the x range of the swing loop from the Bézier evaluation above (−1.71 to 1.63 cm at 0.1 m/s, and so
+on), which is wider than the stroke because the loop overshoots it at both ends. Both frequencies came out exactly as derived
+in all six of these runs. The script picks the largest bin of the spectrum, so on a single run the trunk peak can land on a
+neighbouring bin; repeat the run before reading a shifted peak as a fault. The span grew in proportion to the command, and was 0.6 to 0.8 cm wider than predicted going forwards. My
+guess is that the PID lags its target at the two ends of the loop, where the foot reverses; I did not test it. Backwards, the
+trunk moved 25 to 30 % faster than the stroke allows, so here the feet slip in the other direction.
+
+Which clock the gait runs on. `quadruped_controller.cpp` calls the gait with the node's clock, which follows `/clock`, but
+runs its 200 Hz loop on a wall timer (`create_wall_timer`). To see which one sets the stride, I halved the simulator's speed
+with `gz physics -u 500` (`gz stats` factor 0.50) and walked at −0.2 m/s: the foot
+height still peaked at 2.00 Hz in simulated time and the body moved at 0.258 m/s, against 0.259 to 0.263 m/s in four runs at factor 1. The
+phase is on simulated time, so the gait looks the same on a slow machine; only the number of loop ticks per simulated second
+doubles. `gz physics -u 1000` restores the factor.
+
+### Expert notes
+
+- The inverted pendulum would disagree. [Module 09](../modules/m09_locomotion/README.md#where-to-put-the-foot-the-inverted-pendulum-and-raiberts-rule)
+  derives the exact neutral point of a point mass on a massless leg, $n = \tanh(\omega T_{st}/2)/\omega$ with
+  $\omega = \sqrt{g/h}$. For this trunk height, $h$ = 0.216 m, $\omega = \sqrt{9.81/0.216} = 6.739$ rad/s,
+  $\omega T_{st} = 1.685$ and $n = \tanh(0.842)/6.739 = 0.1020$ s, so CHAMP's $T_{st}/2$ = 0.125 s puts the foot 22.6 %
+  further ahead. On such a pendulum the speed after one stance would be
+  $v_0\,[\cosh\omega T_{st} - \tfrac{\omega T_{st}}{2}\sinh\omega T_{st}] = v_0\,(2.788 - 0.842 \times 2.603) = 0.596\,v_0$.
+  The Go2 here does not lose 40 % per step (0.301 to 0.303 m/s at 0.3 m/s): its legs are stiff position servos
+  (`p: 100.0` per joint, [chapter 6](06-import-the-go2.md), Task 5.1) that carry the trunk along with the feet. A speed error
+  shows up as slip instead. A torque-controlled robot has no such servo to hide behind, and module 09 needs both the
+  neutral point and the feedback gain $k$.
+- `stance_duration` changes the gait type, not only the stroke. By the overlap formula, 0.35 s gives
+  $(0.35 - 0.25)/2$ = 0.05 s with four feet down twice per 0.6 s stride, and 0.15 s gives 0.05 s with no foot down twice per
+  stride, a flight phase that the kinematic trot cannot carry. These are predictions from `phase_generator.h`; I did not run
+  them.
+- On a real Go2 the same open loop would drift with the ground: the slip $s$ depends on friction and load, and nothing in
+  CHAMP measures it. That is why [chapter 9](09-state-estimation.md) estimates the body velocity from the IMU and the lidar
+  instead of integrating `/cmd_vel`.
+
+## Pitfalls and checks
+
+Sign and frame conventions.
+
+- `/cmd_vel` is in the body frame, REP-103: `linear.x` forward, `linear.y` left, `angular.z` positive turns left
+  (anticlockwise seen from above).
+- In `base_link` the front feet sit at x ≈ +0.14 to +0.25 m and every foot at z ≈ −0.21 m standing; a foot above the trunk
+  origin (z > 0) means a wrong frame or a flipped robot. Walking forwards, the stance foot's x decreases.
+- `body_pose` angles are radians and `position.z` is an offset added to `nominal_height`, not a height above the floor
+  (Task 4.1).
+
+Units. `stance_duration` is in seconds, `swing_height`, `stance_depth` and `nominal_height` in metres. A `swing_height` of 4,
+typed as centimetres, asks for a 4 m swing. Gait keys are read once at start-up, so a `ros2 param set` that reports success
+changes nothing (Task 5.1).
+
+What a healthy run looks like against a broken one.
+
+| Signal | Healthy | Broken |
+|---|---|---|
+| foot z in `base_link`, walking | humps of about 3 cm at 2 Hz (Task 5.2, check above) | no humps: no command is reaching CHAMP, or the command is zero and the phase has reset |
+| trunk z on `/odom_gt`, walking | 0.206 to 0.219 m, rippling at 4 Hz (Task 4.4) | below 0.14 m: a held `body_pose` z; near 0.05 m with roll ±3.14 rad: the robot has flipped (Task 4.3) |
+| body speed against command | 0.301 to 0.303 m/s at 0.3, 0.185 at 0.2, 0.062 at 0.1 (the open-loop slip derived above) | the same speed for 0.3 and 0.5 m/s is expected (the clip), not a fault |
+| `/joint_states` rate | 249.6 Hz ([chapter 6](06-import-the-go2.md)) | missing: `joint_states_controller` not active (Task 1.2) |
+
+Quick sanity checks:
+
+- The foot height peaks at $1/(T_{st} + 0.25\ \mathrm{s})$, 2.00 Hz with the default YAML. Any other value means another
+  `gait.yaml` was loaded; `ros2 param get /quadruped_controller_node gait.stance_duration` tells which.
+- The foot's x span in `base_link` grows by about 3.4 cm per 0.1 m/s of command, about $\tfrac{4}{3} \times 0.25$ s per
+  m/s: the stroke $T_{st} v$ plus the swing loop's overshoot.
+- After every experiment, publish `"{}"` on `/cmd_vel` and `/body_pose`. CHAMP keeps the last message of both.
+
+How to debug a robot that does not walk, in this order: the controllers are active (Task 1.2); `/cmd_vel` has a subscriber,
+`quadruped_controller_node` (`ros2 topic info /cmd_vel -v`); `/joint_states` publishes at 250 Hz; the foot moves in TF
+(`stride_check.py` or `foot_lift.py`); only then the trunk on `/odom_gt`. Each step separates one layer of the CHAMP loop
+figure in Task 3.3.
+
+## Go deeper
+
+The modules rebuild, on the MuJoCo Go2, each layer that CHAMP hides, and measure what it changes:
+
+- [Module 09, locomotion](../modules/m09_locomotion/README.md): the [gait scheduler](../modules/m09_locomotion/README.md#the-gait-scheduler)
+  in the phase notation used here, the Bézier swing, the inverted pendulum and Raibert's rule with the velocity feedback that
+  CHAMP leaves out, and a trot that tracks 0.5 m/s within 0.38 mm/s because it measures the body.
+- [Module 07, low-level control](../modules/m07_control/README.md): the joint PD that turns CHAMP's targets into torque, as a
+  [second-order system](../modules/m07_control/README.md#joint-pd-as-a-second-order-system), and why it lags a moving target.
+- [Module 08, balance](../modules/m08_balance/README.md): the [support polygon and static margin](../modules/m08_balance/README.md#support-polygon-and-static-margin)
+  (in a trot it is a line between two feet), the ground-force QP and the capture point.
+- [Module 10, MPC](../modules/m10_mpc/README.md): what replaces a kinematic trot with planned ground forces on a
+  [single rigid body](../modules/m10_mpc/README.md#the-single-rigid-body), and how much less the trunk rolls.
+- [Module 04, kinematics](../modules/m04_kinematics/README.md): the closed-form leg IK that turns the foot paths of this
+  section into joint angles in the videos.
+- [Module 02, robot description](../modules/m02_description/README.md): the link lengths, masses and joint limits of the URDF
+  that CHAMP's leg model and the joint PID work with, compared between the Gazebo URDF, the Unitree URDF and the MJCF, and the
+  gravity torques each file predicts at a standing pose.
+- [Module 03, simulation](../modules/m03_simulation/README.md): Coulomb friction, creep and the soft contact behind the slip
+  estimate above, and the derivative-gain limit $2I/h + b$ (its Failure analysis, "Break it on purpose") past which a joint
+  PD of the kind CHAMP's `ros_control.yaml` sets goes unstable at a given time step $h$.
 
 ## Further reading
 

@@ -31,6 +31,8 @@ width, and read an occupancy-grid score without being fooled by half-cell effect
 - Module 11 (estimation) is not finished. Here the front end is the scan matcher of
   `src/go2_nav_sim/scripts/registration.py`, the same code the stack's `lidar_odom.py` runs.
 - Probability: Gaussian likelihood, Bayes' rule for a binary variable, the $\chi^2$ distribution with 3 degrees of freedom.
+- Tutorial: [chapter 10](../../docs/10-mapping-and-navigation.md) scores runs w1 to w3, whose bags this module reads, and
+  runs slam_toolbox and AMCL on the Gazebo stack; this module rebuilds the SLAM side from first principles.
 
 ## Theory
 

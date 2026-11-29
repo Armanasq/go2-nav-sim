@@ -871,7 +871,9 @@ def bag_burst_analysis():
     """For each BURSTS replay: which of the bag's IMU messages the probe lost, and when the player wrote the ones it got.
     Lateness of a write = its DDS source timestamp minus its due time on the steady schedule (message i due
     (tau_i - tau_0) / r after message 0, anchored on the median offset of the second half of the replay). Messages written
-    more than one replayed period late form the start-up burst."""
+    more than one replayed period late form the start-up burst. Field scope: burst_written_received and
+    burst_write_gap_ms_median count every received message written more than one period late anywhere in the replay
+    (start-up burst and any later late writes); the startup_* fields count only those before first_steady_index."""
     bi = np.load(RUNS / 'bag_imu.npy')
     st = np.round(bi[:, 0] * 1e6).astype(np.int64)
     out = {}
@@ -889,12 +891,15 @@ def bag_burst_analysis():
         late -= np.median(late[len(late) // 2:])
         burst = late > Tr
         i_steady = int(idx[np.flatnonzero(~burst)[0]])        # first message written on schedule
+        start = burst & (idx < i_steady)                      # late writes of the start-up burst only
         miss = np.setdiff1d(np.arange(len(st)), idx)
         out[tag] = dict(rate=rate, imu_depth=depth, args=' '.join(extra), received=int(len(im)), bag_msgs=int(len(st)),
                         first_received_index=int(idx[0]), first_steady_index=i_steady,
                         first_write_after_due_ms=float(1e3 * (late[0] + due[0])),
                         burst_written_received=int(burst.sum()),
                         burst_write_gap_ms_median=float(np.median(np.diff(src[burst])) * 1e3) if burst.sum() > 1 else None,
+                        startup_burst_written_received=int(start.sum()),
+                        startup_burst_write_gap_ms_median=float(np.median(np.diff(src[start])) * 1e3) if start.sum() > 1 else None,
                         lost_before_steady=int(np.sum(miss < i_steady)), lost_after_steady=int(np.sum(miss > i_steady)),
                         arrival_gap_ms_burst_median=float(np.median(np.diff(im[burst, 0])) * 1e3) if burst.sum() > 1 else None,
                         trace=np.c_[idx[:200], 1e3 * late[:200]].round(3).tolist())

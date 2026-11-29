@@ -482,6 +482,145 @@ The cases of this task and of task 1, in the order to check them when an echo st
 
 *The section that measured each case is in brackets; the first two rows come from task 1.*
 
+### 2.5 Predict how old a queued sample is
+
+Work out, from the QoS depth, the publisher's rate and the real-time factor, how old a sample is when your callback gets it
+and how many samples it never sees. Then measure it.
+
+The picture first. A subscription with `KEEP_LAST (N)` is a box with room for N letters. The postman (DDS) puts each new letter
+in and, when the box is full, throws away the oldest one. Your callback takes one letter at a time, always the oldest in the
+box. If you read faster than letters arrive, the box is nearly empty and every letter is fresh. If you read slower, the box is
+always full, and the letter you take is the oldest of the N: it is N letters old.
+
+The derivation. Let the publisher send at $f$ samples per simulated second, let each callback take $c$ seconds of wall time,
+and let the simulator run at real-time factor $r$ (simulated seconds per wall-clock second). Three assumptions: the publisher
+keeps its rate, delivery takes much less than $1/f$, and the executor runs one callback at a time.
+
+*Rate on two clocks.* $r$ simulated seconds pass per wall-clock second, so a counter on the wall clock sees
+
+$$
+f_{\mathrm{wall}} = r\,f .
+$$
+
+Gazebo sets the largest $r$ it can reach from the world file: it takes `real_time_update_rate` steps of `max_step_size` per
+wall-clock second, so $r_{\max} = 1000\ \mathrm{s^{-1}} \times 0.001\ \mathrm{s} = 1$ in `arena.world`. A slow machine
+gives less.
+
+*How many samples arrive during one callback.* A callback lasts $c$ wall seconds, which is $r\,c$ simulated seconds, so
+
+$$
+n_{\mathrm{in}} = f\,r\,c .
+$$
+
+If $n_{\mathrm{in}} < 1$ the reader keeps up: the queue holds at most one sample and nothing is lost. If $n_{\mathrm{in}} \ge N$,
+the queue is full each time a callback returns.
+
+*Age of the sample taken.* With a full queue, the samples in it were stamped $0, 1/f, \dots, (N-1)/f$ seconds before the newest
+one, and the newest is between 0 and $1/f$ old. The executor hands the callback the oldest, so its age is
+
+$$
+a = \frac{N-1}{f} + \varphi, \qquad 0 \le \varphi < \frac{1}{f}
+\quad\Longrightarrow\quad \frac{N-1}{f} \le a < \frac{N}{f}, \qquad \bar a = \frac{N - \tfrac12}{f}.
+$$
+
+*Throughput.* The callback runs $1/c$ times per wall second, which is $1/(r\,c)$ times per simulated second, and each run uses
+one sample. The share of the published samples it processes is
+
+$$
+\eta = \frac{1/(r\,c)}{f} = \frac{1}{f\,r\,c}, \qquad \text{dropped share} = 1 - \eta .
+$$
+
+Units: $f$ in 1/s (simulated), $c$ in s (wall), $r$ in simulated s per wall s, so $f\,r\,c$ is a pure number and $a$ is in
+simulated seconds.
+
+*Matching.* The rule of 2.1 to 2.3 in one line, with the order $\mathrm{BEST\_EFFORT} < \mathrm{RELIABLE}$ and
+$\mathrm{VOLATILE} < \mathrm{TRANSIENT\_LOCAL}$:
+
+$$
+\text{connected} \iff \mathrm{reliability}_{\mathrm{pub}} \ge \mathrm{reliability}_{\mathrm{sub}}
+\ \text{ and } \ \mathrm{durability}_{\mathrm{pub}} \ge \mathrm{durability}_{\mathrm{sub}} .
+$$
+
+Depth is not part of the rule; each side keeps its own queue. Deadline, liveliness and lease duration also take part in
+matching (the publisher must offer at least what the subscriber requests), but this stack leaves them at their defaults, so
+only reliability and durability decide here.
+
+Worked example with the IMU. $f$ = 100 Hz. A callback that takes $c$ = 0.1 s at $r$ = 1 sees
+$n_{\mathrm{in}} = 100 \times 1 \times 0.1 = 10$ samples arrive per call, so with $N$ = 5 the queue is always full. It
+processes $\eta = 1/10$ of the samples, 10 per simulated second, and each is between $4/100$ = 40 ms and $5/100$ = 50 ms
+old, 45 ms on average. With the depth that
+`odom_ekf` asks for, $N$ = 30 (2.1), the same slow callback would get samples 290 to 300 ms old. At $r$ = 0.5 the same
+callback costs only $0.5 \times 0.1$ = 0.05 simulated seconds, so it runs 20 times per simulated second, and the age does not
+change, because it depends only on $N$ and $f$.
+
+Save this as `qos_age.py`. It subscribes to `/imu/data` best effort with the depth you give, sleeps in its callback for the
+time you give, and prints the callback rate and the age of each sample on the simulated clock:
+
+```python
+"""Subscribe to /imu/data best effort with KEEP_LAST(depth); each callback sleeps `work` wall seconds.
+Print how old each sample is when its callback starts (simulated clock) and how many of the published samples arrive.
+usage: qos_age.py depth work_s"""
+import sys, time, statistics as st, rclpy
+from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy
+from sensor_msgs.msg import Imu
+
+depth, work = int(sys.argv[1]), float(sys.argv[2])
+rclpy.init()
+n = rclpy.create_node('qos_age', parameter_overrides=[rclpy.parameter.Parameter('use_sim_time', value=True)])
+age, stamps = [], []
+def cb(m):
+    s = m.header.stamp.sec + 1e-9 * m.header.stamp.nanosec
+    age.append(n.get_clock().now().nanoseconds * 1e-9 - s); stamps.append(s)
+    time.sleep(work)
+n.create_subscription(Imu, 'imu/data', cb, QoSProfile(depth=depth, reliability=ReliabilityPolicy.BEST_EFFORT,
+                                                      history=HistoryPolicy.KEEP_LAST))
+w0 = time.monotonic()
+while len(stamps) < 2 or stamps[-1] - stamps[0] < 10.0:
+    rclpy.spin_once(n)
+w = time.monotonic() - w0
+a = sorted(age[5:])                       # skip the first samples, queued before the queue was full
+span = stamps[-1] - stamps[0]
+print(f"depth {depth:2d} work {1000*work:4.0f} ms: {len(stamps)} callbacks over {span:.2f} s sim ({w:.2f} s wall), "
+      f"{len(stamps)/span:.1f} per sim s = {100*len(stamps)/(100*span):.1f} % of 100 Hz; age median {1000*st.median(a):.1f} ms "
+      f"p10 {1000*a[len(a)//10]:.1f} p90 {1000*a[9*len(a)//10]:.1f} ms")
+```
+
+I ran it with only `sim.launch.py odom:=gt` up, on a quiet machine (`gz stats` factor 1.00 to 1.03), then halved the real-time
+factor with `gz physics -u 500` (500 steps of 1 ms per wall second) and ran it again:
+
+```bash
+for c in "1 0" "5 0" "1 0.1" "5 0.1" "30 0.1"; do python3 qos_age.py $c; done
+gz physics -u 500                              # factor 0.50; gz physics -u 1000 restores it
+timeout -s INT 12 ros2 topic hz /imu/data      # average rate: 49.855
+timeout -s INT 12 ros2 topic hz -s /imu/data   # average rate: 100.000
+timeout -s INT 12 ros2 topic hz -s /clock      # average rate: 200.000
+python3 qos_age.py 5 0.1; python3 qos_age.py 30 0.1
+gz physics -u 1000
+```
+
+| Depth $N$ | Work $c$ | Factor $r$ | Callbacks per simulated s (predicted) | Age median, p10 to p90 (predicted) |
+|---|---|---|---|---|
+| 1 | 0 | 1.0 | 100.0 (100) | −3.0 ms, −3.0 to −3.0 (about 0: the reader keeps up) |
+| 5 | 0 | 1.0 | 100.0 (100) | −2.0 ms, −3.0 to −1.0 (about 0) |
+| 1 | 100 ms | 1.0 | 10.2 (10) | 1.0 ms, −4.0 to 6.0 (0 to 10 ms) |
+| 5 | 100 ms | 1.0 | 10.2 (10) | 44.0 ms, 39.0 to 46.0 (40 to 50 ms) |
+| 30 | 100 ms | 1.0 | 10.3 (10) | 293.0 ms, 288.0 to 298.0 (290 to 300 ms) |
+| 5 | 100 ms | 0.5 | 20.1 (20) | 41.0 ms, 40.0 to 46.0 (40 to 50 ms) |
+| 30 | 100 ms | 0.5 | 20.6 (20) | 293.0 ms, 288.0 to 298.0 (290 to 300 ms) |
+
+Every median sits inside its predicted band, the tails reach up to 5 ms below it (the clock step explained next), and
+halving the factor doubled the callback rate in simulated time and left the ages alone. Two things surprised me. The ages with no work are negative: the node's clock is the last `/clock` message, which
+arrives at 200 Hz, so `now()` moves in 5 ms steps and lags the stamp Gazebo has just written by up to one step. Read any age
+below 5 ms on this clock as zero. And the 100 ms callback cost only 50 ms of simulated time at factor 0.5 (201 callbacks in
+10.00 simulated seconds): code that is too slow for real time looks twice as fast in simulated time on a slow machine.
+
+What the depth is for. While the reader keeps up ($f\,r\,c < 1$), a deep queue adds no delay; it holds $N/f$ seconds of data
+against a stall. By the same arithmetic `odom_ekf`'s 30 samples cover a 0.3 s pause of its thread without losing an IMU
+sample. Once the reader is slower than the writer, the same depth turns into $N/f$ of latency on every sample. A controller
+that needs only the newest sample should ask for depth 1.
+
+Check: `python3 qos_age.py 5 0.1` reports about 10 callbacks per simulated second and a median age between 40 and 50 ms.
+
 ## Task 3: Write, build and test a node
 
 The node integrates the IMU's yaw rate into a heading and publishes it. It is the gyro prediction inside `lidar_odom.py` in its
@@ -1299,6 +1438,63 @@ Answer: with `25` the node exits with `InvalidParameterTypeException: Trying to 
 'INTEGER', expecting type 'DOUBLE'`; the declared default `10.0` fixed the type (task 1.4). With `25.0` it runs and `hz` reports
 24.96 to 25.003. `ros2 run` does not set `use_sim_time`, so the timer runs on the system clock; with `-p use_sim_time:=true` and
 no `/clock` publisher it would never fire (task 2.4).
+
+## Pitfalls and checks
+
+Conventions and units.
+
+- A message stamp is two integers, `sec` and `nanosec`; `sec + 1e-9 * nanosec` is the time in seconds. In this stack it is
+  simulated time. A stamp near 1.8e9 s is Unix time, and it means the publisher or the tool is on the system clock.
+- `rclpy` times are integer nanoseconds (`get_clock().now().nanoseconds`). Subtracting a stamp in seconds from a time in
+  nanoseconds gives numbers 1e9 too large.
+- QoS order, as derived in 2.5: an offer must be at least as strong as the request in reliability and durability. Depth never
+  stops a connection; it only sets how much each side buffers.
+- A parameter's type is fixed by its declared default: `publish_rate:=25` is an integer and is refused when the default is
+  `10.0` (Exercise).
+
+What a healthy reading looks like against a broken one.
+
+| Reading | Healthy | Broken, and the cause measured in this chapter |
+|---|---|---|
+| IMU rate | `hz -s` about 100 (99.5 to 100.0 in 2.4 and 2.5) | a rate that follows `gz stats` (81.158, 51.525, 49.855): `-s` left out, so it counts per wall-clock second |
+| `ros2 topic delay -s /lidar_odom` | tens of ms (0.071 s in 2.4) | about 1.8e9 s: `-s` left out, wall clock against simulated stamps |
+| `/odom` stamp against `/clock` | within a second | about 1.8e9 s apart: one layer started with `use_sim_time:=false` (4.6) |
+| `ros2 topic echo` | prints within a second | nothing, and a warning that names `RELIABILITY`: QoS mismatch (2.2); nothing and no warning on `/map`: volatile request for a transient-local topic (2.3) |
+| a node's timer on simulated time | fires | never fires: no `/clock` publisher (2.4) |
+| age of the sample in your callback | below $1/f$ | close to $N/f$: the callback is slower than the publisher (2.5) |
+
+Quick checks, each a few seconds:
+
+- `ros2 param get <node> use_sim_time` on every node you start; a single node on the wrong clock is enough to break TF
+  lookups (4.6).
+- `ros2 topic info -v <topic>` for both ends of a silent topic, before reading any code.
+- `echo $ROS_DOMAIN_ID $RMW_IMPLEMENTATION` in every terminal. With `RMW_IMPLEMENTATION` unset, on the same domain as a running
+  simulator, `ros2 topic list --no-daemon` printed 2 topics in my run against 54 with Cyclone DDS
+  ([chapter 2](02-prerequisites.md#pitfalls-and-checks)).
+- Add `--no-daemon` when a topic you can see in one terminal is "unknown" in another; the daemon can hold a stale graph
+  ([chapter 1](01-legged-robot-foundations.md#42-measure-base_footprint-to-base_link)).
+
+How to debug a silent topic: walk the ladder at the end of 2.4 from the top, and stop at the first row that fails. Most
+of the cases in this chapter were settled by `ros2 topic info -v` and `ros2 param get ... use_sim_time`, without opening a
+source file.
+
+## Go deeper
+
+[Module 18, ROS 2 system integration](../modules/m18_ros2/README.md) builds a ROS 2 bridge around the MuJoCo Go2 and measures
+the mechanisms this chapter uses from the command line:
+
+- [QoS: who matches whom](../modules/m18_ros2/README.md#4-qos-who-matches-whom): the ordering rule of 2.5, the profile chosen
+  for each topic, and a reliable subscription to a best-effort `/imu/data` that received 0 messages.
+- [Holding 250 Hz](../modules/m18_ros2/README.md#1-holding-250-hz-schedules-and-the-real-time-factor): why the real-time factor
+  falls below 1, measured per CPU core.
+- [Which instant a message describes](../modules/m18_ros2/README.md#2-which-instant-a-message-describes) and
+  [the latency budget](../modules/m18_ros2/README.md#6-the-latency-budget): stamps against the step they come from, and the
+  parts of the delay from a `/cmd_vel` to motion.
+- [Executors, callback groups and the GIL](../modules/m18_ros2/README.md#8-executors-callback-groups-and-the-gil): why a slow
+  callback, as in 2.5, also delays every other callback on a single-threaded executor.
+- [tf2 lookups and time](../modules/m18_ros2/README.md#9-tf2-lookups-and-time) and
+  [bags](../modules/m18_ros2/README.md#10-bags-record-once-replay-on-simulated-time): the clock rules of 2.4 and 5.3 measured
+  over many runs.
 
 ## Further reading
 

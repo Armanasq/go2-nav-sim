@@ -24,6 +24,8 @@ footholds on an elevation map, and check a footstep plan for reach, balance and 
   `Leg.jacobian` maps contact forces to joint torques.
 - [08 · Balance](../m08_balance/README.md): centre of mass (`balance.com`), support polygon and static margin, the
   friction-pyramid and torque-limit idea, and the GRF quadratic program `solve_grf` (own active-set solver), which is reused here.
+- Tutorial: [chapter 10](../../docs/10-mapping-and-navigation.md) plans the same A-to-B task with Nav2's costmap and planners on
+  the Gazebo stack; this module derives the costmap, the grid search and the local planner.
 - [12 · Perception](../m12_perception/README.md): the course, its true height, and the fused elevation map built from 51 depth
   images. This module rebuilds that map with module 12's own functions.
 - [13 · Localization and mapping](../m13_slam/README.md): the occupancy grid that a planner searches is what SLAM produces. The

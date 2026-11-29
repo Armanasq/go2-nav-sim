@@ -74,3 +74,15 @@ def test_actuator_saturation():
 
 def test_tilting_platform_onsets():
     passes(V.platform(media=False)[0], ['platform_onset_err_deg_max'])
+
+
+def test_break_explicit_kd_diverges_past_2I_over_h_plus_b():
+    """Break it on purpose (results.json break_it.explicit_kd): the controller's derivative gain is an explicit force."""
+    b = V.break_explicit_kd()
+    assert b['bench_kd_crit_meas_no_frictionloss'] == pytest.approx(b['bench_kd_crit_pred'], abs=0.02)
+    assert 0 < b['bench_kd_crit_meas'] - b['bench_kd_crit_pred'] < 0.5          # friction loss moves it up, slightly
+    assert b['bench_factor_meas_at_kd_bad'] == pytest.approx(b['bench_factor_pred_at_kd_bad'], rel=1e-3)
+    assert b['bench_implicit_speed_after_T_at_kd_bad'] < 1e-6                   # the same kd as joint damping is stable
+    assert 22.0 < b['stand_kd_crit_meas'] < 30.0
+    assert b['stand_at_kd2']['knee_rms_rad_s'] < 0.01 and b['stand_at_kd30']['fl_knee_sign_flips_last_100'] > 90
+    assert b['stand_at_kd30']['base_z_m'] < b['stand_at_kd2']['base_z_m'] - 0.04

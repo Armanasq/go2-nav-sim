@@ -724,7 +724,9 @@ def first_alarm(t, bad):
 
 def probes():
     """Side experiments behind numbers in the README prose. Probes 1 to 9 took 671 s on one core (results_probes.json,
-    t_total_s, before probe 10 was added); probe 10 is timed in its own t_s."""
+    t_total_s, before probes 10 and 11 were added). Probe 10 (ES at 1x and 4x eta) is timed in its two t_s, 289 s
+    together; probe 11 (settle order) has no timing of its own. --probes-eta runs probes 10 and 11 alone; a fresh --probes
+    run takes the 671 s of probes 1 to 9 plus theirs."""
     t_all = time.time(); P = dict(load_average_start=os.getloadavg())
     m, d = Lr.make_env()
     K_DEFAULT[0] = float(Lr.Expert(m).c.k_raibert)

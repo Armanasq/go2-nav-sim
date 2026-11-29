@@ -29,6 +29,11 @@ time offset or a contact threshold can be trusted.
 - Probability: mean, variance, independent Gaussian and uniform variables, Brownian motion as the integral of white noise.
   Rigid-body kinematics: angular velocity, the derivative of a rotating vector.
 
+In the tutorial, [chapter 8, task 2.5](../../docs/08-robot-and-sensors.md#25-imu-gravity-points-up) checks the sign and noise
+of the Gazebo IMU on the running stack, [task 4](../../docs/08-robot-and-sensors.md#task-4-compare-with-the-real-go2) compares
+the simulated sensors with the real Go2's, and [chapter 9](../../docs/09-state-estimation.md#failures-worth-knowing-about)
+shows what an unestimated gyro bias does to the odometry.
+
 ## Theory
 
 Notation: $R$ rotates base-frame vectors into the world frame, $\omega$ is the base angular velocity in the base frame,
@@ -193,6 +198,59 @@ and a false contact occurs with probability $1 - \Phi(F_{\mathrm{th}}/\sigma_F)$
 measured false-contact rate is 0.64%. Missed contacts come from the force ramp at touch-down and lift-off, where $F < F_{\mathrm{th}}$
 while the foot already touches. The truth is geometric: the foot sphere overlaps the floor (MuJoCo contact distance < 0).
 
+### Worked example: the standing Go2 through the sensor models
+
+The numbers below follow one standing Go2 through the models of this module. They are computed by `worked_example()` in
+`validate.py` and stored under `worked_example` in `results.json`. The physical picture: the robot stands still, so its
+accelerometer feels only the floor pushing up against gravity, its gyro feels nothing, and every deviation from that in the
+readings is a sensor error that an estimator downstream would take for motion.
+
+*Accelerometer.* On the MuJoCo stand the true specific force is $f = (0.1388,\ 0.0000,\ 9.8090)$ m/s² (`static_acc_truth_mean`).
+Its direction gives the tilt: with $f = R^\top(0, 0, g)$ and a pure pitch $\theta$, $f_x = -g\sin\theta$, so
+
+$$\theta = -\arcsin\frac{f_x}{\lvert f\rvert} = -\arcsin\frac{0.1388}{9.8100} = -0.81^\circ ,$$
+
+nose up in REP-103 signs. Averaging many samples removes the white noise but not the scale, misalignment and bias, so the mean
+raw reading is $\bar y = M f + b_0$. Row by row, with $M = \operatorname{diag}(1.010, 0.992, 1.004)(I + E)$ and the entries
+of $E$ from `M_ACC` in `validate.py`:
+
+$$Mf = \begin{pmatrix} 1.010\,(0.1388 + 0.003 \cdot 0.0000 - 0.002 \cdot 9.8090) \\ 0.992\,(0.001 \cdot 0.1388 + 0.0000 + 0.004 \cdot 9.8090) \\ 1.004\,(0.002 \cdot 0.1388 - 0.001 \cdot 0.0000 + 9.8090)\end{pmatrix}
+= \begin{pmatrix} 0.1204 \\ 0.0391 \\ 9.8485\end{pmatrix}\ \text{m/s}^2,\qquad
+\bar y = Mf + \begin{pmatrix} 0.05 \\ -0.03 \\ 0.08\end{pmatrix} = \begin{pmatrix} 0.1704 \\ 0.0091 \\ 9.9285\end{pmatrix}\ \text{m/s}^2 .$$
+
+Read as gravity, $\bar y$ says the base is tilted 0.985° instead of 0.811°: the angle between $\bar y$ and $f$ is 0.180°
+(`attitude_err_deg`), and $\lvert\bar y\rvert$ exceeds $g$ by 0.120 m/s². A lidar point 5 m away, placed with that attitude, lands
+$5 \tan 0.180^\circ = 15.7$ mm too high or too low (`height_err_at_5m_m`). That is how an uncalibrated accelerometer shows up in a
+height map ([module 12](../m12_perception/README.md)): as a tilted floor. Calibration (intermediate level) brings the direction
+error to 0.021°.
+
+*Gyro.* Still, the true rate is close to zero (Failure analysis has the creep), so the reading is the bias plus noise. The largest
+configured bias, 4 mrad/s on $x$, integrates to $0.004 \times 60 = 0.24$ rad (13.8°) of roll in one minute. After a 10 s still
+average the bias error has the standard deviation of the static-bias formula,
+
+$$\mathrm{sd} = \sqrt{\frac{N_{\mathrm{eff}}^2}{T} + \frac{K^2 T}{3}} = \sqrt{\frac{(1.019\cdot10^{-4})^2}{10} + \frac{(2.0\cdot10^{-5})^2 \cdot 10}{3}} = 4.87\cdot10^{-5}\ \text{rad/s},$$
+
+which integrates to $4.87\cdot10^{-5} \times 60 = 2.9\cdot10^{-3}$ rad (0.17°) per minute. The white noise alone integrates to an angle random
+walk of $N\sqrt{T} = 10^{-4}\sqrt{60} = 7.7\cdot10^{-4}$ rad (0.044°) over the same minute. After a good static calibration the
+left-over bias still drifts four times more than the white noise, which is why the estimators of [module 11](../m11_estimation/README.md)
+keep the bias in their state. [Chapter 9](../../docs/09-state-estimation.md#failures-worth-knowing-about) measured the cost on
+the Gazebo stack: with a 0.005 rad/s bias injected, estimating it online cut a mission's ATE from 32 to 2.6 cm.
+
+*Encoders.* With a 14-bit encoder, $\delta = 2\pi/2^{14} = 3.83\cdot10^{-4}$ rad, and at 500 Hz the backward-difference velocity
+noise is $\delta/(\sqrt6\,\Delta t) = 3.83\cdot10^{-4}/(2.449 \times 0.002) = 0.0783$ rad/s per joint. Leg odometry turns joint
+velocities into a foot velocity with the leg Jacobian of [module 04](../m04_kinematics/README.md), $\dot p = J\dot q$. With
+independent joints of equal noise $\sigma_{\dot q}$, each foot velocity component $i$ has
+
+$$\sigma_{\dot p_i} = \sqrt{\textstyle\sum_j J_{ij}^2\,\sigma_{\dot q}^2} = \sigma_{\dot q}\,\lVert J_{i,:}\rVert .$$
+
+At the standing pose the FL rows of $J$ have lengths 0.298, 0.266 and 0.191 m/rad (from `J_FL_stand`), so the foot velocity noise is
+(23.3, 20.9, 15.0) mm/s per sample (`foot_vel_sd_xyz`) while the joints move, while the position noise from the same encoders is only
+(0.033, 0.029, 0.021) mm (`foot_pos_sd_xyz`). Differentiation, not resolution, sets the noise of leg odometry: at the 0.2 m/s walking
+speed of chapter 9, the forward component of one 500 Hz sample of one foot carries noise of 12% of that speed before any averaging.
+These figures assume successive quantisation errors are independent, which holds while each joint moves at least one step per
+sample. On a joint that stands still the error is constant, so the differentiated noise is near zero, with a one-step spike of
+$\delta/\Delta t = 0.19$ rad/s whenever the reading flips (Failure analysis).
+
 ## Implementation
 
 | Equation | Function | Notes |
@@ -227,7 +285,8 @@ Design choices:
 ```bash
 .venv-modules/bin/python modules/m06_sensors/validate.py            # results.json, figures/, media/; 96 s wall on this shared machine
 .venv-modules/bin/python modules/m06_sensors/validate.py --no-media # same numbers, no rendering
-.venv-modules/bin/python -m pytest -q modules/m06_sensors           # 15 tests, 10 s
+.venv-modules/bin/python modules/m06_sensors/validate.py --pitfalls-only   # rig session, pitfalls and worked example, about 5 s
+.venv-modules/bin/python -m pytest -q modules/m06_sensors           # 16 tests, 4 s at load 2
 ```
 
 Seeds are fixed in `validate.py` (`default_rng(1)` to `default_rng(8)`, 100 to 149 for the scatter check). The runs, in order:
@@ -425,6 +484,115 @@ correlated and their difference is small. Hips move at 0.27 rad/s rms in this tr
 Both IMUs read the same simulated $\omega$, with no difference in filtering, bandwidth or
 mounting compliance between them, and the offset is a whole number of physics steps. The 0.011 ms accuracy is therefore a best case;
 it shows the interpolation works, not what two real sensors would give.
+
+## Pitfalls and checks
+
+Every estimator later in the course reads these sensors: the filters of [module 11](../m11_estimation/README.md), the height
+map of [module 12](../m12_perception/README.md), the lidar odometry of [chapter 9](../../docs/09-state-estimation.md). A wrong
+sign, unit or noise level here becomes a filter that is overconfident or a map that is tilted, so this section lists the
+conventions to fix first, the checks that catch the usual mistakes, and two mistakes made on purpose.
+
+### Conventions to fix before writing code
+
+- Sign of the accelerometer. It measures specific force $f = R^\top(\ddot p - g)$, so a level sensor at rest reads
+  $+9.81$ m/s² on its $z$ axis and a sensor in free fall reads 0. A mean near −9.81 m/s² at rest means the frame is upside down
+  ([chapter 8, task 2.5](../../docs/08-robot-and-sensors.md#25-imu-gravity-points-up) uses this check on the Gazebo IMU).
+- Frame and mounting point. Gyro and accelerometer read in the frame of their site. The Menagerie `imu` site and the Gazebo
+  `imu_link` are 4.94 cm apart, so their accelerometers differ by $\alpha\times r + \omega\times(\omega\times r)$, of which
+  the centripetal part alone is 0.049 m/s² at 1 rad/s (Theory); no run here measured that pair. The pair this module does
+  measure is the base `imu` site and the `imu_lidar` site, 6.3 cm apart ($r$ = (0.0256, 0, 0.0577) m, `lever_arm_m`): during
+  the rig motion their accelerometers differed by 0.30 m/s² RMS (`lever_arm_acc_diff_rms`). The gyros read the same $\omega$.
+- Units of noise densities. $N$ is in rad/s/√Hz, which is rad/√s; $K$ in rad/s²/√Hz. The per-sample standard deviation is
+  $N/\sqrt{\Delta t}$, not $N$ (first experiment below). Datasheets often give the angle random walk in °/√h: since
+  $\sqrt{\text{h}} = 60\sqrt{\text{s}}$, $1\ ^\circ/\sqrt{\text{h}} = (\pi/180)/60 = 2.91\cdot10^{-4}$ rad/√s.
+- Quantisation is noise too. Per-sample rate quantisation of step $q$ adds $q^2\Delta t/12$ to $N^2$; compare an Allan fit with
+  $N_{\mathrm{eff}}$, not with the datasheet $N$ (2.0% here for the gyro, `allan_gyro_N_rel_err_vs_unquantised`).
+- Time. After `mj_step`, `sensordata` was computed before the integration and `qpos` after it. I checked it with the FL hip
+  `jointpos` sensor and 5 N m on every motor: right after `mj_step` the sensor equalled the angle before the step and differed
+  from `qpos` by 0.78 mrad; after `mj_forward` the difference was 0 (`pitfalls.mj_step_sensor_lag`). `validate.py` calls
+  `mj_forward` after every step so that both refer to the same time; without it, every finite-difference check is off by one step.
+- Contact truth. Here a foot is in contact when its sphere overlaps the floor. MuJoCo's soft contact can push at a small
+  positive distance, so even a noise-free force threshold disagrees with that truth on 1.7% of samples (`contact_ideal_best`).
+
+### Quick sanity checks, in this order
+
+1. At rest, $\lvert\bar f\rvert = g$ to 1.4e-5 m/s² (`static_acc_norm_minus_g`) and the mean $z$ reading is positive.
+2. Before estimating a gyro bias, check that the robot is still: on this model the standing base still pitches at
+   $-2.9\cdot10^{-4}$ rad/s in the first 10 s after `sim.stand` (Failure analysis).
+3. A white-noise record has sample standard deviation $N/\sqrt{\Delta t}$: $1.58\cdot10^{-3}$ rad/s for this gyro at 250 Hz.
+4. The Allan deviation of a static record falls with slope −1/2 at short $\tau$ and reads $N$ at $\tau$ = 1 s; it rises with
+   slope +1/2 at long $\tau$ and reads $K$ at $\tau$ = 3 s; its minimum is near $\sqrt3 N/K$, 8.8 s for this gyro.
+5. For a calibration, count the poses against the unknowns and check that the gravity directions span three dimensions:
+   the matrix with rows $[f_i^\top\ 1]$ must have rank 4 (second experiment below).
+6. For a time offset, compare the two highest peaks of the correlation. A ratio near 1 (0.999996 on the steady trot,
+   `time_offset_periodic_peak_ratio`) means the answer is ambiguous.
+
+### Healthy and broken plots
+
+- `allan_deviation`. Healthy: a straight −1/2 slope, a rounded minimum, a +1/2 slope, and the fitted curve on top of the
+  measured one. The whole curve lower by a factor 15.8 than the datasheet density predicts is the unit mistake of the first
+  experiment. A curve that keeps falling with no minimum has no bias walk, as the Gazebo setting.
+- `gyro_bias_averaging`, left panel. Healthy: a U shape with its minimum near $T^\star$. A static window that is not still shows
+  an error far above the U at every $T$ (right panel).
+- `contact_sensing`. Healthy detection switches once per true transition (127 for 127 with hysteresis). Bursts of switching at
+  touch-down and lift-off are noise crossing a single threshold (4.35 times the true switch count).
+- `time_offset`. One dominant peak. Equal peaks every half period mean periodic motion (right panel).
+
+### Break it on purpose
+
+`validate.py --pitfalls-only` reruns the calibration rig, the step-timing check above and the two experiments below in about 5 s and adds the keys `pitfalls`
+and `worked_example` to `results.json` without changing the other keys; a full run computes them too. The rig session reproduced
+the recorded run: `calib_known_M_err_max` came out as 1.0808e-4 and `calib_known_b_err_max` as 8.857e-4 m/s², the same values as
+in `results.json`. `test_pitfalls_density_units_and_coplanar_calibration` in `test_sensors.py` asserts both effects.
+
+#### Datasheet density used as the per-sample standard deviation
+
+I generated 1 h of gyro white noise at 250 Hz with the per-sample standard deviation set to $N = 10^{-4}$ instead of
+$N/\sqrt{\Delta t} = 1.58\cdot10^{-3}$ rad/s, and fitted its Allan curve as `allan_experiment` does.
+
+With per-sample variance $s^2$, an average over $m$ samples, $\tau = m\Delta t$, has variance
+
+$$\frac{s^2}{m} = \frac{s^2\,\Delta t}{\tau} \quad\Rightarrow\quad \sigma^2(\tau) = \frac{s^2\Delta t}{\tau} = \frac{N_\text{fit}^2}{\tau}
+\quad\Rightarrow\quad N_\text{fit} = s\sqrt{\Delta t} .$$
+
+With $s = N$ the fit must return $N\sqrt{\Delta t}$, and $\sqrt{0.004} = 0.0632$. The fit returned $N = 6.34\cdot10^{-6}$ rad/s/√Hz,
+0.0634 of the configured density (`pitfalls.density_as_sample_sd`). The simulated gyro was 15.8 times quieter in standard
+deviation, 250 times in variance, than the datasheet it was meant to copy. A filter tuned on that simulation would weight the
+gyro 250 times too much and look excellent until it met the real sensor. The reverse mistake, a per-sample standard deviation
+used as a density, makes the noise 15.8 times too large. Nothing in the simulation fails either way; only an Allan plot read at
+$\tau$ = 1 s against the datasheet value shows it.
+
+#### Calibration poses that leave one axis out
+
+I calibrated the accelerometer by least squares (`calib_known`) from the 8 rig poses whose gravity lies in the base $x$-$y$
+plane: $\pm x$, $\pm y$ and the four $x$-$y$ diagonals. The two poses with gravity along $\pm z$ were held out.
+
+In $y_i = M f_i + b$ the third column of $M$ multiplies $f_{i,z}$, which is 0 in every one of the 8 poses. The regressor
+$[f_i^\top\ 1]$ has a zero third column, so it has rank 3, not 4, and the data say nothing about $M_{:,3}$. `numpy.linalg.lstsq`
+does not report this: it returns the minimum-norm solution, which sets $M_{:,3} = 0$.
+
+What I measured (`pitfalls.coplanar_calibration`): rank 3, singular values (19.62, 19.62, 2.83, 1.2e-15). The first two columns
+of $M$ came out within 8.6e-5 of the configured ones and the bias within 2.0e-3 m/s² (`b_err_max`), against 1.1e-4 and 8.9e-4 m/s² for the 18-pose calibration
+(`calib_known_M_err_max`, `calib_known_b_err_max`): close, with the bias 2.3 times worse. The third column was off by 1.004, the whole of $M_{zz}$. On the 8 poses used for the fit the largest residual was 2.9e-3 m/s², so the
+calibration looked perfect. On the 2 held-out poses it was 9.85 m/s²: the calibrated sensor read zero along gravity.
+
+Two lessons I would keep: check the rank or the smallest singular value of the regressor before trusting a least-squares
+calibration, and always hold poses out. A legged robot standing on a flat floor in different yaw angles sees gravity along its
+own $z$ in every pose, so a calibration from standing poses alone has the opposite problem: only the third column and the bias
+are observed, and those two not separately (my inference from the same rank argument; not run). The rig, or tilting the robot,
+is what makes the full calibration possible.
+
+### How to debug a sensor model
+
+1. At rest, check the sign and size of the mean accelerometer reading, and that the gyro mean is the configured bias.
+2. Check the units with an Allan plot of a still record: $N$ at $\tau$ = 1 s must match the density, not the per-sample
+   standard deviation.
+3. Check MuJoCo's sensors against finite differences of the state after `mj_forward` (fundamental level); a disagreement of
+   one physics step points at the `mj_step` timing above.
+4. For a lever arm, check the sign of $r$ (from the reference IMU to the second one, in the base frame) against
+   $\omega\times(\omega\times r)$ in a pure rotation.
+5. For a calibration, print the rank and singular values of the regressor and the residual on held-out poses.
+6. For contact, plot the force and the geometric contact over one touch-down before choosing a threshold.
 
 ## References
 

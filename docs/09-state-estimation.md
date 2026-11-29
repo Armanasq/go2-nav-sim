@@ -213,7 +213,8 @@ held at the gyro prediction, Gauss-Newton solves only for the translation. A pri
 only along a direction that carries less than 0.02 of information per matched point. In the arena both directions carry about
 0.13 per point, so the prior is off. Between two parallel walls the along-wall direction carries 0, and without the prior the
 pose could slide along the corridor. The equations, the line of `registration.py` that computes each term, and the figures are
-in [module 11](../modules/m11_state_estimation/README.md).
+in [module 11's appendix](../modules/m11_state_estimation/README.md); the derivation is also below, under "Derivations behind the
+estimator".
 
 ```bash
 python3 -m pytest -q src/go2_nav_sim/test/test_registration.py -k corridor
@@ -658,6 +659,187 @@ AMCL was off when Nav2 stopped, as in run w3 above.
 ![Arena scan at the true yaw and turned 180 degrees, and the robust cost over yaw offsets with a second minimum at 180 degrees](img/c09-ch09-yaw-flip.png)
 *The flipped rotation. Mean robust cost of the synthetic scan at (0, 0) over yaw offsets: 0.007 at the truth, 0.24 at 180°, and 0.004 at 180° for the outer walls alone, so a full SE(2) solve can settle in the flipped minimum.*
 
+## Derivations behind the estimator
+
+The tasks above use four results: the stance-foot velocity, the translation-only registration step, the way a heading error
+turns into a position error, and the alignment inside ATE. Each is derived here with this robot's numbers. Values marked "my
+run" come from two fresh starts of `sim.launch.py` and `estimation.launch.py` in a separate ROS domain (`ROS_DOMAIN_ID=92`) on
+2026-11-29, real-time factor 0.99 to 1.01, no `registration rejected` in either log.
+
+### The stance-foot velocity, step by step
+
+A foot on the ground is a fixed point the body swings around. If you know where that point is relative to the body and how it
+moves in the body, you know how the body moves. Write the foot's world position through the base pose $(\mathbf p_b, R)$:
+
+$$
+\mathbf p_f^{\,w} = \mathbf p_b + R\,\mathbf p_f(\mathbf q).
+$$
+
+Differentiate, with $\dot R = R\,[\boldsymbol\omega]_\times$ for the body-frame rate $\boldsymbol\omega$ that the gyro measures
+and $\dot{\mathbf p}_f(\mathbf q) = J(\mathbf q)\,\dot{\mathbf q}$ by the chain rule:
+
+$$
+\dot{\mathbf p}_f^{\,w} = \dot{\mathbf p}_b + R\left(\boldsymbol\omega\times\mathbf p_f + J\,\dot{\mathbf q}\right).
+$$
+
+A stance foot that neither slips nor rolls has $\dot{\mathbf p}_f^{\,w} = \mathbf 0$. Multiply by $R^\top$ and write
+$\mathbf v_b = R^\top\dot{\mathbf p}_b$ for the base velocity in `base_link`:
+
+$$
+\mathbf v_b = -\boldsymbol\omega\times\mathbf p_f(\mathbf q) - J(\mathbf q)\,\dot{\mathbf q}.
+$$
+
+Both terms are in m/s: rad/s times m, and m/rad times rad/s. The equation holds only if three things are true: the foot is
+really in stance, the contact point does not move (no slip, and no rolling; module 11 measures a 12.5 mm rolling radius on the
+MuJoCo foot), and $\dot{\mathbf q}$ is clean, which is why Task 1.3 differentiates positions.
+
+Worked example, a turn in place at 0.5 rad/s. The front-left foot stands under its hip, at about
+$\mathbf p_f = (0.1934,\ 0.142,\ -0.216)$ m in `base_link`: in the upstream URDF the hip joint is at (0.1934, 0.0465, 0) and the
+thigh joint 0.0955 m further out, and the base stands 0.216 m high (the foot radius is ignored here). With
+$\boldsymbol\omega = (0, 0, 0.5)$ rad/s,
+
+$$
+\boldsymbol\omega\times\mathbf p_f = \begin{bmatrix}-\omega\,p_y\\ \omega\,p_x\\ 0\end{bmatrix}
+= \begin{bmatrix}-0.071\\ 0.097\\ 0\end{bmatrix}\ \mathrm{m/s}.
+$$
+
+The base does not translate, so $\mathbf v_b = \mathbf 0$ and the leg sweeps
+$J\dot{\mathbf q} = -\boldsymbol\omega\times\mathbf p_f = (0.071, -0.097, 0)$ m/s, 0.12 m/s in size, half the 0.233 m/s of the walk in Task 1.3. Drop the gyro term and this foot alone
+reports the base moving at 0.12 m/s while it turns on the spot. The right-hind foot of the same trot pair stands at about
+$-p_x$, $-p_y$, so its term has the opposite sign, and the pair average cancels the gyro term. A pair-averaged estimate
+therefore hides a missing or wrongly signed gyro term. Comparing the two feet of the pair shows it, because they then disagree
+by $2\cdot 0.12 = 0.24$ m/s in every turn.
+
+### The translation-only registration step
+
+Each scan point is pulled toward the wall it lies on, but only across that wall, never along it. For a scan point
+$\mathbf s_i$, its matched map point $\mathbf m_i$ with unit normal $\mathbf n_i$, the yaw $\hat\psi$ held at the gyro's and
+the translation $\mathbf t$, the residual is the distance across the wall:
+
+$$
+r_i(\mathbf t) = \mathbf n_i^\top\left(R(\hat\psi)\,\mathbf s_i + \mathbf t - \mathbf m_i\right),
+\qquad \frac{\partial r_i}{\partial\mathbf t} = \mathbf n_i^\top .
+$$
+
+Minimise $E(\mathbf t) = \tfrac12\sum_i w_i\,r_i^2$. Because $r_i$ is linear in $\mathbf t$, setting the gradient to zero gives
+the step directly:
+
+$$
+\nabla E = \sum_i w_i\,\mathbf n_i\,r_i = \mathbf 0
+\quad\Longrightarrow\quad
+\underbrace{\Big(\sum_i w_i\,\mathbf n_i\mathbf n_i^\top\Big)}_{H}\,\Delta\mathbf t = -\sum_i w_i\,\mathbf n_i\,r_i .
+$$
+
+`registration.py` repeats this up to 12 times, each time with new matches and weights. The weight is Geman-McClure,
+$w_i = \left(\sigma^2/(\sigma^2 + r_i^2)\right)^2$ with $\sigma = 0.12$ m, times a wall-likeness weight from the PCA of the map
+neighbourhood: a point 0.12 m off its line counts 0.25, one 0.30 m off counts 0.019.
+
+$H$ is the information about the translation. Its eigenvectors are directions and its eigenvalues say how strongly the scan
+fixes each one. In a corridor every normal is $\pm\mathbf e_y$, so $H = \big(\sum_i w_i\big)\,\mathbf e_y\mathbf e_y^\top$ has
+eigenvalue 0 along x, and nothing in the scan stops the pose sliding along the walls. The code adds the prior only along an
+eigenvector whose eigenvalue divided by the number of matches is below 0.02; the arena gives about 0.13 per matched point in
+both directions (Task 2.3), so the prior stays off.
+
+Worked example, the covariance. The code returns $\Sigma_t = \mathrm{rms}^2 H^{-1}$. The first `pose=` line of chapter 10's
+Task 1.1 had 280 matches and rms 0.013 m; with 0.13 per point, $H \approx 280\cdot 0.13 = 36.4$ in each direction and
+$\sigma_t = 0.013/\sqrt{36.4} = 2.2$ mm. The real error is larger. Module 13 found the same kind of estimate, from its own scan matcher's Hessian, 3 to 6
+times optimistic on this stack's bags, because the residuals of neighbouring points are correlated and the matches are
+not exact.
+
+### How a heading error becomes a position error
+
+Walk a straight line with the compass a degree off and you end up beside the target, by about one part in 57 of the distance.
+Over a segment of length $s$ with a constant heading error $\delta\psi$ the end lands $s\sin\delta\psi \approx s\,\delta\psi$
+to the side: 1.75 cm per metre for 1°. Run n1's `odom_yaw_rmse_deg` of 1.1° and `odom_rpe_1m_pct` of 1.75 % (Task 4.2) are of
+that size, $100\sin 1.1° = 1.9$ %, which suggests the heading carries most of the relative error there (my inference; splitting
+the RPE into along-track and across-track parts would test it).
+
+A constant gyro offset $b$ makes the heading error grow, $\delta\psi(t) = bt$, and for dead reckoning at speed $v$ the
+cross-track error integrates to
+
+$$
+e(t) = \int_0^t v\,\sin(b\tau)\,d\tau \;\approx\; \frac{v\,b\,t^2}{2}.
+$$
+
+With the 1.0e-4 to 2.4e-4 rad/s seen while walking ("Failures worth knowing about") over run n1's 53.3 s and 11.38 m
+($v = 0.214$ m/s) this is 3 to 7 cm. The lidar corrects the translation against its map, but it holds the yaw at the gyro's, so
+a standing robot still drifts: every scan is turned by $\delta\psi$, and a wall point $r$ away is drawn $r\tan\delta\psi$ off,
+0.42 m at 5 m after the 4.81° that the gyro integrated in 25 s of standing in my second run. The translation-only solve cannot
+turn the scan back and settles where the turned scan fits best. In that run `/lidar_odom` went from (−0.89, 2.00, −15°) to
+(−1.00, 2.21, −20°) in the 30 s the robot stood, 0.24 m, while its `rms=` grew from 0.037 to 0.102 m.
+
+### The alignment inside ATE
+
+Before measuring how far two trajectories differ, turn and slide one onto the other so that the start-up offset is not
+counted. Find $R(\theta)$ and $\mathbf t$ that minimise $\sum_i\lVert R\mathbf p_i + \mathbf t - \mathbf q_i\rVert^2$ for
+estimates $\mathbf p_i$ and ground truth $\mathbf q_i$ paired by time. The derivative in $\mathbf t$ vanishes at
+$\mathbf t = \bar{\mathbf q} - R\bar{\mathbf p}$. With the centred points $\mathbf p_i' = \mathbf p_i - \bar{\mathbf p}$ and
+$\mathbf q_i' = \mathbf q_i - \bar{\mathbf q}$ the cost becomes
+
+$$
+\sum_i\lVert R\mathbf p_i' - \mathbf q_i'\rVert^2
+= \sum_i\left(\lVert\mathbf p_i'\rVert^2 + \lVert\mathbf q_i'\rVert^2\right) - 2\sum_i\mathbf q_i'^\top R\,\mathbf p_i',
+$$
+
+and since $\mathbf q'^\top R\,\mathbf p' = \cos\theta\,(\mathbf p'\cdot\mathbf q') + \sin\theta\,(p'_x q'_y - p'_y q'_x)$, the
+best angle is
+
+$$
+\theta^\star = \operatorname{atan2}\Big(\sum_i\left(p'_{i,x}\,q'_{i,y} - p'_{i,y}\,q'_{i,x}\right),\ \sum_i\mathbf p_i'\cdot\mathbf q_i'\Big),
+\qquad
+\mathrm{ATE} = \sqrt{\frac1N\sum_i\lVert R(\theta^\star)\,\mathbf p_i + \mathbf t - \mathbf q_i\rVert^2}.
+$$
+
+"Anchored" skips the fit and lines up the first pose only. For scale: a heading error $\delta$ at the start, alone, on a straight
+path of length $L$ gives errors growing from 0 to $L\delta$, an anchored RMSE of $L\delta/\sqrt3$ and an aligned RMSE of 0. Run
+n1's 6.8 cm anchored over 11.38 m is what a start error of $0.068\sqrt3/11.38 = 0.010$ rad (0.59°) would give on its own, against
+1.8 cm aligned. The anchored number is the one that matters for a robot that has to reach a goal; the aligned one isolates the
+shape of the drift.
+
+## Pitfalls and checks
+
+Sign and frame conventions:
+
+- REP-103: x forward, z up, a left turn raises yaw. Run the sign test of Task 3 after any change to a frame, a mount or a launch
+  file, and keep a version that can fail (the Exercise).
+- `/odom` gives its twist in `base_footprint`, `/odom_gt` in `world`. Compared without rotating ground truth by its yaw, a
+  robot walking along +y looks stopped.
+- A height in `base_footprint` is a height above the floor only with `base_tf:=legs` in both launch files. `lidar_odom.py`
+  prints the band and the trunk height it found at start-up; read that line.
+
+Units:
+
+- Gyro rates are rad/s in the messages and `gyro_bias=` in the log; the tables here use °/s. −0.1925 °/s is
+  −3.36e-3 rad/s.
+- `odom_eval.py` prints ATE in metres, `bag_metrics.py` in centimetres (the `_cm` keys).
+
+What healthy and broken look like:
+
+| Signal | Healthy | Broken, and the usual cause |
+|---|---|---|
+| `/odom` yaw error against time | within about ±1° while walking, peaks of 2° to 7° in 0.5 rad/s turns (the EKF's lag, Task 4.1) | a straight ramp while standing (gyro offset; −0.19 °/s in my run); a jump near 180° (the flipped solution of a full SE(2) solve); a sawtooth (rejections and map rebuilds) |
+| `/lidar_odom` position error | a few centimetres, slowly growing with the path | steps at each `registration rejected`; growth while standing (yaw drift, above) |
+| `rms=` in the estimator log | 0.012 to 0.017 m standing at A, 0.042 to 0.053 m once the robot had walked away from it, in my two runs | elevated and jumping while the robot stands (between 0.037 and 0.102 m over 30 s in my run): the yaw is drifting |
+| leg forward velocity (Task 1.3) | follows ground truth with a scale near 1 (0.206 against 0.233 m/s) | 0.28 m/s while standing (the joint `velocity` field used); zero (no stance detected) |
+
+Quick sanity checks:
+
+- `grep -c "registration rejected" logs/up_est.log` prints 0, and the `pose=` lines show `fails=0`.
+- `ros2 topic hz -s /lidar_odom` is near 10 and `/odom` 50.
+- On a fresh stack the 30 s score of Task 4.1 stays under 0.12 m and 3°. My run in domain 92, with the same moves, printed
+
+  ```
+  samples 148  path 2.86 m  ATE RMSE 0.036 m  max 0.070 m  final 0.006 m  yaw err RMSE 1.09 deg  drift 0.22 % of path
+  ```
+
+How to debug a bad score, in this order:
+
+1. Check that the stack was fresh and the `gz stats` factor near 1.
+2. Count `registration rejected`; if there are any, look for starved processes with `top`.
+3. Run the sign test (Task 3.2).
+4. Probe the standing gyro rate with the snippet of Task 4.1. A rate above about 0.1 °/s explains a drift while standing.
+5. Record a bag and compare the `/lidar_odom` yaw with `/odom_gt` turn by turn, as for run q2.
+
 ## Exercise
 
 Copy the sign test, change its turn to clockwise (`FORWARD, TURN = 0.25, -0.5`), and run the copy. Which test fails, and with
@@ -673,6 +855,23 @@ E           assert -1.808391551068846 > 0.5
 
 A clockwise turn lowers yaw under REP-103, so the failure shows that the test can tell the two directions apart. A test that
 also passed with the sign flipped would check nothing.
+
+## Go deeper
+
+- [Module 11 · State estimation](../modules/m11_estimation/README.md) derives [the stance-foot velocity](../modules/m11_estimation/README.md#the-stance-foot-velocity)
+  and checks it against MuJoCo's foot velocity to 1.0e-14 m/s, adds the rolling foot, and builds a contact-aided EKF with
+  online gyro and accelerometer biases and the invariant EKF on the Go2's trot. Its section
+  [what the legs and the IMU cannot tell](../modules/m11_estimation/README.md#what-the-legs-and-the-imu-cannot-tell) shows that
+  absolute position and yaw are unobservable from legs and IMU alone, which is why this chapter's gyro offset needs the lidar
+  or a bias estimate, and [its scoring section](../modules/m11_estimation/README.md#scoring-ate-with-umeyama-alignment-rpe) is
+  the 3-D version of the ATE and RPE above.
+- [Module 11's appendix](../modules/m11_state_estimation/README.md) writes step 4 of Task 2.2 out term by term against
+  `registration.py`.
+- [Module 13 · Localization and mapping](../modules/m13_slam/README.md) adds what this estimator lacks: keyframes, a pose graph,
+  loop closure and robust kernels, run on bags w1 to w3, with the information of each scan match checked by NEES.
+- [Module 06](../modules/m06_sensors/README.md#static-gyro-bias) works out how long to average a static gyro bias, and
+  [module 15](../modules/m15_navigation/README.md#gyro-bias-at-rest-and-what-it-does-to-the-route) what that average does to a
+  route walked on the estimate.
 
 ## Further reading
 

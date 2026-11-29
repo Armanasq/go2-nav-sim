@@ -246,6 +246,62 @@ reported success in all three runs.
 
 *The last metres of each run (`site/data/runs/wN/run.json`). The last `/amcl_pose` of every run lies inside the circle; the true stop of w3 lies 0.34 m from B.*
 
+## Pitfalls and checks
+
+Read the unit from the key. Every number in `results/run_*.json` ends in its unit: `_cm`, `_m`, `_s`. `amcl_rmse_cm` 10.8
+and `goal_error_m` 0.21 are 10.8 cm and 21 cm.
+
+Two clocks. `duration_s` is simulated time; the duration in `ros2 bag info` is wall-clock time. For w3 they are 91.7 s and
+137.9 s (Task 2.2). Rates, speeds and bag sizes in this course are per simulated second unless a section says otherwise.
+
+Aligned and anchored errors differ, and the difference is the drift. `bag_metrics.py` scores the odometry two ways. With
+estimated positions $p_k$ and true positions $g_k$ at the same stamps,
+
+$$
+\mathrm{ATE}_{\mathrm{aligned}} = \min_{R \in SO(2),\ t \in \mathbb{R}^2} \sqrt{\frac{1}{n}\sum_{k=1}^{n} \lVert R\,p_k + t - g_k \rVert^2},
+$$
+
+the error left after the one rigid motion that fits the whole run best (Umeyama's closed form, no scale). The anchored error
+uses the same formula with $R$ and $t$ fixed by the first pose alone, so a heading error at the start grows into a position
+error along the path and is counted. For w2:
+
+```bash
+python3 -c "import json; r = json.load(open('results/run_w2.json')); print(r['odom_ate_aligned_cm'], r['odom_ate_anchored_cm'])"
+```
+
+```
+1.1 2.5
+```
+
+The aligned error is the standard one for comparing estimators (Sturm et al., IROS 2012); the anchored one is closer to what a
+robot that trusts its odometry from the start would suffer. Quote which one you mean.
+
+Success is judged on the robot's own estimate. Nav2 stops when its AMCL pose is within `goal_tolerance_m` of B. In the
+exercise, w3 reported success and stopped 0.34 m from B with an AMCL RMSE of 18.7 cm. A healthy run on the current defaults
+has an AMCL RMSE of 4.2 to 5.3 cm (Task 1.1) and a true final error of about 0.24 to 0.26 m, at the 0.25 m tolerance
+(`docs/runs/run_n1.json` to `run_n3.json`: `goal_error_m` 0.25, 0.24, 0.24 m; the mission lines give 0.26, 0.25, 0.24 m).
+Check the ground-truth number, not the Nav2 result.
+
+## Go deeper
+
+Each module derives and tests, on the MuJoCo Go2, a piece that a chapter uses. The core chapters do not depend on them.
+
+| Chapter | What it uses | Module that derives it |
+|---|---|---|
+| [1](01-legged-robot-foundations.md) foundations | floating base, leg kinematics | [m01 anatomy](../modules/m01_anatomy/README.md), [m04 kinematics](../modules/m04_kinematics/README.md) |
+| [2](02-prerequisites.md), [3](03-install-and-first-run.md) set-up, first run | simulator time step, contact, real-time factor | [m03 simulation](../modules/m03_simulation/README.md) |
+| [4](04-ros2-from-scratch.md) ROS 2 | QoS, clocks, executors, bags | [m18 ROS 2 integration](../modules/m18_ros2/README.md) |
+| [5](05-frames-and-tf2.md) frames | rotations, quaternions, SE(3) chains | [m00 maths](../modules/m00_math/README.md) |
+| [6](06-import-the-go2.md) URDF | inertias, mass, mirror symmetry | [m02 description](../modules/m02_description/README.md), [m05 dynamics](../modules/m05_dynamics/README.md) |
+| [7](07-make-it-walk.md) walking | joint PD, balance, gait, MPC | [m07](../modules/m07_control/README.md), [m08](../modules/m08_balance/README.md), [m09](../modules/m09_locomotion/README.md), [m10](../modules/m10_mpc/README.md) |
+| [8](08-robot-and-sensors.md) sensors | IMU noise, time offsets, contact | [m06 sensors](../modules/m06_sensors/README.md) |
+| [9](09-state-estimation.md) estimation | leg odometry, EKF and InEKF | [m11 estimation](../modules/m11_estimation/README.md) |
+| [10](10-mapping-and-navigation.md) mapping, navigation | elevation maps, pose graphs, planners | [m12](../modules/m12_perception/README.md), [m13](../modules/m13_slam/README.md), [m14](../modules/m14_planning/README.md), [m15](../modules/m15_navigation/README.md) |
+| [13](13-toward-the-real-go2.md) real Go2 | randomised validation, delay margins | [m17 validation](../modules/m17_validation/README.md) |
+
+[m16](../modules/m16_learning/README.md) (learned policies) has no chapter; it replaces the controller of chapter 7. Chapters
+11 (recording and plotting) and 12 (troubleshooting) have no module.
+
 ## Further reading
 
 - F. Rico, *A Concise Introduction to Robot Programming with ROS 2*, 2025, code in `fmrico/book_ros2`: the order this course

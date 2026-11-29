@@ -589,6 +589,137 @@ inflation instead. Project P12 ([`projects/p12_tune-nav2`](../projects/p12_tune-
 Check: the two `robot_radius` lines (global and local costmap) agree. If they differ, the planner and the controller disagree
 about where the robot fits.
 
+## Derivations behind the map and the plan
+
+Four pieces of arithmetic sit under parts A to C: how a saved pixel becomes free, occupied or unknown; where a goal lands on a
+turned map; what the footprint and the inflation cost; and how densely one scan covers the grid. The scan band is derived in
+5.2.
+
+### From a pgm pixel to free, occupied and unknown
+
+map_server with `negate: 0` reads a pixel value $x$ as an occupancy probability and thresholds it:
+
+$$
+p = \frac{255 - x}{255},
+\qquad
+\text{cell} =
+\begin{cases}
+100 \ (\text{occupied}) & p > p_{\mathrm{occ}},\\
+0 \ (\text{free}) & p < p_{\mathrm{free}},\\
+-1 \ (\text{unknown}) & \text{otherwise.}
+\end{cases}
+$$
+
+`map_saver_cli` in trinary mode writes 0 for occupied, 254 for free and 205 for unknown. 0 gives $p = 1$ and 254 gives
+$p = 0.004$, both clear. 205 gives $p = 50/255 = 0.196$, and the saver's default $p_{\mathrm{free}} = 0.25$ (the warning in
+Task 1.4) is above it, so unknown pixels come back as free. I loaded `projects/p07_build-a-map/maps/arena_slam.pgm`, a
+slam_toolbox map saved this way (42,248 pixels at 254, 3,236 at 205, 2,516 at 0), with map_server in its own ROS domain, and
+counted the cells of `/map`:
+
+| `free_thresh` in the yaml | unknown (−1) | free (0) | occupied (100) |
+|---|---|---|---|
+| 0.25, as saved | 0 | 45,484 | 2,516 |
+| 0.196 | 3,236 | 42,248 | 2,516 |
+
+With the yaml as saved, every cell the lidar never saw, such as obstacle interiors and the ground outside the walls, loads as
+known free. Nothing in parts A and B depends on this, because the walls close the arena and the planner never needs to tell
+unseen from free. A frontier explorer or anything that treats unknown space differently does: save with
+`map_saver_cli -f ~/go2_maps/my_arena --free 0.196` (or edit `free_thresh` in the yaml). 205 is $p = 0.19608$, just above
+0.196, so it stays unknown.
+
+### A goal on a turned map
+
+Your map's frame is the arena's frame turned by $\alpha$ and moved by the start offset. A displacement measured in the arena,
+$\Delta\mathbf x_a$, appears on your map turned by the same angle:
+
+$$
+\Delta\mathbf x_m = R(\alpha)\,\Delta\mathbf x_a
+= \begin{bmatrix}\cos\alpha & -\sin\alpha\\ \sin\alpha & \cos\alpha\end{bmatrix}
+  \begin{bmatrix}8.5\\ 6.5\end{bmatrix},
+$$
+
+which is the formula of Task 4.1, (8.78, 6.12) for $\alpha = -2.54°$. Differentiating in $\alpha$ gives the sensitivity: an error
+$\delta\alpha$ moves B by $\lVert\Delta\mathbf x_a\rVert\,\delta\alpha = 10.7\ \mathrm{m}\cdot\delta\alpha$, so 1° of error in
+$\alpha$ is 0.19 m at B, most of the 0.25 m goal tolerance. Measure $\alpha$ on a long wall, not a short one.
+
+### The footprint and the inflation cost
+
+The 0.65 × 0.30 m body has its corners at the circumscribed radius and its sides at the inscribed one:
+
+$$
+r_c = \sqrt{0.325^2 + 0.15^2} = 0.358\ \mathrm{m}, \qquad r_i = 0.15\ \mathrm{m}.
+$$
+
+With a circular `robot_radius` Nav2 uses one radius $r = 0.33$ m for both. The inflation layer then gives a cell at distance
+$d$ from the nearest obstacle cell the cost
+
+$$
+c(d) =
+\begin{cases}
+254 & d = 0,\\
+253 & 0 < d \le r,\\
+252\,e^{-k(d - r)} & r < d \le R,\\
+0 & d > R,
+\end{cases}
+\qquad k = 4.0\ \mathrm{m^{-1}},\quad R = 0.75\ \mathrm{m}.
+$$
+
+The cost falls by a factor $e$ every $1/k = 0.25$ m. At the centre of a 0.85 m gap, $d = 0.425$ m and
+$c = 252\,e^{-4.0\cdot 0.095} = 172$; the cost halves at $d = r + \ln 2/k = 0.50$ m; just inside $R$ it is still 47 and then
+drops to 0. A lane of zero cost therefore needs a gap wider than $2R = 1.5$ m, which is why the 2 m gap of the inflation figure
+has one and the 0.86 m gap of the arena does not. The circle cuts the body's corners by $0.358 - 0.33 = 0.028$ m: a robot whose
+centre is 0.34 m from a wall is legal for the costmap, and a turn in place there sweeps a corner 1.8 cm into the wall.
+
+### How densely one scan covers the grid
+
+`/scan` has 901 beams $\Delta\varphi = 0.00698$ rad apart. Neighbouring beams at range $r$ land $r\,\Delta\varphi$ apart,
+which equals one 5 cm cell at
+
+$$
+r^\star = \frac{0.05}{0.00698} = 7.16\ \mathrm{m}.
+$$
+
+Closer than that, one scan draws a wall as a continuous line of cells. Farther away, neighbouring beams skip cells (7.9 cm apart
+at 11.32 m, the farthest return at A in my run of chapter 8), and a far wall fills in only from several scans at different
+poses. That is one reason to drive the route of Task 1.3 along every wall instead of mapping the room from its centre.
+
+## Pitfalls and checks
+
+Sign and frame conventions:
+
+- `origin` in the map yaml is the position of the lower-left pixel's corner, and map y grows upwards while image rows grow
+  downwards. Code that reads the `.pgm` as an array must flip the rows: array row $i$ of an image $H$ rows high is at
+  $y = y_0 + (H - 1 - i + 0.5)\cdot\mathrm{res}$. Module 14 checks its own reader cell by cell against the generator.
+- slam_toolbox's `map` is turned by the robot's heading when mapping began (the Exercise), and `/initialpose` is in the frame
+  of the map you loaded, not the arena's.
+- A planar yaw $\psi$ is the quaternion $(0, 0, \sin\frac{\psi}{2}, \cos\frac{\psi}{2})$: the goal of Task 4.1 faces 45° with
+  $z = 0.383$, $w = 0.924$.
+
+Units:
+
+- The covariance of `/initialpose` holds variances: 0.25 m² is a standard deviation of 0.5 m, 0.0685 rad² one of 0.26 rad (15°).
+- `resolution` is metres per cell; `inflation_radius` and `robot_radius` are metres; `cost_scaling_factor` is per metre.
+
+What healthy and broken look like:
+
+- Map: thin single walls and a closed outline. Two copies of a wall a few degrees apart mean scan matching failed; a ring or a
+  smear around the start means floor returns reached `/scan` (5.2).
+- Costmap: an inflation band along the walls and free lanes between obstacles. Long straight streaks mean a wrong `map` to
+  `odom`; lethal cells in open space near the start mean scans marked before the initial pose (3.2).
+- Localisation: the red scan lies on the map's walls. A scan turned or shifted against them means AMCL is off; stop and
+  re-localise before the costmap fills with ghosts (4.2).
+
+Quick sanity checks:
+
+- `ros2 topic info -v /map` shows `RELIABLE` and `TRANSIENT_LOCAL`.
+- `grep -c "Managed nodes are active" logs/nav.log` prints 2.
+- `tf2_echo map odom` answers only while a localiser runs; with slam_toolbox in part A it must be slam_toolbox's.
+- The two `robot_radius` lines agree (5.3), and the saved yaml has the `free_thresh` you meant.
+
+How to debug a goal that fails, in this order: the TF chain `map` → `odom` → `base_footprint` (`ros2 run tf2_ros tf2_echo map
+base_footprint`); the scan against the map in RViz; the costmap after clearing it, looking for marks that come back; the planner
+log ("off the global costmap", "out of bounds"); the controller log ("Failed to make progress").
+
 ## Exercise
 
 Your reloaded map in RViz (2.2) is turned by a few degrees against the grid, although the arena's walls are aligned with x and y.
@@ -599,6 +730,22 @@ came up: wherever the robot had settled after spawning, facing wherever it faced
 arena's own frame at A (the rigid fit in 1.5). Nothing is wrong with the map. It means the map's (0, 0, 0) is that start pose, so
 when the robot is restarted at A, the right initial pose is close to (0, 0, 0) on your map, not the (−4.5, −3.5) in
 `nav2_params.yaml`.
+
+## Go deeper
+
+- [Module 13 · Localization and mapping](../modules/m13_slam/README.md) builds 2-D lidar SLAM from first principles on bags w1
+  to w3: point-to-line scan matching, keyframes, the pose graph and its Jacobians, loop closure, robust kernels, and the
+  [log-odds occupancy grid](../modules/m13_slam/README.md#occupancy-grid-a-log-odds-counter-per-cell) that slam_toolbox's map is
+  a version of. It also merges w1 to w3 into one multi-session map and compares it with slam_toolbox's.
+- [Module 14 · Motion planning](../modules/m14_planning/README.md) derives the costmap of part C:
+  [inscribed and circumscribed radius](../modules/m14_planning/README.md#from-robot-to-point-inscribed-and-circumscribed-radius),
+  an exact distance transform, inflation, Dijkstra and A* checked against SciPy, and a DWA local planner with a rectangular
+  footprint.
+- [Module 12 · Perception](../modules/m12_perception/README.md) builds the map that part C says Nav2 does not have: a 2.5-D
+  elevation map with a variance per cell, traversability and terrain labels, from a depth camera.
+- [Module 15 · Autonomous navigation](../modules/m15_navigation/README.md) closes the loop in MuJoCo with no ground truth,
+  measures [the contract between planner and controller](../modules/m15_navigation/README.md#the-contract-a-unicycle-behind-a-lag)
+  that Nav2 takes for granted (a unicycle behind a lag), and turns terrain height into cost for steps.
 
 ## Further reading
 

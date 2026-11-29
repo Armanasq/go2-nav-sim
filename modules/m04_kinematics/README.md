@@ -18,6 +18,10 @@ scheme for a foot controller, knowing what each one does at those boundaries.
 (the robot description; the joint speed limits come from its URDF). Linear least squares and the KKT conditions of a convex
 quadratic program at the level of Nocedal and Wright, ch. 12 and 16. Python with NumPy; MuJoCo, Pinocchio and SciPy only for checking.
 
+In the tutorial, [chapter 1, task 1.1](../../docs/01-legged-robot-foundations.md#11-count-the-joints-and-the-mass) counts these
+joints and their limits in the URDF, and [chapter 9, task 1.1](../../docs/09-state-estimation.md#11-write-down-the-stance-foot-model)
+builds leg odometry on this module's forward kinematics and Jacobian.
+
 ## Theory
 
 Each leg is a serial chain base → hip → thigh → calf → foot with one hinge per body. With $p_i$, $R_i$ the fixed offset of body
@@ -204,8 +208,9 @@ It equals the distance when the target violates one boundary at a time and the h
 reachable point. The thigh limits do bind for targets above the thigh joint, mostly ahead of it: they cut one connected unreachable region
 between the hole and the outer sphere in the workspace figure. `validate.py` checks $\delta$ against a direct minimisation of $\lVert\text{fk}(q) - p\rVert$ over the joint box (scipy
 L-BFGS-B, 12 random starts) at three sets of points: the 56 unreachable sample points of the two test paths below (outer sphere and
-cylinder), 14 points 0.06 m from the thigh joint with the foot below it (inner sphere, $q_1$ = 0 and 0.5 rad), and 2 points above and
-slightly behind the thigh joint, inside that region, where $\delta$ is only a bound. The experiments report each method's error minus $\delta$ ("excess error").
+cylinder), 14 points 0.06 m from the thigh joint with the foot below it (inner sphere, $q_1$ = 0 and 0.5 rad), and 2 points inside the
+hole, above and slightly behind the thigh joint, just below that region, where the nearest point of the inner sphere is unreachable
+and $\delta$ is only a bound. The experiments report each method's error minus $\delta$ ("excess error").
 On the test paths $\delta$ is exact, so the excess error is 0 for the best feasible method.
 
 ### Differential inverse kinematics
@@ -325,6 +330,7 @@ Design choices:
 ```bash
 modules/fetch_go2.sh                                       # once: Go2 MJCF from MuJoCo Menagerie at a pinned commit
 .venv-modules/bin/python modules/m04_kinematics/validate.py          # --n 1000 per leg; --no-media skips the video
+.venv-modules/bin/python modules/m04_kinematics/validate.py --pitfalls-only   # only the two broken-on-purpose runs, about 4 s
 .venv-modules/bin/python -m pytest -q modules/m04_kinematics
 ```
 
@@ -439,26 +445,27 @@ Every row is backed by `checks.<key>` in `results.json`. These thresholds were w
 been inspected, so unlike those of the first two levels they were not set blind. The last column says what each threshold rests on.
 "Tolerance" rows use the numerical-agreement tolerance of the intermediate level and do not depend on the prototype. "By
 construction" rows test a property the QP box guarantees, so they check that the solver returns a feasible step and cannot miss
-unless the code is wrong. "Post-hoc" rows have no basis other than the prototype measurement and should be read as regression
-bounds, not as independent acceptance criteria.
+unless the code is wrong. Rows marked "reproduction check" have no basis other than the prototype measurement: the threshold was
+chosen after the prototype's value had been seen (post-hoc), so a pass says the full run reproduced the prototype, not that the method met
+an independent requirement. Read them as regression bounds.
 
 | Check | Measured | Acceptance | Source | Threshold basis |
 |---|---|---|---|---|
 | Active-set QP vs `lsq_linear` (BVLS), 2000 random problems, max abs. difference | 1.2e-14 | < 1e-9 | `qp_vs_lsq_linear_max` | tolerance |
 | KKT residual (stationarity, $\mu \ge 0$, complementarity, feasibility), max | 4.3e-18 | < 1e-9 | `qp_kkt_residual_max` | tolerance |
-| Active-set iterations, max over random problems and both paths | 9 | ≤ 10 | `qp_max_iterations` | post-hoc (prototype: 9) |
+| Active-set iterations, max over random problems and both paths | 9 | ≤ 10 | `qp_max_iterations` | reproduction check (prototype: 9) |
 | Every QP tick of paths A and B vs `lsq_linear`, max abs. difference | 8.3e-16 rad | < 1e-9 rad | `qp_ticks_vs_lsq_linear_max` | tolerance |
 | $\delta(p)$ vs multi-start L-BFGS-B, 56 unreachable points of paths A and B, max abs. difference | 8.6e-17 m | < 1e-6 m | `workspace_distance_vs_scipy_max_m` | tolerance |
 | $\delta(p)$ vs multi-start L-BFGS-B, 14 points inside $\rho_\min$ below the thigh joint, max abs. difference | 6.3e-17 m | < 1e-6 m | `workspace_distance_folded_vs_scipy_max_m` | tolerance, set before this run |
 | Path A, QP joint-limit violation | 0 rad | < 1e-12 rad | `boundary_qp_limit_violation_rad` | by construction |
-| Path A, QP foot error over reachable ticks, RMS | 3.4 µm | < 0.1 mm | `boundary_qp_rms_error_reachable_m` | post-hoc |
-| Path A, QP excess error, max | 6.2 µm | < 1 mm | `boundary_qp_excess_error_max_m` | post-hoc |
+| Path A, QP foot error over reachable ticks, RMS | 3.4 µm | < 0.1 mm | `boundary_qp_rms_error_reachable_m` | reproduction check |
+| Path A, QP excess error, max | 6.2 µm | < 1 mm | `boundary_qp_excess_error_max_m` | reproduction check |
 | Path B, QP largest joint speed / limit | 1 + 4e-16 | ≤ 1 + 1e-9 (rounding margin) | `singular_qp_speed_over_limit_max` | by construction |
-| Path B, QP foot error over reachable ticks, RMS | 0.118 mm | < 1 mm | `singular_qp_rms_error_reachable_m` | post-hoc |
-| Path B, QP excess error, max | 1.33 mm | < 5 mm | `singular_qp_excess_error_max_m` | post-hoc |
-| Figure-eight, QP joint reference: FK vs path, max | 4.0 µm | < 0.1 mm | `fig8_ik_max_error_m` | post-hoc |
-| Figure-eight in MuJoCo, foot vs path, RMS | 3.86 mm | < 5 mm | `fig8_mujoco_rms_error_m` | post-hoc |
-| Figure-eight in MuJoCo, foot vs path, max | 5.84 mm | < 10 mm | `fig8_mujoco_max_error_m` | post-hoc |
+| Path B, QP foot error over reachable ticks, RMS | 0.118 mm | < 1 mm | `singular_qp_rms_error_reachable_m` | reproduction check |
+| Path B, QP excess error, max | 1.33 mm | < 5 mm | `singular_qp_excess_error_max_m` | reproduction check |
+| Figure-eight, QP joint reference: FK vs path, max | 4.0 µm | < 0.1 mm | `fig8_ik_max_error_m` | reproduction check |
+| Figure-eight in MuJoCo, foot vs path, RMS | 3.86 mm | < 5 mm | `fig8_mujoco_rms_error_m` | reproduction check |
+| Figure-eight in MuJoCo, foot vs path, max | 5.84 mm | < 10 mm | `fig8_mujoco_max_error_m` | reproduction check |
 | Video under 6 MB | 249 kB | < 6 MB | `media_mp4_under_6MB` | MODULE_SPEC limit |
 
 The $\delta$ check at 2 points above and slightly behind the thigh joint, where the thigh limits bind, is reported but has no threshold:
@@ -466,7 +473,8 @@ $\delta$ = 18.8 mm against 26.5 mm and 25.9 mm from L-BFGS-B (`advanced.workspac
 the distance by up to 7.7 mm, as a lower bound may.
 
 Of the 28 checks of the three levels (`results.json`, `checks`), 27 pass. `closed_vs_numerical_agree_min` misses (0.998 against
-1.0, intermediate level). Eight of the 16 advanced rows are post-hoc.
+1.0, intermediate level). Eight of the 16 advanced rows are reproduction checks: 8 of the 27 passes show
+that the full run reproduced the prototype, not that a threshold set beforehand was met.
 
 Method comparison, path A (`advanced.boundary.methods`). Speeds are the largest over the run, in rad/s (hip, thigh, knee):
 
@@ -517,8 +525,8 @@ While the target is inside the cylinder, unconstrained DLS (grey) scatters away 
 
 [Video: figure-eight, 7 s](media/figure_eight.mp4). The amber beads are the reference path, and the translucent sphere is the current target.
 
-Regression tests: `.venv-modules/bin/python -m pytest -q modules/m04_kinematics` (20 tests in `test_kinematics.py`, 6 in
-`test_diffik.py`, same thresholds as the tables).
+Regression tests: `.venv-modules/bin/python -m pytest -q modules/m04_kinematics` (20 tests in `test_kinematics.py`, 7 in
+`test_diffik.py`, same thresholds as the tables; the seventh asserts the two experiments of Pitfalls and checks).
 
 ## Failure analysis
 
@@ -615,6 +623,185 @@ point, not the sphere centre minus the radius.
 
 If FK disagrees with MuJoCo, check in this order: quaternion convention (MuJoCo stores w, x, y, z), whether the joint sits at
 the body origin, and whether the foot is taken as the geom centre or the body origin.
+
+## Pitfalls and checks
+
+The leg's forward kinematics and Jacobian are used again by every later layer: the contact Jacobian of the dynamics
+([module 05](../m05_dynamics/README.md)), the stance torque $\tau = g - J^\top F$ of the controllers, and leg odometry in
+[chapter 9](../../docs/09-state-estimation.md#11-write-down-the-stance-foot-model). A mistake here does not stay here, so this
+section lists what to fix before writing code, the checks that catch the usual mistakes, and two mistakes made on purpose.
+
+### Conventions to fix before writing code
+
+- Frame and foot point. Every position in this module is in the base frame, from the base origin. The foot is the centre of
+  the foot sphere (radius 0.022 m), not the calf body origin and not the contact point. Standing, that centre sits 9.4 mm (front)
+  and 9.1 mm (rear) above the floor (`intermediate.statics.legs.<leg>.foot_centre_height_m`), so a foot "height error" of about a
+  centimetre against the floor is MuJoCo's soft contact, not the kinematics.
+- Mirrored legs. The right legs have $d = -0.0955$ m, the rear legs a negative hip $x$, and the rear thigh range is
+  [−0.5236, 4.5379] rad instead of the front one. A leg written by flipping signs of another by hand is the usual source of a
+  leg that is right in FK and wrong in IK. `Leg` reads all four from the MJCF instead.
+- Joint signs. The axes are $+x$, $+y$, $+y$. A positive thigh angle turns the leg backwards about $+y$ (the knee moves
+  towards $-x$), and the knee angle is always negative: the Go2's knee bends only backwards (closed form, knee branch).
+- Units. The MJCF declares `angle="radian"` (`compiler` element of `assets/unitree_go2/go2.xml`); the URDF speed limits are in
+  rad/s. The Jacobian is in m/rad, $\det J$ in m³ and the damping $\lambda$ in m/rad. A $\lambda$ taken from a paper about a
+  longer arm, or one written per degree, is a different damping.
+- Torque sign. $\tau = J^\top f$ holds for the force $f$ the foot applies to the ground. With the ground reaction $F$ on the
+  foot it is $\tau = g(q) - J^\top F$. With $+J^\top F$ instead, the front-left prediction of the statics table becomes
+  $(1.075 + 1.964,\ 0.412 - 0.631,\ -0.288 - 6.211) = (3.039,\ -0.219,\ -6.499)$ N m against MuJoCo's
+  $(-0.889,\ 1.044,\ 5.922)$ N m (arithmetic on `intermediate.statics.legs.FL`): the knee torque changes sign, and the residual
+  is 12.4 N m instead of 2.4e-6 N m.
+
+### Quick sanity checks, in this order
+
+1. FK at the `home` keyframe puts the FL foot centre at (0.192157, 0.142000, −0.266373) m (worked example). If $y$ is not
+   $0.0465 + 0.0955 = 0.142$ m, a lateral offset is wrong.
+2. The Jacobian agrees with central differences ($h = 10^{-6}$) to about 1e-10 (`jac_vs_finite_diff_max`). An error of the
+   order of the link length times the step usually means a column uses the origin or axis of the wrong joint.
+3. At the standing pose $\det J = -0.011795$ m³ and the condition number is 2.38. A value near zero there means the foot point
+   or $d$ is wrong.
+4. Closed-form IK of FK($q$) returns $q$ to 1e-13 rad and the target to 1e-16 m (`closed_form_max_q_error_rad`,
+   `closed_form_max_fk_residual_m`).
+5. No IK solution exists farther than $\rho_\max$ = 0.40151 m or closer than $\rho_\min$ = 0.13159 m from the hip origin.
+6. Standing, the vertical contact forces sum to $mg$ = 149.175 N, and $g(q) - J^\top F$ with MuJoCo's damping force reproduces
+   MuJoCo's actuator torques (statics table).
+
+### Healthy and broken plots
+
+- `tracking_boundary`, upper panel. While the target is outside the workspace, a healthy constrained method lies on the dashed
+  distance-to-workspace line. A trace below the line means a joint limit was broken (lower panel: the knee above −0.838 rad). A
+  trace above it means the method moves the foot away from the target, as clipped DLS does.
+- `tracking_singular`, lower panel. The amber line is the 30.1 rad/s hip and thigh limit. The QP's blue trace flat on it while
+  the target is inside the cylinder is the chatter of Failure analysis, not a numerical failure: the foot stays on the boundary.
+  DLS with $\lambda$ = 0.01 at about 200 rad/s and the pseudo-inverse at up to $10^7$ rad/s are what a missing speed bound looks
+  like (path B table).
+- With a periodic reference, a healthy closed loop gives an error that repeats every period. An error that grows over the run
+  is integration without feedback (first experiment below).
+
+### Choosing the damping from the speed limit
+
+The damped gain along a singular direction is at most $1/(2\lambda)$ (Differential inverse kinematics). If one tick's step may
+not exceed what the speed limit allows,
+
+$$\frac{\lVert e\rVert}{2\lambda} \le \dot q_\max\,\Delta t \quad\Rightarrow\quad \lambda \ge \frac{\lVert e\rVert}{2\,\dot q_\max\,\Delta t} .$$
+
+On the figure-eight the reference moves at most 0.390 m/s (`pitfalls.open_loop_diffik.ref_speed_max_m_s`), so
+$\lVert e\rVert \le 0.390 \times 0.002 = 0.78$ mm per tick, and with $\dot q_\max \Delta t = 30.1 \times 0.002 = 0.0602$ rad,
+$\lambda \ge 0.00078 / (2 \times 0.0602) = 0.0065$ m/rad. The $\lambda$ = 0.01 used here meets it for reachable targets. For the
+19.3 mm error of path B's unreachable targets the same rule asks for $\lambda \ge 0.0193 / 0.1204 = 0.16$ m/rad, which would cost
+accuracy everywhere; the speed bound in the QP, or projecting the target onto the workspace, is the better tool there.
+
+### Break it on purpose
+
+`validate.py --pitfalls-only` reruns the two experiments below in about 4 s and adds the key `pitfalls` to `results.json`
+without changing the other keys; a full run computes it too. `test_pitfalls_open_loop_drift_and_missing_foot_offset` in
+`test_diffik.py` asserts both effects.
+
+#### Open-loop differential IK
+
+The closed loop of this module measures, every tick, where the commanded angles put the foot. An open loop only adds up the
+commanded increments, as dead reckoning does. I changed one line: the task displacement became
+$e_k = p_\text{ref}(t_{k+1}) - p_\text{ref}(t_k)$ instead of $p_\text{ref}(t_{k+1}) - p(q_k)$, on the 7 s figure-eight, purely
+kinematic, with the same QP.
+
+Why it drifts: write one step with its Taylor remainder,
+
+$$p(q_k + \Delta q_k) = p(q_k) + J(q_k)\,\Delta q_k + r_k,\qquad
+r_k = \frac12 \sum_{i,j} \frac{\partial^2 p}{\partial q_i\,\partial q_j}\,\Delta q_{k,i}\,\Delta q_{k,j} + O\big(\lVert\Delta q_k\rVert^3\big),$$
+
+and write the step the QP returns when no bound is active. It minimises $\lVert J\Delta q - e\rVert^2 + \lambda^2\lVert\Delta q\rVert^2$,
+so $\Delta q_k = J^\top (JJ^\top + \lambda^2 I)^{-1} e_k$ and
+
+$$J\,\Delta q_k = JJ^\top (JJ^\top + \lambda^2 I)^{-1} e_k = e_k - d_k,\qquad d_k = \lambda^2 (JJ^\top + \lambda^2 I)^{-1} e_k ,$$
+
+where $d_k$, the damping residual, is the part of $e_k$ the damped step leaves undone; it vanishes as $\lambda \to 0$. With the
+error $\varepsilon_k = p(q_k) - p_\text{ref}(t_k)$, the closed loop gives
+
+$$\varepsilon_{k+1} = p(q_k) + \big(p_\text{ref}(t_{k+1}) - p(q_k)\big) - d_k + r_k - p_\text{ref}(t_{k+1}) = r_k - d_k ,$$
+
+one tick's remainder and one tick's damping residual, nothing older. The open loop gives
+
+$$\varepsilon_{k+1} = p(q_k) + \big(p_\text{ref}(t_{k+1}) - p_\text{ref}(t_k)\big) - d_k + r_k - p_\text{ref}(t_{k+1}) = \varepsilon_k + r_k - d_k = \varepsilon_0 + \sum_{i=0}^{k} (r_i - d_i) ,$$
+
+the sum of every remainder and every residual so far.
+
+Size of one remainder: a second derivative of the foot position with respect to two hinge angles is a double cross product with
+the joint axes, no longer than the distance from the axis to the foot, at most about 0.4 m here. The step is at most
+$\lVert e\rVert/\sigma_\min = 0.78\,\text{mm} / 0.133\,\text{m/rad} = 5.9$ mrad, with $\sigma_\min$ = 0.133 m/rad the smallest
+singular value of $J$ at the standing pose (`sigma_J_stand_m_rad`), so $\lVert r_k\rVert$ is at most of the order of
+$\tfrac12 \times 0.4 \times 0.0059^2 = 7\,\mu$m.
+
+Size of one damping residual: in the singular basis of $J$, $d_k$ is $e_k$ with each component scaled by
+$\lambda^2/(\sigma_i^2 + \lambda^2)$. In the closed loop $e_k$ is the reference step plus a few micrometres of $-\varepsilon_k$,
+so $\lVert e_k\rVert \le 0.78$ mm. Along the weakest direction, at $\lambda$ = 0.01 m/rad,
+
+$$\frac{\lambda^2}{\sigma_\min^2 + \lambda^2}\,\lVert e\rVert = \frac{1.0\times10^{-4}}{0.0177 + 1.0\times10^{-4}} \times 0.78\,\text{mm} = 0.0056 \times 0.78\,\text{mm} = 4.4\,\mu\text{m},$$
+
+and along the strongest ($\sigma$ = 0.317 m/rad) it is 0.78 µm. At $\lambda$ = 1e-6 the factor is $6\times10^{-11}$, so $d_k$ is
+gone and only $r_k$ is left.
+
+What I measured (`pitfalls.open_loop_diffik`):
+
+| Error after | 1 s | 3 s | 5 s | 7 s |
+|---|---|---|---|---|
+| closed loop, $\lambda$ = 0.01 | 4.04 µm | 4.04 µm | 4.04 µm | 4.04 µm |
+| closed loop, $\lambda$ = 1e-6 | 1.63 µm | 1.66 µm | 1.66 µm | 1.66 µm |
+| open loop, $\lambda$ = 0.01 | 0.40 mm | 0.81 mm | 1.21 mm | 1.63 mm |
+| open loop, $\lambda$ = 1e-6 | 0.17 mm | 0.62 mm | 1.09 mm | 1.55 mm |
+
+The closed loop with $\lambda$ = 1e-6 measures the largest single remainder directly: 1.66 µm (`closed_loop_lam_1e-6`), a
+quarter of the 7 µm bound, which takes every factor at its maximum at once. With $\lambda$ = 0.01 the closed loop holds 4.04 µm,
+the remainder plus a damping residual that can reach 4.4 µm, so most of those 4.04 µm are damping lag, the price of $\lambda$,
+and not linearisation error. Both stay bounded because every tick starts again from the measured error.
+
+The open loop ramps at about 0.2 mm/s with no sign of levelling off. I expected the damping to cause most of that drift, as it
+does in the closed loop. It does not: with $\lambda$ = 1e-6 the drift after 7 s is 1.55 mm instead of 1.63 mm, so the damping
+adds 0.07 mm and the remainders are the rest. The ramp is 1.55 mm over 3500 ticks, 0.44 µm per tick on average, about a quarter
+of the largest single remainder. A likely reason the two terms differ (my inference; neither was logged tick by tick): $d_k$ is
+linear in the reference step, which reverses direction around the closed figure-eight, so residuals of opposite sign cancel;
+$r_k$ is quadratic in $\Delta q_k$, keeps its sign when the step reverses, and only partly cancels as $J$ and the curvature
+change along the path.
+
+The same structure is the drift of leg odometry in chapter 9: a sum of small per-step errors that nothing measures. Here the
+correction is free, because FK of the commanded angles is exact. In odometry it needs a second sensor (lidar there,
+[module 11](../m11_estimation/README.md) for the filters).
+
+#### Foot taken straight below the knee
+
+The Go2's foot sphere sits 2 mm behind the calf's axis ($f_x$ = −0.002 m). I set $f = (0, 0, -l_2)$ in a copy of `Leg`, kept
+the length $l_2$, solved the closed-form IK with that copy, and computed the foot with the real leg.
+
+The copy has the same $l_2$, so its law of cosines is $\cos q_3' = D$ with the same $D$, and $q_3' = -\arccos D = q_3 + \gamma$.
+Because $f = R_y(\gamma)\,(0, 0, -l_2)$, the copy's knee-to-foot vector $R_y(q_3')(0, 0, -l_2) = R_y(q_3 + \gamma)(0, 0, -l_2)$ equals the real
+$R_y(q_3) f$, so the thigh and hip angles come out the same as the true ones. On the real leg the knee angle $q_3 + \gamma$
+turns the real knee-to-foot vector by $\gamma$ about the knee axis, which moves the foot along a chord of length
+
+$$2\,l_2 \sin\frac{\gamma}{2} = 2 \times 0.2130094 \times \sin(0.0046947) = 2.0000\ \text{mm},$$
+
+independent of the target.
+
+What I measured on 1000 random FL configurations (`pitfalls.no_foot_offset`): for the 993 with a solution the foot error was
+2.0000220 mm at its largest and at its smallest, equal to the chord to 1e-15 m. The hip and thigh errors were 3.6e-14 and 1.5e-14 rad,
+and the knee error 9.3894 mrad, which is $\gamma$. The other 7 targets had no in-limit solution in the copy, because the shift by
+$\gamma$ pushed the knee past its limit. I did not expect the error to be exactly the same for every target; the derivation above
+is why.
+
+2 mm is smaller than the 12.6 to 12.9 mm by which the soft contact lets the foot centre sink, so a plot of foot height against the floor
+would not show this mistake. The first row of the validation table would: FK against MuJoCo agrees to 2.4e-16 m when the offset
+is in the model, and with the copy it would differ by the same 2 mm chord (from the derivation; not run).
+
+### How to debug a leg that does not track
+
+1. Freeze the controller. Set $q$ by hand and compare `fk` with MuJoCo's `geom_xpos` of the foot. This separates the model
+   from the controller.
+2. At the failing $q$, compare $J$ with central differences.
+3. Print $\sigma_\min$ of $J$ along the path. Below about 0.02 m/rad (the $\varepsilon$ of the adaptive damping) the damped gain is
+   close to its peak $1/(2\lambda)$ and the steps become large.
+4. Print $e$. If it is a reference minus a reference, the loop is open (experiment above).
+5. List the active bounds of the QP (the constraints with $\mu_i > 0$). A joint pinned at its speed bound while the foot does not
+   move is the chatter case.
+6. In MuJoCo, double the PD gains. If the error halves, it is PD lag (figure-eight), not kinematics.
+7. If FK disagrees with MuJoCo, check the quaternion order, whether each joint sits at its body origin, and which point is taken
+   as the foot (Failure analysis, earlier levels). If IK and FK disagree by a constant 2 mm, the foot offset is missing.
 
 ## References
 

@@ -52,6 +52,9 @@ validated, intermediate and advanced partial).
   offline loss that can look fine while the robot falls.
 - [Module 04](../m04_kinematics/README.md) and [module 08](../m08_balance/README.md) through module 09.
 - Maths: the chain rule, expectations of Gaussian random variables, least squares. No machine-learning background assumed.
+- Tutorial: [chapter 1](../../docs/01-legged-robot-foundations.md) compares CHAMP, convex MPC and an RL policy behind one
+  `/cmd_vel`, and [chapter 7](../../docs/07-make-it-walk.md) drives CHAMP's trot; this module builds a learned controller
+  of that kind on the MuJoCo Go2, cloned from module 09 and then tuned by black-box RL.
 
 ## Theory
 
@@ -459,7 +462,7 @@ Reading the table:
   numbers took module 09 from 0.0143 to 0.0030 m/s mean error, slightly better than module 10's MPC (0.0035 m/s), and from
   3 sweep falls to 0. ES took the student from 0.0145 to 0.0087 m/s.
 - The student is 217 times cheaper to evaluate than the controller it copies (9.9 µs against 2.16 ms, same process,
-  `load_average_intermediate` 13 to 17). That is the practical reason learned policies run on robots with small
+  `load_average_intermediate` 13 to 18). That is the practical reason learned policies run on robots with small
   computers. A QP that cannot meet its deadline is a failure mode a forward pass of fixed size does not have.
 
 Colours in all figures: model-based controllers violet (module 09 solid, module 09 with the CEM gait hatched or dashed,
@@ -605,7 +608,7 @@ the job, and DAgger's own fall count is the cheapest honest signal available. I 
 ($\beta$ = 0.5, 0.25, 0.1, 0, 0, 0, as in my prototype) and the row `dagger_profile_falls` before run 2. In run 2 the
 training falls per round went 0, 1, 4, 2, 0, 0, the profile test gave 0 falls of 10, and the video did not fall.
 
-The validation loss is not a progress measure across rounds: it went 0.057, 0.096, 0.102, 0.077, 0.071 (rounds 2 to 6)
+The validation loss is not a progress measure across rounds: it went 0.0572, 0.0960, 0.102, 0.0765, 0.0711 (rounds 2 to 6, `dagger_rounds[k].val`)
 because each round adds harder states. Judge DAgger by closed-loop falls.
 
 ### Missed: ES improved the training return by 2.9%, not 20%
@@ -637,11 +640,11 @@ were the same. The η = 0.005 run reproduced run 2's training curve exactly (lar
 
 | η | training return, start → 15 steps | ratio | per-step gain, steps 1 / 1–5 / 11–15 | held-out return (4 s), falls | final $\|\theta\|$ |
 |---|---|---|---|---|---|
-| 0.005 (module) | 801.9 → 825.1 | 1.029 | 1.16 / 1.74 / 1.42 | 1131.1 → 1211.3, 1 → 1 | 0.350 |
-| 0.02 | 801.9 → 854.2 | 1.065 | 4.49 / 4.94 / 2.11 | 1131.1 → 1371.4, 1 → 0 | 1.369 |
+| 0.005 (module) | 801.9 → 825.1 | 1.029 | 1.16 / 1.65 / 1.42 | 1131.1 → 1211.3, 1 → 1 | 0.350 |
+| 0.02 | 801.9 → 854.2 | 1.065 | 4.49 / 5.16 / 2.11 | 1131.1 → 1371.4, 1 → 0 | 1.369 |
 
 Sources: `probes.es_eta_x4.eta_x1` and `.eta_x4` (`curve[k].train`, `test0`, `test1`, `train_ratio`); per-step gains
-are differences of the curve. Each run took 142 to 148 s at a 1-min load average of 3.4 to 7.8 (`t_s`,
+are differences of the curve: step $k$ gains `curve[k].train − curve[k−1].train`, with `curve[0]` the start ($it$ = −1). Each run took 142 to 148 s at a 1-min load average of 3.4 to 7.8 (`t_s`,
 `load_average_*`).
 
 Reading it with the first-order model. Adam's first step is $\eta\,\mathrm{sign}(\hat g)$ per coordinate (Theory), and later
@@ -651,7 +654,7 @@ $$ \Delta F \approx g^\top \Delta\theta = \eta \sum_i |g_i|\, s_i, \qquad s_i = 
 
 which is proportional to η as long as the step stays where $F$ is close to linear. The first step bears that out: 4.49
 against 1.16, a ratio of 3.9 for a 4 times larger η, with identical perturbations. Over steps 1 to 5 the ratio falls to
-2.8 and over steps 11 to 15 to 1.5. The small-η run still gains about the same per step at the end as at the start, so
+3.1 and over steps 11 to 15 to 1.5. The small-η run still gains about the same per step at the end as at the start, so
 it was limited by its step budget, not by the direction. The large-η run has $\|\theta\|$ = 1.37 and is past the region
 where one step's gain scales with η (my reading: curvature of $F$, and less headroom under the 937.5 ceiling). So η
 explains a factor of about 2.3 in the gain (6.5% against 2.9%), and the ceiling explains why no η reaches 20%. The larger

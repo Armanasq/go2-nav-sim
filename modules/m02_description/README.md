@@ -34,6 +34,9 @@ back and travel 1.047 rad further going forward.
 from `diaginertia` and `quat`, and tree forward kinematics (`anatomy.fk`), all reused here. Maths: rigid-body inertia as a
 second moment of mass, eigenvalues of a symmetric matrix, linear least squares and the singular value decomposition.
 
+Chapter that uses this module: [chapter 6, import the Go2](../../docs/06-import-the-go2.md) reads the same xacro files,
+joint limits and collision shapes in RViz; this module compares them number by number with the MJCF.
+
 ## Theory
 
 Notation: for body $i$, $m_i$ is its mass, $c_i$ its centre of mass in the body frame, $I_i$ its rotational inertia about $c_i$ in
@@ -200,11 +203,54 @@ Design choices and their reason:
   The torques read are `actuator_force` at the end, the joint angles `qpos`: what torque sensing and encoders would report.
 - MuJoCo and Pinocchio are not called in `description.py` except to read collision geom sizes from a compiled model.
 
+### Pitfalls and checks
+
+Conventions that differ between the two formats, each handled in `description.py` or `anatomy.py`:
+
+| Item | URDF | MJCF |
+|---|---|---|
+| inertia | six entries `ixx` ... `izz` about the centre of mass, in the `<inertial><origin>` frame: rotate with $I = R\,\bar I R^\top$ | `diaginertia` plus `quat`: $I = R\,\mathrm{diag}(d)\,R^\top$ |
+| orientation of a frame | `rpy`, fixed axes, $R = R_z R_y R_x$ | `quat` w x y z, or `euler` with the `eulerseq` of `<compiler>` |
+| angles | radians always | degrees unless `<compiler angle="radian"/>` (go2.xml sets radians) |
+| fixed joints | kept as links; simulators lump them (this module's `lump`) | no fixed joints: a body without a joint is welded to its parent |
+| leg names | `lf`, `rf`, `lh`, `rh` with `hip`, `upper_leg`, `lower_leg` in the Gazebo stack | `FL`, `FR`, `RL`, `RR` with `hip`, `thigh`, `calf` |
+| rotor inertia | no field | `armature` |
+
+Further pitfalls:
+
+- A right leg written by hand from the left one needs $c_y$, $I_{xy}$ and $I_{yz}$ negated, and nothing else. The validity
+  tests (positive definite, triangle inequality, pseudo-inertia) cannot catch a sign left unflipped, because the broken link
+  is still a possible body. Only the mirror check or a torque measurement can. Failure analysis below breaks it on purpose.
+- A link can pass every validity test and still be implausible: the 1 g IMU link with $10^{-4}\,\mathbb 1$ kg m² needs a
+  radius of gyration of 0.316 m. Compare $\sqrt{d_{\max}/m}$ with the link's own size.
+- A zero-mass link is fine when a fixed joint merges it into its parent and invalid when it is a moving body; check after
+  lumping, not only per `<inertial>` block (the two Unitree sensor frames).
+- `<gazebo reference>` names must match a link name exactly; three in `gazebo.xacro` do not, and nothing reports it.
+- Static torque identification reads friction as gravity. Approach every pose from both sides, or hold until the friction
+  loss has crept away (Failure analysis).
+
+Units: URDF and MJCF are both SI: kg, m, kg m², N m, rad, rad/s. Xacro properties in `const.xacro` carry no units, so a
+value typed in millimetres or grams is accepted.
+
+What a healthy plot looks like against a broken one:
+
+- Gravity torque differences between two descriptions of the same robot (gravity torque figure) spread over several joints
+  in proportion to the parameter that differs (the calf mass shows at all three joints of every leg). A single joint of a
+  single leg with a constant offset is the signature of a centre of mass error along that joint's lever arm, as in the
+  mirror experiment below.
+- Identification residuals that are centred on zero with both approach sides, and shifted by about the friction loss with one
+  side (friction figure).
+
+Quick sanity checks for a new description: the total mass (15.2064 kg MJCF, 15.098 kg Gazebo URDF); the mirror error of
+every left-right pair (0 in the MJCF; 1.40 mm on the Gazebo URDF's calves); the whole-robot centre of mass at the stand pose
+between the feet; every hinge axis a unit vector; the regressor rank of one leg 6.
+
 ## Experiment
 
 ```bash
 .venv-modules/bin/python modules/m02_description/validate.py          # 106 s at load average 58 (shared machine), writes everything
-.venv-modules/bin/python -m pytest -q modules/m02_description          # 7 tests, 13 s
+.venv-modules/bin/python -m pytest -q modules/m02_description          # 8 tests, 4 s on the run for this section
+.venv-modules/bin/python modules/m02_description/validate.py --break-only   # only the break-it experiment of Failure analysis
 ```
 
 Inputs: `go2_gazebo.urdf` (xacro output, regenerated and compared when ROS is present), `src/third_party/.../urdf/go2_description.urdf`,
@@ -355,6 +401,73 @@ directions, and nothing here models that.
 of mass 0 and inertia 0 (`intermediate.invalid_inertias_list`). A zero tensor is not positive definite, so the test counts them.
 Both hang from the base by fixed joints, so they add nothing after lumping, and the Unitree file's lumped bodies pass every test.
 The criterion was written as "every `<inertial>` block", and it stays missed.
+
+### Break it on purpose: the right thigh with the left thigh's centre of mass
+
+Intuition: a mirrored leg is the same part seen in a mirror, so its centre of mass sits on the other side of the leg's own
+plane. Forget to flip that one coordinate and the right thigh's mass hangs 22 mm on the wrong side. Nothing in the inertia
+looks wrong, but gravity now pulls that thigh sideways the wrong way.
+
+Derivation. The mistake sets $c_{\text{FR thigh}} = c_{\text{FL thigh}}$ instead of $S\,c_{\text{FL thigh}}$, a change of
+
+$$
+\Delta c = c_{\text{FL}} - S c_{\text{FL}} = (0,\; 2 c_y,\; 0),\qquad \Delta h = m\,\Delta c,\qquad c_y = -0.0223 \text{ m},\; m = 1.152 \text{ kg}.
+$$
+
+The holding torque is linear in the mass parameters, $\tau = Y(q, g)\,\pi$, so the error is $Y\,\Delta\pi$ with only the
+$h_y$ column of the FR thigh non-zero. From the regressor, $Y_{k, h_y} = -g \cdot (s_k \times R_{\text{thigh}} e_y)$ for the
+hinges $k$ that move the thigh: hip abduction and the thigh joint itself (the knee is below it). The thigh joint's axis is
+the thigh's own $e_y$, and $s \times e_y = 0$, so only the hip abduction row changes. Its axis is $e_x$, and $R_{\text{thigh}} e_y = R_x(q_1) e_y$ because the thigh rotation
+about $y$ leaves $e_y$ alone:
+
+$$
+\Delta\tau_{\text{hip}} = -g \cdot \big(e_x \times R_x(q_1) e_y\big)\, m\,\Delta c_y = -g \cdot R_x(q_1) e_z\; m\,\Delta c_y
+= g\, m\, \Delta c_y \cos q_1 \quad (g = 9.81 \text{ m/s}^2 \text{ downward}),
+$$
+
+$$
+\lvert\Delta\tau_{\text{hip}}\rvert_{\max} = 2\,m\,\lvert c_y\rvert\,g = 2 \cdot 1.152 \cdot 0.0223 \cdot 9.81 = 0.504 \text{ N m at } q_1 = 0 .
+$$
+
+Units: kg × m × m/s² = N m. The thigh and knee rows see nothing, the hip row sees a torque that depends only on the hip angle.
+
+What I ran (`break_mirror`, results.json `break_it.mirror`; `validate.py --break-only`):
+
+| Quantity | Correct MJCF | Broken FR thigh |
+|---|---|---|
+| mirror error $\lvert c_R - S c_L\rvert$ against FL | 0 | 44.6 mm (`mirror_error_broken_m`) |
+| positive definite, triangle inequality (margin), pseudo-inertia | pass | pass (0.061), pass |
+| fixed base, 500 random level poses (seed 7): FR hip abduction torque error, RMS and max | | 0.475 N m, 0.504 N m |
+| same, FR thigh and knee, and every other leg, max | | 0 N m |
+| stand pose, regressor against MuJoCo's `qfrc_bias` with `body_ipos` edited the same way | | 0.504 N m both, difference 0 |
+| whole-robot centre of mass at the stand pose, shift | | 3.4 mm to the right |
+
+The RMS over random poses, 0.475 N m, is below the 0.504 maximum because the poses draw $q_1$ in $\pm 0.6$ rad and the error
+scales with $\cos q_1$.
+
+Then I stood the floating Go2 on the floor (`sim.stand`, 1.5 s) with the correct and with the broken model and compared the
+joint torques:
+
+| Standing, broken minus correct | FL | FR | RL | RR |
+|---|---|---|---|---|
+| hip abduction (N m) | −0.131 | −0.185 | +0.060 | +0.062 |
+| hip flexion (N m) | +0.035 | −0.032 | −0.011 | +0.013 |
+| knee (N m) | −0.251 | +0.248 | −0.144 | +0.147 |
+| vertical foot force (N), correct 33.43 / 33.43 / 41.16 / 41.16 | 31.88 | 34.96 | 40.39 | 41.95 |
+
+What surprised me is the second table. On a fixed base the error is one number in one joint; standing, it is in every joint
+of every leg, the largest change is at the knees (0.25 N m), and the FR hip, where the error is, shows only 0.185 N m. The
+3.4 mm shift of the centre of mass to the right moves 2.3 N of load from the left feet to the right ones (1.5 N of it at the
+front), the trunk rolls by 0.23°, and the stance redistributes the torque. A comparison of standing torques against a model would point at the knees.
+The fixed-base gravity regressor points at the right place.
+
+Expert notes. The real Gazebo URDF has a mirror error of its own, 1.40 mm on the calves (Validation), a thirty-second of the
+one staged here. With friction loss of 0.2 N m per joint, a single static measurement cannot see a 0.5 N m hip error reliably
+(the friction bias is 40% of it), so a two-sided hold as in the identification above is the minimum. On hardware the first
+check is cheaper: weigh and balance each leg part, or read the CAD; the torque measurement is the check of the assembled
+robot. Module 08 computes the centre of mass and the support polygon from this description, so there a 3.4 mm lateral error
+is a constant roll moment that the controller's feedback has to reject, and the stability margin it computes is off by
+the same 3.4 mm.
 
 ### What the comparison does not cover
 

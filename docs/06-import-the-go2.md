@@ -611,6 +611,99 @@ A positive pitch about y turns +x downwards (REP-103, right hand). With `robot_s
 - Rotation: in RPY (degree) [0.000, 28.648, 0.000]
 ```
 
+## Pitfalls and checks
+
+Inertias that no body can have. Gazebo and MuJoCo accept an inertia tensor that no rigid body has, and a typo in one link can
+show up as a robot that shakes or flies apart, with no error at load time. The test follows from the definition. With the
+link's mass spread over points at $(x, y, z)$ in its centre-of-mass frame,
+
+$$
+I_{xx} = \int (y^2 + z^2)\,dm, \qquad I_{yy} = \int (x^2 + z^2)\,dm, \qquad I_{zz} = \int (x^2 + y^2)\,dm ,
+$$
+
+so every diagonal entry is positive, and
+
+$$
+I_{xx} + I_{yy} = \int (x^2 + y^2 + 2z^2)\,dm \;\ge\; \int (x^2 + y^2)\,dm = I_{zz} .
+$$
+
+The same holds for any pair in the principal axes, so with eigenvalues $\lambda_1 \le \lambda_2 \le \lambda_3$ a physical
+inertia has $m > 0$, $\lambda_1 > 0$ and $\lambda_1 + \lambda_2 \ge \lambda_3$ (equality only for a flat plate). This checks
+the expanded URDF:
+
+```bash
+python3 - <<'EOF'
+import subprocess, numpy as np, xml.etree.ElementTree as ET
+urdf = ET.fromstring(subprocess.run(['xacro', 'src/go2_nav_sim/urdf/go2_nav.xacro'], capture_output=True, text=True).stdout)
+n = bad = 0; total = 0.0
+for link in urdf.iter('link'):
+    i = link.find('inertial')
+    if i is None:
+        continue
+    m = float(i.find('mass').get('value')); a = {k: float(v) for k, v in i.find('inertia').attrib.items()}
+    I = np.array([[a['ixx'], a['ixy'], a['ixz']], [a['ixy'], a['iyy'], a['iyz']], [a['ixz'], a['iyz'], a['izz']]])
+    l1, l2, l3 = np.linalg.eigvalsh(I)                       # ascending
+    n += 1; total += m
+    if not (m > 0 and l1 > 0 and l1 + l2 >= l3):
+        bad += 1; print('invalid:', link.get('name'), m, l1, l2, l3)
+print(f'{n} links with inertia, {bad} invalid, total mass {total:.2f} kg')
+EOF
+```
+
+```
+23 links with inertia, 0 invalid, total mass 15.10 kg
+```
+
+The Unitree URDF of the same robot fails it twice: its `imu` and `radar` frames have zero mass
+([module 02](../modules/m02_description/README.md), `invalid_inertias_all_files` 2 in its `results.json`).
+
+The models disagree with each other. The lumped Gazebo calf is 0.214 kg where the MuJoCo Menagerie calf is 0.241352 kg
+(module 02), the knee effort limit is 35.55 N·m against 45.43 N·m, and the hind thigh ranges differ
+([chapter 1](01-legged-robot-foundations.md#pitfalls-and-checks)). A number taken from one model is not a property of the
+Go2.
+
+Conventions.
+
+- URDF `rpy="r p y"` is roll about the fixed x axis, then pitch about y, then yaw about z: $R = R_z(y)\,R_y(p)\,R_x(r)$. A
+  positive pitch turns +x downwards, so the Exercise's `tof_link` with `rpy="0 0.5 0"` looks 28.6° below the horizon.
+- Units in a URDF are metres, kilograms, kg·m², radians, N·m and rad/s. A mesh exported in millimetres needs
+  `scale="0.001 0.001 0.001"`; this robot's meshes are drawn at the right size in RViz (Task 2.1), which is the check.
+- Joint, link and controller names must match in three files (Task 5.3). A wrong link name crashed CHAMP with only
+  `Segmentation fault`; a wrong joint name started without any error.
+
+Quick checks, each under a second, before starting Gazebo:
+
+```bash
+check_urdf <(xacro src/go2_nav_sim/urdf/go2_nav.xacro) | head -3
+```
+
+```
+robot name is: go2
+---------- Successfully Parsed XML ---------------
+root Link: base_link has 4 child(ren)
+```
+
+Then the inertia check above, and `ros2 topic info /joint_states --no-daemon` showing `Publisher count: 1` once something
+publishes joint states (a leftover slider window makes it 2, Task 2.3). In RViz the collision view (Task 3.1) shows a box for
+the trunk and a sphere per foot. The calf boxes touch the floor too once the spheres have sunk in, the 12 mm of
+[chapter 1](01-legged-robot-foundations.md#42-measure-base_footprint-to-base_link).
+
+## Go deeper
+
+- [Module 02, robot description](../modules/m02_description/README.md): parses this stack's URDF with its own code and checks
+  it against Pinocchio and MuJoCo to 1e-14, derives
+  [when an inertia is physically possible](../modules/m02_description/README.md#when-is-an-inertia-physically-possible) from
+  the pseudo-inertia, and identifies the calf mass from static torques.
+- [Module 01, anatomy](../modules/m01_anatomy/README.md#reading-an-mjcf-file): the same robot read from its MJCF, the format
+  MuJoCo uses in place of URDF.
+- [Module 05, dynamics](../modules/m05_dynamics/README.md): what the masses and inertias of this chapter become, the mass
+  matrix and the gravity torques.
+- [Module 07, low-level control](../modules/m07_control/README.md#joint-pd-as-a-second-order-system): what PD gains such as
+  the `p: 100.0, d: 1.0` of `ros_control.yaml` do to one joint, worked as a second-order system on the MuJoCo leg.
+- [Module 03, simulation](../modules/m03_simulation/README.md#block-on-an-incline): what the friction 0.6 on the foot spheres
+  means (sliding starts at $\arctan\mu$ = 31°, and a soft contact creeps below it) and how far a soft foot contact sinks
+  ([steady penetration](../modules/m03_simulation/README.md#steady-penetration)), measured on MuJoCo's contact model.
+
 ## Further reading
 
 - ROS 2 documentation, `URDF/Building-a-Visual-Robot-Model-with-URDF-from-Scratch.rst` (humble branch of `ros2/ros2_documentation`).

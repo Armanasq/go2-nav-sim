@@ -222,5 +222,56 @@
   "media_mp4_under_6MB": true
  },
  "passed": 24,
- "total": 27
+ "total": 27,
+ "break_it": {
+  "point_check": {
+   "base_x_m": 0.0,
+   "camera_z_m": 0.30837250030255803,
+   "valid_pixels": 4160,
+   "ray_norm_range": [
+    1.0001358633308706,
+    1.5234674368581778
+   ],
+   "height_err_min_m": -0.16142296233092768,
+   "height_err_max_m": -4.189651503999636e-05,
+   "height_err_vs_formula_max_m": 4.996003610813204e-16
+  },
+  "correct": {
+   "rmse_const_m": 0.00027892961772191987,
+   "nees_const_mean": 0.9951270239997576,
+   "cover2s_const": 0.9545454545454546,
+   "mean_err_const_m": 6.614464699226203e-06,
+   "maxabs_const_m": 0.0020728782738633766,
+   "slope_flat_interior_median_deg": 0.01659278309853334,
+   "trav_slope_rmse_deg": 1.8765789588060415,
+   "trav_step_rmse_m": 0.016484961766004017,
+   "trav_t_rmse": 0.07439190754631181,
+   "label_acc_interior": 0.9327686606670196,
+   "label_recall_interior": {
+    "flat": 0.958664546899841,
+    "slope": 1.0,
+    "rough": 0.9956521739130435,
+    "stairs": 0.48186528497409326
+   }
+  },
+  "range_as_depth": {
+   "rmse_const_m": 0.10715346404204937,
+   "nees_const_mean": 590195.6085665291,
+   "cover2s_const": 0.0008084074373484236,
+   "mean_err_const_m": -0.06626665654903142,
+   "maxabs_const_m": 0.36309641243346924,
+   "slope_flat_interior_median_deg": 7.352157271287879,
+   "trav_slope_rmse_deg": 7.888895557663851,
+   "trav_step_rmse_m": 0.053625021350163476,
+   "trav_t_rmse": 0.1995834529242611,
+   "label_acc_interior": 0.6452938758734074,
+   "label_recall_interior": {
+    "flat": 0.2557077625570776,
+    "slope": 0.7411894273127754,
+    "rough": 0.9827586206896551,
+    "stairs": 0.6757425742574258
+   }
+  },
+  "wall_time_s": 27.343013286590576
+ }
 }

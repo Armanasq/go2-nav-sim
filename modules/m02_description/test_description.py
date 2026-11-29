@@ -112,3 +112,17 @@ def test_lstsq_qr_matches_numpy():
 def fund_refs(parsed):
     L, J, refs = parsed['gazebo']
     return sorted(x for x in refs if x not in L and x not in J)
+
+
+def test_break_mirror_shows_only_in_the_hip_and_the_symmetry_check():
+    """Break it on purpose (results.json break_it.mirror): the right thigh given the left thigh's centre of mass."""
+    b = V.break_mirror(n=100)
+    rep = b['inertia_report_broken']
+    assert rep['pd'] and rep['triangle'] and rep['pseudo_pd']                     # every validity test still passes
+    assert b['mirror_error_correct_m'] < 1e-12 and b['mirror_error_broken_m'] == pytest.approx(2 * 0.0223, abs=1e-6)
+    expect = 2 * 1.152 * 0.0223 * V.G                                              # 2 m |c_y| g about the hip axis
+    assert b['random_poses']['FR_hip_max_Nm'] == pytest.approx(expect, rel=1e-3)
+    assert b['random_poses']['FR_thigh_max_Nm'] < 1e-12 and b['random_poses']['other_legs_max_Nm'] < 1e-12
+    assert b['stand_pose']['regressor_vs_mujoco_Nm'] < 1e-10
+    dt = np.abs(b['standing_floating']['dtau_Nm'])
+    assert dt.max() < 0.3 and np.sum(dt > 0.05) >= 6                               # on the floor it spreads over every leg

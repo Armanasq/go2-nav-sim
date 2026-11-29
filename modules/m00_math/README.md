@@ -23,6 +23,9 @@ Linear algebra: matrix products, orthogonal matrices, the cross product, solving
 Taylor series, the chain rule. Python with NumPy; scipy, Pinocchio and MuJoCo are used only for checking. Module
 [04 · Kinematics](../m04_kinematics/README.md) covers the leg chain in detail; the calibration here re-derives only the part it needs.
 
+Chapter that uses this module: [chapter 5, frames and TF2](../../docs/05-frames-and-tf2.md) composes the TF chain, the camera
+optical frame and the tilt height error with the formulas derived here.
+
 ## Theory
 
 Notation: $[a]$ is the skew matrix with $[a]v = a \times v$; $c_\alpha = \cos\alpha$, $s_\alpha = \sin\alpha$. Frames are
@@ -330,7 +333,7 @@ solvers cannot prefer one branch; only the constraint $l_1, l_2 > 0$ can.
 | `optim.py` | `registration_problem`, `registration_closed_form`, `cauchy_weights` | $J_i = [R,\ RJ_2p_i]$; 2-D Procrustes; IRLS weights |
 | `optim.py` | `leg_fk`, `calibration_problem` | calibration model and its analytic Jacobian, vectorised over poses |
 | `validate.py` | experiment, figures, videos, `ACCEPT` thresholds | |
-| `test_rotations.py`, `test_lie.py`, `test_optim.py` | 31 regression tests | assert the `ACCEPT` thresholds through `thr(...)` / `ACCEPT[...]`, with three exceptions: the two missed Pinocchio rows are asserted only above 0.01 rad, where they hold (Failure analysis); the missed iteration row is asserted as "−145° is the only start over 10 iterations" on the same 5° grid; the MP4 size is checked by `validate.py` only. The five calibration Monte Carlo and basin rows rerun `validate.calibration()` itself, same seeds and sample sizes (about 5 s) |
+| `test_rotations.py`, `test_lie.py`, `test_optim.py` | 32 regression tests | assert the `ACCEPT` thresholds through `thr(...)` / `ACCEPT[...]`, with three exceptions: the two missed Pinocchio rows are asserted only above 0.01 rad, where they hold (Failure analysis); the missed iteration row is asserted as "−145° is the only start over 10 iterations" on the same 5° grid; the MP4 size is checked by `validate.py` only; `test_break_quaternion_order_pins_the_misread` pins the break-it experiment of Failure analysis. The five calibration Monte Carlo and basin rows rerun `validate.calibration()` itself, same seeds and sample sizes (about 5 s) |
 
 Design choices:
 
@@ -340,6 +343,45 @@ Design choices:
 - Nothing in `lie.py` or `optim.py` calls scipy, Pinocchio or MuJoCo. MuJoCo appears only in `validate.py`, as the "motion capture"
   (`mj_kinematics`, then the foot geom position) and as the source of the true link lengths.
 - The solvers record every accepted iterate (`xs`, `cost`), which the convergence plots and the registration video use.
+
+### Pitfalls and checks
+
+Conventions that differ between the tools this course uses. Each line was checked in this module's runs or in the file named.
+
+| Item | MuJoCo | Pinocchio | scipy | ROS 2 |
+|---|---|---|---|---|
+| quaternion order | `qpos[3:7]` = w x y z (`m.qpos0[:7]` = 0 0 0.445 1 0 0 0) | free-flyer `q[3:7]` = x y z w (`pin.neutral(model)[:7]` = 0 0 0 0 0 0 1); `pin.Quaternion(w, x, y, z)` takes w first but `.coeffs()` returns x y z w | `from_quat` / `as_quat` take x y z w | `geometry_msgs/Quaternion` fields x y z w, w defaults to 1 (`/opt/ros/humble/share/geometry_msgs/msg/Quaternion.msg`) |
+| angular velocity in the state | `qvel[3:6]` in the base frame (MODULE_SPEC) | | | `sensor_msgs/Imu` `angular_velocity` in rad/s (`Imu.msg` header comment), in the frame `header.frame_id` names (the ROS convention for stamped messages; `Imu.msg` itself states only the units) |
+| roll-pitch-yaw | | `rpy.rpyToMatrix` = $R_z R_y R_x$ | `from_euler('xyz', [r, p, y])` (lower case, extrinsic) equals `rpy_to_R` to 1.1e-16; `'XYZ'` (upper case, intrinsic) differs by 0.38 in one entry for (0.3, −0.2, 1.1) rad | URDF `rpy` is the same $R_z R_y R_x$ |
+| angle units | radians, unless an MJCF lacks `<compiler angle="radian"/>` (go2.xml has it) | radians | radians unless `degrees=True` | radians |
+
+The quaternion row is the one that costs days, because nothing fails: a unit quaternion read in the wrong order is still a
+unit quaternion. Failure analysis below breaks it on purpose and measures what it does to the Go2.
+
+Further pitfalls, each with the check that catches it:
+
+- $q$ and $-q$ are the same rotation. Compare quaternions by the rotation angle $2\arccos\lvert\langle q_1, q_2\rangle\rvert$, or
+  compare matrices; never compare components. `R_to_quat` returns $w \ge 0$; MuJoCo and scipy do not promise a sign.
+- $T_{AB}$ in this module maps coordinates in $B$ to coordinates in $A$, so chains compose left to right from the root:
+  $T_{WC} = T_{WB}\,T_{BC}$. If a composed point lands in the mirror image of where it should, one factor is inverted; the
+  hand-composed lidar chain above is the test case to compare against.
+- The perturbation side must match the Jacobian. With the update $X \leftarrow X\,\mathrm{Exp}(h)$ the residual Jacobian is taken
+  with respect to a right perturbation and uses $J_r$. The first-order error test shows a wrong Jacobian as a change of slope:
+  the error of the linear prediction falls as $\epsilon^2$ with $J_r$ and only as $\epsilon$ with the identity in its place
+  (`first_order_slope_with_jr` 2.00, `first_order_slope_without_jr` 1.00 in the table). That slope test is the quickest check
+  of any new Jacobian.
+- A healthy Gauss-Newton run with small residuals shows the gap to the final cost falling slowly at first and then by many
+  orders of magnitude per iteration (registration figure, right panel). In the run of `validate.registration()` I printed,
+  the gap went 45, 0.27, 2.9e-5, 2.9e-14 over four iterations: the exponent roughly doubles, which is quadratic convergence. A
+  wrong Jacobian shows a straight line on the log plot (linear convergence) or a cost that stalls above its minimum while the
+  gradient stays large. Check the Jacobian against finite differences before reading a convergence plot (`registration_jacobian_vs_fd`,
+  `calib_jacobian_vs_fd`).
+- Sanity checks that cost one line each: $R^\top R = I$ and $\det R = +1$ after any hand-built rotation; the identity
+  quaternion must give zero rotation; the standing Go2's base $z$ axis is close to world $z$, so in the base frame gravity
+  reads close to $(0, 0, -9.81)$ m/s² and the feet have negative $z$.
+- A round-trip test, converting and converting back with the same function, proves the two functions are inverses. It
+  cannot find a convention error, because the same error appears in both directions (measured below: 3.3e-16).
+  Test against an independent library or a physical fact instead.
 
 ## Experiment
 
@@ -573,6 +615,65 @@ $\pi/2$ brought the error against scipy to 1.3e-15. Pinocchio's `log3` shows the
 from entries of size $c_\theta$ with absolute rounding of about 1e-16, so their error grows like $10^{-16}/c_\theta$. `rpy_rates`
 divides by $c_\theta$ and is undefined at $\pm\pi/2$; an estimator that can pitch that far must integrate the rotation (quaternion
 or SO(3)) and extract angles only for display.
+
+### Break it on purpose: MuJoCo's quaternion read in scalar-last order
+
+Intuition: a quaternion is four numbers, and two conventions disagree on which of them is the "angle" part. Hand MuJoCo's
+$(w, x, y, z)$ to a function that expects $(x, y, z, w)$ and the function sees a different rotation, with no error raised.
+
+The function reads $q' = (w', x', y', z') = (z, w, x, y)$. The error is the angle of $R(q)^\top R(q') = R(q^\ast \otimes q')$.
+For $q^\ast = (w, -\mathbf v)$ the scalar part of a quaternion product is
+
+$$
+(q^\ast \otimes q')_w = w\,w' - (-\mathbf v)\cdot\mathbf v' = w w' + x x' + y y' + z z' = \langle q, q' \rangle ,
+$$
+
+and a unit quaternion with scalar part $c$ rotates by $2\arccos c$; $q$ and $-q$ are the same rotation, so
+
+$$
+\delta = 2\arccos\left|\langle q, q'\rangle\right| = 2\arccos\left| w z + x w + y x + z y \right| .
+$$
+
+Two cases follow by hand. A level robot has $q = (1, 0, 0, 0)$, so $\langle q, q' \rangle = 0$ and $\delta = 180°$; the misread
+quaternion is $(0, 1, 0, 0)$, a half turn about $x$: the robot is upside down. A robot that only yaws has
+$q = (\cos\frac\psi2, 0, 0, \sin\frac\psi2)$ and
+
+$$
+\langle q, q'\rangle = \cos\tfrac\psi2 \sin\tfrac\psi2 = \tfrac12 \sin\psi
+\quad\Rightarrow\quad
+\delta = 2\arccos\left(\tfrac12 \lvert\sin\psi\rvert\right) \in [120°, 180°],
+$$
+
+with the smallest error, 120°, at $\psi = \pm 90°$.
+
+What I ran (`validate.py --break-only`, results.json `break_it.quaternion_order`): 100000 uniform random rotations (scipy,
+`random_state=0`), each converted to MuJoCo order and passed back to `Rotation.from_quat`, which expects x y z w.
+
+| Quantity | Measured | Prediction |
+|---|---|---|
+| error at the identity | 180.0° (`err_deg_at_identity`) | 180° |
+| yaw-only sweep, 0.1° grid: smallest error, and where | 120.0° at 90.0° (`yaw_only_err_deg_min`, `yaw_only_argmin_deg`) | 120° at ±90° |
+| random rotations: min, median, max | 3.68°, 150.2°, 180.0° | |
+| share of random rotations with error below 30°, below 90° | 0.36%, 10.3% (`err_frac_below_30deg`, `err_frac_below_90deg`) | |
+| measured against the closed form $\delta$, max | 6.6e-13° (`err_vs_closed_form_deg`) | 0 |
+| round trip, misread then written back the same way, max component error | 3.3e-16 (`roundtrip_err_max`) | 0 |
+
+Worked example on the Go2: after `sim.stand` (1 s) MuJoCo's FL knee (the `FL_calf` body origin) is 0.135 m below the base
+origin (`go2_fl_knee_minus_base_z_mujoco_m` = −0.1354 m). I then built Pinocchio's model from the same `go2.xml` and gave it
+the standing `qpos` twice. Reordered to x y z w, Pinocchio puts the knee at −0.1354 m, the same to 1e-15 m. Copied unchanged,
+it puts the knee 0.1354 m above the base (`go2_fl_knee_minus_base_z_pinocchio_copied_m`): every leg points at the sky. That
+is the identity case of the derivation, since the standing quaternion is (0.99999, 0, −0.0046, 0).
+
+What surprised me was the distribution. I expected a misread to sometimes look like a small error; in 100000 draws only 0.36%
+came out below 30°. So a pose that is off by a few degrees almost never has this cause, and a pose that is off by 120° or more
+almost always does. The round trip is the other lesson: it passes to 3.3e-16 with the wrong order, so a unit test that
+converts and converts back would have stayed green.
+
+Where this bites in the course: MuJoCo and the modules use w x y z (`common.quat_to_R`); the ROS stack uses x y z w
+(`src/go2_nav_sim/scripts/trunk_tf.py` reads `(m.orientation.x, m.orientation.y, m.orientation.z, m.orientation.w)` from
+the IMU). Any bridge between the two, for example logging MuJoCo ground truth as a ROS `Odometry` message or feeding a
+MuJoCo state to Pinocchio, needs an explicit reorder, and the check is the identity case: a standing robot must come out
+level. The estimators of module 11 propagate a quaternion every IMU sample, so this check belongs in their first test.
 
 ## References
 

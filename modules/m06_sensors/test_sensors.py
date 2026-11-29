@@ -105,3 +105,14 @@ def test_detect_contact_hysteresis():
     assert S.detect_contact(F, 8.0)[:, 0].tolist() == [0, 0, 1, 1, 0, 1, 0, 1, 0]
     assert S.detect_contact(F, 10.0, 3.0)[:, 0].tolist() == [0, 0, 1, 1, 1, 1, 0, 1, 0]
     assert S.toggles(S.detect_contact(F, 10.0, 3.0)).tolist() == [4]
+
+
+def test_pitfalls_density_units_and_coplanar_calibration():
+    # README, Pitfalls and checks. Noise-free rig readings y = M f + b, so only the pose geometry can make the calibration fail.
+    f = np.array([P.as_matrix().T @ np.array([0, 0, V.G]) for P in V.rig_poses()])
+    C = dict(f_ref=f, f_meas=f @ V.ACC.M.T + V.ACC.b0, b_mean=np.tile(V.ACC.b0, (len(f), 1)))
+    r = V.pitfalls(C, S.build_model()[0]); u, c = r['density_as_sample_sd'], r['coplanar_calibration']
+    assert abs(u['N_fit_over_cfg'] / u['sqrt_dt'] - 1) < 0.03
+    assert c['rank'] == 3 and c['fit_residual_max'] < 1e-9 and c['held_out_residual_max'] > 1.0
+    lag = r['mj_step_sensor_lag']
+    assert lag['sensor_minus_qpos_before_rad'] == 0 and lag['sensor_minus_qpos_after_rad'] != 0 and lag['after_mj_forward_rad'] == 0

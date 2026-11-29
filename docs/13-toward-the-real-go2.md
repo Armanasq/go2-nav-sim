@@ -355,6 +355,98 @@ transform alone would leave the IMU's x and y axes reversed (my inference from t
 
 Check: `pose=` lines appear and `fails=0`. On robot data, turn the robot left by hand during recording: the replayed yaw must increase.
 
+## Derivations behind the hardware steps
+
+No robot was used for these either. The rotation and the bridge arithmetic follow from numbers cited above; the simulator
+values are from my runs of chapter 8's sensors in a separate ROS domain (`ROS_DOMAIN_ID=92`) on 2026-11-29.
+
+### The L1 mount: one pitch, two ways to print it
+
+CMU's transform is a pitch of $\beta = 2.8782$ rad (V §1.8) about `base_link`'s y axis:
+
+$$
+R_y(\beta) = \begin{bmatrix}\cos\beta & 0 & \sin\beta\\ 0 & 1 & 0\\ -\sin\beta & 0 & \cos\beta\end{bmatrix}
+= \begin{bmatrix}-0.966 & 0 & 0.260\\ 0 & 1 & 0\\ -0.260 & 0 & -0.966\end{bmatrix},
+$$
+
+the block `tf2_echo` printed in 6.2. Write $\beta = \pi - \beta'$ with $\beta' = 0.2634$ rad $= 15.09°$. Since
+$R_z(\pi) = \mathrm{diag}(-1, -1, 1)$ and $R_x(\pi) = \mathrm{diag}(1, -1, -1)$,
+
+$$
+R_z(\pi)\,R_y(\beta')\,R_x(\pi)
+= \begin{bmatrix}-\cos\beta' & 0 & \sin\beta'\\ 0 & 1 & 0\\ -\sin\beta' & 0 & -\cos\beta'\end{bmatrix}
+= R_y(\pi - \beta'),
+$$
+
+which is roll π, pitch 0.263 rad, yaw π, the RPY line tf2 printed. The same rotation has two sets of angles; compare
+matrices, or the third column, not RPY numbers.
+
+### What the L1's IMU reads
+
+A body rate $\boldsymbol\omega_b$ reads $\boldsymbol\omega_l = R^\top\boldsymbol\omega_b$ in the lidar frame, and at rest the
+accelerometer reads $\mathbf f_l = R^\top(0, 0, g)^\top$ (chapter 8 derives it). Both are $R^\top$ applied to a vertical vector,
+so both are the third row of $R$ scaled:
+
+$$
+\boldsymbol\omega_l = 0.5\begin{bmatrix}-0.260\\ 0\\ -0.966\end{bmatrix} = \begin{bmatrix}-0.130\\ 0\\ -0.483\end{bmatrix}\ \mathrm{rad/s},
+\qquad
+\mathbf f_l = 9.81\begin{bmatrix}-0.260\\ 0\\ -0.966\end{bmatrix} = \begin{bmatrix}-2.55\\ 0\\ -9.47\end{bmatrix}\ \mathrm{m/s^2},
+$$
+
+for a left turn at 0.5 rad/s and for a robot standing level. A node that reads the IMU's z directly, as `lidar_odom.py` does,
+sees −0.483 rad/s: a right turn, 3.4 % slow ($\cos 15.09° = 0.966$), and a roll rate of −0.130 rad/s that the body does not
+have. An extra yaw about the lidar's or the body's z axis changes only the x and y components here, so the sign of z stays
+wrong whatever yaw is added; the whole rotation has to be applied before the estimator. Two quick checks follow (my inference
+from the 2.8782 rad, not seen on a robot): standing level, `utlidar/imu` should read about (−2.55, 0, −9.47) m/s², and in chapter
+9's sign test on such a bag, with `utlidar/imu` played as `/imu/data`, the gyro assertion of `test_ccw_turn_raises_yaw` (mean gyro z > 0.2 rad/s) fails until the IMU
+is rotated.
+
+### How far the robot walks when commands stop
+
+The bridge sends Move while the last `/cmd_vel` is at most $T_o = 0.5$ s old and checks every $T_k = 0.05$ s, so StopMove leaves
+at most $T_o + T_k$ after the last command. At the clamp $v_{\max} = 0.3$ m/s the robot covers
+
+$$
+d = v_{\max}\,(T_o + T_k + T_{\mathrm{net}}) + d_{\mathrm{stop}} = 0.3 \cdot 0.55 = 0.165\ \mathrm{m}
+$$
+
+plus the network delay $T_{\mathrm{net}}$ and the robot's own stopping distance $d_{\mathrm{stop}}$, neither of which I could
+measure (U). If the bridge itself dies, the robot's hold of about 1 s (S §1.1) takes over: 0.3 m. Without the age check there is
+no bound (the Exercise). Size the clear area of the safety checklist from these numbers, not from the commanded path.
+
+### Points per scan, simulation against the L1
+
+The L1 gives $21{,}600/11 = 1964$ points per scan (V §1.9). The simulated `/lidar/points` held 12,721 points in my run (16 × 900 =
+14,400 rays, minus the ones with no return), 6.5 times as many. `lidar_odom.py` downsamples to 15 cm voxels and matched 247 to
+322 points per scan in my runs, and `register()` gives up below 25 matches (`min_matches`). How many of the L1's points survive
+the height band of the inverted, tilted mount I do not know (U); count the `matches=` of the replay in 6.3 before trusting it.
+
+## Pitfalls and checks
+
+Sign and frame conventions:
+
+- The L1 is inverted and tilted (above): rotate both the cloud and its IMU into `base_link`, and check gravity and a left turn
+  before anything else.
+- In the Move request's JSON, `z` is the yaw rate (`ros2_sport_client.cpp` writes `{"x": vx, "y": vy, "z": vyaw}`, V §1.2),
+  not a vertical velocity.
+- The frame of `sportmodestate` `position` is not documented in what I read (U). Walk the robot 1 m forward with the remote and
+  see which component grows, and by how much, before you use it.
+- Robot stamps are not host time; CMU measures a one-off offset per session (V §1.8). Do the same before you fuse robot and
+  host messages.
+
+Units: Move takes m/s and rad/s; this course's `LIMITS` are 0.3 m/s, 0.25 m/s and 0.5 rad/s. Unitree's low-level `kp` is in
+N·m/rad and `kd` in N·m·s/rad; the examples ramp `kp` from 0 to a low 5 to 10 (V §1.3) with the robot hung, so a wrong target cannot throw a leg.
+
+What healthy and broken look like:
+
+- `utlidar/cloud` in RViz with Fixed Frame `base_link`: the floor a flat plane under the robot. A floor above the robot means the
+  rotation is missing; a floor tilted by about 15° means only the flip was applied.
+- `ros2 topic list`: robot topics such as `/sportmodestate` and no `failed to create domain` error. An empty list with no error means the
+  robot's graph is not reachable: check `ROS_DOMAIN_ID` and the interface in `CYCLONEDDS_URI` (2.2).
+
+Quick checks before the robot moves: `ping 192.168.123.161`; one `sportmodestate` message (2.3); the lidar IMU's gravity
+(above); Damp tested with the robot lying down (4.1); the bridge's 4 unit tests pass (5.2).
+
 ## Exercise
 
 The bridge has been forwarding `/cmd_vel` at 0.8 m/s forward. Nav2 crashes and the topic goes silent. What does the bridge send in
@@ -364,6 +456,24 @@ Answer: `decide()` clamps 0.8 to 0.3 m/s, so the bridge keeps sending Move(0.3, 
 0.5 s old, then one StopMove (1003), then nothing (`test_timeout_sends_one_stop`). Without the age check, the 20 Hz timer would
 resend the last command, Move(0.3, 0, 0), forever. The robot's own hold of about 1 s (S §1.1) never runs out, because a new Move
 arrives every 0.05 s, so the robot walks on at 0.3 m/s until someone uses the remote or Damp.
+
+## Go deeper
+
+- [Module 17 · System validation](../modules/m17_validation/README.md) runs module 15's MuJoCo stack under perturbations it
+  is never told about (trunk mass, foot friction, sensor noise, torque delay), traces each failure to a cause, and ends with a
+  [sim-to-real assessment](../modules/m17_validation/README.md#sim-to-real-assessment): which of the simulation's assumptions
+  break on a real Go2 and what to measure first, with one row
+  [tested sim-to-sim: the delay on the sensor path](../modules/m17_validation/README.md#one-row-tested-sim-to-sim-the-delay-on-the-sensor-path).
+- [Module 18 · ROS 2 system integration](../modules/m18_ros2/README.md): [6. The latency budget](../modules/m18_ros2/README.md#6-the-latency-budget),
+  [11. Real-time scheduling](../modules/m18_ros2/README.md#11-real-time-scheduling) and
+  [limits of this model, and what the real Go2 changes](../modules/m18_ros2/README.md#limits-of-this-model-and-what-the-real-go2-changes).
+- [Module 15](../modules/m15_navigation/README.md#what-changes-on-a-real-go2) and
+  [module 11](../modules/m11_estimation/README.md#limits-and-what-hardware-changes) on what hardware changes for navigation and
+  for estimation.
+- [Module 07 · Low-level control](../modules/m07_control/README.md) for the low level of Task 3: PD gains from the joint
+  inertia and what each gain does to a step, before you send `/lowcmd`.
+- [Module 06](../modules/m06_sensors/README.md#time-offset-by-cross-correlation) finds the time offset between two IMUs by
+  cross-correlation, the method for the lidar IMU against the body IMU and for robot stamps against host time.
 
 ## Further reading
 

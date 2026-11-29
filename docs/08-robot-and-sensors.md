@@ -302,6 +302,180 @@ and 1.10 (`unilidar_sdk`).
 Check: name the two transforms you would have to publish yourself before `go2.rviz` could show `utlidar/cloud` (answer in the
 table: `odom` to `base_link` and `base_link` to `utlidar_lidar`).
 
+## Derivations behind the checks
+
+Each check above rests on a short piece of geometry or physics. This part derives each one with this robot's numbers, so you
+can redo it for another mount, camera or IMU. The measured values marked "my run" come from two fresh starts of
+`sim.launch.py` and `estimation.launch.py` in a separate ROS domain (`ROS_DOMAIN_ID=92`) on 2026-11-29, with real-time
+factors of 0.99 to 1.01 by `gz stats`.
+
+### Where the downward beams meet the floor
+
+A beam leaving the lidar tilted down by $\theta$ drops $\tan\theta$ metres for every metre it travels, so it meets a flat floor
+where the drop equals the lidar's height $h$:
+
+$$
+h = d\tan\theta \quad\Longrightarrow\quad d = \frac{h}{\tan\theta}.
+$$
+
+`sensors.xacro` spreads 16 beams evenly over ±15° (`min_angle` −0.261799, `max_angle` 0.261799 rad), so neighbours are
+$30°/15 = 2°$ apart: −15°, −13°, …, −1°, +1°, …, +15°. The lidar sits 0.10 m above `base_link`, which stands 0.216 m above the
+floor, so $h = 0.316$ m:
+
+| Beam | −15° | −13° | −11° | −9° | −7° | −5° | −3° | −1° |
+|---|---|---|---|---|---|---|---|---|
+| $d$ (m) | 1.18 | 1.37 | 1.63 | 2.00 | 2.57 | 3.61 | 6.03 | 18.1 |
+
+These are the rings of Task 2.2. The same formula says how errors move them. A height error $\delta h$ moves a ring by
+$\delta h/\tan\theta$: the 1.2 cm of Task 1.2 moves the −15° ring by 4.5 cm and the −1° ring by 0.69 m. A pitch changes the
+beam angle itself. In my run the trunk stood at a mean pitch of −0.30° (nose up), which lifts the forward-pointing −1° beam to
+−0.7° and puts its floor hit at $0.316/\tan 0.7° = 25.9$ m, beyond the 20 m maximum range, while the rear-pointing −1° beam
+drops to −1.3° and meets the floor at 13.9 m. The shallow rings are not round, and they move with every step; only the steep
+ones are a usable check.
+
+### The camera's focal length from its field of view
+
+A pinhole camera maps a point $(X, Y, Z)$ in `camera_optical` to the pixel
+
+$$
+u = f_x\,\frac{X}{Z} + c_x, \qquad v = f_y\,\frac{Y}{Z} + c_y .
+$$
+
+The image edge, $W/2$ pixels right of the centre, sees the ray at half the horizontal field of view, where
+$X/Z = \tan(\mathrm{hfov}/2)$. Solving for the focal length in pixels:
+
+$$
+f_x = \frac{W/2}{\tan(\mathrm{hfov}/2)} = \frac{320}{\tan 0.6} = 467.74\ \mathrm{px}.
+$$
+
+With square pixels $f_y = f_x$, and the vertical field of view follows from the half-height:
+
+$$
+\mathrm{vfov} = 2\arctan\frac{H/2}{f_y} = 2\arctan\frac{180}{467.74} = 42.10°.
+$$
+
+In my run `ros2 topic echo --once /camera/camera_info --field k` printed
+
+```
+[467.74270306   0.         320.5          0.         467.74270306
+ 180.5          0.           0.           1.        ]
+```
+
+so Gazebo uses this model. Its principal point is $(c_x, c_y) = (320.5, 180.5)$, which is $((W+1)/2, (H+1)/2)$, half a pixel
+from the $(320, 180)$ you might assume.
+
+Inverting the projection gives the 3-D point of a depth pixel, $X = (u - c_x)Z/f_x$ and $Y = (v - c_y)Z/f_y$. Worked example:
+pixel $(400, 180.5)$ reads 3.00 m. Then $X = (400 - 320.5)\cdot 3.00/467.74 = 0.510$ m, $Y = 0$ and $Z = 3.00$ m in
+`camera_optical`. With $R$ from Task 1.3 that is $(3.00, -0.510, 0)$ in `camera_link`, 0.51 m to the robot's right, and the
+joint offset puts it at $(3.28, -0.510, 0.03)$ in `base_link`. One pixel at 3 m spans $3.00/467.74 = 6.4$ mm, about the 7 mm
+depth noise of the table, so at that range the half-pixel of $c_x$ (3.2 mm) is below the noise.
+
+### What the accelerometer reads at rest
+
+An accelerometer measures specific force, its acceleration minus gravity, in its own frame:
+
+$$
+\mathbf f_b = R^\top\left(\mathbf a_w - \mathbf g_w\right), \qquad \mathbf g_w = (0,\ 0,\ -g)^\top .
+$$
+
+At rest $\mathbf a_w = \mathbf 0$, so $\mathbf f_b = R^\top(0, 0, g)^\top$, which is $g$ times the third row of $R$. For a
+pitch $\theta$ alone, $R = R_y(\theta)$ and
+
+$$
+R_y(\theta)^\top \begin{bmatrix}0\\0\\g\end{bmatrix}
+= \begin{bmatrix}\cos\theta & 0 & -\sin\theta\\ 0 & 1 & 0\\ \sin\theta & 0 & \cos\theta\end{bmatrix}
+  \begin{bmatrix}0\\0\\g\end{bmatrix}
+= \begin{bmatrix}-g\sin\theta\\ 0\\ g\cos\theta\end{bmatrix}
+\quad\Longrightarrow\quad
+\theta = -\arcsin\frac{f_x}{g}.
+$$
+
+A roll $\phi$ alone gives $(0,\ g\sin\phi,\ g\cos\phi)$ the same way. Under REP-103 a positive pitch is nose down, so a positive
+mean $f_x$ means the nose is up. My two standing probes averaged `/imu/data` and the `/odom_gt` attitude over the same 10 s of
+simulated time (1001 IMU samples each), before any command:
+
+| Probe | Mean $f_x$ (m/s²) | Mean $f_z$ (m/s²) | $-\arcsin(f_x/g)$ | `/odom_gt` mean pitch |
+|---|---|---|---|---|
+| run 1 | +0.050 | 9.800 | −0.29° | −0.299° |
+| run 2 | +0.060 | 9.800 | −0.35° | −0.361° |
+
+The averaged accelerometer gives the pitch to about 0.01°. A single sample does not: the standard deviation of $f_z$ was 0.82
+and 1.10 m/s², 48 and 65 times the 1.7e-2 m/s² that the upstream `gazebo.xacro` adds as noise. The rest is the trunk vibrating
+under the standing controller, and averaging removes it because it has zero mean.
+
+### Gyro noise against a gyro offset
+
+Integrate a rate $\omega_k = b + n_k$ sampled every $\Delta t$, where $n_k$ is white noise of standard deviation $\sigma_g$ and
+$b$ a constant offset. After $N = T/\Delta t$ samples
+
+$$
+\psi_N = \sum_{k=1}^{N}\omega_k\,\Delta t = bT + \sum_{k=1}^{N} n_k\,\Delta t,
+\qquad
+\operatorname{Var}\Big[\sum_{k=1}^{N} n_k\,\Delta t\Big] = N\sigma_g^2\,\Delta t^2 = T\,\sigma_g^2\,\Delta t ,
+$$
+
+so the noise part grows as $\sigma_g\sqrt{T\Delta t}$ and the offset part as $bT$. With the plugin's
+$\sigma_g = 2\times10^{-4}$ rad/s at 100 Hz, 25 s give $2\times10^{-4}\sqrt{25\cdot 0.01} = 1.0\times10^{-4}$ rad, 0.006°.
+
+In my second run I let the robot stand for 25 s after the moves of chapter 9's Task 4.1 (turn left, walk, turn back). The
+gyro's per-sample standard deviation was 0.0144 rad/s, 72 times the plugin's, because the trunk shakes; even as white noise
+that is only $0.0144\sqrt{0.25} = 0.0072$ rad, 0.41°. The integrated gyro moved −4.81° (mean −0.1925 °/s) while the
+`/odom_gt` yaw moved −0.078°. The error grows as $bT$, so it is an offset, and that is why chapter 9 treats it as a bias, not
+as noise. The offset depended on what the robot had just done: −0.0169 and −0.0072 °/s before any command in my two runs,
+−0.0229 °/s after an 8 s straight walk at 0.25 m/s, and −0.1925 °/s after the sequence with two turns. That is one run per
+case, a hint for the open question in chapter 9 rather than a result.
+
+### Rates, samples per sweep and wall-clock time
+
+The IMU gives $f_{\mathrm{imu}}/f_{\mathrm{lidar}} = 100/10 = 10$ samples per lidar sweep, the number a lidar-inertial method
+has to bridge for each scan. In wall-clock time every rate is the simulated rate times the `gz stats` factor,
+$f_{\mathrm{wall}} = f_{\mathrm{sim}}\cdot\mathrm{Factor}$, so 10 Hz at a factor of 0.96 is 9.6 Hz on your clock. My probes
+counted 100.0 and 100.1 IMU samples per simulated second.
+
+A real spinning lidar also takes its 0.1 s to sweep. In a 0.5 rad/s turn the trunk turns $0.5\cdot 0.1 = 0.05$ rad (2.9°)
+during one sweep, which moves a point 5 m away by 0.25 m between the first and the last column. `lidar_odom.py` has no step
+that corrects points for motion within a sweep, so on a real robot expect turns to smear the scan unless the points are first
+corrected with the IMU.
+
+## Pitfalls and checks
+
+Sign and frame conventions:
+
+- `camera_link` is x forward, y left, z up; `camera_optical` is z forward, x right, y down. A depth point used in the wrong
+  one lands far away: the centre pixel at 3 m, read as (0, 0, 3.00) in `camera_link`, ends at (0.28, 0, 3.03) in `base_link`,
+  3 m above the robot instead of 3 m ahead. A correct depth cloud in RViz puts the floor under the robot.
+- Standing, the accelerometer's z averages +9.8 m/s². A mean near −9.8 means the IMU frame is upside down; ±9.8 on x or y
+  means the axes are swapped or the sensor is on its side. In a left turn the gyro's z is positive (chapter 9, Task 3).
+- `/odom_gt` is in `world`, which is not in TF, and its twist is in `world` too (chapter 9, Task 3.1).
+
+Units:
+
+- Depth here is `32FC1` in metres with `NaN` beyond range. Many real depth cameras publish `16UC1` in millimetres with 0 for no
+  return. Read `encoding` before you use a pixel, or a factor of 1000 ends up in your map.
+- Messages carry rad/s; this course often quotes °/s. 0.0036 rad/s is 0.21 °/s (one radian is 57.3°).
+- Gazebo's noise `stddev` is per sample. A datasheet gives a density in (rad/s)/√Hz; module 06 converts one into the other.
+
+What healthy and broken look like:
+
+- Lidar cloud: rings on the floor, the first about 1.2 m out, and vertical columns on obstacles. Rings closer on one side than
+  the other mean a tilt is missing or wrong in TF; rings at the wrong radius mean a wrong height; no rings near the robot mean
+  a wrong frame or an inverted mount.
+- The cloud is not organised and its size changes. In my run `/lidar/points` had `height` 1, `width` 12721 and `point_step`
+  16 (x, y, z and intensity as float32), against the 16 × 900 = 14,400 rays cast: rays with no return within 20 m are
+  dropped. Code that indexes the cloud as 16 rows of 900 breaks on this.
+- IMU z while standing: centred on 9.8 with a spread of about ±1 m/s² (standard deviation 0.82 to 1.10 in my probes). A flat
+  line means repeated stale messages; a mean near 1 means values in g, not m/s².
+
+Quick sanity checks, each with the value from my runs:
+
+- `tf2_echo base_footprint base_link` z against `/odom_gt` z: 0.228 against 0.2155 to 0.2159 m, the 1.2 cm of Task 1.2.
+- `/scan` has 901 beams (`angle_increment` 0.00698 rad over ±π); at A all 901 were finite, the nearest 1.38 m.
+- Rates with `-s`, read next to the `gz stats` factor.
+
+How to debug a sensor that looks wrong: go down this list and stop at the first item that fails. The message's
+`header.frame_id` (Task 1.1); a TF path from that frame to `base_link` (`tf2_echo`); the static offsets against
+`go2_nav.xacro`; the signs (gravity up, left turn positive); the rate in simulated time; only then the noise.
+
 ## Exercise
 
 The centre pixel of `/camera/depth/image_raw` reads 3.00 m. Where is that point in `base_link`?
@@ -310,6 +484,20 @@ Answer: the centre pixel lies on the optical axis, so the point is (0, 0, 3.00) 
 (3.00, 0, 0) in `camera_link`, and the `camera_joint` offset (0.28, 0, 0.03) from `sensors.xacro` puts it at (3.28, 0, 0.03) in
 `base_link`. `ros2 run tf2_ros tf2_echo base_link camera_optical` prints the offset you added, `[0.280, 0.000, 0.030]`, and the
 same rotation as in Task 1.3.
+
+## Go deeper
+
+- [Module 06 · Sensors](../modules/m06_sensors/README.md) models the gyro, the accelerometer, the joint encoders and foot
+  contact on the MuJoCo Go2. It derives [discrete noise from continuous densities](../modules/m06_sensors/README.md#discrete-noise-from-continuous-densities),
+  reads white noise and random walk off an [Allan variance](../modules/m06_sensors/README.md#allan-variance) plot, works out
+  how long to average a [static gyro bias](../modules/m06_sensors/README.md#static-gyro-bias), calibrates an accelerometer, and
+  finds the [time offset between two IMUs by cross-correlation](../modules/m06_sensors/README.md#time-offset-by-cross-correlation),
+  which chapter 13 needs for the lidar's own IMU.
+- [Module 12 · Perception](../modules/m12_perception/README.md) derives the [pinhole depth camera](../modules/m12_perception/README.md#pinhole-depth-camera),
+  its depth noise and a 16-beam lidar scan model, and checks its own ray caster against MuJoCo's.
+- [Module 00](../modules/m00_math/README.md) covers the rotation conventions behind Task 1.3, and
+  [module 02](../modules/m02_description/README.md) parses this stack's `go2_nav.xacro`, sensor links included, and checks it
+  against Pinocchio.
 
 ## Further reading
 

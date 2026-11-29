@@ -21,6 +21,9 @@ fused elevation map is consistent and when it is not, and compute traversability
 
 ## Prerequisites
 
+- Chapter link: [chapter 10, Mapping and navigation](../../docs/10-mapping-and-navigation.md) maps the Gazebo arena in 2-D from a
+  scan band 0.078 to 0.678 m above the floor (Task 5.2). This module builds the 2.5-D map that sees what that band cannot:
+  blocks a few centimetres tall, stairs and slopes.
 - [03 · Simulation](../m03_simulation/README.md): MuJoCo models built from `MjSpec`, geom groups, `mj_forward`.
 - [06 · Sensors](../m06_sensors/README.md): sensors added as sites to a derived MJCF, and noise models applied in Python to MuJoCo's
   noise-free readings. The depth camera here follows the same pattern.
@@ -209,7 +212,9 @@ robot of the Go2's size; they are not from a Unitree specification.
 #### Semantic labels
 
 Rules on the same features, later rules overriding earlier ones: flat; slope if $\theta \ge 6°$; rough if $\rho \ge 1$ cm or
-$s \ge 3$ cm; stairs if $s \ge 8$ cm; obstacle if $s \ge 18$ cm. The thresholds separate the course's classes on the true grid.
+$s \ge 3$ cm; stairs if $s \ge 8$ cm; obstacle if $s \ge 18$ cm. The thresholds separate the course's classes on the true grid,
+except at the platform's side drop: 16 flat cells on either side of it, whose window reaches the 0.36 m drop, read as obstacle
+(Validation, advanced).
 On the 476 interior rough cells $s$ ranges from 3.67 to 7.08 cm (`true_grid_rough_inner_step_min_m`,
 `true_grid_rough_inner_step_max_m`). 40% of them exceed the 5.5 cm spread of the block heights
 (`true_grid_rough_inner_step_frac_gt_5p5cm`): the fitted plane tilts towards the high blocks, so the residual range can be larger
@@ -263,7 +268,8 @@ Design choices:
 ```bash
 .venv-modules/bin/python modules/m12_perception/validate.py            # results.json, figures/, media/; 185 s wall, load average about 110
 .venv-modules/bin/python modules/m12_perception/validate.py --no-media # same numbers, no figures or video
-.venv-modules/bin/python -m pytest -q modules/m12_perception           # 8 tests, 6 s
+.venv-modules/bin/python -m pytest -q modules/m12_perception           # 9 tests, 2 s at load average 3
+.venv-modules/bin/python modules/m12_perception/break_it.py            # 27 s; range used as depth on purpose, adds `break_it` to results.json (Pitfalls and checks)
 ```
 
 Rendering needs `MUJOCO_GL=glfw` (set by `sim.py`) and an X display. On this machine the display that works is `DISPLAY=:0`;
@@ -280,7 +286,8 @@ with `DISPLAY=:1` the Recorder disables itself, the video is skipped and `media_
    $\Sigma = 0$ (unaware), and $\Sigma$ with every point fused on its own (point-wise).
 4. Advanced, features: slope, roughness, step and $t$ on the true-pose map and on the true height grid, compared on the 2665 cells
    where both have a full window. Labels compared with the layout on interior cells: cells whose 7 × 7 window lies inside one layout
-   region (the obstacle footprint is too small to have any).
+   region (the obstacle footprint is too small to have any). One region means one label, not one surface: the platform and the
+   floor beyond its side drop are both labelled flat.
 5. Video: the 51 poses at 0.3 s each, interpolated, 20 frames/s; map cells drawn as tiles at the fused height, coloured by
    $\log_{10}\sigma$ (dark 0.03 mm, yellow 3 mm), and the current scan's points as violet dots.
 
@@ -364,9 +371,9 @@ Flat, slope and rough interior cells are recalled at 0.96, 1.00 and 1.00 (`label
 rest are labelled rough. 47% of the interior cells (`label_unknown_frac_interior`) have no label because part of their window was never
 observed; they are left out of the accuracy and counted here. On the true grid the same rules label every interior cell that the map
 also observed correctly (`label_acc_true_grid_interior` = 1.00), so the stair misses come from the map, not from the rules. Over all
-3552 interior non-obstacle cells the true-grid rules reach 0.9955 (`label_acc_true_grid_interior_all`): 16 flat platform cells at
-x = 3.775 to 3.825 m, |y| = 0.875 to 1.025 m are labelled obstacle because their 7 × 7 window reaches the 0.36 m side drop
-(`label_true_grid_interior_wrong_*` keys). The map gives none of them a label, since part of each window was not observed.
+3552 interior non-obstacle cells the true-grid rules reach 0.9955 (`label_acc_true_grid_interior_all`): 16 flat cells on
+either side of the platform's side drop (it ends at |y| = 1.0 m), at x = 3.775 to 3.825 m, |y| = 0.875 to 1.025 m, are labelled
+obstacle because their 7 × 7 window reaches the 0.36 m side drop (`label_true_grid_interior_wrong_*` keys). The map gives none of them a label, since part of each window was not observed.
 
 [Video: map building over the 51 scans](media/map_building.mp4)
 
@@ -446,6 +453,87 @@ models in Theory; they are kept as the evidence that the per-scan term is needed
 - Only boxes: no heightfield, no thin or overhanging structures, no reflective or missing returns.
 - The LiDAR is a ray pattern checked against MuJoCo: no range noise, no motion during a sweep, and its points are not fused into the
   map. Whether it would close the coverage gap is not measured.
+
+## Pitfalls and checks
+
+### Sign and frame conventions
+
+- The optical frame here is x right, y down, z forward, and a depth image stores $z$ along the optical axis. MuJoCo's own cameras
+  look along their −z axis with +y up (MuJoCo documentation, `camera` element), so a frame taken from an MJCF camera and used as
+  an optical frame flips the image and the sign of the depth axis. This module avoids MuJoCo cameras: the rays leave the
+  `depth_cam` site, whose axes are $R_{BC}$.
+- Depth is not range. `mj_multiRay` returns the range $r$ along the unit ray; the pinhole model needs $z = r/\lVert d_C\rVert$.
+  The break-it experiment below shows what the mix-up does.
+- Pixel centres are at $u + 0.5$, $v + 0.5$ (`pixel_dirs`). Dropping the half pixel turns every bearing by
+  $\arctan(0.5/42.89)$ = 0.67°, which is 3.1 cm sideways at the 2.66 m depth of the top row.
+- The rotation error $\delta\theta$ is applied on the left, in the world frame, so the lever arm $v = p_W - t_{WB}$ is in world
+  axes. Applied on the right (body frame), $v$ has to be in base axes.
+- With a diagonal pose covariance, $J\Sigma J^\top = \sum_i J_i^2\Sigma_{ii}$, so a sign error in a column of $J$ does not change
+  any variance and no NEES test in this module can find it. It shows only with a correlated $\Sigma$, which a real estimator
+  produces.
+
+### Units
+
+- Everything is in metres and radians: $\sigma_z(z) = 0.0012 + 0.0019(z - 0.4)^2$ needs $z$ in metres, the gate
+  $b$ = 0.02 m, the critical slope `CRIT['slope']` is in radians although Theory quotes 30°.
+- The map stores variances in m². A median $\sigma$ of 0.16 mm on the constant cells is a variance of 2.6e-8 m²; printing
+  `M.var` and reading it as a standard deviation makes the map look a thousand times more certain than it is.
+
+### What a healthy plot looks like, and a broken one
+
+| Figure | Healthy | Broken, and the usual cause |
+|---|---|---|
+| `single_scan`, side view | noise-free points on the true profile; vertical columns of points only at risers and block sides | a flat floor that bends down towards the image edges: range used as depth |
+| `consistency` | mean NEES near 1 on constant cells (0.995 with the true pose, 1.001 with pose errors in $\Sigma$) | NEES in the thousands with small errors: a variance term is missing (the pose-unaware map, 4022); NEES of 10⁵ and more: a geometric bias |
+| `elevation_map`, error panel | errors concentrated on edge cells (35 mm RMS), constant cells at 0.28 mm | error of one sign over the whole floor: a bias in the camera model or its pose |
+| `semantic` | the flat start and platform labelled flat | the flat floor labelled slope |
+
+### Quick checks, in order
+
+1. The centre pixel of the first scan hits the floor at depth 0.480 m (worked example). A different value means the camera
+   height, its pitch or the depth convention is off.
+2. A noise-free scan: every point on a top face or on the slope lies on the true surface to 1e-9 m (`noisefree_on_surface_frac`).
+3. The mean error over constant cells, not only the RMS: 6.6 µm here. A mean of millimetres with sub-millimetre $\sigma$ is a
+   bias, and fusion does not average it out.
+4. Mean NEES of one fused map, then the sequential filter against the batch form.
+5. Only then pose errors, features and labels.
+
+### Break it on purpose: range used as depth
+
+Feed the ray range to `measure()` as if it were the depth. The true point is $p_C = z\,d_C$; with $z' = r = z\lVert d_C\rVert$
+it becomes
+
+$$ p'_C = \lVert d_C\rVert\, p_C \quad\Longrightarrow\quad p'_W - t_{WC} = \lVert d_C\rVert\,(p_W - t_{WC}) \quad\Longrightarrow\quad h' - h = \left(\lVert d_C\rVert - 1\right)(h - z_{\mathrm{cam}}), $$
+
+with $\lVert d_C\rVert^2 = 1 + \left(\frac{u - W/2}{f}\right)^2 + \left(\frac{v - H/2}{f}\right)^2$. On the optical axis the
+error is zero, so a check of the centre pixel alone passes. In a corner pixel $\lVert d_C\rVert^2 = 1 + (39.5/42.89)^2 + (29.5/42.89)^2 = 2.321$,
+$\lVert d_C\rVert$ = 1.523, and a floor point 0.308 m below the camera drops by 0.523 × 0.308 = 0.161 m.
+
+I ran `break_it.py`. On the first scan, noise-free, the 4160 valid pixels have $\lVert d_C\rVert$ from 1.0001 to 1.523 and the
+height error runs from −0.04 mm to −161 mm, equal to the formula to 5e-16 m (`break_it.point_check`). Fused over the 51 noisy
+scans, the constant-height cells come out 66 mm low on average with 107 mm RMS error, against 0.28 mm with the correct depth;
+the variances do not know about the bias, so the mean NEES is 5.9e5 and 0.08% of the cells lie within $2\sigma$
+(`break_it.range_as_depth`). The flat interior cells read a median slope of 7.35° instead of 0.02°, above the 6° slope
+threshold, so flat recall falls from 0.96 to 0.26 and label accuracy from 0.933 to 0.645. What I did not expect is that stairs
+recall rises from 0.48 to 0.68 with the broken depth. The bias grows towards the image edges and with the depth below the
+camera, so it adds height differences inside each window, and more stair windows pass the 8 cm step threshold (my inference;
+the per-window step was not compared). One class scoring better is therefore no evidence that a change is right; the
+constant-cell NEES is the check that caught it.
+
+### Debugging order
+
+Ray caster against `mj_ray` and `mj_multiRay`; camera pose against the MuJoCo site; one noise-free scan on the true surface; one
+noisy scan and its NEES; the fused map; pose errors; features on the true grid before features on the map. Each step has a
+number in Validation to compare with.
+
+### What it means for the rest of the robot
+
+The 2-D map of [chapter 10](../../docs/10-mapping-and-navigation.md) keeps points 0.078 to 0.678 m above the floor (Task 5.2).
+Applied to this course, that band would miss every block (0.5 to 6 cm) and see the first 12 cm riser as a wall. The
+elevation map labels the block field rough (recall 1.00) and finds half of the stair cells. With per-scan pose errors of 1 cm
+and 0.5° the map error on flat cells is 8.7 mm, 31 times the true-pose error (`rmse_pose_aware_const_m`): the state estimator
+of module 11, not the camera, sets the accuracy, and the map stays consistent only if the estimator's covariance is passed in.
+Module 15 plans on these traversability values, so a biased camera model reaches the planner as slopes that are not there.
 
 ## References
 

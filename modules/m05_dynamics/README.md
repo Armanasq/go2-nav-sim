@@ -20,6 +20,10 @@ integrators and soft contacts, which explain two of the failures below. Newton-E
 equations, and the KKT conditions of an equality-constrained quadratic program. Python with NumPy; MuJoCo, Pinocchio and SciPy
 only for checking.
 
+In the tutorial, [chapter 1, task 3.2](../../docs/01-legged-robot-foundations.md#32-compare-champ-with-other-controllers)
+places the controllers that use these equations (MPC with a whole-body controller on the full model) next to CHAMP, which
+drives the Gazebo robot from inverse kinematics and joint PID without any model of the robot's dynamics.
+
 ## Theory
 
 ### Spatial vectors
@@ -260,7 +264,8 @@ Design choices and their reasons:
 ```bash
 .venv-modules/bin/python modules/m05_dynamics/validate.py              # 500 random states per check, about 3.5 min
 .venv-modules/bin/python modules/m05_dynamics/validate.py --no-media   # same numbers, no video
-.venv-modules/bin/python -m pytest -q modules/m05_dynamics             # 8 tests, 46 to 55 s depending on machine load
+.venv-modules/bin/python modules/m05_dynamics/validate.py --pitfalls-only   # only the broken-on-purpose runs, 5 to 7 s
+.venv-modules/bin/python -m pytest -q modules/m05_dynamics             # 9 tests, 16 to 18 s at load average 3
 ```
 
 Videos need an X display (`MUJOCO_GL=glfw`). When the first `sim.Recorder` fails, `validate.py` skips the later ones (a
@@ -428,6 +433,156 @@ of the joint can predict it; it can only be estimated.
   0.97 rad/s, a bound of 0.021 m/s² (`squat_rolling_normal_acc_bound`), 0.2% of $g$.
 - The implementation is plain Python: 1.7 ms per RNEA call on 18 dof. A 1 kHz controller that needs $M$, $h$ and a KKT solve
   per tick (about 4 ms here) would not keep up; Pinocchio's C++ was not timed here.
+
+## Pitfalls and checks
+
+The mass matrix, the bias force and the contact KKT system of this module are what a model-predictive or whole-body controller
+inverts at every tick ([module 10](../m10_mpc/README.md) builds one). An error in them shows up there as a robot that sags,
+lags or leans, with no hint that the model is the cause. This section lists the conventions to fix first, the checks that find
+the usual mistakes, and two mistakes made on purpose.
+
+### Conventions to fix before writing code
+
+- Velocity coordinates. Here $\nu = [v_b;\ \omega_b;\ \dot q]$ with $v_b$ in the base frame, as in Pinocchio's free flyer.
+  MuJoCo's `qvel` has the base linear velocity in the world frame and its `qacc` the world-frame acceleration of the base
+  origin. Convert with `from_mj_vel` and `from_mj_acc` before calling `rnea`, `aba` or `contact_kkt`, and back with `to_mj_*`.
+  The first experiment below shows why a test at the standing pose does not find this mistake.
+- Spatial vector order. Inside the recursions a motion vector is $[\omega;\ v]$ (Featherstone). Pinocchio's `Motion` stores the
+  linear part first. Only the generalised velocity is shared, so compare $\tau$, $M$ and $\ddot q$ with Pinocchio, not
+  internal spatial vectors.
+- Quaternion order. MuJoCo stores $(w, x, y, z)$, Pinocchio $(x, y, z, w)$ (`to_pin_q`). A swapped quaternion that is still
+  normalised gives a valid but wrong orientation, so nothing raises an error.
+- Gravity. RNEA puts gravity in as an upward acceleration of the world, $\hat a_0 = [0;\ -g]$ with $g = (0, 0, -9.81)$ m/s².
+  With the sign flipped, the thigh and calf gravity torques of the FL leg at the standing pose come out as $(-0.439, +0.272)$
+  N m instead of $(0.439, -0.272)$ N m (worked example).
+- Units and what is in $M$. Armature (reflected rotor inertia) is in kg m² and belongs on the diagonal of $M$. Joint damping
+  (N m s/rad) and friction loss (N m) are not rigid-body terms; turn them off when comparing with Pinocchio or `mj_inverse`, and
+  add $B\dot q$ in a controller.
+- Contact forces. $\lambda$ is the force of the ground on each foot, in the world frame; standing, every $\lambda_z$ is
+  positive and they sum to $mg$.
+- MuJoCo's integrator. Its Euler step treats damping implicitly, so a computed-torque controller must add $\Delta t\,B a_c$ to
+  reach the commanded acceleration (Theory, computed torque).
+
+### Quick sanity checks, in this order
+
+1. $M$ is symmetric with a positive smallest eigenvalue (0.0123 kg m² over 500 single-leg states, `leg_M_min_eigenvalue`).
+2. The top-left 3×3 block of the floating-base $M$ is $m\mathbf 1$ with $m$ = 15.2064 kg, and $M_{v\omega} = m[c]^\top_\times$
+   returns the whole-robot centre of mass, (−2.2, 0, −21.4) mm from the base origin at the keyframe (worked example).
+3. Entries of $M$ between joints of different legs are exactly zero (`mass_matrix` figure). A non-zero entry there means a
+   force was carried through a body that is not an ancestor.
+4. RNEA with $\dot q = \ddot q = 0$ equals the gravity torque, and for the FL leg at the standing pose it is
+   $(1.065, 0.439, -0.272)$ N m (hip, thigh, calf).
+5. Forward and inverse dynamics agree: ABA and CRBA + Cholesky give the same acceleration to 1.7e-13 rad/s²
+   (`leg_aba_vs_cholesky_max`), and RNEA at that acceleration has to return the applied torque.
+6. Compare with Pinocchio at random states with random base orientation and velocity, not at the standing pose.
+7. Standing on four feet, the KKT forces satisfy $\sum\lambda_z = mg$ = 149.2 N (`stand_weight_ratio_err`, 9.1e-5) and every
+   $\lambda_z > 0$.
+8. In free flight with zero gravity, the base turns (10.7° in 3 s here) although the angular momentum is zero. A base that does
+   not turn while the legs swing means the base rows of $M$ are missing.
+
+### Healthy and broken plots
+
+- `computed_torque`, lower right panel. A healthy computed-torque error halves when the time step halves (slope 0.998 here,
+  `ct_error_order_in_dt`). An error that does not shrink with the step is a model error, such as the missing armature below;
+  an error that shrinks with the step is the integrator.
+- `squat_forces`, middle panel. A difference between the KKT forces and MuJoCo's that repeats every squat cycle is an
+  unmodelled force with the same period, here the rolling friction torques of `condim` 6. Random scatter would point at noise or
+  at the soft contact instead.
+- `mass_matrix`. Four 3×3 leg blocks coupled only to the 6 base rows and columns. Anything else in the off-diagonal leg
+  blocks is a bug in the tree.
+
+### Break it on purpose
+
+`validate.py --pitfalls-only` reruns the two experiments below in 5 to 7 s and adds the key `pitfalls` to `results.json`
+without changing the other keys; a full run computes it too. `test_pitfalls_frame_and_armature` in `test_dynamics.py` asserts
+both effects.
+
+#### MuJoCo's velocity fed to RNEA as the native one
+
+I passed MuJoCo's `qvel` and `qacc` to `rnea` without `from_mj_vel` and `from_mj_acc`. With $R$ the base orientation,
+MuJoCo's linear parts are
+
+$$\dot q_\text{mj,lin} = R\,v_b,\qquad \ddot q_\text{mj,lin} = R\,(\dot v_b + \omega_b \times v_b),$$
+
+so RNEA receives $v_b' = R v_b$ and $\dot v_b' = R(\dot v_b + \omega_b\times v_b)$ instead of $v_b$ and $\dot v_b$. RNEA forms the
+base's classical acceleration in body coordinates as $\dot v_b + \omega_b \times v_b$, so the base acceleration it uses is off by
+
+$$\delta a = \big(R(\dot v_b + \omega_b\times v_b) + \omega_b \times R v_b\big) - \big(\dot v_b + \omega_b\times v_b\big),$$
+
+and for a robot whose joints are at rest the base force is off by $m\,\delta a$, applied at the centre of mass. Two special cases
+follow. With $R = I$ and $\omega_b = 0$, $\delta a = 0$: a level robot at zero yaw that does not rotate shows no error at all,
+whatever it does along a straight line. With $R = I$ and a steady turn ($\dot v_b = 0$), $\delta a = \omega_b \times v_b$: the
+centripetal acceleration is counted twice.
+
+What I measured (`pitfalls.mujoco_qvel_as_nu.cases`, standing joint angles, joints at rest):
+
+| State | Base force error | Base moment error | Largest joint torque error |
+|---|---|---|---|
+| level, yaw 0, accelerating 1 m/s² forward | (0, 0, 0) N | (0, 0, 0) N m | 0 |
+| the same, base turned 90° in yaw | (15.21, 15.21, 0) N | (0.326, −0.326, −0.033) N m | 0.072 N m |
+| level, 1 m/s forward, turning at 1 rad/s | (0, 15.21, 0) N | (0.326, 0, −0.033) N m | 0.072 N m |
+
+15.21 N is $m$ = 15.2064 kg times 1 m/s². In the yawed case MuJoCo's world-frame (1, 0, 0) m/s² is (0, −1, 0) m/s² in the
+base frame, so $\delta a = (1, 1, 0)$ m/s². In the turn, $\delta a = \omega_b\times v_b = (0, 1, 0)$ m/s². The moment errors are
+$m\,c \times \delta a$ with the centre of mass $c$ = (−2.2, 0, −21.4) mm. Over 200 random floating-base states (base velocities
+$N(0, 1)$, accelerations $N(0, 5^2)$, random orientation) the base wrench error had a median of 121 and a maximum of 464 (N or
+N m), and the joint torque error a median of 0.96 N m and a maximum of 3.6 N m, against 3.7e-13 for the converted call
+(`float_rnea_vs_mujoco_max`).
+
+The first row is the trap: every check at the standing pose, at yaw 0, passes with the mistake in place. I would test any
+new dynamics code at a random yaw first.
+
+#### Rotor inertia left out of the controller
+
+I removed the armature (0.01 kg m² per joint) from the model inside the computed-torque controller, the variant with
+$\Delta t\,B a_c$, and left it in MuJoCo. Intuition: the controller now believes the calf is a light link and asks for too
+little torque to accelerate it, so the calf falls behind on every swing.
+
+For one joint, with the controller's inertia $\hat M = M - b$, the plant $M\ddot q + h = \tau$ and the controller
+$\tau = \hat M a_c + h$ with $a_c = \ddot q_d + k_p e + k_d\dot e$ give
+
+$$\ddot q = \alpha\,a_c,\quad \alpha = \frac{\hat M}{M}
+\quad\Rightarrow\quad \ddot e + \alpha k_d\,\dot e + \alpha k_p\,e = (1 - \alpha)\,\ddot q_d .$$
+
+The gains shrink by $\alpha$, and the missing feed-forward $(1 - \alpha)\ddot q_d$ drives the error. For $q_d = A\sin\omega t$ the
+error amplitude is
+
+$$\lvert e\rvert = \frac{(1 - \alpha)\,A\,\omega^2}{\big\lvert \alpha k_p - \omega^2 + j\,\alpha k_d\,\omega\big\rvert} .$$
+
+At the standing pose the FL diagonal of $M$ is (0.03357, 0.03039, 0.01633) kg m² (`M_diag_FL_stand_kg_m2`), so $\alpha$ = 0.702,
+0.671 and 0.388 for hip, thigh and calf: on the calf the rotor is 61% of the inertia. With $\omega = 2\pi \times 1.5$ = 9.42 rad/s,
+$k_p$ = 400, $k_d$ = 40 and the amplitudes (0.25, 0.5, 0.6) rad, the formula gives 0.020, 0.047 and 0.203 rad. The damping ratio
+$\sqrt{\alpha}\,k_d/(2\sqrt{k_p})$ also drops from 1 to 0.62 on the calf.
+
+What I measured (`pitfalls.no_armature_in_controller`, friction loss off, $t$ > 1 s):
+
+| Controller model | Friction loss | RMS error, 12 joints | Max error |
+|---|---|---|---|
+| with armature | off | 2.42e-3 rad | 4.34e-3 rad |
+| without armature | off | 0.0506 rad | 0.123 rad |
+| with armature | on | 0.0129 rad | 0.0274 rad |
+| without armature | on | 0.0547 rad | 0.135 rad |
+
+With friction loss off the RMS error grew 21 times. The calf carries most of it: maximum 0.123 rad against 0.029 and 0.045 rad
+for hip and thigh, RMS 0.083 rad against 0.016 and 0.024 rad (`rms_by_joint_rad`, `max_by_joint_rad`). The
+one-joint formula matches the thigh (0.047 against 0.045 rad) but overestimates the calf by 65% (0.203 against 0.123 rad) and
+underestimates the hip (0.020 against 0.029 rad). It leaves out the off-diagonal entries of $M$, which the controller still
+models; I expect that coupling is the difference but did not separate it. Without armature the computed-torque controller is
+still better than PD + gravity (0.087 rad RMS, `intermediate.tracking`), but it has lost most of its advantage.
+
+On a real geared motor the reflected rotor inertia grows with the square of the gear ratio, so on a light distal link it can
+outweigh the link, as here. When a model-based controller lags on the lightest joint and not on the others, check the armature
+first.
+
+### How to debug a dynamics mismatch
+
+1. Turn off damping, friction loss and contacts (`no_passive`), and compare RNEA with `mj_inverse` at one random state.
+2. If they differ, compare $M$ first (no velocity, no gravity), then $g$ ($\dot q = 0$, $\ddot q = 0$), then the velocity terms.
+   The first one that differs names the bug.
+3. If only the base rows differ, check the velocity convention (experiment above) and the quaternion order.
+4. If only one leg differs, check the mirrored offsets and the body inertia rotation $R_i \operatorname{diag}(I) R_i^\top$.
+5. For contact, solve the KKT system at rest and check $\sum\lambda_z = mg$ before comparing component by component with
+   MuJoCo, whose soft contact and `condim` 6 feet differ from point contacts (Failure analysis).
 
 ## References
 

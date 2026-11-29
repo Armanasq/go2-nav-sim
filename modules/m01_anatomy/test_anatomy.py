@@ -120,3 +120,16 @@ def test_reorientation_pitch_speed_and_region():
     assert abs(pf) > thr('reorient_pitch_5_cycles_deg')
     lo, hi = thr('reorient_half_speed_ratio'); assert lo <= ph / pf <= hi
     assert abs(po / pf - 1) > thr('reorient_other_region_rel_diff')
+
+
+def test_break_fixed_base_gravity_drops_the_trunk():
+    """Break it on purpose (results.json break_it.fixed_base_gravity): g_q alone ignores the contact forces."""
+    b = V.break_fixed_base_gravity(T=0.5)
+    knee = np.array(b['stand_torque_Nm'])[2::3]; gk = np.array(b['g_q_stand_Nm'])[2::3]
+    assert np.all(knee > 5.0) and np.all(gk < 0)                  # stance needs +6 to +7 N m; g_q gives the opposite sign
+    assert b['identity_residual_contact_point_moments_no_frictionloss_Nm'] < 0.01
+    assert b['identity_residual_contact_point_Nm'] < b['identity_residual_foot_centre_Nm']
+    assert b['g_q_only']['t_drop_5cm_s'] is not None and b['g_q_only']['t_drop_5cm_s'] < 0.3
+    assert b['g_q_only']['base_z_end_m'] < 0.12
+    for k in ('joint_pd', 'settled_torque_held'):
+        assert b[k]['t_drop_5cm_s'] is None and abs(b[k]['base_z_end_m'] - b['stand_height_m']) < 0.005

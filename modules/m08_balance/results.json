@@ -1529,5 +1529,123 @@
   18.98193359375,
   18.72119140625,
   18.46728515625
- ]
+ ],
+ "break_it": {
+  "steps_rerun": {
+   "roll_1_to_2s_deg": {
+    "min": -0.9621745917106962,
+    "max": -0.9015206346133438,
+    "mean": -0.9233812679764613
+   },
+   "roll_first_positive_s": 2.1279999999999872,
+   "final_error_rpy_deg": [
+    -1.1096220565782777,
+    0.7593693078350563,
+    -0.0392458014349573
+   ],
+   "final_angle_rpy_deg": [
+    1.1070986282114366,
+    4.240474197116422,
+    0.08762884010408753
+   ],
+   "final_error_roll_plus_angle_roll_deg": -0.002523428366841163
+  },
+  "flipped_sign": {
+   "predicted_rate_per_s": 6.213203435596427,
+   "measured_rate_per_s": 2.7488620269511683,
+   "fit_window_deg_from_target": [
+    6.0,
+    20.0
+   ],
+   "fit_samples": 220,
+   "pitch_sign_at_first_10deg": -1.0,
+   "t_abs_pitch_gt_10deg_s": 0.4240000000000003,
+   "t_abs_pitch_gt_30deg_s": 0.7260000000000005,
+   "t_first_fall_contact_s": 0.8460000000000006,
+   "max_abs_pitch_deg": 60.658711401957184,
+   "max_abs_roll_deg": 0.31538430437739257,
+   "sim_error": null,
+   "simulated_s": 1.500000000000001
+  },
+  "flipped_sign_no_joint_damping": {
+   "predicted_rate_per_s": 6.213203435596427,
+   "measured_rate_per_s": 5.490377723364289,
+   "fit_window_deg_from_target": [
+    6.0,
+    20.0
+   ],
+   "fit_samples": 111,
+   "pitch_sign_at_first_10deg": -1.0,
+   "t_abs_pitch_gt_10deg_s": 0.23200000000000018,
+   "t_abs_pitch_gt_30deg_s": 0.3740000000000003,
+   "t_first_fall_contact_s": 0.5540000000000004,
+   "max_abs_pitch_deg": 81.9476490618777,
+   "max_abs_roll_deg": 176.88095855305878,
+   "sim_error": null,
+   "simulated_s": 1.500000000000001
+  },
+  "flipped_sign_no_damping_no_frictionloss": {
+   "predicted_rate_per_s": 6.213203435596427,
+   "measured_rate_per_s": 6.002277643795852,
+   "fit_window_deg_from_target": [
+    6.0,
+    20.0
+   ],
+   "fit_samples": 101,
+   "pitch_sign_at_first_10deg": -1.0,
+   "t_abs_pitch_gt_10deg_s": 0.20800000000000016,
+   "t_abs_pitch_gt_30deg_s": 0.34600000000000025,
+   "t_first_fall_contact_s": 0.5220000000000004,
+   "max_abs_pitch_deg": 82.12004763788225,
+   "max_abs_roll_deg": 127.30208558709447,
+   "sim_error": null,
+   "simulated_s": 1.500000000000001
+  },
+  "reflected_damping": {
+   "b": 2.0,
+   "roll": {
+    "dq_dtheta": [
+     -0.9101420325948388,
+     -0.13992817943551847,
+     0.3181798704941006,
+     -0.9101423617682448,
+     0.13992831659436772,
+     -0.3181793791241905,
+     -0.9222132011006801,
+     -0.1357527428368779,
+     0.3096697262632688,
+     -0.9222134461713155,
+     0.13575323378389453,
+     -0.3096700037461598
+    ],
+    "D_Nms_per_rad": 7.655914882983371,
+    "I_kgm2": 0.1658797031545425,
+    "designed_damping_Nms_per_rad": 4.976391094636275,
+    "effective_zeta": 2.538447187407593,
+    "flipped_rate_with_D_per_s": 2.848048483003996
+   },
+   "pitch": {
+    "dq_dtheta": [
+     0.0018669850666838052,
+     -0.4009411062139331,
+     -1.1325343762774676,
+     -0.0018682427262081873,
+     -0.4009407743546382,
+     -1.1325340915862747,
+     -0.0016004148198662481,
+     -1.412008801933854,
+     1.0948536435660474,
+     0.001600536075874628,
+     -1.4120087475994763,
+     1.0948534306188444
+    ],
+    "D_Nms_per_rad": 18.54346610331752,
+    "I_kgm2": 0.4784127649969092,
+    "designed_damping_Nms_per_rad": 14.352382949907277,
+    "effective_zeta": 2.292013052329914,
+    "flipped_rate_with_D_per_s": 3.1297743858126235
+   }
+  },
+  "wall_time_s": 14.392362356185913
+ }
 }

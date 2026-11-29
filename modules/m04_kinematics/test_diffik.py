@@ -66,3 +66,10 @@ def test_singular_path_qp_respects_speed_limits(leg):
 def test_figure_eight_in_mujoco():
     r, _ = V.run_figure_eight(duration=3.0)
     assert r['fig8_ik_max_error_m'] < 1e-4 and r['fig8_mujoco_rms_error_m'] < 5e-3 and r['fig8_mujoco_max_error_m'] < 1e-2
+
+
+def test_pitfalls_open_loop_drift_and_missing_foot_offset(leg):
+    # README, Pitfalls and checks: both mistakes must stay visible at these sizes, or the section's numbers are stale
+    r = V.pitfalls(leg); ol, nf = r['open_loop_diffik'], r['no_foot_offset']
+    assert ol['closed_loop']['max_error_m'] < 1e-4 and ol['open_loop']['max_error_m'] > 100 * ol['closed_loop']['max_error_m']
+    assert abs(nf['foot_error_max_m'] - nf['chord_2_l2_sin_half_gamma_m']) < 1e-12 and abs(nf['joint_error_max_rad'][2] - leg.gamma) < 1e-12

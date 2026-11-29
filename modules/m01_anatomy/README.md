@@ -31,6 +31,9 @@ as a skew matrix. [Module 04](../m04_kinematics/README.md) works out one leg in 
 reuses module 04's leg Jacobian only for the torque budget. Mechanics: Newton's second law for a particle and Euler's equation for a
 rigid body. Python with NumPy; MuJoCo and Pinocchio are used only to check this code.
 
+Chapter that uses this module: [chapter 1, legged robot foundations](../../docs/01-legged-robot-foundations.md) reads the same
+structure from the Gazebo URDF (a floating trunk and 12 motors) and links back here for the derivations.
+
 ## Theory
 
 Notation: world frame $W$ with $z$ up; base frame $\mathcal B$ with $x$ forward, $y$ left (subscript $\mathcal B$ marks base
@@ -306,11 +309,55 @@ Design choices:
   after 0.9 s, before it lands: no floor contact in any run (`*_floor_contacts = 0`).
 - `validate.Rec` extends `sim.Recorder` with slow motion and marker spheres, using the same encoder settings and limits.
 
+### Pitfalls and checks
+
+Conventions this module's checks depend on (`validate.to_pin` does every conversion below):
+
+| Item | MuJoCo | Pinocchio (built from the same go2.xml) |
+|---|---|---|
+| sizes | $n_q$ = 19, $n_v$ = 18, $n_u$ = 12 | same $n_q$ and $n_v$ |
+| base quaternion in $q$ | w x y z | x y z w (module 00, Pitfalls and checks) |
+| base linear velocity in $v$ | world frame | base frame: $v_{\text{pin}} = R^\top v_{\text{mj}}$ |
+| base angular velocity in $v$ | base frame | base frame |
+| base linear acceleration | $\ddot p$ in the world | $R^\top \ddot p - \omega \times v_{\text{pin}}$, the derivative of a base-frame vector |
+| torque limits | `actuator_ctrlrange` (±23.7, ±45.43 N m) | `effortLimit` infinite: not imported (Failure analysis) |
+| armature | `dof_armature` 0.01 kg m², added to $M$ | imported (`armature`), 0 difference |
+
+Further pitfalls:
+
+- $q$ and $v$ have different lengths, so $q + h v$ is not a step. The base orientation moves by $q \leftarrow q \otimes \mathrm{Exp}(h\omega)$;
+  use `anatomy.integrate`, `mj_integratePos` or `pin.integrate`.
+- The joint-space inertia a motor sees includes the rotor. A URDF has no armature field, so a model without it sees the knee
+  at the link-only 0.00633 kg m² instead of 0.0163 (`stand_M_diag_*`, the worked example above): 2.6 times lighter, with
+  natural frequencies $\sqrt{2.6} = 1.6$ times higher for the same gains, and a lower stability limit for a damping gain
+  computed by the controller ([module 03](../m03_simulation/README.md), Failure analysis).
+- Gravity compensation from the joint rows of $g(q)$ is correct for a fixed-base arm and wrong for a standing robot. Failure
+  analysis below shows the Go2 falling with it.
+- $u = g_q - J^\top f$ holds with the Jacobian at the point where the force acts. Taken at the foot-sphere centre, 16 mm
+  above MuJoCo's contact point when standing, it leaves 0.24 N m unexplained in the hip abduction torques of the standing Go2; at the contact
+  point it leaves 0.088 N m, and the rest is friction loss and the contacts' rolling moments (below).
+- A momentum check needs MuJoCo's solver run to convergence (tolerance 0, 1000 iterations here); at the default tolerance
+  the residual is the solver's, not the physics' (Failure analysis).
+
+What a healthy plot looks like against a broken one:
+
+- In flight, $l - l_0 - m_{\text{tot}} g\,t$ and $k - k_0$ are flat at the solver and integrator noise floor (flight figure).
+  A line that grows with time is integration drift; it should halve when $\Delta t$ halves with Euler. A jump at one instant
+  is an unintended contact: count the floor contacts (`*_floor_contacts = 0` here).
+- The base height of a standing robot under any holding controller is flat to a fraction of a millimetre (0.256 m here). A
+  drop of centimetres within 0.2 s means the contact forces are not in the controller's torques (Failure analysis).
+
+Sanity checks with this robot's numbers: total mass 15.2064 kg, so the vertical foot forces standing sum to 149.2 N; rank
+$B$ = 12 and the six base rows of $B$ are zero; in flight the centre of mass accelerates at exactly $g$ whatever the motors
+do; $M$ is symmetric positive definite at every configuration, and the armature adds exactly 0.01 on each of its last 12
+diagonal entries.
+
 ## Experiment
 
 ```bash
 DISPLAY=:0 .venv-modules/bin/python modules/m01_anatomy/validate.py      # any X display works; wall time depends on load: 118 s at load 67 (wall_time_s)
-.venv-modules/bin/python -m pytest -q modules/m01_anatomy
+.venv-modules/bin/python -m pytest -q modules/m01_anatomy                                  # 14 tests, 10 s on the run for this section
+.venv-modules/bin/python modules/m01_anatomy/validate.py --break-only   # only the break-it experiment of Failure analysis
 ```
 
 Without a live X display `validate.can_render()` fails, and the run warns and skips the two checks that need rendering
@@ -366,7 +413,7 @@ Thresholds were fixed in `validate.ACCEPT` before the first full run; `test_anat
 | largest $|k|$ in the four reorientation runs | 1.5e-7 kg m²/s | < 1e-4 | `reorient_max_ang_momentum` |
 | reversed loop / forward loop rotation | -1.002 | -1.1 to -0.9 | `reorient_reverse_ratio` |
 | 0.5 Hz / 1 Hz rotation | 1.030 | 0.9 to 1.1 | `reorient_half_speed_ratio` |
-| other region / forward loop rotation, $|$ratio $- 1|$ | 0.194 | > 0.1 | `reorient_other_region_rel_diff` |
+| other region / forward loop rotation, $\lvert \text{ratio} - 1 \rvert$ | 0.194 | > 0.1 | `reorient_other_region_rel_diff` |
 | all MP4 files < 6 MB | 4 files, largest 2.3 MB | all | `media_mp4_under_6MB` |
 
 All 30 checks pass in the run that wrote results.json. The last row was added later, because
@@ -467,6 +514,80 @@ term and uses 0.45 rad.
 Pinocchio 4.1 reads go2.xml's joint ranges, armature and damping exactly (0 difference), but all 18 entries of
 `model.effortLimit` are infinite (`pinocchio_effort_limits_finite = 0`): the actuator `ctrlrange` is not imported. A controller
 that takes its torque limits from a Pinocchio model built from this file gets no limits.
+
+### Break it on purpose: fixed-base gravity compensation on a standing robot
+
+Intuition: on a robot arm bolted to a table, the motors hold up the links and the table holds up the base. On a standing
+legged robot the floor holds up everything, and it does so through the feet. The motors must push the feet into the floor
+hard enough to carry the trunk, so their torques are set by the contact forces, not by the weight of the legs.
+
+Derivation. At rest ($v = 0$, $\dot v = 0$) the equations of motion above reduce to gravity, actuation and contact, row by
+row:
+
+$$
+\begin{bmatrix} g_b(q) \\ g_q(q) \end{bmatrix} = \begin{bmatrix} 0 \\ u \end{bmatrix} + \begin{bmatrix} J_{\lambda,b}^\top \\ J_{\lambda,q}^\top \end{bmatrix} \lambda
+\quad\Rightarrow\quad
+u = g_q(q) - J_{\lambda,q}^\top \lambda,\qquad g_b(q) = J_{\lambda,b}^\top \lambda .
+$$
+
+The base rows say the contact wrenches carry the whole weight; they contain no $u$. With point contacts ($\lambda$ = the four
+foot forces $f_j$) the joint rows of leg $j$ become $u_j = g_{q,j} - J_j^\top f_j$, with $J_j$ the $3 \times 3$ foot Jacobian
+of that leg. A fixed-base controller sends $u = g_q$, which leaves
+
+$$
+J_j^\top f_j = 0 \quad\Rightarrow\quad f_j = 0 \quad (J_j \text{ invertible away from a singular leg}),
+$$
+
+so the only equilibrium it supports has no contact force, and the base rows $g_b = J_{\lambda,b}^\top \lambda$ cannot hold:
+the trunk falls until something other than the feet, here its own belly, takes the load.
+
+Worked example, FL knee at the stand pose (`break_fixed_base_gravity`, results.json `break_it.fixed_base_gravity`; I computed
+the lever arms with `sim.foot_positions`, `sim.foot_forces` and the knee joint's `xanchor` and `xaxis` for this section).
+The front foot carries $f = (1.25, -6.94, 33.43)$ N. Its sphere centre is $r = (0.182, 0.0005, -0.111)$ m from the knee axis,
+which points along $y$. The moment of $f$ about the knee is
+
+$$
+(r \times f)_y = r_z f_x - r_x f_z = (-0.111)(1.25) - (0.182)(33.43) = -0.14 - 6.07 = -6.22 \text{ N m}.
+$$
+
+The calf's own weight gives $g_{q,\text{knee}} = -0.295$ N m, so $u_{\text{knee}} = -0.295 - (-6.22) = 5.92$ N m, against the
+5.94 N m MuJoCo's PD applies. The contact term is 21 times the gravity term and of the opposite sign: fixed-base gravity
+compensation does not even push the knee the right way.
+
+| Joint rows at the stand pose (`sim.stand`, 1.5 s) | hip abduction FL / RL | hip flexion FL / RL | knee FL / RL |
+|---|---|---|---|
+| settled torque $u$ (N m) | −0.251 / −0.281 | 1.334 / 0.821 | 5.941 / 7.060 |
+| $g_q$ alone (N m) | 1.068 / 1.068 | 0.399 / 0.402 | −0.295 / −0.296 |
+
+How well $u = g_q - J^\top f$ closes on the settled state, largest residual over the 12 joints:
+
+| Jacobian and terms | Residual |
+|---|---|
+| module 04's leg Jacobian at the foot-sphere centre, foot force only | 0.238 N m (`identity_residual_foot_centre_Nm`) |
+| `mj_jac` at each contact point, contact forces | 0.088 N m (`identity_residual_contact_point_Nm`) |
+| at the contact points, with contact moments, friction loss set to 0 before settling | 0.0048 N m |
+
+Then three controllers for 1 s from the same settled state:
+
+| Controller | Base height at the end | Time to drop 5 cm |
+|---|---|---|
+| joint PD (`sim.joint_pd`, kp 60, kd 2) | 0.256 m | never |
+| $u = g_q(q)$, recomputed every step | 0.077 m | 0.15 s |
+| the settled torques held constant, no feedback | 0.256 m | never |
+
+What I saw. With $g_q$ alone the Go2 folded within 0.15 s and ended on its belly at 0.077 m. With the settled torques
+replayed open loop it stood for the full second within 0.4 mm. Those torques are $g_q - J^\top f$ at the start; joint damping
+(2 N m s/rad per joint) and friction loss were enough to hold that equilibrium for a second without any feedback. I expected
+the residual of the torque identity to be at the 1e-3 N m level and got 0.238 N m. Moving the Jacobian from the foot centre
+to the contact point, 15.5 to 15.7 mm lower on the four feet, removed 63% of it; switching off friction loss and adding the contacts' rolling and torsional
+moments removed the rest. The hip abduction rows carried the largest residual: the front feet push sideways with 6.9 N, and
+a 16 mm error in the lever arm of a sideways force lands in the joint whose axis points forward.
+
+The bigger picture: the stance controllers later in the course turn a planned $f$ into torques with this identity (module
+08's joint-torque rows $g_j + b\dot q - J^\top f$, module 10's static map $\tau = g - J^\top f$ and its whole-body
+replacement), and a contact detector that works from joint torques instead of a foot force reading would invert it. Both
+inherit the two lessons above: the contact forces dominate the joint torques of a standing robot, and the Jacobian must be
+taken at the contact point.
 
 ### What the model leaves out
 

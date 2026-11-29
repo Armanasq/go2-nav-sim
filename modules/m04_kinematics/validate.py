@@ -6,8 +6,9 @@
       the outer workspace boundary and one through the inner, singular boundary, against unconstrained damped least squares;
       a figure-eight tracked in MuJoCo.
 Writes results.json, figures/ (PNG + SVG) and media/ (MP4 + PNG).
-usage: python validate.py [--n 1000] [--no-media]"""
-import argparse, json, os, pathlib, sys, time
+usage: python validate.py [--n 1000] [--no-media] [--pitfalls-only]
+  --pitfalls-only reruns only pitfalls() (two broken-on-purpose variants) and adds its key to the existing results.json."""
+import argparse, copy, json, os, pathlib, sys, time
 import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent)); sys.path.insert(0, str(HERE))
@@ -258,6 +259,39 @@ def run_figure_eight(duration=7.0, mp4=None, still=None, kp=150.0, kd=4.0):
     return out, a
 
 
+# ---- pitfalls: the same computations broken on purpose (README, Pitfalls and checks) -------------------------------------------
+
+def pitfalls(L):
+    """Two mistakes, each measured against the correct version.
+    open_loop_diffik: the QP integrates the reference increment p_ref[k] - p_ref[k-1] instead of p_ref[k] - fk(q), so nothing
+        corrects the linearisation error; figure-eight of run_figure_eight, purely kinematic, 7 s.
+    no_foot_offset: closed-form IK with the foot taken straight below the knee (f_x = 0, gamma = 0), FK with the real foot;
+        1000 random in-limit configurations (seed 0) of the FL leg."""
+    ref = fig8_ref(L.fk(STAND)); t = np.arange(1, int(7.0 / DT) + 1) * DT
+    P = np.array([ref(x) for x in t]); P_prev = np.vstack([ref(0.0), P[:-1]]); out = {}
+    for mode, lam in (('closed_loop', LAM), ('open_loop', LAM), ('open_loop_lam_1e-6', 1e-6),
+                      ('closed_loop_lam_1e-6', 1e-6)):    # the 1e-6 runs: how much of each error is the damping?
+        q = STAND.copy(); err = np.empty(len(t))
+        for k in range(len(t)):
+            e = P[k] - (L.fk(q) if mode.startswith('closed_loop') else P_prev[k])
+            q = q + qp_step(L.jacobian(q), e, lam, *step_bounds(L, q, DT))[0]; err[k] = np.linalg.norm(L.fk(q) - P[k])
+        out[mode] = dict(lam=lam, max_error_m=float(err.max()), max_error_by_s={str(T): float(err[t <= T].max()) for T in (1, 3, 5, 7)})
+    out['ref_speed_max_m_s'] = float(np.linalg.norm(np.diff(P, axis=0), axis=1).max() / DT)
+    out['sigma_J_stand_m_rad'] = np.linalg.svd(L.jacobian(STAND), compute_uv=False).tolist()
+    N = copy.copy(L); N.foot = np.array([0.0, 0.0, -L.l2]); N.gamma = 0.0           # the mistake: foot below the knee
+    rng = np.random.default_rng(0); fe, qe, n_none = [], [], 0
+    for _ in range(1000):
+        q = rng.uniform(L.lo, L.hi); p = L.fk(q); s = N.ik_closed_form(p)
+        if len(s) == 0:
+            n_none += 1; continue
+        k = int(np.argmin(np.abs(s - q).max(1))); fe.append(np.linalg.norm(L.fk(s[k]) - p)); qe.append(np.abs(s[k] - q))
+    fe, qe = np.array(fe), np.array(qe)
+    return dict(open_loop_diffik=out, no_foot_offset=dict(
+        n_targets=1000, n_without_solution=n_none, foot_error_max_m=float(fe.max()), foot_error_min_m=float(fe.min()),
+        joint_error_max_rad=qe.max(0).tolist(), chord_2_l2_sin_half_gamma_m=float(2 * L.l2 * np.sin(L.gamma / 2)),
+        gamma_rad=float(L.gamma)))
+
+
 # ---- figures ---------------------------------------------------------------------------------------------------------------
 
 def reachable_grid(L, plane, u, v):
@@ -365,7 +399,7 @@ def fig_tracking(name, L, t, runs, dist, title, speed_panel, err_max=None, bump=
     if speed_panel:
         for n, r in runs.items():
             c, ls, lab = style[n]; ax[1].semilogy(t, np.abs(r['qd']).max(1), ls, color=c, lw=0.9 if n != 'qp' else 1.4)
-        ax[1].axhline(QD_MAX.max(), color=C['plan'], lw=0.8); ax[1].text(t[0], QD_MAX.max() * 1.3, ' 30.1 rad/s hip and thigh limit', fontsize=7, color=C['plan'], bbox=dict(fc=C['paper'], ec='none', alpha=0.9))
+        ax[1].axhline(QD_MAX.max(), color=C['plan'], lw=0.8); ax[1].text(1.6, QD_MAX.max() * 1.15, '30.1 rad/s limit', fontsize=7, color=C['plan'], va='bottom')   # between the two excursions, so it hides no trace
         ax[1].set(ylabel='largest joint speed [rad/s]', xlabel='time [s]')
     else:
         for n, r in runs.items():
@@ -445,7 +479,12 @@ def fig_leg_diagram(L, q=(0.3, 0.9, -1.8), ox=0.50, fx_scale=10):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--n', type=int, default=1000); ap.add_argument('--no-media', action='store_true')
+    ap.add_argument('--pitfalls-only', action='store_true')
     ap.add_argument('--json', default=str(HERE / 'results.json')); a = ap.parse_args(); t0 = time.time()
+    if a.pitfalls_only:                                  # keeps every other key of the existing file unchanged
+        res = json.loads(pathlib.Path(a.json).read_text())
+        res['pitfalls'] = pitfalls(Leg(mujoco.MjModel.from_xml_path(require_model()), 'FL'))
+        pathlib.Path(a.json).write_text(json.dumps(res, indent=2, default=float) + '\n'); print(json.dumps(res['pitfalls'], indent=1)); return
     res = dict(n_per_leg=a.n, load_average_start=os.getloadavg(), fundamental=fundamental(a.n)); print('intermediate ...')
     res['intermediate'] = intermediate(a.n); print('advanced ...')
     m = mujoco.MjModel.from_xml_path(require_model()); L = Leg(m, 'FL'); rng = np.random.default_rng(11)
@@ -471,7 +510,7 @@ def main():
     far = np.concatenate([pA[dA > 0][::25], pB[dB > 0][::25]])
     adv['workspace_distance_vs_scipy_max_m'] = distance_vs_scipy(L, far, rng); adv['workspace_distance_n_points'] = len(far)
     adv['reach_radius_m'] = float(reach_radius(L)); adv['fold_radius_m'] = float(fold_radius(L))
-    # Folded-knee boundary: points 0.06 m from the thigh joint in the leg plane (|p - hip| = 0.1132 m < fold_radius), foot below
+    # Folded-knee boundary: points 0.06 m from the thigh joint in the leg plane (|p - hip| = 0.1128 m < fold_radius), foot below
     # the thigh joint, for two hip angles; and two points above and behind it, where the thigh limits bind and delta is only a bound.
     def leg_plane(q1, phi, r=0.06):
         sx, sz = r * np.sin(phi), r * np.cos(phi); c, s = np.cos(q1), np.sin(q1)
@@ -530,6 +569,7 @@ def main():
     print('\nacceptance:')
     for k, c in res['checks'].items():
         print(f'  {"PASS" if c["passed"] else "MISS"}  {k:40s} {c["measured"]:.3g}  ({c["op"]} {c["threshold"]})')
+    res['pitfalls'] = pitfalls(L)
     res['wall_time_s'] = round(time.time() - t0, 1); res['load_average_end'] = os.getloadavg()
     pathlib.Path(a.json).write_text(json.dumps(res, indent=2, default=float) + '\n')
     print(f'wrote {a.json} in {res["wall_time_s"]} s')

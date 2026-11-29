@@ -67,3 +67,12 @@ def test_every_threshold_is_tested():
     src = (HERE / 'test_control.py').read_text()
     missing = [k for k in V.ACCEPT if k != 'step_settling_rel_err_max' and f"'{k}'" not in src]   # the one documented miss aside
     assert not missing, missing
+
+
+def test_break_it_gravity_sign():
+    # break_it.py: PD - g(q) instead of PD + g(q) settles where kp (q_d - q) = 2 g(q): twice the sag of PD alone, not zero
+    s = importlib.util.spec_from_file_location('m07_break_it', HERE / 'break_it.py'); BI = importlib.util.module_from_spec(s)
+    s.loader.exec_module(BI)
+    r = BI.gravity_sign(duration=1.5)
+    assert r['pd_minus_g_pred_err_max_rad'] < 1e-4
+    assert all(1.9 < x < 2.1 for x in r['pd_minus_g_over_pd_alone']), r['pd_minus_g_over_pd_alone']

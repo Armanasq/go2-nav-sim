@@ -128,3 +128,15 @@ def test_push_limits_against_joint_pd_and_lip():
         qp_over_lip.append(1.1 if not V.trial(m, d, 'qp', 1.1 * J_lip, u, stop_on_fall=True)['recovered'] else np.inf)  # upper bound
     ok('push_qp_over_pd_min', min(qp_over_pd))
     ok('push_qp_over_lip_max', max(qp_over_lip))
+
+
+def test_break_it_flipped_attitude_sign():
+    # break_it.py: log(R R_d^T) in place of log(R_d R^T) turns the tilt loop unstable. Without joint damping and friction loss the
+    # pitch error grows at the predicted pole w_r (sqrt(2) - 1); with the MJCF joint damping, which the controller does not
+    # cancel, at less than half of it
+    s = importlib.util.spec_from_file_location('m08_break_it', HERE / 'break_it.py'); BI = importlib.util.module_from_spec(s)
+    s.loader.exec_module(BI)
+    bare = BI.flipped_sign(duration=0.5, damping=False, frictionloss=False)
+    assert abs(bare['measured_rate_per_s'] / bare['predicted_rate_per_s'] - 1) < 0.1, bare
+    built = BI.flipped_sign(duration=0.7)
+    assert built['measured_rate_per_s'] < 0.5 * built['predicted_rate_per_s'] and built['pitch_sign_at_first_10deg'] < 0, built

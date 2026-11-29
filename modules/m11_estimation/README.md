@@ -32,6 +32,8 @@ after touchdown, a foot that rolls, and impacts aliased by sampling.
   alongside it and do not close the loop (a closed loop is the next step, see below).
 - Maths: Gaussian random vectors and covariance propagation $\mathrm{Cov}(Ax) = A\,\mathrm{Cov}(x)A^\top$, the Kalman update,
   the chi-square distribution, a singular value decomposition.
+- Tutorial: [chapter 9](../../docs/09-state-estimation.md) builds the ROS 2 stack's lidar-inertial EKF in Gazebo and shows
+  why CHAMP's leg odometry fails there; this module builds the leg-based estimators that chapter leaves out.
 
 ## Theory
 
@@ -479,8 +481,8 @@ Design choices and their reasons:
 ## Experiment
 
 ```bash
-DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m11_estimation/validate.py      # 3.8 min with media in the last run (228 s, `wall_time_s`); 370 s in an earlier run under heavier load
-.venv-modules/bin/python modules/m11_estimation/validate.py --no-media                              # 6.4 min (383 s): the run time is load, not rendering; media_under_6MB is reported NOT RUN and left out of the count
+DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m11_estimation/validate.py      # 3.6 min with media (218 s, `wall_time_s`)
+.venv-modules/bin/python modules/m11_estimation/validate.py --no-media                              # no videos; media_under_6MB is reported NOT RUN and left out of the count. The run time is set by machine load more than by rendering
 .venv-modules/bin/python -m pytest -q modules/m11_estimation      # 10 passed in 46.2 s (filter test on the full course log, seed 1, no media)
 ```
 
@@ -600,7 +602,7 @@ after touchdown halves the horizontal drift, and the rolling term halves it agai
 Over the 8 seeds the ATE ranges from 12.6 to 32.6 mm (QEKF) and 13.2 to 33.0 mm (InEKF) (`qekf_mc_ate_m`, `inekf_mc_ate_m`).
 The tilt RMS of 0.480° passes its 0.5° threshold narrowly, and most of it comes from the first 5 s (after 5 s alone it is
 0.148°, `qekf_tilt_rms_after_5s_deg`, information only; the acceptance row and `test_filters_on_the_course` both use the
-whole-run value on the same course log, seed, rolling radius and slip-test setting). The tilt error is about 1° until the accelerometer bias in x has converged after the first turn, then falls below 0.1° (tilt panel). On a run that
+whole-run value on the same course log, seed, rolling radius and slip-test setting). The tilt error is about 1° until the accelerometer bias in x has converged after the first turn; after 5 s its RMS is 0.148° (`qekf_tilt_rms_after_5s_deg`), with single peaks of several tenths of a degree in the turns (tilt panel). On a run that
 does not turn, the tilt stays at the level set by the accelerometer bias, $b_a/g$, 0.6° per 0.1 m/s².
 
 On this course, from a 2° start, the two filters are the same to within 3 % on every metric. That is what theory predicts
@@ -668,8 +670,9 @@ standard EKF, measured. In practice it shows up as an overconfident yaw.
 | 3 | 21.7° | 0.60° | 1.00° | 3.4 | 2.6 |
 
 From 98° (the robot believes it is lying on its side) the InEKF's tilt stays below 1.2° from 0.33 s on and the filter stays
-consistent (`large_init[0].inekf.t_tilt_below_1_2deg_s`); the QEKF is still
-10° off at 5 s with a NEES of 800, so it is confidently wrong. From 22° the QEKF reaches a lower tilt error at 1 s (0.60°
+consistent (`large_init[0].inekf.t_tilt_below_1_2deg_s`); the QEKF still has 10.1° of tilt error at the end of the 5 s run (`large_init[0].qekf.tilt_end_deg`) with a mean
+attitude-velocity NEES of 798 over 1 to 5 s (6 dof, expected 6; `large_init[0].qekf.nees_attv_rest`), so it is confidently
+wrong. From 22° the QEKF reaches a lower tilt error at 1 s (0.60°
 against 1.00°), which is why `large_init_qekf_slower_all` misses. Failure analysis shows that the InEKF's 1° plateau is the
 0.93° tilt floor set by the accelerometer bias, and explains the draw-2 yaw.
 

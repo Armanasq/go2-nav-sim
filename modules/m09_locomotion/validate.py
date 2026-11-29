@@ -598,11 +598,14 @@ def ablations():
     return out
 
 
-def windup_trials():
-    """Forward staircase WINDUP_LEVELS (2.5 s per level, last 1.5 s measured) with each position-clip setting: speed, mean
-    and max |p_d - p| (horizontal), the slope of |p_d - p| over the window (growing = windup), roll, torque saturation."""
+def windup_trials(names=None):
+    """Forward staircase WINDUP_LEVELS (2.5 s per level, last 1.5 s measured) with each position-clip setting (all of
+    WINDUP, or the ones named): speed, mean and max |p_d - p| (horizontal), the slope of |p_d - p| over the window
+    (growing = windup), roll, torque saturation."""
     out = {}
     for name, kw in WINDUP.items():
+        if names is not None and name not in names:
+            continue
         qp = []                                  # (time of the tick, QP inputs) logged by the hook one tick later
 
         def hook(c, t, qp=qp):
@@ -628,6 +631,9 @@ def windup_trials():
     return out
 
 
+D_FX = 3.0                         # N, request step for the marginal gain of the stance QP
+
+
 def nominal_feet(c):
     """Feet (ground level) and CoM at the standing pose of the controller's model."""
     m, d = sim.load(); sim.place_on_ground(m, d)
@@ -639,11 +645,14 @@ def qp_force_budget(log, c):
     """Where the forward force goes inside the stance QP. For each logged tick (Aw, w, Aineq, bineq) the QP is re-solved
     with: the logged inputs (must equal the run); friction rows only (torque limits off); the moment request set to zero;
     moment and lateral force set to zero; and the same reduced wrench on the nominal-pose feet of that diagonal. Means of the
-    asked F_x and of the net fx of each solution, in the window. The steps are taken in this order and are order dependent."""
+    asked F_x and of the net fx of each solution, in the window. The steps are taken in this order and are order dependent.
+    Marginal gain: the QP as run and the moment-free QP re-solved with the asked F_x raised by D_FX; the slope
+    (mean fx(w + D_FX) - mean fx(w)) / D_FX is what one more newton of request buys, against the average ratio fx / F_x."""
     P0, c0 = nominal_feet(c)
     fx = lambda f: float(f.reshape(-1, 3)[:, 0].sum())
     keys = ('asked_Fx_N', 'asked_My_Nm', 'qp_N', 'friction_only_N', 'moment_zero_N', 'moment_lateral_zero_N',
-            'nominal_feet_N', 'line_offset_m', 'n_feet')
+            'nominal_feet_N', 'line_offset_m', 'n_feet', 'qp_plus_dF_N', 'moment_zero_plus_dF_N')
+    e0 = np.eye(6)[0] * D_FX
     acc = {k: [] for k in keys}
     for (Aw, w, A, b), stance in log:
         st = np.flatnonzero(stance); n = len(st)
@@ -655,12 +664,16 @@ def qp_force_budget(log, c):
         acc['qp_N'].append(sol(Aw, w, A, b)); acc['friction_only_N'].append(sol(Aw, w))
         acc['moment_zero_N'].append(sol(Aw, w0, A, b)); acc['moment_lateral_zero_N'].append(sol(Aw, w1, A, b))
         acc['nominal_feet_N'].append(sol(B.wrench_matrix(P0[st], c0), w1))
+        acc['qp_plus_dF_N'].append(sol(Aw, w + e0, A, b)); acc['moment_zero_plus_dF_N'].append(sol(Aw, w0 + e0, A, b))
         if n == 2:                                         # distance of the CoM from the line through the two feet
             r = np.array([[Aw[5, 3 * j + 1], -Aw[5, 3 * j]] for j in range(2)])   # foot - CoM (xy) from the skew rows
             u = (r[1] - r[0]) / np.linalg.norm(r[1] - r[0])
             acc['line_offset_m'].append(abs(u[0] * r[0, 1] - u[1] * r[0, 0]))
     out = {k: float(np.mean(v)) for k, v in acc.items()}
-    out['ticks'] = len(log)
+    out['ticks'] = len(log); out['dF_N'] = D_FX
+    out['marginal_N_per_N'] = (out['qp_plus_dF_N'] - out['qp_N']) / D_FX
+    out['marginal_moment_zero_N_per_N'] = (out['moment_zero_plus_dF_N'] - out['moment_zero_N']) / D_FX
+    out['fixed_offset_N'] = out['marginal_N_per_N'] * out['asked_Fx_N'] - out['qp_N']   # the part that does not scale
     return out
 
 
@@ -944,10 +957,34 @@ def fig_turn(r):
 
 # ---- main --------------------------------------------------------------------------------------------------------------------
 
+def marginal_only(path):
+    """--marginal: rerun only the no-clip windup trial, require the recorded qp_budget keys at 0.6 m/s to come out equal,
+    and add the marginal-gain keys to that qp_budget in results.json. No recorded key is changed."""
+    t0 = time.time(); name = 'e_max = inf (no clip)'
+    new = windup_trials([name])[name][2]['qp_budget']
+    res = json.loads(pathlib.Path(path).read_text()); old = res['advanced']['windup'][name][2]['qp_budget']
+    keys = [k for k in old if k in new and not k.endswith('_wall_s')]        # timings are not results; only this mode writes them
+    bad = {k: (old[k], new[k]) for k in keys if old[k] != new[k]}
+    print('reproduced:', sorted(set(keys) - set(bad)), 'differ:', bad)
+    if bad:
+        raise SystemExit('the rerun does not reproduce the recorded qp_budget; results.json left unchanged')
+    add = {k: v for k, v in new.items() if k not in old}
+    if not add:
+        print(f'nothing to add: all {len(keys)} non-timing qp_budget keys reproduced ({time.time() - t0:.1f} s); results.json unchanged')
+        return
+    add['marginal_rerun_wall_s'] = time.time() - t0
+    old.update(add); pathlib.Path(path).write_text(json.dumps(res, indent=1))
+    print('added', add)
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--no-media', action='store_true')
     ap.add_argument('--json', default=str(HERE / 'results.json'))
+    ap.add_argument('--marginal', action='store_true', help='rerun the no-clip windup trial only and add the marginal gain '
+                    'of the stance QP to results.json (about 11 s)')
     a = ap.parse_args()
+    if a.marginal:
+        return marginal_only(a.json)
     media = not a.no_media
     mp4 = (lambda n: MEDIA / f'{n}.mp4') if media else (lambda n: None)
     png = (lambda n: MEDIA / f'{n}.png') if media else (lambda n: None)

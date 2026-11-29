@@ -47,6 +47,10 @@ The roadmap (`site/data/roadmap.json`, module 17) names three levels. This is wh
   under test is module 15's model-based one. Running module 16's DAgger student through this harness is the obvious next
   experiment (see "Where this sits in the whole robot").
 - Maths: the binomial distribution, a normal quantile, Newton's method, Bode phase margin, eigenvalues of a linear map.
+- Tutorial: [chapter 13](../../docs/13-toward-the-real-go2.md) lists what changes between this simulation and a real Go2;
+  this module measures in simulation which of those changes (mass, friction, sensor noise, delay) the stack survives.
+  Chapters [11](../../docs/11-record-and-visualise.md) and [12](../../docs/12-troubleshooting.md) teach recording a run and
+  finding a failure where nothing crashes.
 
 ## Theory
 
@@ -790,7 +794,7 @@ pyramid admits 38.9 N along an axis and 55.0 N along a diagonal. A planned force
 for the QP and makes the foot slide.
 
 To separate the four factors I re-ran the run with one of them put back to nominal at a time, and once with only μ and the delay
-kept (`trace_1006` in `results.json`, 6 runs of about 10 s each). The first re-run reproduced the harness run bit for bit
+kept (`trace_1006` in `results.json` and `runs_advanced.json`: 6 runs of 4.3 to 14.4 s simulated, `t_end`, and 2.9 to 11.8 s of wall time, 47 s in total, `wall_s`). The first re-run reproduced the harness run bit for bit
 (final error and ATE differ by 0).
 
 | Variant of seed 1006 | Mass | μ | Noise | Delay | Outcome | t end | Peak tilt | Mean stance slip |

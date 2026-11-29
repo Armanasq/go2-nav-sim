@@ -14,6 +14,10 @@ controller for a robot in four-point contact.
 
 ## Prerequisites
 
+Chapter link: [chapter 7, Make it walk](../../docs/07-make-it-walk.md) runs the Gazebo Go2 under CHAMP, whose only feedback is a
+joint PID, and measures the trunk 1.6 to 1.8 cm below its commanded height (Task 4.4). This module derives that kind of joint
+loop from the joint inertia and shows which model term removes which error.
+
 [Module 05](../m05_dynamics/README.md) (RNEA, CRBA, point Jacobians, the KKT contact solve, MuJoCo's implicit damping) and
 [module 04](../m04_kinematics/README.md) (leg FK, Jacobian, closed-form IK, statics $\tau = J^\top f$). The step response of
 a second-order system, Laplace transforms, linear least squares and the pseudo-inverse. Python with NumPy; SciPy only for
@@ -185,7 +189,9 @@ Design choices and their reason:
 
 ```bash
 .venv-modules/bin/python modules/m07_control/validate.py              # 176 s at load average 45 (start) to 22 (end); writes results.json, figures/, media/
-.venv-modules/bin/python -m pytest -q modules/m07_control              # 6 tests, shorter runs, same thresholds; 33 s at load average 19 to 25, 48 s at about 55
+.venv-modules/bin/python -m pytest -q modules/m07_control              # 7 tests, shorter runs, same thresholds; 15 s at load average 3.7
+.venv-modules/bin/python modules/m07_control/break_it.py              # 2.5 s; two sign errors on purpose, adds `break_it` to results.json (Pitfalls and checks)
+.venv-modules/bin/python modules/m07_control/break_it.py --split-only # under 1 s; adds only `break_it.jtf_sign_split`, the torque split at Q_STAND
 ```
 
 | Level | Setup | Measured |
@@ -384,6 +390,106 @@ that wants a particular one has to choose it, for example with a QP over the fri
 - Every controller reads MuJoCo's state at the physics rate (500 Hz), with no delay, no sensor noise and no torque bandwidth.
 - The standing laws impose no friction cone or $f_z \ge 0$; they hold here because the motion is gentle (normal forces stay
   above 31 N).
+
+## Pitfalls and checks
+
+### Sign and frame conventions
+
+- The joint error is $e = q_d - q$, and every law adds torque along the joint axis of the MJCF. The gravity term $g(q) = h(q, 0)$
+  is the torque the motor must supply to hold the leg, the same sign as MuJoCo's `qfrc_bias` at zero velocity
+  ($M\ddot q + h = \tau$). A library that returns the generalised gravity force $-\partial U/\partial q$ instead gives the
+  opposite sign, and adding it doubles the sag (break-it experiment below).
+- $f$ is the force the ground applies to the foot, so the stance split is $\tau = r_j - J_j^\top f$. With $+J_j^\top f$ the
+  legs pull the robot towards the floor.
+- Module 05's floating-base velocity has the base linear velocity in the base frame; MuJoCo's `qvel[0:3]` has it in the world
+  frame. Every standing-robot law here calls `from_mj_vel` first. At the start pose the base is level and the two agree, so
+  the mistake only shows once the base has tilted.
+- Joint vectors are FL, FR, RL, RR × hip, thigh, calf (`common.LEGS`, `common.JOINTS`). The hip axes of the left and right
+  legs point the same way, so a symmetric load gives hip numbers of opposite sign: the hanging leg sags −26.1 mrad at FL and
+  +26.1 mrad at FR, with equal thigh and calf values (`fundamental.gravity.pd_offset_rad`). Unequal magnitudes mean the
+  order or a sign is wrong.
+
+### Units
+
+- $k_p$ in N m/rad, $k_d$ and $b$ in N m s/rad, $K$ in N/m, $D$ in N s/m, $M_{ii}$ in kg m², $\Lambda$ in kg. A gain tuned in
+  degrees is 57.3 times too stiff when the code works in radians.
+- The implicit-damping term $\Delta t\,B a_c$ has units s × N m s/rad × rad/s² = N m, the same as the torque it corrects;
+  at $\Delta t$ = 2 ms and $b$ = 2 N m s/rad it is 0.004 N m per rad/s² of $a_c$.
+- Check $k_d + b > 0$ on every joint before a run. Design B has $k_d$ = −1.71 N m s/rad on the calf and is stable only
+  because $b$ = 2; on a joint whose real damping is lower the same gains add energy.
+
+### What a healthy plot looks like, and a broken one
+
+| Figure | Healthy | Broken, and the usual cause |
+|---|---|---|
+| `step_response` | design B overshoots about 37%, rings at $\omega_d$ = 28.6 rad/s (period 0.22 s); the violet discrete-model circles lie on the grey MuJoCo curve | a constant offset at the end: $g(q)$ missing or of the wrong sign; an oscillation that grows: $k_d + b < 0$ |
+| `gravity_offset` | PD alone sags by tens of mrad, PD + $g(q)$ sits at zero | PD + $g(q)$ sags about twice as far as PD alone: the gravity sign |
+| `foot_tracking` | computed torque draws the circle (0.81 mm RMS); PD draws a tilted ellipse (49 mm RMS) | an ellipse even with the model terms on: the velocity feed-forward $b\dot q_d$ is missing |
+| `stance_tracking` | normal forces stay between 31.6 and 43 N, tangential/normal at most 0.068 | the base sinks centimetres and one normal force approaches zero: a sign in $J_j^\top f$ |
+
+### Quick checks, in order
+
+1. $g(q)$ against `qfrc_bias` at zero velocity: 1.3e-15 N m here (`gravity_torque_vs_mujoco_max_Nm`).
+2. The hanging leg under PD alone sags to the fixed point of the theory section (3.6e-15 rad); under PD + $g(q)$ it does not
+   move.
+3. The standing min-norm forces sum to the weight: 2 × 33.35 + 2 × 41.24 = 149.18 N, `weight_ratio` 1.0000.
+4. The static torques fed to module 05's KKT solve give zero accelerations (1.6e-13).
+5. Only then close the loop on the standing robot, and compare its sag with the PD-alone hold (19.6 mm, 0.064 rad). A run that
+   is worse than PD alone has a feed-forward term of the wrong sign.
+
+### Break it on purpose: two sign errors
+
+`break_it.py` makes each sign error once and predicts the result first (`break_it` in `results.json`).
+
+Gravity sign. Holding the welded FL leg with $\tau = k_p e - k_d\dot q - g(q)$ in place of $+g(q)$, the steady state of
+$M\ddot q + g(q) = \tau$ is
+
+$$ g(q_\infty) = k_p\,(q_d - q_\infty) - g(q_\infty) \quad\Longrightarrow\quad \frac{k_p}{2}\,(q_d - q_\infty) = g(q_\infty), $$
+
+which is the PD-alone fixed point with $k_p$ halved, so `gravity_offset(T, q_d, kp / 2)` predicts it. I ran it with gains A
+($k_p$ = 40) and friction loss off. The leg settled at −51.3, −21.3 and +13.6 mrad (hip, thigh, calf) and the prediction
+matched to 3.6e-15 rad (`gravity_sign.pd_minus_g_pred_err_max_rad`). That is 1.96, 1.97 and 2.00 times the PD-alone sag
+rather than exactly 2, because the leg sags into a pose where gravity pulls differently and $g$ is not constant.
+
+Contact-force sign. On the standing robot the static torques are $\tau = r_j - J_j^\top f$. Writing $+J_j^\top f$ changes the
+feed-forward by $2J_j^\top f$, so the PD loop has to supply
+
+$$ \tau_{\mathrm{PD}} = \left(r_j - J_j^\top f\right) - \left(r_j + J_j^\top f\right) = -2\,J_j^\top f , $$
+
+against $r_j - J_j^\top f$ with no feed-forward at all. The two differ by the leg-gravity term $r_j$, the torque that holds the
+legs' own weight, so "twice the PD-alone torque" holds only if $r_j = 0$. In general the ratio of the torques the PD must supply is
+
+$$ \frac{\lvert 2\,(J_j^\top f)_i\rvert}{\lvert r_{j,i} - (J_j^\top f)_i\rvert}\ \text{per joint}, \qquad
+\frac{\lVert 2\,J_j^\top f\rVert}{\lVert r_j - J_j^\top f\rVert}\ \text{over all 12} . $$
+
+At `Q_STAND` on the ground (`break_it.py --split-only`, `jtf_sign_split`), FL has $r_j$ = (1.065, 0.439, −0.272) N m and
+$J_j^\top f$ = (3.544, 0.046, −6.146) N m (hip, thigh, calf), so the static torques are (−2.48, 0.393, 5.875) N m. The thigh's
+support torque nearly cancels: the PD supplies 0.393 N m without feed-forward and only 0.093 N m with the flipped term, a ratio
+of 0.24. The ratio is 2.85 to 2.86 at the hips and 2.09 at the calves, and 2.22 over all 12 joints
+(`flipped_over_pd_alone_torque_norm`). With the same $k_p$ on every joint, a decoupled linear model has joint error
+$\tau_\mathrm{PD}/k_p$, so the RMS joint error scales with that norm, and the prediction is 2.22 times the PD-alone error, 0.142 rad.
+I held the robot for 2 s with PD 60 / 2 and the flipped term (friction loss off): the joint error was 0.170 rad RMS, 2.66 times
+PD alone, 1.20 times the linear prediction; the base height error 62.3 mm RMS, 3.18 times; the attitude error 5.0°; and the
+smallest foot normal force fell to 2.1 N (`jtf_sign.*`). The remaining 20 % is plausibly the knees bending further, so that the
+weight's moment about them grows with the bend (my inference, not separated). What surprised me is that the robot did not
+collapse: the base height error was 62 mm RMS over the 2 s hold and all four feet stayed loaded (smallest normal force 2.1 N).
+A smoke test that only checks "still upright after 2 s" passes this
+bug, which is why the check list above compares the sag with the PD-alone number.
+
+### Debugging order
+
+Fixed base, one joint, gravity compensation, then the other joints; impedance with the static stiffness test before any
+tracking; the standing robot last, first at rest (KKT check, hold) and only then moving. When a standing run looks wrong,
+print the 12 torques of one tick next to `static_torques` at the same state: a sign error shows as torques of the right size
+and the wrong sign on all four knees.
+
+### What it means for the rest of the robot
+
+The trunk of the Gazebo Go2 sits 1.6 to 1.8 cm below CHAMP's commanded height in [chapter 7](../../docs/07-make-it-walk.md),
+Task 4.4, and its only feedback is a joint PID. In MuJoCo, PD 60 / 2 without a model term sinks the base 19.6 mm, and the
+static torques of this module remove it (`advanced.hold`). The gains of the two simulators differ, so the similar size is a
+pointer, not a proof. The same split $\tau = r_j - J_j^\top f$, with forces from a QP instead of the minimum norm, is the
+output stage of module 08's balance controller and of module 10's MPC, so a sign error here travels into both.
 
 ## References
 

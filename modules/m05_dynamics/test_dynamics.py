@@ -71,3 +71,11 @@ def test_quat_angle_resolves_small_rotations():
     for ang in (1e-12, 1e-3, 3.0):
         assert abs(V.quat_angle(q, V.quat_integrate(q, np.array([0.0, 0.0, 1.0]), ang)) - ang) < 1e-14 + 1e-12 * ang
     assert V.quat_angle(q, -q) == 0.0                  # q and -q are the same rotation
+
+
+def test_pitfalls_frame_and_armature():
+    # README, Pitfalls and checks: MuJoCo's qvel taken as the native velocity, and the rotor inertia left out of the controller
+    r = V.pitfalls(n=20)
+    assert r['mujoco_qvel_as_nu']['joint_torque_err_max_Nm'] > 0.1
+    a = r['no_armature_in_controller']['no_friction']
+    assert a['without_armature']['rms_rad'] > 10 * a['with_armature']['rms_rad']

@@ -20,7 +20,7 @@ import mujoco  # noqa: E402
 from scipy.signal import correlate  # noqa: E402
 from scipy.spatial.transform import Rotation, Slerp  # noqa: E402
 import sensors as S  # noqa: E402  (adds the module 00 and 02 folders to sys.path)
-from common import G, LEGS  # noqa: E402
+from common import G, LEGS, require_model  # noqa: E402
 from rotations import log_so3  # noqa: E402  (module 00)
 
 FIG, MEDIA = HERE / 'figures', HERE / 'media'
@@ -390,6 +390,56 @@ def calib_experiment(C):
     return r, dict(raw=nrm(C['f_meas']), known=nrm(f_known), unk=nrm(f_unk))
 
 
+# ---- pitfalls and worked example (README) ----------------------------------------------------------------------------------
+
+def pitfalls(C, m):
+    """Two mistakes, each measured against the correct version.
+    density_as_sample_sd: the datasheet density N used as the per-sample sd (the 1/sqrt(dt) forgotten); 1 h of gyro white noise
+        at 250 Hz, default_rng(9), Allan fit as in allan_experiment.
+    coplanar_calibration: calib_known on the 8 rig poses whose gravity lies in the base x-y plane (no pose loads z), from the
+        rig session C of calibration_rig; checked on those 8 poses and on the 2 held-out poses with gravity along +-z.
+    mj_step_sensor_lag: FL hip `jointpos` read right after mj_step (no mj_forward), 5 N m on every motor, against qpos before
+        and after the step; then after mj_forward. Fresh MjData of model m."""
+    n = int(3600 / DT_IMU); y = np.random.default_rng(9).standard_normal((n, 3)) * GYRO.N
+    tau, av = S.allan(y, DT_IMU, S.log_taus(n, DT_IMU)); fit = S.allan_fit(tau, av.mean(1))
+    r = dict(density_as_sample_sd=dict(N_cfg=GYRO.N, N_fit=fit['N'], N_fit_over_cfg=fit['N'] / GYRO.N, sqrt_dt=float(np.sqrt(DT_IMU))))
+    plane = [i for i, f in enumerate(C['f_ref']) if abs(f[2]) < 1e-9]; zs = [i for i, f in enumerate(C['f_ref']) if abs(abs(f[2]) - G) < 1e-9]
+    A = np.hstack([C['f_ref'][plane], np.ones((len(plane), 1))]); sv = np.linalg.svd(A, compute_uv=False)
+    M, b = S.calib_known(C['f_ref'][plane], C['f_meas'][plane])
+    resid = lambda idx: np.linalg.norm(C['f_meas'][idx] - b - C['f_ref'][idx] @ M.T, axis=1)  # noqa: E731
+    r['coplanar_calibration'] = dict(
+        poses=plane, held_out=zs, rank=int(np.linalg.matrix_rank(A)), singular_values=sv.tolist(),
+        M_err_max_by_column=np.abs(M - ACC.M).max(0).tolist(), b_err_max=float(np.abs(b - C['b_mean'].mean(0)).max()),
+        fit_residual_max=float(resid(plane).max()), held_out_residual_max=float(resid(zs).max()))
+    d = mujoco.MjData(m); sim.stand(m, d, settle=0.2); d.ctrl[:] = 5.0
+    i = [k for k in range(m.nsensor) if m.sensor_type[k] == mujoco.mjtSensor.mjSENS_JOINTPOS][0]
+    a, j = m.sensor_adr[i], m.jnt_qposadr[m.sensor_objid[i]]; q_before = float(d.qpos[j]); mujoco.mj_step(m, d)
+    lag = dict(sensor_minus_qpos_before_rad=float(d.sensordata[a]) - q_before, sensor_minus_qpos_after_rad=float(d.sensordata[a] - d.qpos[j]))
+    mujoco.mj_forward(m, d); lag['after_mj_forward_rad'] = float(d.sensordata[a] - d.qpos[j]); r['mj_step_sensor_lag'] = lag
+    return r
+
+
+def worked_example(f_static):
+    """One standing Go2, the module's configured sensors (README, worked example). f_static: mean true specific force of the
+    MuJoCo stand (static_acc_truth_mean)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('m04_kinematics_leg', HERE.parent / 'm04_kinematics' / 'kinematics.py')
+    K = importlib.util.module_from_spec(spec); spec.loader.exec_module(K)
+    f = np.asarray(f_static, float); y = ACC.M @ f + ACC.b0                     # mean raw reading: noise averages out, bias does not
+    tilt = lambda v: float(np.degrees(np.arctan2(np.hypot(v[0], v[1]), v[2])))  # noqa: E731
+    ang = float(np.arccos(np.clip(f @ y / np.linalg.norm(f) / np.linalg.norm(y), -1, 1)))
+    J = K.Leg(mujoco.MjModel.from_xml_path(require_model()), 'FL').jacobian(sim.Q_STAND[:3])
+    sv = ENC_RES / (np.sqrt(6) * DT)                                             # encoder velocity noise at 500 Hz
+    sd10 = float(S.bias_sd(n_eff(GYRO, DT_IMU), GYRO.K, 10.0))
+    return dict(f_true=f.tolist(), y_raw_mean=y.tolist(), tilt_true_deg=tilt(f), tilt_raw_deg=tilt(y), attitude_err_deg=np.degrees(ang),
+                height_err_at_5m_m=5 * np.tan(ang), raw_norm_minus_g=float(np.linalg.norm(y) - G),
+                gyro_sample_sd=GYRO.N / np.sqrt(DT_IMU), acc_sample_sd=ACC.N / np.sqrt(DT_IMU),
+                gyro_bias_max=float(np.abs(GYRO.b0).max()), heading_drift_60s_raw_rad=float(np.abs(GYRO.b0).max() * 60),
+                bias_sd_after_10s=sd10, heading_drift_60s_after_10s_rad=sd10 * 60, angle_random_walk_60s_rad=GYRO.N * np.sqrt(60),
+                encoder_step_rad=ENC_RES, encoder_vel_sd=sv, J_FL_stand=J.tolist(),
+                foot_vel_sd_xyz=(sv * np.linalg.norm(J, axis=1)).tolist(), foot_pos_sd_xyz=(ENC_RES / np.sqrt(12) * np.linalg.norm(J, axis=1)).tolist())
+
+
 # ---- advanced ------------------------------------------------------------------------------------------------------------
 
 def gait_run(m, d, rec=None, stand_s=1.0, trot_s=8.0):
@@ -677,6 +727,7 @@ def main(media=True):
     if rec_c is not None:
         vids.append(rec_c.close()); rec_c.still(d, MEDIA / 'calibration_rig.png'); rec_c.__exit__()
     rc, Nr = calib_experiment(Cal); res.update(rc)
+    res['pitfalls'] = pitfalls(Cal, m); res['worked_example'] = worked_example(res['static_acc_truth_mean'])
     rec_g = sim.Recorder(m, MEDIA / 'trot_contacts.mp4', distance=1.4, azimuth=120, elevation=-15, contacts=True) if media_ok else None
     L = gait_run(m, d, rec=rec_g)
     if rec_g is not None:
@@ -702,5 +753,12 @@ def main(media=True):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--no-media', action='store_true')
-    main(media=not ap.parse_args().no_media)
+    ap = argparse.ArgumentParser(); ap.add_argument('--no-media', action='store_true'); ap.add_argument('--pitfalls-only', action='store_true')
+    a = ap.parse_args()
+    if a.pitfalls_only:                                   # reruns the rig session only; every other key of results.json is kept
+        res = json.loads((HERE / 'results.json').read_text()); m, d = S.build_model()
+        res['pitfalls'] = pitfalls(calibration_rig(m, d), m); res['worked_example'] = worked_example(res['static_acc_truth_mean'])
+        (HERE / 'results.json').write_text(json.dumps(res, indent=1, default=float))
+        print(json.dumps({k: res[k] for k in ('pitfalls', 'worked_example')}, indent=1, default=float))
+    else:
+        main(media=not a.no_media)

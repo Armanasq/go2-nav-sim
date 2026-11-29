@@ -22,7 +22,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import mujoco  # noqa: E402
 import pinocchio as pin  # noqa: E402
 import description as D  # noqa: E402
-from common import G, GO2_XML, LEGS, SCENE_XML, axis_angle_R  # noqa: E402
+from common import G, GO2_XML, LEGS, SCENE_XML, axis_angle_R, quat_to_R  # noqa: E402
 
 A = D.A
 FIG, MEDIA = HERE / 'figures', HERE / 'media'
@@ -776,9 +776,56 @@ def video_identification(r, poses, n=10, T=0.5):
 
 # ---- main ----------------------------------------------------------------------------------------------------------------
 
+def break_mirror(n=500, seed=7, body='FR_thigh', src='FL_thigh'):
+    """Break it on purpose: give the right thigh the left thigh's centre of mass, the xacro mistake of not flipping c_y for
+    the mirrored side. Measured: the mirror error and the inertia validity tests on the broken link; the holding torques the
+    regressor predicts against the correct MJCF at the stand pose and on n random poses (base level), checked against
+    MuJoCo's qfrc_bias with the same edit; the stand pose under sim.stand with the edit; the whole-robot COM shift."""
+    r = A.parse(); names = [b.name for b in r.bodies]; i, k = names.index(body), names.index(src)
+    masses, coms = mass_params(r); bad = [c.copy() for c in coms]; bad[i] = coms[k].copy()
+    b, s = r.bodies[i], r.bodies[k]
+    out = dict(body=body, com_correct_m=coms[i].tolist(), com_broken_m=bad[i].tolist(),
+               mirror_error_correct_m=D.mirror_error(s.com, s.inertia, b.com, b.inertia)[0],
+               mirror_error_broken_m=D.mirror_error(s.com, s.inertia, bad[i], b.inertia)[0],
+               inertia_report_broken=D.inertia_report(b.mass, bad[i], b.inertia))
+    pi_ok, pi_bad = D.params(masses, coms), D.params(masses, bad); g = np.array([0, 0, -G])
+    dT = np.array([D.gravity_regressor(r, q, g) @ (pi_bad - pi_ok) for q in np.random.default_rng(seed).uniform(LO, HI, (n, 12))])
+    leg = LEGS.index(body.split('_')[0])
+    out['random_poses'] = dict(n=n, seed=seed, **{f'{body[:2]}_{sg}_rms_Nm': float(np.sqrt(np.mean(dT[:, 3 * leg + j] ** 2)))
+                                                  for j, sg in enumerate(SEGS)},
+                               **{f'{body[:2]}_{sg}_max_Nm': float(np.abs(dT[:, 3 * leg + j]).max()) for j, sg in enumerate(SEGS)},
+                               other_legs_max_Nm=float(np.abs(np.delete(dT, np.s_[3 * leg:3 * leg + 3], axis=1)).max()))
+    dstand = D.gravity_regressor(r, sim.Q_STAND, g) @ (pi_bad - pi_ok)
+    mf, df = fixed_base_model(); bid = mujoco.mj_name2id(mf, mujoco.mjtObj.mjOBJ_BODY, body)
+    biases = []
+    for ipos in (mf.body_ipos[bid].copy(), None):
+        if ipos is None:
+            mf.body_ipos[bid] = mf.body_ipos[bid] * [1, -1, 1]      # ipos: centre of mass in the body frame
+        df.qpos[:] = sim.Q_STAND; df.qvel[:] = 0; mujoco.mj_forward(mf, df); biases.append(df.qfrc_bias.copy())
+    out['stand_pose'] = dict(regressor_dtau_Nm=dstand.tolist(), mujoco_dtau_Nm=(biases[1] - biases[0]).tolist(),
+                             regressor_vs_mujoco_Nm=float(np.abs(dstand - (biases[1] - biases[0])).max()),
+                             com_shift_m=(com_at(r, masses, bad, sim.Q_STAND) - com_at(r, masses, coms, sim.Q_STAND)).tolist())
+    st = {}
+    for name, flip in (('correct', False), ('broken', True)):
+        m, d = sim.load(); j = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, body)
+        if flip:
+            m.body_ipos[j] = m.body_ipos[j] * [1, -1, 1]
+        sim.stand(m, d, settle=1.5); ix = sim.index(m)
+        st[name] = dict(tau_Nm=d.actuator_force[ix.act].tolist(), roll_deg=float(np.degrees(np.arctan2(*quat_to_R(d.qpos[3:7])[2, 1:]))),
+                        fz_N=sim.foot_forces(m, d)[:, 2].tolist())
+    st['dtau_Nm'] = (np.subtract(st['broken']['tau_Nm'], st['correct']['tau_Nm'])).tolist()
+    out['standing_floating'] = st
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--no-media', action='store_true')
-    ap.add_argument('--json', default=str(HERE / 'results.json')); a = ap.parse_args()
+    ap.add_argument('--json', default=str(HERE / 'results.json'))
+    ap.add_argument('--break-only', action='store_true', help='run only break_mirror and add it to the existing results.json')
+    a = ap.parse_args()
+    if a.break_only:
+        res = json.loads(pathlib.Path(a.json).read_text()); res['break_it'] = dict(mirror=break_mirror())
+        pathlib.Path(a.json).write_text(json.dumps(res, indent=2, default=float) + '\n'); print(json.dumps(res['break_it'], indent=1)); return
     t0 = time.time(); rng = np.random.default_rng(2)
     r = A.parse(); m = mujoco.MjModel.from_xml_path(str(GO2_XML)); pm = pin.buildModelFromMJCF(str(GO2_XML))  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
     res = {}
@@ -809,6 +856,7 @@ def main():
     print('\nacceptance:')
     for k, c in res['checks'].items():
         print(f'  {"PASS" if c["passed"] else "MISS"}  {k:42s} {c["measured"]:.4g}  ({c["op"]} {c["threshold"]})')
+    res['break_it'] = dict(mirror=break_mirror())
     res['wall_time_s'] = round(time.time() - t0, 1); res['load_average_1min_at_end'] = round(os.getloadavg()[0], 1)
     pathlib.Path(a.json).write_text(json.dumps(res, indent=2, default=float) + '\n')
     print(f'wrote {a.json} in {res["wall_time_s"]} s')

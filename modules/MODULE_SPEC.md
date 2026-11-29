@@ -58,7 +58,7 @@ Sections in this order, all present:
 - Anything that moves gets at least 1 video: `sim.Recorder(m, 'media/<name>.mp4')` passed as `on_step` to `sim.run`, plus a
   still with `rec.still(d, 'media/<name>.png')` for the README. Limits: H.264, yuv420p, ≤ 1280×720, ≤ 25 s, < 6 MB. The
   Recorder enforces all but the size; check it with `ls -l`.
-- Rendering needs `MUJOCO_GL=glfw` and an X display (`DISPLAY=:1` here; egl and osmesa do not work). Without one, `rec.ok`
+- Rendering needs `MUJOCO_GL=glfw` and an X display (`DISPLAY=:0` here; egl and osmesa do not work). Without one, `rec.ok`
   is False and recording is skipped with a warning; the experiment must still run and write `results.json`.
 - Embed in the README with relative paths: `![caption](figures/x.png)` and `[video](media/x.mp4)` next to the still.
 
@@ -103,5 +103,17 @@ Each README has a table that `results.json` backs line by line:
 .venv-modules/bin/python -m pytest -q modules                # all modules, not only yours
 ```
 
-Then add the module row to the table in `modules/README.md` with status `validated`, `partial` (some criteria missed, named in
-the README) or `planned`.
+Then add the module row to the table in `modules/README.md` with its module status (next section).
+
+## Status
+
+Two scales are in use, and they answer different questions.
+
+| Scale | Where | `validated` | `partial` | `planned` |
+|---|---|---|---|---|
+| module status | `modules/README.md` table, and the badge on the site's deep-dives page (shown there as verified / partial / spec) | every acceptance criterion in the module's table passes | the module runs and some criteria are missed, each named in its README with the measured cause | the module is not written |
+| roadmap level status | `site/data/roadmap.json`, `level_status` (one per level: fundamental, intermediate, advanced) and `status` | that level has a measured result in this repository, from a module check or a Gazebo-stack run | the level is used or explained here, or only part of it is measured | not started |
+
+Module status asks "did every check written before the run pass"; level status asks "has this level been measured at all".
+They can differ for the same id: module 00 is `partial` as a module (29 of 32 checks pass, `modules/m00_math/results.json`)
+while its fundamental and intermediate roadmap levels are `validated`, because both are measured.
