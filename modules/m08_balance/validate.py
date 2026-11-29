@@ -249,8 +249,9 @@ def limit_cases(m, d, T, idx):
     # friction case: lateral demand 0.8 m g, more than the pyramid allows (mu = 0.566)
     w2 = np.r_[0, 0.8 * mass * G, mass * G, 0, 0, 0]
     f2 = B.solve_grf(Aw, w2, Ai, bi, S)[0].reshape(4, 3)
-    ratio = np.abs(f2[:, :2]).max(1) / f2[:, 2]
-    out['friction_case'] = dict(demand_fy_N=w2[1], achieved_fy_N=f2[:, 1].sum(), max_ratio=ratio.max(), mu=B.MU)
+    loaded = f2[:, 2] > 1e-6                              # an unloaded foot (|f| ~ 1e-13 N, rounding) has no meaningful |f_t|/f_z
+    ratio = np.abs(f2[loaded, :2]).max(1) / f2[loaded, 2]
+    out['friction_case'] = dict(demand_fy_N=w2[1], achieved_fy_N=f2[:, 1].sum(), max_ratio=ratio.max(), mu=B.MU, loaded_feet=int(loaded.sum()))
     out['qp_friction_case_ratio_excess_max'] = float(max(ratio.max() - B.MU, 0.0))
     return out
 
