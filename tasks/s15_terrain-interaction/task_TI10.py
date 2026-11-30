@@ -92,7 +92,7 @@ def trial(scene, seed, entry, rec=None):
                friction_scale=cond['friction_scale'], payload_kg=cond['payload_kg'])
     if det.t_flag is not None:
         j = int(np.searchsorted(r['log']['t'], det.t_flag))
-        row['stop_distance_m'] = float(d.qpos[0] - r['log']['base'][j, 0])
+        row['stop_distance_m'] = float(r['log']['base'][j:, 0].max() - r['log']['base'][j, 0])   # peak forward excursion after the flag
     return row
 
 

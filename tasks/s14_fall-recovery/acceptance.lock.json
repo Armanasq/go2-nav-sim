@@ -1,7 +1,18 @@
 {
  "FR01": {
-  "hash": "6f2b712d981bf7c0",
-  "frozen": "2026-11-30T15:17:13"
+  "hash": "10d553d626fd96c8",
+  "frozen": "2026-11-30T20:53:25",
+  "change": {
+   "id": "FR01",
+   "old_hash": "6f2b712d981bf7c0",
+   "date": "2026-11-30",
+   "change": "scenario in task_FR01.py only: start pose drawn from the perturbed_start stream; trot command ramped over 0.5 s. Estimator, thresholds, seeds and conditions unchanged.",
+   "reason": "The first held-out attempt stopped on seed 1000 before writing a result: the crouch of that seed was infeasible (body_ground) because the start pose came from an unrelated random stream, and a stepped trot command pitched the body to 13.2 deg, above the 12 deg that the trot_max_tilt_deg check assumes for a ramped command. Four trials of seed 1000 were printed before the stop (slow tip, fast tip, trot, stand), so that seed is partly seen; the result is reported with that disclosure."
+  },
+  "previous": {
+   "hash": "6f2b712d981bf7c0",
+   "frozen": "2026-11-30T15:17:13"
+  }
  },
  "FR02": {
   "hash": "02e539eb65fe79e7",

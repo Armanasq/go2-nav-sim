@@ -1,5 +1,5 @@
 """TI03 place one foot on a platform (Cartesian control). A motion-lab skill, not stage 5's crawl: from the standing start the
-body shifts over the three feet that stay (com_shift), the front-left foot rises 0.04 m above the platform, moves forward DX,
+body shifts over the three feet that stay (com_shift), the front-left foot rises 0.04 m above the platform, moves forward to a point EDGE_OFF past the platform edge (a world-frame target, not an advance from where it stood),
 lowers until it presses PRESS into the platform top and holds, then retraces the path; the other three feet stay planted.
 Scene: scenes/TI03_platform.xml (a 0.05 m high box whose near edge is 0.03 m beyond the nominal FL foot, on the left half).
 run(args) -> {'measured', 'per_seed', 'outputs', 'skill_spec'}."""
@@ -18,7 +18,7 @@ import mujoco  # noqa: E402
 REUSES = ('motionlab.foot_paths', 'motionlab.com_shift', 'motionlab.check', 'motionlab.return_to_stand')
 H_PLAT = 0.05                    # m, platform height (stage 5.05's first height, from the reachable workspace)
 X_EDGE = 0.2234                  # m, platform edge x in the world: nominal FL foot x (hip 0.1934, Q_STAND foot under the hip) + 0.03
-DX, CLEAR, PRESS = 0.07, 0.04, 0.014   # m: foot advance, clearance above the platform top, depth the target lies below the surface
+EDGE_OFF, CLEAR, PRESS = 0.04, 0.04, 0.014   # m: platform edge to foot centre at the hold, clearance above the platform top, depth the target lies below the surface
 T_UP, T_FWD, T_DOWN, T_HOLD = 0.7, 0.9, 0.8, 0.8   # s
 FL_UP = (False, True, True, True)
 HOLD_SKIP_S = 0.3               # s of the hold before the contact force is judged
@@ -42,15 +42,16 @@ def place_plan(h, st=None):
         z0 = float(sim.foot_positions(m, d)[0, 2])                    # world height of the sphere centre now
         dz = h + ti.R_FOOT - PRESS - z0                               # rise of the target above the foot, world z = base z (level)
         up = dz + CLEAR
-        a, b, c, e = f, f + [0, 0, up], f + [DX, 0, up], f + [DX, 0, dz]
+        R = sim.base_pose(d)[2]; hd_xy = R[:2, 0] / np.linalg.norm(R[:2, 0])
+        dx = (X_EDGE + EDGE_OFF - float(sim.foot_positions(m, d)[0, 0])) / hd_xy[0]   # advance along the heading that lands the foot on the world target
+        a, b, c, e = f, f + [0, 0, up], f + [dx, 0, up], f + [dx, 0, dz]
         seg = lambda q0, p0, p1, T: ml.foot_paths(m, q0, {'FL': ml.line(p0, p1)}, T)   # noqa: E731
         s1 = seg(q, a, b, T_UP); s2 = seg(s1.q[-1], b, c, T_FWD); s3 = seg(s2.q[-1], c, e, T_DOWN)
         hd = ml.hold(s3.q[-1], T_HOLD, FL_UP)
         r1 = seg(hd.q[-1], e, c, T_DOWN); r2 = seg(r1.q[-1], c, b, T_FWD); r3 = seg(r2.q[-1], b, a, T_UP)
         if st is not None:
-            R = sim.base_pose(d)[2]
             st.update(t_hold=(T_UP + T_FWD + T_DOWN, T_UP + T_FWD + T_DOWN + T_HOLD), foot0=sim.foot_positions(m, d)[0, :2].copy(),
-                      heading=R[:2, 0] / np.linalg.norm(R[:2, 0]))
+                      heading=hd_xy, dx=dx)
         return s1.then(s2).then(s3).then(hd).then(r1).then(r2).then(r3).then(ml.hold(r3.q[-1], 0.3))
     return plan
 
@@ -112,15 +113,15 @@ def one_seed(seed, entry, scene, rec_factory=None):
         w = (t >= st['t_hold'][0] + HOLD_SKIP_S) & (t <= st['t_hold'][1])
         j = np.flatnonzero((lg['t'] >= st['t_hold'][0] + HOLD_SKIP_S) & (lg['t'] <= st['t_hold'][1]))
         fx = lg['foot_xy'][j, 0:2]
-        tgt = st['foot0'] + DX * st['heading']
+        tgt = st['foot0'] + st['dx'] * st['heading']
         row.update(press_force_min_N=float(f[w].min()) if w.any() else None,
                    placement_error_m=float(np.linalg.norm(fx - tgt, axis=1).max()) if len(j) else None,
                    landing_edge_distance_m=float(fx[:, 0].min() - X_EDGE) if len(j) else None,
                    n_other_platform_contacts=int(pr.other), **{x: k.get(x) for x in ('max_foot_slip_m', 'max_tilt_deg', 'peak_torque_frac')})
         row['fell'] = bool(any(r.get('metrics', {}).get('fell') for r in rs))
     if rec is not None:
-        video = rec.close(); row['video'] = video
-        row['still'] = rec.still(d, pathlib.Path(video).with_suffix('.png')) if video else None
+        video = rec.close(); row['video'] = str(video) if video else None
+        row['still'] = str(rec.still(d, pathlib.Path(video).with_suffix('.png'))) if video else None
         rec.__exit__()
     return row
 

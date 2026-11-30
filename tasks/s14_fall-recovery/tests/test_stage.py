@@ -67,7 +67,10 @@ def test_physics_anchors_of_thresholds():
     assert ACC['FR11']['heldout_seeds'].__len__() == 50 and ACC['FR11']['checks']['success_rate']['min'] == 0.90
 
 
-@pytest.mark.parametrize('path', sorted((STAGE / 'results').glob('*.json')), ids=lambda p: p.name)
+RESULTS = sorted(p for p in (STAGE / 'results').glob('FR??*.json') if re.fullmatch(r'FR\d\d(-tuning)?\.json', p.name))
+
+
+@pytest.mark.parametrize('path', RESULTS, ids=lambda p: p.name)
 def test_results_agree_with_acceptance(path):
     r = json.loads(path.read_text())
     checks, ok = ml.judge(ACC[r['id']]['checks'], r['measured'])
@@ -85,3 +88,35 @@ def test_lock_changes_are_logged(tid):
         if 'change' in rec:
             assert rec['change'] in ACC['changes'] and rec['change']['old_hash'] == rec['previous']['hash']
         rec = rec.get('previous')
+
+
+def result_status(tid):
+    """Status of a task: its held-out result if there is one, else its tuning result."""
+    for name in (f'{tid}.json', f'{tid}-tuning.json'):
+        p = STAGE / 'results' / name
+        if p.exists():
+            return json.loads(p.read_text())['status']
+    return 'spec'
+
+
+@pytest.mark.parametrize('tid', IDS)
+def test_readme_table_and_section_status_agree_with_results(tid):
+    """results/<id>.json, the status table of the README and the status line of the task section carry one value."""
+    want = result_status(tid)
+    row = re.search(rf'^\| {tid} \|.*\| (\S+) \|$', README, re.M)
+    assert row and row.group(1) == want, (tid, row and row.group(1), want)
+    sec = re.search(rf'^## {tid} .*?(?=^## FR\d\d |\Z)', README, re.S | re.M).group(0)
+    assert re.search(rf'^Status: \*\*{want}\*\*', sec, re.M), f'{tid}: status line is not {want}'
+
+
+@pytest.mark.parametrize('tid', IDS)
+def test_every_task_has_a_result_and_run_py_dispatches_it(tid):
+    """run.py hands every id to task_<id>.py through motionlab.stage_main: the file exists and the id is one stage_main accepts."""
+    assert ml.protocol.task_file(STAGE, tid).exists()
+    assert result_status(tid) != 'spec'
+    assert 'stage_main(HERE)' in (STAGE / 'run.py').read_text()
+
+
+def test_held_out_runs_exist_for_every_frozen_task_and_notes_are_merged():
+    assert sorted(LOCK) == sorted(t for t in IDS if (STAGE / 'results' / f'{t}.json').exists())
+    assert not (STAGE / 'notes').exists()

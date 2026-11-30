@@ -2,7 +2,7 @@
 a spring-loaded slide joint (stiffness 1500 N/m, so 12 N at the 8 mm that counts as pressed; travel 12 mm, then the pad rests on
 the wall). The pad position is not given to the planner: a grid of rays from the trunk (mj_ray, range noise 2 mm + 0.1 % of range)
 finds the points that stand more than 20 mm in front of the wall, and their centroid is the target. A motion-lab skill then shifts
-the weight over FR, RL, RR and moves the front-left foot to the pad, presses 4 mm beyond the pad's hard stop, holds, retraces.
+the weight over FR, RL, RR and moves the front-left foot to the pad, presses to 19.5 mm past the resting pad face, holds, retraces.
 A control run stops 30 mm before the pad: it must not count as pressed."""
 import pathlib
 import sys
@@ -18,11 +18,12 @@ import sim  # noqa: E402
 
 REUSES = ('motionlab.foot_paths', 'motionlab.com_shift', 'motionlab.check')
 K_PAD, TRAVEL, TRIGGER, PAD_T, GAP_WALL = 1500.0, 0.012, 0.008, 0.030, 0.012     # N/m, m, m, m, m
-WN_PRESS = 40.0                                                                   # rad/s, joint controller of the press (EX01: 20): the foot must push 12 N
+WN_PRESS = 30.0                                                                   # rad/s, joint controller of the press (EX01: 20; 40 goes unstable on about a quarter of the draws)
 PAD_M, PAD_C = 0.05, 15.0                                                         # kg, N s/m: the pad is a mocap body (as TI11's cube), its slide is integrated below
 X_FACE, Y_PAD, Z_PAD = (0.44, 0.47), (0.12, 0.17), (0.08, 0.12)                   # m, drawn per seed (pad face x, centre y, centre z)
-OVER, HOVER, SHORT = 0.004, 0.030, 0.030                                           # m: past the hard stop, hover before the face, control stops short
-T_LIFT, T_APPR, T_PRESS, T_HOLD, T_BACK = 1.0, 1.2, 1.0, 0.6, 0.8                  # s
+REACH_MARGIN = 0.0005                                                              # m kept from the joint limit when the planned depth is clipped
+PUSH, HOVER, SHORT = 0.0195, 0.030, 0.030                                          # m: last waypoint past the resting pad face (K x = k (PUSH - x) gives x = 10 mm), hover before the face, control stops short
+T_LIFT, T_APPR, T_PRESS, T_HOLD, T_BACK = 1.0, 1.2, 1.6, 0.6, 0.8                  # s
 SIGMA_ABS, SIGMA_REL, SENSOR = 0.002, 0.001, np.array([0.30, 0.0, 0.25])
 FL_UP = (False, True, True, True)
 
@@ -66,7 +67,16 @@ def press_plan(pad, depth):
         q = d.qpos[7:19].copy(); f = ml.legs(m)[0].fk(q[:3]); R = sim.base_pose(d)[2]; w0 = sim.foot_positions(m, d)[0]
         wb = lambda P: f + R.T @ (np.asarray(P) - w0)                    # noqa: E731
         xc = pad[0] - ti.R_FOOT                                          # foot-centre x when the sphere touches the face
-        P0, P1 = w0, np.array([w0[0], pad[1], pad[2]]); P2 = np.array([xc - HOVER, pad[1], pad[2]]); P3 = np.array([xc + depth, pad[1], pad[2]])
+        P0, P1 = w0, np.array([w0[0], pad[1], pad[2]]); P2 = np.array([xc - HOVER, pad[1], pad[2]])
+        leg, q3 = ml.legs(m)[0], q[:3]
+        reach = lambda dd: bool(leg.ik(wb([xc + dd, pad[1], pad[2]]), q3)[3])        # noqa: E731  the IK converges inside the joint limits
+        dep = depth
+        if dep > 0 and not reach(dep):                                               # a far pad after the weight shift: the calf reaches its limit
+            lo, hi = 0.0, dep
+            for _ in range(14):
+                mid = (lo + hi) / 2; lo, hi = (mid, hi) if reach(mid) else (lo, mid)
+            dep = lo - REACH_MARGIN
+        P3 = np.array([xc + dep, pad[1], pad[2]])
         seg = lambda q0, a, b, T: ml.foot_paths(m, q0, {'FL': ml.line(wb(a), wb(b))}, T)   # noqa: E731
         s1 = seg(q, P0, P1, T_LIFT); s2 = seg(s1.q[-1], P1, P2, T_APPR); s3 = seg(s2.q[-1], P2, P3, T_PRESS)
         hd = ml.hold(s3.q[-1], T_HOLD, FL_UP)
@@ -75,7 +85,7 @@ def press_plan(pad, depth):
     return plan
 
 
-def make_skill(pad, depth=TRAVEL + OVER):
+def make_skill(pad, depth=PUSH):
     return ml.Skill('press_button_FL', press_plan(pad, depth), ml.joint_ct(wn=WN_PRESS), tol=0.05, timeout=1.5)
 
 
@@ -128,7 +138,7 @@ def one(seed, entry, scene, pad_hat, depth, rec_factory=None):
         out.update({k: rs[1]['metrics'].get(k) for k in ('max_foot_slip_m', 'max_tilt_deg', 'peak_torque_frac')})
     if rec is not None:
         video = rec.close(); out['video'] = str(video) if video else None
-        out['still'] = rec.still(d, pathlib.Path(video).with_suffix('.png')) if video else None
+        out['still'] = str(rec.still(d, pathlib.Path(video).with_suffix('.png'))) if video else None
         rec.__exit__()
     return out
 
@@ -145,7 +155,7 @@ def run(args):
         if hat is None:
             rows.append(dict(success=False, fell=True)); per_seed.append(dict(seed=int(s), truth=truth.tolist(), perceived=None)); continue
         rf = (lambda m: sim.Recorder(m, video, width=960, height=540, distance=1.4, azimuth=40, elevation=-12, contacts=True)) if args.video and s == seeds[0] else None
-        press = one(s, entry, scene, hat, TRAVEL + OVER, rf)
+        press = one(s, entry, scene, hat, PUSH, rf)
         ctl = one(s, entry, scene, hat, -SHORT)
         err = float(np.linalg.norm(hat - truth))
         rows.append(dict(success=bool(press['skills_ok'] and press['pressed_s'] >= 0.3 and press['press_depth_m'] >= TRIGGER),

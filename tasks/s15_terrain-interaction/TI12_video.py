@@ -38,5 +38,5 @@ scene = T.button_scene(*truth, name=f'TI12_button_s{seed}')
 hat = T.perceive(scene, rng)
 # the pad's rest x is the mocap start: read it from the scene's centre, face + half thickness
 Rec.p0 = truth[0] + T.PAD_T / 2
-row = T.one(seed, entry, scene, hat, T.TRAVEL + T.OVER, factory)
+row = T.one(seed, entry, scene, hat, T.PUSH, factory)
 print({k: row.get(k) for k in ('skills_ok', 'press_depth_m', 'pressed_s', 'peak_press_force_N', 'video')}, flush=True)

@@ -33,7 +33,10 @@ def test_task_file_and_seeds(tid):
     assert ACC[tid]['heldout_seeds'] and ACC[tid]['basis'] and ACC[tid]['checks']
 
 
-@pytest.mark.parametrize('path', sorted((STAGE / 'results').glob('*.json')), ids=lambda p: p.name)
+RESULTS = sorted(p for p in (STAGE / 'results').glob('TI*.json') if re.fullmatch(r'TI\d\d(-tuning)?\.json', p.name))   # the rest are diagnostics
+
+
+@pytest.mark.parametrize('path', RESULTS, ids=lambda p: p.name)
 def test_results_agree_with_acceptance(path):
     r = json.loads(path.read_text())
     checks, ok = ml.judge(ACC[r['id']]['checks'], r['measured'])
@@ -92,3 +95,66 @@ def test_readme_has_ten_sections(tid):
     heads = re.findall(r'^### (.+)$', m.group(0), re.M)
     assert heads == SECTIONS, heads
     assert re.search(r'^Status: \*\*(spec|tuning-pass|tuning-fail|verified|failed)\*\*', m.group(0), re.M)
+
+
+@pytest.mark.parametrize('tid', IDS)
+def test_run_dispatches_task(tid):
+    """run.py hands every acceptance id to task_<id>.py, and each id has a held-out and a tuning result."""
+    assert ml.protocol.task_file(STAGE, tid) == STAGE / f'task_{tid}.py'
+    assert (STAGE / 'results' / f'{tid}.json').exists() and (STAGE / 'results' / f'{tid}-tuning.json').exists()
+    assert 'stage_main' in (STAGE / 'run.py').read_text()
+
+
+@pytest.mark.parametrize('tid', IDS)
+def test_readme_status_agrees_with_results(tid):
+    """The Status line of the task, its row in the Status table and results/<id>.json hold the same status and hash."""
+    r = json.loads((STAGE / 'results' / f'{tid}.json').read_text())
+    text = (STAGE / 'README.md').read_text()
+    sec = re.search(rf'^## {tid} .*?(?=^## TI|\Z)', text, re.S | re.M).group(0)
+    line = re.search(r'^Status: \*\*(\w[\w-]*)\*\*\. Held-out seeds (\d+) to (\d+).*?hash `(\w+)`', sec, re.M)
+    assert line and line.group(1) == r['status'] and line.group(4) == r['acceptance_hash']
+    assert (int(line.group(2)), int(line.group(3))) == (r['seeds'][0], r['seeds'][-1])
+    row = re.search(rf'^\| {tid} \| .*? \| (\w+) \|$', text, re.M)
+    assert row and row.group(1) == r['status']
+
+
+def test_changes_are_complete():
+    """Every logged change names the task, the frozen hash it replaces, a date, the old and new values and a reason."""
+    for c in ACC['changes']:
+        assert {'id', 'old_hash', 'date', 'change', 'reason'} <= set(c) and len(c['reason']) > 40, c.get('id')
+        assert c['id'] in ACC
+
+
+def test_heldout_seeds_after_a_failed_run_are_new():
+    """A task whose first held-out run failed was re-run on seeds that were not used to find the cause."""
+    for tid in ('TI03', 'TI11', 'TI12'):
+        old = json.loads((STAGE / 'results' / f'{tid}-heldout-run1-failed.json').read_text())
+        assert old['status'] == 'failed' and not set(old['seeds']) & set(ACC[tid]['heldout_seeds'])
+
+
+def test_worst_aggregates_and_fails_on_missing():
+    sys.path.insert(0, str(STAGE))
+    import ti_common as ti
+    rows = [dict(a=1.0, b=3.0, ok=True, hit=False), dict(a=2.0, b=2.0, ok=True, hit=True)]
+    assert ti.worst(rows, lower=('a',), higher=('b',), all_true=('ok',), any_true=('hit',)) == dict(a=2.0, b=2.0, ok=True, hit=True)
+    assert ti.worst(rows + [dict(a=None, b=1.0)], lower=('a',), higher=('b',))['a'] is None
+
+
+def test_stones_layout_respects_the_planner_reach():
+    """TI08 theory: with every stone moved by its jitter the centre-to-centre step stays under L_FAR = 0.24 m (nominal pitch 0.20 m)."""
+    sys.path.insert(0, str(STAGE))
+    import task_TI08 as t8
+    import numpy as np
+    for seed in (0, 1, 1000, 1009):
+        tops = t8.layout(seed)[1:-1]
+        cx = np.array([(x0 + x1) / 2 for x0, x1, _, _ in tops]).reshape(-1, 2)         # one row per stone x, one column per side
+        assert np.diff(cx, axis=0).max() <= 0.20 + 2 * t8.JITTER_X + 1e-9 < 0.24
+
+
+def test_stone_margin_is_distance_to_nearest_edge():
+    sys.path.insert(0, str(STAGE))
+    import task_TI08 as t8
+    top = (0.0, 0.14, -0.07, 0.07)
+    assert t8.margin((0.07, 0.0), [top]) == pytest.approx(0.07)
+    assert t8.margin((0.03, 0.0), [top]) == pytest.approx(0.03)
+    assert t8.margin((0.2, 0.0), [top]) < 0

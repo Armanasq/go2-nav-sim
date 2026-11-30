@@ -1,0 +1,393 @@
+{
+ "id": "TI10",
+ "stage": "s15_terrain-interaction",
+ "title": "Recover from foot slip",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "detection_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "detection_latency_s": {
+   "value": 0.014000000000000012,
+   "rule": "max 0.2",
+   "passed": true
+  },
+  "n_false_alarms": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 4.914071396225421,
+   "rule": "max 20.0",
+   "passed": true
+  },
+  "stop_distance_m": {
+   "value": 0.02516341846487563,
+   "rule": "max 0.3",
+   "passed": true
+  },
+  "final_speed_m_s": {
+   "value": 0.007355802443310756,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "yaw_deviation_deg": {
+   "value": 0.48844009562665186,
+   "rule": "max 30.0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "detection_latency_s": 0.014000000000000012,
+  "max_tilt_deg": 4.914071396225421,
+  "stop_distance_m": 0.02516341846487563,
+  "final_speed_m_s": 0.007355802443310756,
+  "yaw_deviation_deg": 0.48844009562665186,
+  "detection_rate": 1.0,
+  "n_false_alarms": 0,
+  "n_falls": 0
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "2d626279af970ec1",
+ "outputs": [
+  "figures/TI10_heldout.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "mu_ice": 0.152,
+   "ice": {
+    "status": "cancelled",
+    "flagged": true,
+    "t_flag_s": 0.9600000000000007,
+    "t_truth_s": 0.9540000000000007,
+    "mu_hat": 0.06117680831342698,
+    "fell": false,
+    "max_tilt_deg": 2.041881372936669,
+    "final_speed_m_s": 0.0018764813654313262,
+    "yaw_deviation_deg": 0.18908313377073696,
+    "friction_scale": 0.7606928689875314,
+    "payload_kg": 0.9057627705094944,
+    "stop_distance_m": 0.00815672837801204
+   },
+   "control": {
+    "status": "success",
+    "flagged": false,
+    "t_flag_s": null,
+    "t_truth_s": null,
+    "mu_hat": 0.57,
+    "fell": false,
+    "max_tilt_deg": 2.0419034695165985,
+    "final_speed_m_s": 0.2093518056923252,
+    "yaw_deviation_deg": 0.4237753550988919,
+    "friction_scale": 0.7606928689875314,
+    "payload_kg": 0.9057627705094944
+   }
+  },
+  {
+   "seed": 1001,
+   "mu_ice": 0.161,
+   "ice": {
+    "status": "cancelled",
+    "flagged": true,
+    "t_flag_s": 0.9580000000000007,
+    "t_truth_s": 0.9540000000000007,
+    "mu_hat": 0.0702328324307258,
+    "fell": false,
+    "max_tilt_deg": 2.111514331039825,
+    "final_speed_m_s": 0.001479856084489466,
+    "yaw_deviation_deg": 0.3372763970837393,
+    "friction_scale": 0.8062974642849754,
+    "payload_kg": 0.02355070173049728,
+    "stop_distance_m": 0.007785605756557928
+   },
+   "control": {
+    "status": "success",
+    "flagged": false,
+    "t_flag_s": null,
+    "t_truth_s": null,
+    "mu_hat": 0.57,
+    "fell": false,
+    "max_tilt_deg": 2.111514331039825,
+    "final_speed_m_s": 0.21025768881475407,
+    "yaw_deviation_deg": 0.2844090523694571,
+    "friction_scale": 0.8062974642849754,
+    "payload_kg": 0.02355070173049728
+   }
+  },
+  {
+   "seed": 1002,
+   "mu_ice": 0.138,
+   "ice": {
+    "status": "cancelled",
+    "flagged": true,
+    "t_flag_s": 0.9580000000000007,
+    "t_truth_s": 0.9460000000000007,
+    "mu_hat": 0.0693866905570113,
+    "fell": false,
+    "max_tilt_deg": 3.493186589528745,
+    "final_speed_m_s": 0.0017997582959859962,
+    "yaw_deviation_deg": 0.38383780557561376,
+    "friction_scale": 0.690410579741558,
+    "payload_kg": 0.5357840065064204,
+    "stop_distance_m": 0.008231021952691042
+   },
+   "control": {
+    "status": "success",
+    "flagged": false,
+    "t_flag_s": null,
+    "t_truth_s": null,
+    "mu_hat": 0.57,
+    "fell": false,
+    "max_tilt_deg": 3.493186589528745,
+    "final_speed_m_s": 0.20961376711821134,
+    "yaw_deviation_deg": 0.24835816525900697,
+    "friction_scale": 0.690410579741558,
+    "payload_kg": 0.5357840065064204
+   }
+  },
+  {
+   "seed": 1003,
+   "mu_ice": 0.119,
+   "ice": {
+    "status": "cancelled",
+    "flagged": true,
+    "t_flag_s": 0.9560000000000007,
+    "t_truth_s": 0.9460000000000007,
+    "mu_hat": 0.06030840508246938,
+    "fell": false,
+    "max_tilt_deg": 4.4079788433384435,
+    "final_speed_m_s": 0.005111916212348771,
+    "yaw_deviation_deg": 0.43802840667096365,
+    "friction_scale": 0.5938786841343167,
+    "payload_kg": 0.38505871532823316,
+    "stop_distance_m": 0.011627895471604838
+   },
+   "control": {
+    "status": "success",
+    "flagged": false,
+    "t_flag_s": null,
+    "t_truth_s": null,
+    "mu_hat": 0.57,
+    "fell": false,
+    "max_tilt_deg": 4.4079788433384435,
+    "final_speed_m_s": 0.2096532132239634,
+    "yaw_deviation_deg": 0.21071193725449103,
+    "friction_scale": 0.5938786841343167,
+    "payload_kg": 0.38505871532823316
+   }
+  },
+  {
+   "seed": 1004,
+   "mu_ice": 0.1,
+   "ice": {
+    "status": "cancelled",
+    "flagged": true,
+    "t_flag_s": 0.9460000000000007,
+    "t_truth_s": 0.9460000000000007,
+    "mu_hat": 0.05,
+    "fell": false,
+    "max_tilt_deg": 2.8350414163987168,
+    "final_speed_m_s": 0.0033068931628037973,
+    "yaw_deviation_deg": 0.48844009562665186,
+    "friction_scale": 0.5004402263703576,
+    "payload_kg": 0.19522696819144714,
+    "stop_distance_m": 0.02516341846487563
+   },
+   "control": {
+    "status": "success",
+    "flagged": false,
+    "t_flag_s": null,
+    "t_truth_s": null,
+    "mu_hat": 0.57,
+    "fell": false,
+    "max_tilt_deg": 2.8350414163987168,
+    "final_speed_m_s": 0.20975710413823,
+    "yaw_deviation_deg": 0.2439904673321882,
+    "friction_scale": 0.5004402263703576,
+    "payload_kg": 0.19522696819144714
+   }
+  },
+  {
+   "seed": 1005,
+   "mu_ice": 0.108,
+   "ice": {
+    "status": "cancelled",
+    "flagged": true,
+    "t_flag_s": 0.9460000000000007,
+    "t_truth_s": 0.9460000000000007,
+    "mu_hat": 0.05,
+    "fell": false,
+    "max_tilt_deg": 2.3038689985040097,
+    "final_speed_m_s": 0.004268180330380554,
+    "yaw_deviation_deg": 0.2214087502083459,
+    "friction_scale": 0.5411095865339468,
+    "payload_kg": 1.3958430635829053,
+    "stop_distance_m": 0.021809418092590377
+   },
+   "control": {
+    "status": "success",
+    "flagged": false,
+    "t_flag_s": null,
+    "t_truth_s": null,
+    "mu_hat": 0.57,
+    "fell": false,
+    "max_tilt_deg": 2.3038689985040097,
+    "final_speed_m_s": 0.2086911610615696,
+    "yaw_deviation_deg": 0.45613004266564894,
+    "friction_scale": 0.5411095865339468,
+    "payload_kg": 1.3958430635829053
+   }
+  },
+  {
+   "seed": 1006,
+   "mu_ice": 0.134,
+   "ice": {
+    "status": "cancelled",
+    "flagged": true,
+    "t_flag_s": 0.9600000000000007,
+    "t_truth_s": 0.9460000000000007,
+    "mu_hat": 0.06324721818308067,
+    "fell": false,
+    "max_tilt_deg": 2.1277377532454556,
+    "final_speed_m_s": 0.002321257342806072,
+    "yaw_deviation_deg": 0.3856568650277882,
+    "friction_scale": 0.6684607167864123,
+    "payload_kg": 0.9012854156994823,
+    "stop_distance_m": 0.008860677381764354
+   },
+   "control": {
+    "status": "success",
+    "flagged": false,
+    "t_flag_s": null,
+    "t_truth_s": null,
+    "mu_hat": 0.57,
+    "fell": false,
+    "max_tilt_deg": 2.128217287620817,
+    "final_speed_m_s": 0.20926864510146576,
+    "yaw_deviation_deg": 0.25012002361426994,
+    "friction_scale": 0.6684607167864123,
+    "payload_kg": 0.9012854156994823
+   }
+  },
+  {
+   "seed": 1007,
+   "mu_ice": 0.107,
+   "ice": {
+    "status": "cancelled",
+    "flagged": true,
+    "t_flag_s": 0.9460000000000007,
+    "t_truth_s": 0.9460000000000007,
+    "mu_hat": 0.05,
+    "fell": false,
+    "max_tilt_deg": 2.732115812365293,
+    "final_speed_m_s": 0.004131850037296845,
+    "yaw_deviation_deg": 0.4339091414211253,
+    "friction_scale": 0.5356124687304429,
+    "payload_kg": 1.223970517766915,
+    "stop_distance_m": 0.022513577122511813
+   },
+   "control": {
+    "status": "success",
+    "flagged": false,
+    "t_flag_s": null,
+    "t_truth_s": null,
+    "mu_hat": 0.57,
+    "fell": false,
+    "max_tilt_deg": 2.732115812365293,
+    "final_speed_m_s": 0.20885660699052666,
+    "yaw_deviation_deg": 0.25308260145245315,
+    "friction_scale": 0.5356124687304429,
+    "payload_kg": 1.223970517766915
+   }
+  },
+  {
+   "seed": 1008,
+   "mu_ice": 0.117,
+   "ice": {
+    "status": "cancelled",
+    "flagged": true,
+    "t_flag_s": 0.9580000000000007,
+    "t_truth_s": 0.9460000000000007,
+    "mu_hat": 0.05786967304297385,
+    "fell": false,
+    "max_tilt_deg": 4.914071396225421,
+    "final_speed_m_s": 0.007355802443310756,
+    "yaw_deviation_deg": 0.2700044376434267,
+    "friction_scale": 0.5836263745273094,
+    "payload_kg": 1.2195761215931689,
+    "stop_distance_m": 0.013367788592443808
+   },
+   "control": {
+    "status": "success",
+    "flagged": false,
+    "t_flag_s": null,
+    "t_truth_s": null,
+    "mu_hat": 0.57,
+    "fell": false,
+    "max_tilt_deg": 4.914071396225421,
+    "final_speed_m_s": 0.20887121647795298,
+    "yaw_deviation_deg": 0.3844671992239657,
+    "friction_scale": 0.5836263745273094,
+    "payload_kg": 1.2195761215931689
+   }
+  },
+  {
+   "seed": 1009,
+   "mu_ice": 0.106,
+   "ice": {
+    "status": "cancelled",
+    "flagged": true,
+    "t_flag_s": 0.9460000000000007,
+    "t_truth_s": 0.9460000000000007,
+    "mu_hat": 0.05,
+    "fell": false,
+    "max_tilt_deg": 3.35256445831636,
+    "final_speed_m_s": 0.0037080383401876713,
+    "yaw_deviation_deg": 0.43794604619738636,
+    "friction_scale": 0.5282502310267196,
+    "payload_kg": 0.49037338150929266,
+    "stop_distance_m": 0.023524962325907867
+   },
+   "control": {
+    "status": "success",
+    "flagged": false,
+    "t_flag_s": null,
+    "t_truth_s": null,
+    "mu_hat": 0.57,
+    "fell": false,
+    "max_tilt_deg": 3.35256445831636,
+    "final_speed_m_s": 0.20949669622732506,
+    "yaw_deviation_deg": 0.268308116922337,
+    "friction_scale": 0.5282502310267196,
+    "payload_kg": 0.49037338150929266
+   }
+  }
+ ],
+ "details": {},
+ "command": "python s15_terrain-interaction/run.py TI10 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 243.3,
+ "load_avg_1min": 32.2,
+ "date": "2026-11-30"
+}

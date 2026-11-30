@@ -152,16 +152,16 @@
    2
   ],
   "heldout_seeds": [
-   1000,
-   1001,
-   1002,
-   1003,
-   1004,
-   1005,
-   1006,
-   1007,
-   1008,
-   1009
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019
   ],
   "conditions": {
    "joint_offset_sd_rad": 0.03,
@@ -175,7 +175,7 @@
    ],
    "settle_s": 0.5
   },
-  "basis": "Weight shift (com_shift FL, margin 40 mm), then FL rises 0.04 m above a 0.05 m platform, advances 0.07 m, lowers to 14 mm below the surface, holds 0.8 s, retraces. Platform 0.05 m is the first height of 5.05 (half the highest step a level-body swing clears, rounded down to 10 mm). Placement error 15 mm: the foot-sphere tracking error in the worked example of skills/README.md section 4 is 5 mm RMS and the stage 5 placement budget is 18 mm (5.05). Landing edge distance 0.022 m is the foot radius: the whole sphere on the platform; the plan puts the centre 0.04 m from the edge, leaving 18 mm for the start-posture error. Contact force 1 N: the 14 mm target below the surface is a soft-contact penetration (a foot sinks about 13 mm under a quarter of the weight, 37 N, 5.05 README, so about 2850 N/m), and 1 N is far below it, above sensor noise; module 06's detector is not used here, MuJoCo's contact force is. Slip 8 mm, peak torque 0.6 as EX01, tilt 4 deg (EX01 3 deg plus the 1 deg a lifted leg adds, skills/README.md section 4). The two rejection checks are the method's pre-flight: the plan without the weight shift must fail the CoM margin and a 0.30 m platform must fail reach, both before anything moves."
+  "basis": "Weight shift (com_shift FL, margin 40 mm), then FL rises 0.04 m above a 0.05 m platform, advances to a point 0.04 m past the platform edge (0.07 m from a nominal start, referenced to the edge in the world, not to where the foot stood), lowers to 14 mm below the surface, holds 0.8 s, retraces. Platform 0.05 m is the first height of 5.05 (half the highest step a level-body swing clears, rounded down to 10 mm). Placement error 15 mm: the foot-sphere tracking error in the worked example of skills/README.md section 4 is 5 mm RMS and the stage 5 placement budget is 18 mm (5.05). Landing edge distance 0.022 m is the foot radius: the whole sphere on the platform; the plan puts the centre 0.04 m from the edge, leaving 18 mm for the start-posture error. Contact force 1 N: the 14 mm target below the surface is a soft-contact penetration (a foot sinks about 13 mm under a quarter of the weight, 37 N, 5.05 README, so about 2850 N/m), and 1 N is far below it, above sensor noise; module 06's detector is not used here, MuJoCo's contact force is. Slip 8 mm, peak torque 0.6 as EX01, tilt 4 deg (EX01 3 deg plus the 1 deg a lifted leg adds, skills/README.md section 4). The two rejection checks are the method's pre-flight: the plan without the weight shift must fail the CoM margin and a 0.30 m platform must fail reach, both before anything moves."
  },
  "TI04": {
   "title": "Climb a single step",
@@ -416,7 +416,7 @@
     "min": 1.0
    },
    "stone_margin_min_m": {
-    "min": 0.022
+    "min": 0.03
    },
    "min_foot_z_m": {
     "min": -0.02
@@ -461,7 +461,7 @@
    "stone_jitter_x_m": 0.015,
    "stone_jitter_y_m": 0.01
   },
-  "basis": "Two columns of five 0.14 m stones at x = 0.40, 0.60, ..., 1.20 m, y = +-0.142 m, gaps 0.06 m, over a pit 1 m deep, between platforms ending at 0.24 m and starting at 1.36 m; per seed each stone moves by up to 15 mm in x and 10 mm in y. The foothold search accepts a point only if a disc of radius 40 mm around it is flat (lib_step.EDGE), so on a 0.14 m stone the centre must lie within 30 mm of the stone centre; the crawl's step is at most L_FAR = 0.24 m and the stone pitch is 0.20 m. Stone margin 0.022 m: the foot sphere (radius 22 mm) fully on the stone top. Foot z 0.02 m below the top: a foot in the pit is more than 0.9 m lower, so this only separates 'on a stone' from 'fell in'. Placement error 20 mm: the 5.05 budget is 18 mm and the stones leave 48 mm of margin. Attitude, torque, slip as 5.10.",
+  "basis": "Two columns of five 0.14 m stones at x = 0.40, 0.60, ..., 1.20 m, y = +-0.142 m, gaps 0.06 m, over a pit 1 m deep, between platforms ending at 0.24 m and starting at 1.36 m; per seed each stone moves by up to 15 mm in x and 10 mm in y. The foothold search accepts a point only if a disc of radius 40 mm around it is flat (lib_step.EDGE), so on a 0.14 m stone the centre must lie within 30 mm of the stone centre; the crawl's step is at most L_FAR = 0.24 m and the stone pitch is 0.20 m. Stone margin 0.030 m (was 0.022 m, the foot radius): the planner guarantees E - e_place = 40 - 6.5 = 33.5 mm, so 22 mm tests only that the sphere is on the stone and a margin under 30 mm means the placement error used more than 10 mm of the 18 mm budget. Foot z 0.02 m below the top: a foot in the pit is more than 0.9 m lower, so this only separates 'on a stone' from 'fell in'. Placement error 20 mm: the 5.05 budget is 18 mm and the stones leave 48 mm of margin. Attitude, torque, slip as 5.10.",
   "engine": "s05 lib_step.crawl_to and foothold"
  },
  "TI09": {
@@ -572,7 +572,7 @@
    "v_cmd_m_s": 0.2,
    "run_s": 4.0
   },
-  "basis": "Split-friction lane: the right half from x = 0.30 to 1.60 m at mu drawn from 0.10 to 0.20, the left half at the foot's 0.8 times the seed's friction scale. Trot at 0.20 m/s for 4 s. The detector compares the base-frame velocity of the two stance feet, u_i = J_i dq_i + w x f_i, equal when neither slips, and flags a difference above 0.10 m/s for 20 ms (stage 5 stance slip of 3 to 9 mm per 0.2 s stance is 0.015 to 0.045 m/s, so 0.10 m/s is more than twice the no-slip level). Latency 0.20 s is one stance duration (trot period 0.4 s, duty 0.5, module 09): a foot is observable only while it is in stance. False alarms: the same seed on the dry lane, and any flag before the true onset, must be 0; the true onset is the first time a loaded foot's contact point moves faster than 0.05 m/s for 20 ms (half the threshold: the flag compares two feet, so |s_i - s_j| > 0.10 needs one of them above 0.05). Stop distance 0.30 m: reaction 0.25 s at 0.20 m/s is 0.05 m, braking on mu = 0.1 alone needs v^2/(2 mu g) = 0.02 m, the rest is the trot-to-stand transition. Tilt 20 deg is inside the skill's 25 deg abort. Yaw 30 deg: a friction difference of 0.5 between the sides is at most 0.5 x 74.5 N = 37 N of force imbalance at the 0.142 m lever, 5.3 N m of yaw moment if both sides saturate; 30 deg is a budget the module 09 yaw loop (wn_r = 15 rad/s) can still correct (my inference), not a derived bound. Final speed 0.05 m/s is the 'standing' precondition of the lab (base still)."
+  "basis": "Split-friction lane: the right half from x = 0.30 to 1.60 m at mu drawn from 0.10 to 0.20, the left half at the foot's 0.8 times the seed's friction scale. Trot at 0.20 m/s for 4 s. The detector compares the base-frame velocity of the two stance feet, u_i = J_i dq_i + w x f_i, equal when neither slips, and flags a difference above 0.10 m/s for 20 ms (stage 5 stance slip of 3 to 9 mm per 0.2 s stance is 0.015 to 0.045 m/s, so 0.10 m/s is more than twice the no-slip level). Latency 0.20 s is one stance duration (trot period 0.4 s, duty 0.5, module 09): a foot is observable only while it is in stance. False alarms: the same seed on the dry lane, and any flag before the true onset, must be 0; the true onset is the first time a loaded foot's contact point moves faster than 0.05 m/s for 20 ms (half the threshold: the flag compares two feet, so |s_i - s_j| > 0.10 needs one of them above 0.05). Stop distance (the peak forward excursion of the base after the flag, not the final displacement, which subtracts the slide back) 0.30 m: reaction 0.25 s at 0.20 m/s is 0.05 m, braking on mu = 0.1 alone needs v^2/(2 mu g) = 0.02 m, the rest is the trot-to-stand transition. Tilt 20 deg is inside the skill's 25 deg abort. Yaw 30 deg: a friction difference of 0.5 between the sides is at most 0.5 x 74.5 N = 37 N of force imbalance at the 0.142 m lever, 5.3 N m of yaw moment if both sides saturate; 30 deg is a budget the module 09 yaw loop (wn_r = 15 rad/s) can still correct (my inference), not a derived bound. Final speed 0.05 m/s is the 'standing' precondition of the lab (base still)."
  },
  "TI11": {
   "title": "Push a lightweight object with a foot",
@@ -617,16 +617,16 @@
    2
   ],
   "heldout_seeds": [
-   1000,
-   1001,
-   1002,
-   1003,
-   1004,
-   1005,
-   1006,
-   1007,
-   1008,
-   1009
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019
   ],
   "conditions": {
    "joint_offset_sd_rad": 0.03,
@@ -653,7 +653,7 @@
    ],
    "cube": "mocap body, planar Coulomb dynamics integrated in task_TI11.py"
   },
-  "basis": "A 0.10 m cube (a mocap body whose planar motion, mass and Coulomb friction are integrated from the contact force: modules 05 to 09 assume a robot-only model, so it cannot be a free joint; no yaw), mass 0.2 to 1.0 kg, floor friction 0.3 to 0.6 (times the seed's friction scale 0.5 to 1.0), is pushed 0.10 m by the front-left foot at box-centre height 0.05 m, mean foot speed 0.06 m/s, joint controller wn = 20 rad/s (as EX01); the cube face has friction 0.15 against the foot (the cube-floor Coulomb friction is the seed's). Force needed: sliding friction mu m g, at most 0.6 x 1.0 x 9.81 = 5.9 N. 12 N allows twice that for the static peak and the quintic acceleration (0.5 kg x 0.2 m/s^2 is 0.1 N, negligible); a foot that hammers the cube shows up as a larger value. The value is the peak of the 20 ms moving mean of the foot-cube contact force (the cube is a mocap body, so the contact solver sees it as immovable and one step of its damper reads several times what the cube feels). Displacement error 15 mm: after the foot stops, the cube slides v^2 / (2 mu g) = 0.001 m, so the final position follows the foot to a millimetre or two and 15 mm covers the foot-tracking error (5 mm RMS in skills/README.md section 4) and the soft contact. Speed 0.20 m/s: 1.5 times the peak foot speed 1.875 x 0.11 m / 1.6 s = 0.13 m/s. Slip, tilt, torque as TI03. Rejections: no weight shift must fail the CoM margin, the same plan 25 times faster (0.04 scale, foot speed 3.2 m/s) must fail the torque check (1.96 of the limit; at 0.08 scale the check passes, torque 0.53)."
+  "basis": "A 0.10 m cube (a mocap body whose planar motion, mass and Coulomb friction are integrated from the contact force: modules 05 to 09 assume a robot-only model, so it cannot be a free joint; no yaw), mass 0.2 to 1.0 kg, floor friction 0.3 to 0.6 (times the seed's friction scale 0.5 to 1.0), is pushed 0.10 m by the front-left foot at box-centre height 0.05 m, mean foot speed 0.04 m/s (push time 2.4 s), joint controller wn = 30 rad/s (the worst corner of the draw, 1.0 kg and mu 0.6, stops 21 mm short at wn = 20 and 9 mm at wn = 30); the cube face has friction 0.15 against the foot (the cube-floor Coulomb friction is the seed's). Force needed: sliding friction mu m g, at most 0.6 x 1.0 x 9.81 = 5.9 N. 12 N allows twice that for the static peak and the quintic acceleration (0.5 kg x 0.2 m/s^2 is 0.1 N, negligible); a foot that hammers the cube shows up as a larger value. The value is the peak of the 20 ms moving mean of the foot-cube contact force (the cube is a mocap body, so the contact solver sees it as immovable and one step of its damper reads several times what the cube feels). Displacement error 15 mm: after the foot stops, the cube slides v^2 / (2 mu g) = 0.001 m, so the final position follows the foot to a millimetre or two and 15 mm covers the foot-tracking error (5 mm RMS in skills/README.md section 4) and the soft contact. Speed 0.20 m/s: 2.3 times the peak foot speed 1.875 x 0.11 m / 2.4 s = 0.086 m/s (a 1.6 s push peaked at 0.129 m/s and a 0.2 kg cube left the foot at 0.21 m/s). Slip, tilt, torque as TI03. Rejections: no weight shift must fail the CoM margin, the same plan 25 times faster (0.04 scale, foot speed 3.2 m/s) must fail the torque check (1.96 of the limit; at 0.08 scale the check passes, torque 0.53)."
  },
  "TI12": {
   "title": "Press a simulated button",
@@ -698,16 +698,16 @@
    2
   ],
   "heldout_seeds": [
-   1000,
-   1001,
-   1002,
-   1003,
-   1004,
-   1005,
-   1006,
-   1007,
-   1008,
-   1009
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019
   ],
   "conditions": {
    "joint_offset_sd_rad": 0.03,
@@ -733,7 +733,7 @@
     0.12
    ]
   },
-  "basis": "Wall with a 40 mm square pad, k = 1500 N/m, travel 12 mm; pressed means displacement >= 8 mm (12 N) for 0.3 s. Pad position drawn per seed: face x 0.44 to 0.47 m, y 0.12 to 0.17 m, z 0.08 to 0.12 m, estimated from rays only. Localisation error 15 mm: the pad half width 20 mm plus the foot radius 22 mm give 42 mm of geometric tolerance; 15 mm is a third of it. The last waypoint is 4 mm beyond the hard stop, so the pad bottoms out; the force there is bounded by the tipping limit: with the CoM 40 mm inside the support triangle and the force line 0.10 m above the floor, tipping about the near edge needs F z >= m g margin, F >= 15.2 x 9.81 x 0.04 / 0.10 = 60 N; 30 N is half of that. False press: the control path stops 30 mm short of the face and must read not pressed in every seed. Wall contact: no robot part other than the foot on the pad touches the wall. Slip, torque as TI03; tilt 5 deg as the 4 deg of TI03 plus the reaction of the press."
+  "basis": "Wall with a 40 mm square pad, k = 1500 N/m, travel 12 mm; pressed means displacement >= 8 mm (12 N) for 0.3 s. Pad position drawn per seed: face x 0.44 to 0.47 m, y 0.12 to 0.17 m, z 0.08 to 0.12 m, estimated from rays only. Localisation error 15 mm: the pad half width 20 mm plus the foot radius 22 mm give 42 mm of geometric tolerance; 15 mm is a third of it. The last waypoint is 19.5 mm past the resting face and the pad stops where k x = K (d - x), about 10 mm, so it does not reach the hard stop; the force is bounded by the tipping limit (a steady force of about 15 N): with the CoM 40 mm inside the support triangle and the force line 0.10 m above the floor, tipping about the near edge needs F z >= m g margin, F >= 15.2 x 9.81 x 0.04 / 0.10 = 60 N; 30 N is half of that. False press: the control path stops 30 mm short of the face and must read not pressed in every seed. Wall contact: no robot part other than the foot on the pad touches the wall. Slip, torque as TI03; tilt 5 deg as the 4 deg of TI03 plus the reaction of the press."
  },
  "TI13": {
   "title": "Open a lightweight hinged obstacle",
@@ -862,5 +862,57 @@
    "5.08"
   ]
  },
- "changes": []
+ "changes": [
+  {
+   "id": "TI03",
+   "old_hash": "859de787b11920de",
+   "date": "2026-11-30",
+   "change": {
+    "heldout_seeds": "1000-1009 -> 1010-1019",
+    "task": "foot target = platform edge + 0.04 m in the world instead of foot0 + 0.07 m",
+    "thresholds": "unchanged (landing_edge_distance_m min 0.022 kept)"
+   },
+   "reason": "Held-out run 1 failed landing_edge_distance_m (14.5 mm on seed 1000, 16.6 mm on 1006, min 0.022) because the start posture is 12 mm behind nominal on average (sd 7 mm) and the edge is fixed in the world; the platform is a world-frame constraint, the start is a nuisance. Seeds 1000-1009 were used to find the cause, so the re-run draws 1010-1019. Run-1 result kept in results/TI03-heldout-run1-failed.json."
+  },
+  {
+   "id": "TI11",
+   "old_hash": "c48037fd91d87406",
+   "date": "2026-11-30",
+   "change": {
+    "heldout_seeds": "1000-1009 -> 1010-1019",
+    "task": "push time 1.6 s -> 2.4 s; precondition of the push and of return_to_stand: three stance feet at 12 N, tilt <= 5 deg, base still (was: all four feet at 12 N)",
+    "thresholds": "unchanged"
+   },
+   "reason": "Held-out run 1 failed: seed 1005 refused the push because the weight shift left FL at 9.8 N and the default precondition asks FL for 12 N (a defect of the task, not of the threshold); seed 1006 (0.2 kg cube) reached 0.2105 m/s against 0.20 because the push peaked at 0.129 m/s. Seeds 1000-1009 were used to find the causes, so the re-run draws 1010-1019. Run-1 result kept in results/TI11-heldout-run1-failed.json."
+  },
+  {
+   "id": "TI12",
+   "old_hash": "ed0b7e038f9cd0b7",
+   "date": "2026-11-30",
+   "change": {
+    "heldout_seeds": "1000-1009 -> 1010-1019",
+    "task": "WN_PRESS 40 -> 30 rad/s; last waypoint 4 mm -> 19.5 mm past the resting face; press time 1.0 s -> 1.6 s",
+    "thresholds": "unchanged"
+   },
+   "reason": "Held-out run 1 failed: wn = 40 rad/s went unstable within 14 ms on seeds 1001, 1005 and 1007 (3 falls, torque 1.0), and 2 of 8 development draws; wn = 30 completed 32 of 32 development draws and 10 of 10 validation draws (seeds 2000-2009). The old text assumed the controller holds a stiffness it cannot hold stably. Seeds 1001, 1005 and 1007 were inspected, so the re-run draws 1010-1019. Run-1 result kept in results/TI12-heldout-run1-failed.json."
+  },
+  {
+   "id": "TI10",
+   "old_hash": "2d626279af970ec1",
+   "date": "2026-11-30",
+   "change": {
+    "stop_distance_m": "final displacement after the flag -> peak forward excursion after the flag (threshold max 0.30 unchanged)"
+   },
+   "reason": "The final displacement understates the braking distance by the slide back (0.025 m final against 0.034 m peak on the worst held-out seed); the peak is the quantity a planner needs. The value can only rise, so this is a tightening."
+  },
+  {
+   "id": "TI08",
+   "old_hash": "4534ff2c71d87e43",
+   "date": "2026-11-30",
+   "change": {
+    "stone_margin_min_m.min": "0.022 -> 0.030"
+   },
+   "reason": "Tightening only. The planner guarantees 33.5 mm (a 40 mm flat disc less the largest placement error, 6.5 mm); 22 mm is the foot radius and does not test the planner. Held-out run 1 measured 35.6 mm."
+  }
+ ]
 }
