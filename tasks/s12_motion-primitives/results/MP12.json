@@ -1,0 +1,212 @@
+{
+ "id": "MP12",
+ "stage": "s12_motion-primitives",
+ "title": "Reject an infeasible movement",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "n_infeasible_rejected": {
+   "value": 10.0,
+   "rule": "equals 10",
+   "passed": true
+  },
+  "intended_check_hit_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "false_reject_count": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "moved_before_reject_m": {
+   "value": 0.0,
+   "rule": "max 0.0",
+   "passed": true
+  },
+  "speed_formula_error": {
+   "value": 2.220446049250313e-16,
+   "rule": "max 0.001",
+   "passed": true
+  },
+  "grf_bound_error": {
+   "value": 0.018401045572634556,
+   "rule": "max 0.05",
+   "passed": true
+  }
+ },
+ "measured": {
+  "n_infeasible_rejected": 10.0,
+  "intended_check_hit_rate": 1.0,
+  "false_reject_count": 0.0,
+  "moved_before_reject_m": 0.0,
+  "speed_formula_error": 2.220446049250313e-16,
+  "grf_bound_error": 0.018401045572634556,
+  "n_seeds": 10
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "652868ecbe3903b8",
+ "outputs": [
+  "figures/MP12_reject_infeasible.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "friction_scale": 0.7606928689875314,
+   "payload_kg": 0.9057627705094944,
+   "n_infeasible_rejected": 10,
+   "intended_check_hit_rate": 1.0,
+   "false_reject_count": 0,
+   "moved_before_reject_m": 0.0,
+   "speed_formula_error": 2.220446049250313e-16,
+   "grf_bound_error": 0.002174595204761043,
+   "T_bisect_s": 0.23227539062500002,
+   "T_formula_s": 0.23278159636821896,
+   "false_rejects": []
+  },
+  {
+   "seed": 1001,
+   "friction_scale": 0.8062974642849754,
+   "payload_kg": 0.02355070173049728,
+   "n_infeasible_rejected": 10,
+   "intended_check_hit_rate": 1.0,
+   "false_reject_count": 0,
+   "moved_before_reject_m": 0.0,
+   "speed_formula_error": 0.0,
+   "grf_bound_error": 0.004859587380100949,
+   "T_bisect_s": 0.234326171875,
+   "T_formula_s": 0.23319295035631993,
+   "false_rejects": []
+  },
+  {
+   "seed": 1002,
+   "friction_scale": 0.690410579741558,
+   "payload_kg": 0.5357840065064204,
+   "n_infeasible_rejected": 10,
+   "intended_check_hit_rate": 1.0,
+   "false_reject_count": 0,
+   "moved_before_reject_m": 0.0,
+   "speed_formula_error": 0.0,
+   "grf_bound_error": 0.010584010538922772,
+   "T_bisect_s": 0.231005859375,
+   "T_formula_s": 0.2334769822153633,
+   "false_rejects": []
+  },
+  {
+   "seed": 1003,
+   "friction_scale": 0.5938786841343167,
+   "payload_kg": 0.38505871532823316,
+   "n_infeasible_rejected": 10,
+   "intended_check_hit_rate": 1.0,
+   "false_reject_count": 0,
+   "moved_before_reject_m": 0.0,
+   "speed_formula_error": 2.220446049250313e-16,
+   "grf_bound_error": 0.0076526364071380915,
+   "T_bisect_s": 0.231494140625,
+   "T_formula_s": 0.23327934261533134,
+   "false_rejects": []
+  },
+  {
+   "seed": 1004,
+   "friction_scale": 0.5004402263703576,
+   "payload_kg": 0.19522696819144714,
+   "n_infeasible_rejected": 10,
+   "intended_check_hit_rate": 1.0,
+   "false_reject_count": 0,
+   "moved_before_reject_m": 0.0,
+   "speed_formula_error": 0.0,
+   "grf_bound_error": 0.018401045572634556,
+   "T_bisect_s": 0.22875976562500006,
+   "T_formula_s": 0.23304809422749584,
+   "false_rejects": []
+  },
+  {
+   "seed": 1005,
+   "friction_scale": 0.5411095865339468,
+   "payload_kg": 1.3958430635829053,
+   "n_infeasible_rejected": 10,
+   "intended_check_hit_rate": 1.0,
+   "false_reject_count": 0,
+   "moved_before_reject_m": 0.0,
+   "speed_formula_error": 0.0,
+   "grf_bound_error": 0.0015493294175807915,
+   "T_bisect_s": 0.23452148437499998,
+   "T_formula_s": 0.23415869541980372,
+   "false_rejects": []
+  },
+  {
+   "seed": 1006,
+   "friction_scale": 0.6684607167864123,
+   "payload_kg": 0.9012854156994823,
+   "n_infeasible_rejected": 10,
+   "intended_check_hit_rate": 1.0,
+   "false_reject_count": 0,
+   "moved_before_reject_m": 0.0,
+   "speed_formula_error": 2.220446049250313e-16,
+   "grf_bound_error": 0.01135967791772452,
+   "T_bisect_s": 0.23598632812499998,
+   "T_formula_s": 0.2333357096170466,
+   "false_rejects": []
+  },
+  {
+   "seed": 1007,
+   "friction_scale": 0.5356124687304429,
+   "payload_kg": 1.223970517766915,
+   "n_infeasible_rejected": 10,
+   "intended_check_hit_rate": 1.0,
+   "false_reject_count": 0,
+   "moved_before_reject_m": 0.0,
+   "speed_formula_error": 0.0,
+   "grf_bound_error": 0.0049125145638911905,
+   "T_bisect_s": 0.232958984375,
+   "T_formula_s": 0.23410904848522238,
+   "false_rejects": []
+  },
+  {
+   "seed": 1008,
+   "friction_scale": 0.5836263745273094,
+   "payload_kg": 1.2195761215931689,
+   "n_infeasible_rejected": 10,
+   "intended_check_hit_rate": 1.0,
+   "false_reject_count": 0,
+   "moved_before_reject_m": 0.0,
+   "speed_formula_error": 0.0,
+   "grf_bound_error": 0.0031625982013533394,
+   "T_bisect_s": 0.233154296875,
+   "T_formula_s": 0.23389400964922397,
+   "false_rejects": []
+  },
+  {
+   "seed": 1009,
+   "friction_scale": 0.5282502310267196,
+   "payload_kg": 0.49037338150929266,
+   "n_infeasible_rejected": 10,
+   "intended_check_hit_rate": 1.0,
+   "false_reject_count": 0,
+   "moved_before_reject_m": 0.0,
+   "speed_formula_error": 0.0,
+   "grf_bound_error": 0.01832884302557103,
+   "T_bisect_s": 0.22895507812500004,
+   "T_formula_s": 0.23322991258157538,
+   "false_rejects": []
+  }
+ ],
+ "details": {},
+ "command": "python s12_motion-primitives/run.py MP12 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 371.8,
+ "load_avg_1min": 31.1,
+ "date": "2026-11-30"
+}

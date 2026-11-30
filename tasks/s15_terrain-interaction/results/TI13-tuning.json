@@ -1,0 +1,112 @@
+{
+ "id": "TI13",
+ "stage": "s15_terrain-interaction",
+ "title": "Open a lightweight hinged obstacle",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "door_angle_at_pass_deg": {
+   "value": 78.27642548006126,
+   "rule": "min 75.0",
+   "passed": true
+  },
+  "peak_door_force_N": {
+   "value": 20.311668958027028,
+   "rule": "max 30.0",
+   "passed": true
+  },
+  "mean_speed_m_s": {
+   "value": 0.19238991021805624,
+   "rule": "min 0.1",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 5.626945445602987,
+   "rule": "max 15.0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "peak_door_force_N": 20.311668958027028,
+  "max_tilt_deg": 5.626945445602987,
+  "door_angle_at_pass_deg": 78.27642548006126,
+  "mean_speed_m_s": 0.19238991021805624,
+  "success_rate": 1.0,
+  "n_falls": 0
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/TI13_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "side": 1,
+   "mass_kg": 0.6077925529405124,
+   "friction_loss_Nm": 0.24642779115893199,
+   "status": "success",
+   "reason": "",
+   "success": true,
+   "fell": false,
+   "door_angle_at_pass_deg": 79.52876925961851,
+   "peak_door_force_N": 12.820200972823692,
+   "max_tilt_deg": 5.626945445602987,
+   "mean_speed_m_s": 0.19296740994855638,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547
+  },
+  {
+   "seed": 1,
+   "side": 1,
+   "mass_kg": 0.7290867398105462,
+   "friction_loss_Nm": 0.402055487106875,
+   "status": "success",
+   "reason": "",
+   "success": true,
+   "fell": false,
+   "door_angle_at_pass_deg": 78.27642548006126,
+   "peak_door_force_N": 20.311668958027028,
+   "max_tilt_deg": 5.503219815225176,
+   "mean_speed_m_s": 0.19296740994855638,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903
+  },
+  {
+   "seed": 2,
+   "side": 1,
+   "mass_kg": 0.7928690702412362,
+   "friction_loss_Nm": 0.37159615657555384,
+   "status": "success",
+   "reason": "",
+   "success": true,
+   "fell": false,
+   "door_angle_at_pass_deg": 78.76290436445355,
+   "peak_door_force_N": 17.30170623584278,
+   "max_tilt_deg": 5.3958155667221055,
+   "mean_speed_m_s": 0.19238991021805624,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496
+  }
+ ],
+ "details": {},
+ "command": "python s15_terrain-interaction/run.py TI13 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 20.2,
+ "load_avg_1min": 9.4,
+ "date": "2026-11-30"
+}

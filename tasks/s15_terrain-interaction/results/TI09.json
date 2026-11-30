@@ -1,0 +1,266 @@
+{
+ "id": "TI09",
+ "stage": "s15_terrain-interaction",
+ "title": "Traverse uneven ground",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "completion_rate_20mm": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "completion_rate_40mm": {
+   "value": 1.0,
+   "rule": "min 0.8",
+   "passed": true
+  },
+  "max_roll_error_deg_completed": {
+   "value": 5.8964156082998835,
+   "rule": "max 8.0",
+   "passed": true
+  },
+  "max_pitch_error_deg_completed": {
+   "value": 4.054299533786565,
+   "rule": "max 8.0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "completion_rate_20mm": 1.0,
+  "completion_rate_40mm": 1.0,
+  "max_roll_error_deg_completed": 5.8964156082998835,
+  "max_pitch_error_deg_completed": 4.054299533786565
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "bfc2d1c7ab8f2d89",
+ "outputs": [
+  "figures/TI09_heldout.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "h_max_m": 0.02,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 1.9146545000858368,
+   "max_pitch_error_deg": 1.7875570489549248,
+   "box_min_m": 0.0040462181409812725,
+   "box_max_m": 0.019743929310274754
+  },
+  {
+   "seed": 1000,
+   "h_max_m": 0.04,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 1.9463384170880726,
+   "max_pitch_error_deg": 1.8453865238106426,
+   "box_min_m": 0.008092436281962545,
+   "box_max_m": 0.03948785862054951
+  },
+  {
+   "seed": 1001,
+   "h_max_m": 0.02,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 3.3062569121019765,
+   "max_pitch_error_deg": 2.3439443048077786,
+   "box_min_m": 0.004251207485125304,
+   "box_max_m": 0.01974587167358329
+  },
+  {
+   "seed": 1001,
+   "h_max_m": 0.04,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 2.922660742449497,
+   "max_pitch_error_deg": 2.3079571443945732,
+   "box_min_m": 0.008502414970250609,
+   "box_max_m": 0.03949174334716658
+  },
+  {
+   "seed": 1002,
+   "h_max_m": 0.02,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 2.709559688897085,
+   "max_pitch_error_deg": 2.6774672139391735,
+   "box_min_m": 0.004045208812051138,
+   "box_max_m": 0.019836043020932892
+  },
+  {
+   "seed": 1002,
+   "h_max_m": 0.04,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 2.6821658085122198,
+   "max_pitch_error_deg": 1.8075087591016605,
+   "box_min_m": 0.008090417624102276,
+   "box_max_m": 0.039672086041865784
+  },
+  {
+   "seed": 1003,
+   "h_max_m": 0.02,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 1.9625032112158396,
+   "max_pitch_error_deg": 1.5795959090308542,
+   "box_min_m": 0.00476337701024104,
+   "box_max_m": 0.0196929555497895
+  },
+  {
+   "seed": 1003,
+   "h_max_m": 0.04,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 2.6572470580893217,
+   "max_pitch_error_deg": 1.697382104857125,
+   "box_min_m": 0.00952675402048208,
+   "box_max_m": 0.039385911099579
+  },
+  {
+   "seed": 1004,
+   "h_max_m": 0.02,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 3.6018780530026246,
+   "max_pitch_error_deg": 2.260197457173622,
+   "box_min_m": 0.00401408724385144,
+   "box_max_m": 0.019948182337189545
+  },
+  {
+   "seed": 1004,
+   "h_max_m": 0.04,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 3.327919518660462,
+   "max_pitch_error_deg": 2.0637726090138444,
+   "box_min_m": 0.00802817448770288,
+   "box_max_m": 0.03989636467437909
+  },
+  {
+   "seed": 1005,
+   "h_max_m": 0.02,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 2.3360848207310174,
+   "max_pitch_error_deg": 1.134958437735324,
+   "box_min_m": 0.0043579364136992925,
+   "box_max_m": 0.019627552055248645
+  },
+  {
+   "seed": 1005,
+   "h_max_m": 0.04,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 1.9527877400961162,
+   "max_pitch_error_deg": 1.9685691752170997,
+   "box_min_m": 0.008715872827398585,
+   "box_max_m": 0.03925510411049729
+  },
+  {
+   "seed": 1006,
+   "h_max_m": 0.02,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 3.3882706814698174,
+   "max_pitch_error_deg": 1.8538272818764292,
+   "box_min_m": 0.004319433739744801,
+   "box_max_m": 0.01953680802478738
+  },
+  {
+   "seed": 1006,
+   "h_max_m": 0.04,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 3.5681650516244434,
+   "max_pitch_error_deg": 1.8911642667513102,
+   "box_min_m": 0.008638867479489602,
+   "box_max_m": 0.03907361604957476
+  },
+  {
+   "seed": 1007,
+   "h_max_m": 0.02,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 3.8170800489059284,
+   "max_pitch_error_deg": 2.4998827184026644,
+   "box_min_m": 0.004687343966923667,
+   "box_max_m": 0.019944290460087565
+  },
+  {
+   "seed": 1007,
+   "h_max_m": 0.04,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 3.8969975444285816,
+   "max_pitch_error_deg": 2.5034153718245995,
+   "box_min_m": 0.009374687933847334,
+   "box_max_m": 0.03988858092017513
+  },
+  {
+   "seed": 1008,
+   "h_max_m": 0.02,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 5.8964156082998835,
+   "max_pitch_error_deg": 4.054299533786565,
+   "box_min_m": 0.004363785924824455,
+   "box_max_m": 0.01974031127278177
+  },
+  {
+   "seed": 1008,
+   "h_max_m": 0.04,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 3.0099393611983833,
+   "max_pitch_error_deg": 1.9348009690326877,
+   "box_min_m": 0.00872757184964891,
+   "box_max_m": 0.03948062254556354
+  },
+  {
+   "seed": 1009,
+   "h_max_m": 0.02,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 2.5270296984801286,
+   "max_pitch_error_deg": 1.945177349061352,
+   "box_min_m": 0.0041829248279928065,
+   "box_max_m": 0.01979484933013734
+  },
+  {
+   "seed": 1009,
+   "h_max_m": 0.04,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 2.1031453462957193,
+   "max_pitch_error_deg": 2.014931075042483,
+   "box_min_m": 0.008365849655985613,
+   "box_max_m": 0.03958969866027468
+  }
+ ],
+ "details": {
+  "reuse": [
+   "s05_terrain",
+   "run._rough_trial",
+   "fix_5_12.walk",
+   "lib.rough_scene"
+  ]
+ },
+ "command": "python s15_terrain-interaction/run.py TI09 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 404.4,
+ "load_avg_1min": 20.5,
+ "date": "2026-11-30"
+}

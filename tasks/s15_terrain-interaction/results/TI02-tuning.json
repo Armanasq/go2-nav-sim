@@ -1,0 +1,165 @@
+{
+ "id": "TI02",
+ "stage": "s15_terrain-interaction",
+ "title": "Walk across a lateral slope",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "max_roll_error_deg": {
+   "value": 0.9865580455546032,
+   "rule": "max 3.0",
+   "passed": true
+  },
+  "max_pitch_error_deg": {
+   "value": 0.3913930269560242,
+   "rule": "max 3.0",
+   "passed": true
+  },
+  "drift_per_m": {
+   "value": 0.044454038369635226,
+   "rule": "max 0.1",
+   "passed": true
+  },
+  "max_stance_slip_m": {
+   "value": 0.006521867442390272,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "n_other_contacts_max": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "max_torque_fraction": {
+   "value": 0.4451279025428825,
+   "rule": "max 0.8",
+   "passed": true
+  }
+ },
+ "measured": {
+  "max_roll_error_deg": 0.9865580455546032,
+  "max_pitch_error_deg": 0.3913930269560242,
+  "drift_per_m": 0.044454038369635226,
+  "max_stance_slip_m": 0.006521867442390272,
+  "n_other_contacts_max": 0.0,
+  "max_torque_fraction": 0.4451279025428825,
+  "success_rate": 1.0
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/TI02_tuning.png",
+  "figures/TI02_tuning_attitude.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "angle_deg": 12.5,
+   "foot_z_spread_m": 0.06261365171639274,
+   "foot_y_track_m": 0.28089682726425336,
+   "w_tan_theta_m": 0.062273327357820804,
+   "completed": true,
+   "outcome": "done",
+   "distance_m": 0.760744589731881,
+   "ref_distance_m": 0.71999343761659,
+   "progress_ratio": 1.0565993382525687,
+   "duration_s": 49.29800000002206,
+   "speed_m_s": 0.01543155076740518,
+   "n_steps": 24,
+   "lateral_drift_m": -0.03381816918143345,
+   "max_abs_roll_deg": 0.9865580455546032,
+   "max_abs_pitch_deg": 0.39139302695602757,
+   "max_roll_error_deg": 0.9865580455546032,
+   "max_pitch_error_deg": 0.3913930269560242,
+   "rms_roll_error_deg": 0.22755472140641242,
+   "rms_pitch_error_deg": 0.14938628238107896,
+   "max_stance_slip_m": 0.006521867442390272,
+   "median_stance_slip_m": 0.005389090709715966,
+   "min_three_leg_margin_m": 0.03389977648909822,
+   "max_placement_error_m": 0.04991776129330454,
+   "max_torque_fraction": 0.4451279025428825,
+   "n_other_contacts_max": 0,
+   "height_gain_m": -0.00689694769144622
+  },
+  {
+   "seed": 1,
+   "angle_deg": 11.6,
+   "foot_z_spread_m": 0.05823714943784133,
+   "foot_y_track_m": 0.2821056590696869,
+   "w_tan_theta_m": 0.05790797541326821,
+   "completed": true,
+   "outcome": "done",
+   "distance_m": 0.7609356832919055,
+   "ref_distance_m": 0.7199944383664485,
+   "progress_ratio": 1.0568632794141384,
+   "duration_s": 49.29800000002206,
+   "speed_m_s": 0.015435427061778674,
+   "n_steps": 24,
+   "lateral_drift_m": -0.030559366576983667,
+   "max_abs_roll_deg": 0.9662287805939753,
+   "max_abs_pitch_deg": 0.36575694975250655,
+   "max_roll_error_deg": 0.9662287805939753,
+   "max_pitch_error_deg": 0.365756949752481,
+   "rms_roll_error_deg": 0.22255570890116422,
+   "rms_pitch_error_deg": 0.1418750233084912,
+   "max_stance_slip_m": 0.005963393619793045,
+   "median_stance_slip_m": 0.004960128727654638,
+   "min_three_leg_margin_m": 0.034205383739859506,
+   "max_placement_error_m": 0.04818440579530089,
+   "max_torque_fraction": 0.4406310519402425,
+   "n_other_contacts_max": 0,
+   "height_gain_m": -0.005766641736889344
+  },
+  {
+   "seed": 2,
+   "angle_deg": 9.8,
+   "foot_z_spread_m": 0.049388714309104895,
+   "foot_y_track_m": 0.2842451560372953,
+   "w_tan_theta_m": 0.04909766374304072,
+   "completed": true,
+   "outcome": "done",
+   "distance_m": 0.7612025282553113,
+   "ref_distance_m": 0.7199961380975125,
+   "progress_ratio": 1.0572314044165303,
+   "duration_s": 49.29800000002206,
+   "speed_m_s": 0.015440839958111297,
+   "n_steps": 24,
+   "lateral_drift_m": -0.024516409304407974,
+   "max_abs_roll_deg": 0.9247484305141269,
+   "max_abs_pitch_deg": 0.3309975723702492,
+   "max_roll_error_deg": 0.9247484305141269,
+   "max_pitch_error_deg": 0.3309975723703133,
+   "rms_roll_error_deg": 0.21328216586488655,
+   "rms_pitch_error_deg": 0.13081494040595332,
+   "max_stance_slip_m": 0.004941305154625114,
+   "median_stance_slip_m": 0.004126641922651282,
+   "min_three_leg_margin_m": 0.03479915314131498,
+   "max_placement_error_m": 0.0453754766113509,
+   "max_torque_fraction": 0.4314859822701067,
+   "n_other_contacts_max": 0,
+   "height_gain_m": -0.0038800071305089
+  }
+ ],
+ "details": {
+  "reuse": [
+   "s05_terrain",
+   "run.walk",
+   "run.SIDE_T",
+   "lib.side_scene"
+  ]
+ },
+ "command": "python s15_terrain-interaction/run.py TI02 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 610.3,
+ "load_avg_1min": 44.1,
+ "date": "2026-11-30"
+}

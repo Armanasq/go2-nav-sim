@@ -1,0 +1,161 @@
+{
+ "id": "MP08",
+ "stage": "s12_motion-primitives",
+ "title": "Mirror a movement to the opposite leg",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "mirror_plan_error_rad": {
+   "value": 4.440892098500626e-16,
+   "rule": "max 1e-06",
+   "passed": true
+  },
+  "mirror_feet_error_m": {
+   "value": 0.0,
+   "rule": "max 1e-09",
+   "passed": true
+  },
+  "mirror_stance_mismatch": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "radial_error_m": {
+   "value": 0.00489941239576951,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "foot_rms_error_m": {
+   "value": 0.005390213292356033,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "mirror_trace_asymmetry_m": {
+   "value": 0.0012689264075947094,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "joint_rms_error_rad": {
+   "value": 0.009194963199733466,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.003068568778708875,
+   "rule": "max 0.008",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.29729293824193437,
+   "rule": "max 0.6",
+   "passed": true
+  },
+  "contact_consistency": {
+   "value": 1.0,
+   "rule": "min 0.99",
+   "passed": true
+  },
+  "com_margin_m": {
+   "value": 0.03715974425300153,
+   "rule": "min 0.02",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0.0,
+  "mirror_plan_error_rad": 4.440892098500626e-16,
+  "mirror_feet_error_m": 0.0,
+  "mirror_stance_mismatch": 0.0,
+  "radial_error_m": 0.00489941239576951,
+  "foot_rms_error_m": 0.005390213292356033,
+  "mirror_trace_asymmetry_m": 0.0012689264075947094,
+  "joint_rms_error_rad": 0.009194963199733466,
+  "max_foot_slip_m": 0.003068568778708875,
+  "peak_torque_frac": 0.29729293824193437,
+  "contact_consistency": 1.0,
+  "com_margin_m": 0.03715974425300153,
+  "n_seeds": 3
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/MP08_mirror_circle_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "mirror_plan_error_rad": 4.440892098500626e-16,
+   "mirror_feet_error_m": 0.0,
+   "mirror_stance_mismatch": 0,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "radial_error_m": 0.00489941239576951,
+   "mirror_trace_asymmetry_m": 0.0012689264075947094,
+   "foot_rms_error_m": 0.005390213292356033,
+   "joint_rms_error_rad": 0.009000139410958974,
+   "max_foot_slip_m": 0.00301534945813467,
+   "peak_torque_frac": 0.2783988384317477,
+   "contact_consistency": 1.0,
+   "com_margin_m": 0.03715974425300153
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "mirror_plan_error_rad": 4.440892098500626e-16,
+   "mirror_feet_error_m": 0.0,
+   "mirror_stance_mismatch": 0,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "radial_error_m": 0.0046512765484743625,
+   "mirror_trace_asymmetry_m": 0.0003750260834116786,
+   "foot_rms_error_m": 0.0053063140547363165,
+   "joint_rms_error_rad": 0.009009977953519762,
+   "max_foot_slip_m": 0.003068568778708875,
+   "peak_torque_frac": 0.29729293824193437,
+   "contact_consistency": 1.0,
+   "com_margin_m": 0.04069198965939957
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "mirror_plan_error_rad": 4.440892098500626e-16,
+   "mirror_feet_error_m": 0.0,
+   "mirror_stance_mismatch": 0,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "radial_error_m": 0.004775714389229583,
+   "mirror_trace_asymmetry_m": 0.0007549551015485833,
+   "foot_rms_error_m": 0.005092416294455098,
+   "joint_rms_error_rad": 0.009194963199733466,
+   "max_foot_slip_m": 0.0027703166580168516,
+   "peak_torque_frac": 0.2719405330623367,
+   "contact_consistency": 1.0,
+   "com_margin_m": 0.039232250470514936
+  }
+ ],
+ "details": {},
+ "command": "python s12_motion-primitives/run.py MP08 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 59.3,
+ "load_avg_1min": 4.2,
+ "date": "2026-11-30"
+}

@@ -1,0 +1,272 @@
+{
+ "id": "MP01",
+ "stage": "s12_motion-primitives",
+ "title": "Save and restore a joint configuration",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "keyframe_roundtrip_error_rad": {
+   "value": 4.982330163993964e-07,
+   "rule": "max 1e-06",
+   "passed": true
+  },
+  "restore_joint_error_rad": {
+   "value": 0.00859470380659344,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "restore_height_error_m": {
+   "value": 0.0006275807905481434,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "restore_stance_slip_m": {
+   "value": 0.0006978997356709778,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.002711949710547475,
+   "rule": "max 0.008",
+   "passed": true
+  },
+  "joint_rms_error_rad": {
+   "value": 0.0063268320469863455,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "contact_consistency": {
+   "value": 1.0,
+   "rule": "min 0.99",
+   "passed": true
+  },
+  "bad_file_rejected": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "unknown_name_rejected": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0.0,
+  "keyframe_roundtrip_error_rad": 4.982330163993964e-07,
+  "restore_joint_error_rad": 0.00859470380659344,
+  "restore_height_error_m": 0.0006275807905481434,
+  "restore_stance_slip_m": 0.0006978997356709778,
+  "max_foot_slip_m": 0.002711949710547475,
+  "joint_rms_error_rad": 0.0063268320469863455,
+  "contact_consistency": 1.0,
+  "bad_file_rejected": true,
+  "unknown_name_rejected": true,
+  "n_seeds": 10
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "b01e0deb2f949523",
+ "outputs": [
+  "figures/MP01_save_restore.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "friction_scale": 0.7606928689875314,
+   "payload_kg": 0.9057627705094944,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "keyframe_roundtrip_error_rad": 4.938722959479946e-07,
+   "restore_joint_error_rad": 0.008155820964781513,
+   "restore_height_error_m": 0.0004979700283606059,
+   "restore_stance_slip_m": 0.0002860815792541655,
+   "max_foot_slip_m": 0.0024837062542686023,
+   "joint_rms_error_rad": 0.005977558918696655,
+   "contact_consistency": 1.0,
+   "bad_file_rejected": true,
+   "unknown_name_rejected": true,
+   "nominal_restore_slip_m": 0.011022723291563695
+  },
+  {
+   "seed": 1001,
+   "friction_scale": 0.8062974642849754,
+   "payload_kg": 0.02355070173049728,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "keyframe_roundtrip_error_rad": 4.982330163993964e-07,
+   "restore_joint_error_rad": 0.008184225904373177,
+   "restore_height_error_m": 0.0005323218173572397,
+   "restore_stance_slip_m": 0.000496016903788303,
+   "max_foot_slip_m": 0.0026221758674735535,
+   "joint_rms_error_rad": 0.006160486443995084,
+   "contact_consistency": 1.0,
+   "bad_file_rejected": true,
+   "unknown_name_rejected": true,
+   "nominal_restore_slip_m": 0.01518687108657541
+  },
+  {
+   "seed": 1002,
+   "friction_scale": 0.690410579741558,
+   "payload_kg": 0.5357840065064204,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "keyframe_roundtrip_error_rad": 4.882270943189215e-07,
+   "restore_joint_error_rad": 0.007888306160153458,
+   "restore_height_error_m": 0.0005133632828217549,
+   "restore_stance_slip_m": 0.0002246463289608511,
+   "max_foot_slip_m": 0.0026441694522284895,
+   "joint_rms_error_rad": 0.006109059677081858,
+   "contact_consistency": 1.0,
+   "bad_file_rejected": true,
+   "unknown_name_rejected": true,
+   "nominal_restore_slip_m": 0.007790999592569488
+  },
+  {
+   "seed": 1003,
+   "friction_scale": 0.5938786841343167,
+   "payload_kg": 0.38505871532823316,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "keyframe_roundtrip_error_rad": 4.84209674793401e-07,
+   "restore_joint_error_rad": 0.007862983384159028,
+   "restore_height_error_m": 0.0005861066625486577,
+   "restore_stance_slip_m": 0.0006120523313163533,
+   "max_foot_slip_m": 0.002647615490457581,
+   "joint_rms_error_rad": 0.0062277351499472325,
+   "contact_consistency": 1.0,
+   "bad_file_rejected": true,
+   "unknown_name_rejected": true,
+   "nominal_restore_slip_m": 0.01753426399093142
+  },
+  {
+   "seed": 1004,
+   "friction_scale": 0.5004402263703576,
+   "payload_kg": 0.19522696819144714,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "keyframe_roundtrip_error_rad": 4.833552922356432e-07,
+   "restore_joint_error_rad": 0.008209536171631115,
+   "restore_height_error_m": 0.0006275807905481434,
+   "restore_stance_slip_m": 0.0004386245542461112,
+   "max_foot_slip_m": 0.0025649135966975055,
+   "joint_rms_error_rad": 0.0063268320469863455,
+   "contact_consistency": 1.0,
+   "bad_file_rejected": true,
+   "unknown_name_rejected": true,
+   "nominal_restore_slip_m": 0.0087743925935082
+  },
+  {
+   "seed": 1005,
+   "friction_scale": 0.5411095865339468,
+   "payload_kg": 1.3958430635829053,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "keyframe_roundtrip_error_rad": 4.884599706933557e-07,
+   "restore_joint_error_rad": 0.007758643726675785,
+   "restore_height_error_m": 0.000569105305306794,
+   "restore_stance_slip_m": 0.0006978997356709778,
+   "max_foot_slip_m": 0.002699661745634876,
+   "joint_rms_error_rad": 0.006267592729067279,
+   "contact_consistency": 1.0,
+   "bad_file_rejected": true,
+   "unknown_name_rejected": true,
+   "nominal_restore_slip_m": 0.021430035969283893
+  },
+  {
+   "seed": 1006,
+   "friction_scale": 0.6684607167864123,
+   "payload_kg": 0.9012854156994823,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "keyframe_roundtrip_error_rad": 4.902777651326351e-07,
+   "restore_joint_error_rad": 0.00859470380659344,
+   "restore_height_error_m": 0.0005297885532212221,
+   "restore_stance_slip_m": 0.000324424021757998,
+   "max_foot_slip_m": 0.0026526916878552107,
+   "joint_rms_error_rad": 0.006134266794996931,
+   "contact_consistency": 1.0,
+   "bad_file_rejected": true,
+   "unknown_name_rejected": true,
+   "nominal_restore_slip_m": 0.009787352299920922
+  },
+  {
+   "seed": 1007,
+   "friction_scale": 0.5356124687304429,
+   "payload_kg": 1.223970517766915,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "keyframe_roundtrip_error_rad": 4.748774298235503e-07,
+   "restore_joint_error_rad": 0.007722488428268837,
+   "restore_height_error_m": 0.0005764506999023089,
+   "restore_stance_slip_m": 0.0006845190024319499,
+   "max_foot_slip_m": 0.002677915076118959,
+   "joint_rms_error_rad": 0.006233671087837096,
+   "contact_consistency": 1.0,
+   "bad_file_rejected": true,
+   "unknown_name_rejected": true,
+   "nominal_restore_slip_m": 0.01941882818405196
+  },
+  {
+   "seed": 1008,
+   "friction_scale": 0.5836263745273094,
+   "payload_kg": 1.2195761215931689,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "keyframe_roundtrip_error_rad": 4.826764332666045e-07,
+   "restore_joint_error_rad": 0.008450662756054883,
+   "restore_height_error_m": 0.0005211747601776562,
+   "restore_stance_slip_m": 0.00043321739053488574,
+   "max_foot_slip_m": 0.002711949710547475,
+   "joint_rms_error_rad": 0.006166614325996344,
+   "contact_consistency": 1.0,
+   "bad_file_rejected": true,
+   "unknown_name_rejected": true,
+   "nominal_restore_slip_m": 0.014807388489602122
+  },
+  {
+   "seed": 1009,
+   "friction_scale": 0.5282502310267196,
+   "payload_kg": 0.49037338150929266,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "keyframe_roundtrip_error_rad": 4.812534646313205e-07,
+   "restore_joint_error_rad": 0.008182359761656377,
+   "restore_height_error_m": 0.0006152365176370078,
+   "restore_stance_slip_m": 0.0004892364044529396,
+   "max_foot_slip_m": 0.0025338960884203777,
+   "joint_rms_error_rad": 0.006302154230561712,
+   "contact_consistency": 1.0,
+   "bad_file_rejected": true,
+   "unknown_name_rejected": true,
+   "nominal_restore_slip_m": 0.0151746902357116
+  }
+ ],
+ "details": {},
+ "command": "python s12_motion-primitives/run.py MP01 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 83.6,
+ "load_avg_1min": 12.3,
+ "date": "2026-11-30"
+}

@@ -1,0 +1,455 @@
+{
+ "id": "PB08",
+ "stage": "s13_posture-and-gestures",
+ "title": "Lift one front leg",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "lift_height_m": {
+   "value": 0.04965307174163423,
+   "rule": "min 0.045",
+   "passed": true
+  },
+  "lift_height_error_m": {
+   "value": 0.0015490188753698592,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "lifted_foot_max_Fz_N": {
+   "value": 0.0,
+   "rule": "max 3.0",
+   "passed": true
+  },
+  "stance_foot_min_Fz_N": {
+   "value": 29.29359323582807,
+   "rule": "min 12.0",
+   "passed": true
+  },
+  "place_error_m": {
+   "value": 0.0017221236940572204,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "min_com_margin_m": {
+   "value": 0.042837023052735825,
+   "rule": "min 0.025",
+   "passed": true
+  },
+  "three_leg_force_error_N": {
+   "value": 0.05430461954443899,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 3.1967593581095533,
+   "rule": "max 4.0",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.004584143058127708,
+   "rule": "max 0.009",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.3432649610330395,
+   "rule": "max 0.6",
+   "passed": true
+  },
+  "total_s": {
+   "value": 5.039999999999612,
+   "rule": "max 6.0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "n_seeds": 10,
+  "lift_height_m": 0.04965307174163423,
+  "lift_height_error_m": 0.0015490188753698592,
+  "lifted_foot_max_Fz_N": 0.0,
+  "stance_foot_min_Fz_N": 29.29359323582807,
+  "place_error_m": 0.0017221236940572204,
+  "min_com_margin_m": 0.042837023052735825,
+  "three_leg_force_error_N": 0.05430461954443899,
+  "max_tilt_deg": 3.1967593581095533,
+  "max_foot_slip_m": 0.004584143058127708,
+  "peak_torque_frac": 0.3432649610330395,
+  "total_s": 5.039999999999612
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "85aeaf3397fcc69e",
+ "outputs": [
+  "figures/PB08_lift_front_leg.png",
+  "media/PB08_lift_front_leg.mp4",
+  "media/PB08_lift_front_leg.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "friction_scale": 0.7606928689875314,
+   "payload_kg": 0.9057627705094944,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "",
+    "",
+    ""
+   ],
+   "fell": false,
+   "ok": true,
+   "metrics": {
+    "lift_height_m": 0.049759354115062576,
+    "lift_height_max_m": 0.051079169044392525,
+    "lift_height_error_m": 0.0010791690443925223,
+    "lifted_foot_max_Fz_N": 0.0,
+    "stance_foot_min_Fz_N": 37.443852100787986,
+    "place_error_m": 0.0013707527743980334,
+    "min_com_margin_m": 0.05250764255535082,
+    "three_leg_force_error_N": 0.04941731927897308,
+    "three_leg_force_error_mean_N": 0.01995683916494348,
+    "max_tilt_deg": 2.419807135063545,
+    "max_foot_slip_m": 0.004584143058127708,
+    "peak_torque_frac": 0.29847137034952465,
+    "total_s": 5.037999999999612,
+    "base_z_min_m": 0.2704985458531309
+   },
+   "video": "/home/arman/project/slam_paper/go2-nav-sim/tasks/s13_posture-and-gestures/media/PB08_lift_front_leg.mp4"
+  },
+  {
+   "seed": 1001,
+   "friction_scale": 0.8062974642849754,
+   "payload_kg": 0.02355070173049728,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "",
+    "",
+    ""
+   ],
+   "fell": false,
+   "ok": true,
+   "metrics": {
+    "lift_height_m": 0.05010137107106162,
+    "lift_height_max_m": 0.05130341105269619,
+    "lift_height_error_m": 0.001303411052696185,
+    "lifted_foot_max_Fz_N": 0.0,
+    "stance_foot_min_Fz_N": 30.983288466445533,
+    "place_error_m": 0.0017221236940572204,
+    "min_com_margin_m": 0.04334981884834642,
+    "three_leg_force_error_N": 0.034822703085382045,
+    "three_leg_force_error_mean_N": 0.024070152309777933,
+    "max_tilt_deg": 1.4735138708377533,
+    "max_foot_slip_m": 0.0038474225402674454,
+    "peak_torque_frac": 0.27339469291264584,
+    "total_s": 5.039999999999612,
+    "base_z_min_m": 0.27431835661743276
+   }
+  },
+  {
+   "seed": 1002,
+   "friction_scale": 0.690410579741558,
+   "payload_kg": 0.5357840065064204,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "",
+    "",
+    ""
+   ],
+   "fell": false,
+   "ok": true,
+   "metrics": {
+    "lift_height_m": 0.049942653182347876,
+    "lift_height_max_m": 0.05142019602697949,
+    "lift_height_error_m": 0.0014201960269794867,
+    "lifted_foot_max_Fz_N": 0.0,
+    "stance_foot_min_Fz_N": 30.60414831511396,
+    "place_error_m": 0.0014334426470760297,
+    "min_com_margin_m": 0.04484495762104527,
+    "three_leg_force_error_N": 0.03820585870980864,
+    "three_leg_force_error_mean_N": 0.02019152570988389,
+    "max_tilt_deg": 1.1799425869660254,
+    "max_foot_slip_m": 0.003043662677193898,
+    "peak_torque_frac": 0.28243276345600704,
+    "total_s": 5.037999999999612,
+    "base_z_min_m": 0.2679662684908468
+   }
+  },
+  {
+   "seed": 1003,
+   "friction_scale": 0.5938786841343167,
+   "payload_kg": 0.38505871532823316,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "",
+    "",
+    ""
+   ],
+   "fell": false,
+   "ok": true,
+   "metrics": {
+    "lift_height_m": 0.05028801265090779,
+    "lift_height_max_m": 0.05151281062317885,
+    "lift_height_error_m": 0.0015128106231788452,
+    "lifted_foot_max_Fz_N": 0.0,
+    "stance_foot_min_Fz_N": 29.462891762328283,
+    "place_error_m": 0.001630251347181596,
+    "min_com_margin_m": 0.044057967448344205,
+    "three_leg_force_error_N": 0.04884558847381726,
+    "three_leg_force_error_mean_N": 0.02657549933226593,
+    "max_tilt_deg": 1.3600123325120417,
+    "max_foot_slip_m": 0.003508595243438756,
+    "peak_torque_frac": 0.2690931973559986,
+    "total_s": 5.039999999999612,
+    "base_z_min_m": 0.275420082870694
+   }
+  },
+  {
+   "seed": 1004,
+   "friction_scale": 0.5004402263703576,
+   "payload_kg": 0.19522696819144714,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "",
+    "",
+    ""
+   ],
+   "fell": false,
+   "ok": true,
+   "metrics": {
+    "lift_height_m": 0.050195889286968304,
+    "lift_height_max_m": 0.05088925638891968,
+    "lift_height_error_m": 0.0008892563889196792,
+    "lifted_foot_max_Fz_N": 0.0,
+    "stance_foot_min_Fz_N": 33.36263057660997,
+    "place_error_m": 0.0014095758774956744,
+    "min_com_margin_m": 0.05273937305677903,
+    "three_leg_force_error_N": 0.03991634899926311,
+    "three_leg_force_error_mean_N": 0.017086769194790605,
+    "max_tilt_deg": 2.0427471378652435,
+    "max_foot_slip_m": 0.003174714625432092,
+    "peak_torque_frac": 0.270090023456336,
+    "total_s": 5.039999999999612,
+    "base_z_min_m": 0.2740918440268508
+   }
+  },
+  {
+   "seed": 1005,
+   "friction_scale": 0.5411095865339468,
+   "payload_kg": 1.3958430635829053,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "",
+    "",
+    ""
+   ],
+   "fell": false,
+   "ok": true,
+   "metrics": {
+    "lift_height_m": 0.04965307174163423,
+    "lift_height_max_m": 0.05048609851794503,
+    "lift_height_error_m": 0.00048609851794502446,
+    "lifted_foot_max_Fz_N": 0.0,
+    "stance_foot_min_Fz_N": 47.365010673320164,
+    "place_error_m": 0.0012374362718506032,
+    "min_com_margin_m": 0.05792106929343291,
+    "three_leg_force_error_N": 0.04963250110707662,
+    "three_leg_force_error_mean_N": 0.023430592815486477,
+    "max_tilt_deg": 3.1967593581095533,
+    "max_foot_slip_m": 0.0043882679764190346,
+    "peak_torque_frac": 0.3432649610330395,
+    "total_s": 5.037999999999612,
+    "base_z_min_m": 0.27505642602248814
+   }
+  },
+  {
+   "seed": 1006,
+   "friction_scale": 0.6684607167864123,
+   "payload_kg": 0.9012854156994823,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "",
+    "",
+    ""
+   ],
+   "fell": false,
+   "ok": true,
+   "metrics": {
+    "lift_height_m": 0.049935040841584205,
+    "lift_height_max_m": 0.05101500047374655,
+    "lift_height_error_m": 0.001015000473746544,
+    "lifted_foot_max_Fz_N": 0.0,
+    "stance_foot_min_Fz_N": 33.362073045057514,
+    "place_error_m": 0.001568204692041292,
+    "min_com_margin_m": 0.04705623266656976,
+    "three_leg_force_error_N": 0.02985527090950768,
+    "three_leg_force_error_mean_N": 0.019085008647551832,
+    "max_tilt_deg": 1.830897210816467,
+    "max_foot_slip_m": 0.003514705559725353,
+    "peak_torque_frac": 0.2893609512407955,
+    "total_s": 5.037999999999612,
+    "base_z_min_m": 0.2751932002908233
+   }
+  },
+  {
+   "seed": 1007,
+   "friction_scale": 0.5356124687304429,
+   "payload_kg": 1.223970517766915,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "",
+    "",
+    ""
+   ],
+   "fell": false,
+   "ok": true,
+   "metrics": {
+    "lift_height_m": 0.05006723801538973,
+    "lift_height_max_m": 0.05134698709453804,
+    "lift_height_error_m": 0.001346987094538038,
+    "lifted_foot_max_Fz_N": 0.0,
+    "stance_foot_min_Fz_N": 32.64557814846726,
+    "place_error_m": 0.0014305593885777352,
+    "min_com_margin_m": 0.04324789901065806,
+    "three_leg_force_error_N": 0.05430461954443899,
+    "three_leg_force_error_mean_N": 0.02937383275473252,
+    "max_tilt_deg": 1.5471049798706002,
+    "max_foot_slip_m": 0.003700717647409636,
+    "peak_torque_frac": 0.287124066340509,
+    "total_s": 5.039999999999612,
+    "base_z_min_m": 0.2753104208392768
+   }
+  },
+  {
+   "seed": 1008,
+   "friction_scale": 0.5836263745273094,
+   "payload_kg": 1.2195761215931689,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "",
+    "",
+    ""
+   ],
+   "fell": false,
+   "ok": true,
+   "metrics": {
+    "lift_height_m": 0.04991027200263995,
+    "lift_height_max_m": 0.05154901887536986,
+    "lift_height_error_m": 0.0015490188753698592,
+    "lifted_foot_max_Fz_N": 0.0,
+    "stance_foot_min_Fz_N": 29.29359323582807,
+    "place_error_m": 0.0014074719882262335,
+    "min_com_margin_m": 0.042837023052735825,
+    "three_leg_force_error_N": 0.05134258691468574,
+    "three_leg_force_error_mean_N": 0.024042739274552027,
+    "max_tilt_deg": 2.0807717926680045,
+    "max_foot_slip_m": 0.0028388174883199717,
+    "peak_torque_frac": 0.2884717775557807,
+    "total_s": 5.037999999999612,
+    "base_z_min_m": 0.2654833105791356
+   }
+  },
+  {
+   "seed": 1009,
+   "friction_scale": 0.5282502310267196,
+   "payload_kg": 0.49037338150929266,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "",
+    "",
+    ""
+   ],
+   "fell": false,
+   "ok": true,
+   "metrics": {
+    "lift_height_m": 0.05000100584578822,
+    "lift_height_max_m": 0.05096194693726179,
+    "lift_height_error_m": 0.0009619469372617873,
+    "lifted_foot_max_Fz_N": 0.0,
+    "stance_foot_min_Fz_N": 33.03194525904543,
+    "place_error_m": 0.0013897898538752964,
+    "min_com_margin_m": 0.047331360095674804,
+    "three_leg_force_error_N": 0.04567267816523923,
+    "three_leg_force_error_mean_N": 0.025865740866309845,
+    "max_tilt_deg": 1.3003577122513619,
+    "max_foot_slip_m": 0.0037222366382506913,
+    "peak_torque_frac": 0.2840290043576633,
+    "total_s": 5.039999999999612,
+    "base_z_min_m": 0.27539246535260115
+   }
+  }
+ ],
+ "details": {
+  "details": {
+   "pipeline": [
+    "com_shift('FL', 0.05, 1.0)",
+    "lift 0.05 m, hold 1.0, lower, 1.0/1.0 s",
+    "return_to_stand(1.0)"
+   ]
+  }
+ },
+ "command": "python s13_posture-and-gestures/run.py PB08 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 145.5,
+ "load_avg_1min": 13.6,
+ "date": "2026-11-30"
+}

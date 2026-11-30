@@ -1,0 +1,240 @@
+{
+ "id": "TI04",
+ "stage": "s15_terrain-interaction",
+ "title": "Climb a single step",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 0.9",
+   "passed": true
+  },
+  "max_roll_error_deg": {
+   "value": 0.4933476299285026,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "max_pitch_error_deg": {
+   "value": 0.4545521064260606,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "max_torque_fraction": {
+   "value": 0.5084696579082361,
+   "rule": "max 0.8",
+   "passed": true
+  },
+  "max_stance_slip_m": {
+   "value": 0.0009835712903924344,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "n_other_contacts_max": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "min_edge_clearance_m": {
+   "value": 0.03744064442932932,
+   "rule": "min 0.005",
+   "passed": true
+  },
+  "min_landing_edge_distance_m": {
+   "value": 0.07560810744506924,
+   "rule": "min 0.022",
+   "passed": true
+  }
+ },
+ "measured": {
+  "max_roll_error_deg": 0.4933476299285026,
+  "max_pitch_error_deg": 0.4545521064260606,
+  "max_torque_fraction": 0.5084696579082361,
+  "max_stance_slip_m": 0.0009835712903924344,
+  "n_other_contacts_max": 0.0,
+  "min_edge_clearance_m": 0.03744064442932932,
+  "min_landing_edge_distance_m": 0.07560810744506924,
+  "success_rate": 1.0
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "d172dd06c3df1818",
+ "outputs": [
+  "figures/TI04_heldout.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "h_m": 0.076,
+   "x_edge_m": 0.498,
+   "up": "done",
+   "down": "not run",
+   "success": true,
+   "max_roll_error_deg": 0.49265999065379534,
+   "max_pitch_error_deg": 0.4455333682958674,
+   "max_torque_fraction": 0.49129924423766685,
+   "max_stance_slip_m": 0.0009594715820566764,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.037455568182577254,
+   "min_landing_edge_distance_m": 0.07563113871005711
+  },
+  {
+   "seed": 1001,
+   "h_m": 0.081,
+   "x_edge_m": 0.451,
+   "up": "done",
+   "down": "not run",
+   "success": true,
+   "max_roll_error_deg": 0.48851959746117163,
+   "max_pitch_error_deg": 0.4545521064260606,
+   "max_torque_fraction": 0.5084696579082361,
+   "max_stance_slip_m": 0.0009835712903924344,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.03753905201519636,
+   "min_landing_edge_distance_m": 0.07560810744506924
+  },
+  {
+   "seed": 1002,
+   "h_m": 0.069,
+   "x_edge_m": 0.479,
+   "up": "done",
+   "down": "not run",
+   "success": true,
+   "max_roll_error_deg": 0.4868741331054582,
+   "max_pitch_error_deg": 0.43592526608185933,
+   "max_torque_fraction": 0.46647712218538556,
+   "max_stance_slip_m": 0.0009418618471413266,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.037504834471714495,
+   "min_landing_edge_distance_m": 0.0756678524427819
+  },
+  {
+   "seed": 1003,
+   "h_m": 0.059,
+   "x_edge_m": 0.471,
+   "up": "done",
+   "down": "not run",
+   "success": true,
+   "max_roll_error_deg": 0.48823757445538185,
+   "max_pitch_error_deg": 0.42282515974338264,
+   "max_torque_fraction": 0.43131804062520157,
+   "max_stance_slip_m": 0.000900855755067132,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.0375430206454096,
+   "min_landing_edge_distance_m": 0.07571796246691287
+  },
+  {
+   "seed": 1004,
+   "h_m": 0.05,
+   "x_edge_m": 0.46,
+   "up": "done",
+   "down": "not run",
+   "success": true,
+   "max_roll_error_deg": 0.4907139147280089,
+   "max_pitch_error_deg": 0.41088403642619953,
+   "max_torque_fraction": 0.4129364359149764,
+   "max_stance_slip_m": 0.0008617347400935038,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.03758401237227543,
+   "min_landing_edge_distance_m": 0.07576245622345756
+  },
+  {
+   "seed": 1005,
+   "h_m": 0.054,
+   "x_edge_m": 0.524,
+   "up": "done",
+   "down": "not run",
+   "success": true,
+   "max_roll_error_deg": 0.4933476299285026,
+   "max_pitch_error_deg": 0.415992592220036,
+   "max_torque_fraction": 0.4191500525185401,
+   "max_stance_slip_m": 0.000883009008339133,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.03744064442932932,
+   "min_landing_edge_distance_m": 0.0757341117242431
+  },
+  {
+   "seed": 1006,
+   "h_m": 0.067,
+   "x_edge_m": 0.498,
+   "up": "done",
+   "down": "not run",
+   "success": true,
+   "max_roll_error_deg": 0.4897934555585503,
+   "max_pitch_error_deg": 0.4329429646582484,
+   "max_torque_fraction": 0.45966583454290755,
+   "max_stance_slip_m": 0.0009298953021781639,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.03746780254549809,
+   "min_landing_edge_distance_m": 0.07567619660316871
+  },
+  {
+   "seed": 1007,
+   "h_m": 0.054,
+   "x_edge_m": 0.515,
+   "up": "done",
+   "down": "not run",
+   "success": true,
+   "max_roll_error_deg": 0.4885227883984024,
+   "max_pitch_error_deg": 0.41575363061616,
+   "max_torque_fraction": 0.4142004682758576,
+   "max_stance_slip_m": 0.0008696137613397436,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.03747189109335432,
+   "min_landing_edge_distance_m": 0.07574014347800262
+  },
+  {
+   "seed": 1008,
+   "h_m": 0.058,
+   "x_edge_m": 0.515,
+   "up": "done",
+   "down": "not run",
+   "success": true,
+   "max_roll_error_deg": 0.48991526799906776,
+   "max_pitch_error_deg": 0.4210820778617086,
+   "max_torque_fraction": 0.4282237557026992,
+   "max_stance_slip_m": 0.0008883036256544219,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.037461327163467964,
+   "min_landing_edge_distance_m": 0.0757205526021022
+  },
+  {
+   "seed": 1009,
+   "h_m": 0.053,
+   "x_edge_m": 0.476,
+   "up": "done",
+   "down": "not run",
+   "success": true,
+   "max_roll_error_deg": 0.4894797839025791,
+   "max_pitch_error_deg": 0.4147624503976897,
+   "max_torque_fraction": 0.4124934848484667,
+   "max_stance_slip_m": 0.0008721231150161571,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.03754879999967375,
+   "min_landing_edge_distance_m": 0.07574706102026663
+  }
+ ],
+ "details": {
+  "reuse": [
+   "s05_terrain",
+   "run.step_trial",
+   "lib_step.cross_edge",
+   "lib_step.step_scene"
+  ]
+ },
+ "command": "python s15_terrain-interaction/run.py TI04 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 2096.1,
+ "load_avg_1min": 24.1,
+ "date": "2026-11-30"
+}

@@ -1,0 +1,201 @@
+{
+ "id": "FR16",
+ "stage": "s14_fall-recovery",
+ "title": "Reassess localisation after recovery (estimator consistency)",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "ate_post_m": {
+   "value": 0.12063259378731352,
+   "rule": "max 0.15",
+   "passed": true
+  },
+  "yaw_error_post_deg": {
+   "value": 0.14356578971945427,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "nees_pos_mean": {
+   "value": 4.148823553148959,
+   "rule": "max 6.0",
+   "passed": true
+  },
+  "nees_over_bound_frac": {
+   "value": 0.0,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "naive_nees_pos_mean": {
+   "value": 95.37708344916233,
+   "rule": "min 20.0",
+   "passed": true
+  },
+  "relocalised_all": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "reassess_time_max_s": {
+   "value": 2.84244575100087,
+   "rule": "max 5.0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "ate_post_m": 0.12063259378731352,
+  "yaw_error_post_deg": 0.14356578971945427,
+  "nees_pos_mean": 4.148823553148959,
+  "nees_over_bound_frac": 0.0,
+  "naive_nees_pos_mean": 95.37708344916233,
+  "naive_nees_min_seed": 13.711082878419747,
+  "naive_seeds_over_20": 2,
+  "n_seeds_scored": 3,
+  "relocalised_all": true,
+  "reassess_time_max_s": 2.84244575100087
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/FR16_nees_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "status": "ok",
+   "cond": {
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547
+   },
+   "info": {
+    "t_shove": 5.3371260327996435,
+    "az_deg": 205.8674501550235,
+    "t_walk0": 2.0000000000000013
+   },
+   "fell": true,
+   "fault": null,
+   "attempts": [
+    {
+     "label": "left",
+     "true": "left",
+     "t": 0.9
+    }
+   ],
+   "fix": {
+    "err_before_p": 0.30683708265929005,
+    "err_before_yaw_deg": -0.6073150729502013,
+    "tilt_est_deg": 0.6200801324873129,
+    "n_in": 64,
+    "rms": 0.007614390029082225
+   },
+   "metrics": {
+    "ate": 0.06958308937982141,
+    "yaw_end": 0.06593040549867074,
+    "nees": 1.3634590678692353,
+    "over": 0.0,
+    "n": 200,
+    "naive_nees": 13.711082878419747,
+    "naive_ate": 0.3494745171518755,
+    "t_fix": 2.84244575100087,
+    "err_end": 0.10545236587878126,
+    "max_tilt_window": 6.096756434524676
+   }
+  },
+  {
+   "seed": 1,
+   "status": "ok",
+   "cond": {
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903
+   },
+   "info": {
+    "t_shove": 3.549150389803723,
+    "az_deg": 238.99033462571606,
+    "t_walk0": 2.0000000000000013
+   },
+   "fell": true,
+   "fault": null,
+   "attempts": [
+    {
+     "label": "prone",
+     "true": "prone",
+     "t": 1.25
+    },
+    {
+     "label": "left",
+     "true": "left",
+     "t": 3.54
+    }
+   ],
+   "fix": {
+    "err_before_p": 0.5411497585049523,
+    "err_before_yaw_deg": 1.5345200682512343,
+    "tilt_est_deg": 0.5958628502598615,
+    "n_in": 44,
+    "rms": 0.008590205419539663
+   },
+   "metrics": {
+    "ate": 0.12063259378731352,
+    "yaw_end": 0.14356578971945427,
+    "nees": 4.148823553148959,
+    "over": 0.0,
+    "n": 200,
+    "naive_nees": 85.76168193424948,
+    "naive_ate": 1.0110285512032129,
+    "t_fix": 2.7793343180008705,
+    "err_end": 0.1756734326680627,
+    "max_tilt_window": 8.101118548560194
+   }
+  },
+  {
+   "seed": 2,
+   "status": "ok",
+   "cond": {
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496
+   },
+   "info": {
+    "t_shove": 3.8680742690379124,
+    "az_deg": 264.6474600111511,
+    "t_walk0": 2.0000000000000013
+   },
+   "fell": true,
+   "fault": null,
+   "attempts": [
+    {
+     "label": "left",
+     "true": "left",
+     "t": 1.51
+    }
+   ],
+   "fix": {
+    "err_before_p": 1.6928348910227893,
+    "err_before_yaw_deg": 1.8431498246800146,
+    "tilt_est_deg": 1.3944670958701086,
+    "n_in": 16,
+    "rms": 0.008928781697519816
+   },
+   "metrics": {
+    "ate": 0.029738840004453457,
+    "yaw_end": 0.06985970130217829,
+    "nees": 0.17251098294877376,
+    "over": 0.0,
+    "n": 200,
+    "naive_nees": 186.65848553481774,
+    "naive_ate": 1.4608219866701138,
+    "t_fix": 2.679122297000866,
+    "err_end": 0.02951294559306792,
+    "max_tilt_window": 10.65899962882248
+   }
+  }
+ ],
+ "details": {},
+ "command": "python s14_fall-recovery/run.py FR16 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 40.8,
+ "load_avg_1min": 9.8,
+ "date": "2026-11-30"
+}

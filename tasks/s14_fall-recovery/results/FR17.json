@@ -1,0 +1,495 @@
+{
+ "id": "FR17",
+ "stage": "s14_fall-recovery",
+ "title": "Resume an interrupted navigation mission",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "mission_completion_rate": {
+   "value": 1.0,
+   "rule": "equals 1.0",
+   "passed": true
+  },
+  "final_goal_error_m": {
+   "value": 0.17968328875972872,
+   "rule": "max 0.3",
+   "passed": true
+  },
+  "n_collisions": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "resume_delay_max_s": {
+   "value": 12.101999999998442,
+   "rule": "max 30.0",
+   "passed": true
+  },
+  "path_length_ratio_max": {
+   "value": 1.4723325618309069,
+   "rule": "max 1.5",
+   "passed": true
+  },
+  "all_interrupted": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "naive_goal_error_m_min": {
+   "value": 0.8547693705051225,
+   "rule": "min 0.5",
+   "passed": true
+  }
+ },
+ "measured": {
+  "mission_completion_rate": 1.0,
+  "final_goal_error_m": 0.17968328875972872,
+  "n_collisions": 0,
+  "resume_delay_max_s": 12.101999999998442,
+  "path_length_ratio_max": 1.4723325618309069,
+  "all_interrupted": true,
+  "naive_goal_error_m_min": 0.8547693705051225,
+  "path_total_ratio_max": 1.9587833126354666,
+  "fall_excursion_max_m": 2.3809264617150054,
+  "est_goal_error_max_m": 0.1388987505989759,
+  "fix_pose_error_max_m": 0.014430863465396897,
+  "fix_yaw_error_max_deg": 0.39171059758894283,
+  "prior_pose_error_min_m": 0.7262810858813245,
+  "naive_collisions": 0,
+  "running_goal_error_m_min": 0.17014959762878212
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "bdcbb3c0d53581bd",
+ "outputs": [
+  "figures/FR17_resume_mission.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "completed": true,
+   "final_goal_error_m": 0.12624344873230228,
+   "est_goal_error_m": 0.13461373216961386,
+   "n_collisions": 0,
+   "resume_delay_s": 9.008000000000202,
+   "interrupted": true,
+   "stage": "start",
+   "path_ratio": 1.4523766531434996,
+   "path_total_ratio": 1.828347468912706,
+   "fall_excursion_m": 1.5555754877462649,
+   "base_path_m": 4.137489992577433,
+   "base_goal_error_m": 0.13732530643178592,
+   "naive_goal_error_m": 1.3193873085202672,
+   "naive_collisions": 0,
+   "naive_stage": "start",
+   "shove_N": 478.16673336517795,
+   "shove_dir": [
+    0,
+    -1
+   ],
+   "attempts": [
+    [
+     0.52,
+     "left",
+     "left"
+    ]
+   ],
+   "t_detect": 8.112000000000045,
+   "t_stood": 14.852000000001537,
+   "prior_err_m": 1.2132002076505766,
+   "fix_err_m": 0.002563169812506057,
+   "fix_yaw_err_deg": 0.10573051417809247,
+   "friction_scale": 0.7606928689875314,
+   "payload_kg": 0.9057627705094944,
+   "running_goal_error_m": 0.19400322972389922,
+   "running_stage": "start"
+  },
+  {
+   "seed": 1001,
+   "completed": true,
+   "final_goal_error_m": 0.12971622006582081,
+   "est_goal_error_m": 0.12967848177824798,
+   "n_collisions": 0,
+   "resume_delay_s": 9.018000000000196,
+   "interrupted": true,
+   "stage": "start",
+   "path_ratio": 1.4165254840820154,
+   "path_total_ratio": 1.8227999726994006,
+   "fall_excursion_m": 1.685512397018849,
+   "base_path_m": 4.148703510168476,
+   "base_goal_error_m": 0.13004480668533153,
+   "naive_goal_error_m": 1.4043215424563131,
+   "naive_collisions": 0,
+   "naive_stage": "start",
+   "shove_N": 456.52957039692916,
+   "shove_dir": [
+    0,
+    -1
+   ],
+   "attempts": [
+    [
+     0.52,
+     "left",
+     "left"
+    ]
+   ],
+   "t_detect": 8.112000000000045,
+   "t_stood": 14.862000000001531,
+   "prior_err_m": 1.2931205844990719,
+   "fix_err_m": 0.011998341694409961,
+   "fix_yaw_err_deg": 0.29714798761945105,
+   "friction_scale": 0.8062974642849754,
+   "payload_kg": 0.02355070173049728,
+   "running_goal_error_m": 0.17014959762878212,
+   "running_stage": "start"
+  },
+  {
+   "seed": 1002,
+   "completed": true,
+   "final_goal_error_m": 0.13915770022659613,
+   "est_goal_error_m": 0.1366867681351655,
+   "n_collisions": 0,
+   "resume_delay_s": 8.496000000000485,
+   "interrupted": true,
+   "stage": "start",
+   "path_ratio": 1.439378409497237,
+   "path_total_ratio": 1.8589114314000936,
+   "fall_excursion_m": 1.7322287520870256,
+   "base_path_m": 4.1289449498641035,
+   "base_goal_error_m": 0.14619085490281417,
+   "naive_goal_error_m": 1.5736463767948008,
+   "naive_collisions": 0,
+   "naive_stage": "start",
+   "shove_N": 444.63328406507486,
+   "shove_dir": [
+    0,
+    -1
+   ],
+   "attempts": [
+    [
+     0.5,
+     "left",
+     "left"
+    ]
+   ],
+   "t_detect": 8.120000000000047,
+   "t_stood": 14.34000000000182,
+   "prior_err_m": 1.4522973707347064,
+   "fix_err_m": 0.0028742136721349033,
+   "fix_yaw_err_deg": 0.07553716316129146,
+   "friction_scale": 0.690410579741558,
+   "payload_kg": 0.5357840065064204,
+   "running_goal_error_m": 0.23668081545757283,
+   "running_stage": "start"
+  },
+  {
+   "seed": 1003,
+   "completed": true,
+   "final_goal_error_m": 0.14330083626313847,
+   "est_goal_error_m": 0.13798130324246227,
+   "n_collisions": 0,
+   "resume_delay_s": 12.101999999998442,
+   "interrupted": true,
+   "stage": "start",
+   "path_ratio": 1.1918669982641348,
+   "path_total_ratio": 1.7706047129257845,
+   "fall_excursion_m": 2.3809264617150054,
+   "base_path_m": 4.11399914226599,
+   "base_goal_error_m": 0.15590936845126996,
+   "naive_goal_error_m": 1.128328383710699,
+   "naive_collisions": 0,
+   "naive_stage": "start",
+   "shove_N": 464.50170419579325,
+   "shove_dir": [
+    0,
+    -1
+   ],
+   "attempts": [
+    [
+     0.01,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.41,
+     null,
+     "prone"
+    ],
+    [
+     4.87,
+     "prone",
+     "prone"
+    ]
+   ],
+   "t_detect": 8.124000000000049,
+   "t_stood": 17.995999999999796,
+   "prior_err_m": 1.0049186488544863,
+   "fix_err_m": 0.0017763518302179448,
+   "fix_yaw_err_deg": 0.028735344276834926,
+   "friction_scale": 0.5938786841343167,
+   "payload_kg": 0.38505871532823316,
+   "running_goal_error_m": 0.7482684714597233,
+   "running_stage": "start"
+  },
+  {
+   "seed": 1004,
+   "completed": true,
+   "final_goal_error_m": 0.17968328875972872,
+   "est_goal_error_m": 0.13726602083012623,
+   "n_collisions": 0,
+   "resume_delay_s": 7.8400000000008045,
+   "interrupted": true,
+   "stage": "start",
+   "path_ratio": 1.4723325618309069,
+   "path_total_ratio": 1.8259811355232423,
+   "fall_excursion_m": 1.4522653517894817,
+   "base_path_m": 4.106521162030511,
+   "base_goal_error_m": 0.171511237122829,
+   "naive_goal_error_m": 1.440441746138394,
+   "naive_collisions": 0,
+   "naive_stage": "start",
+   "shove_N": 449.82764550470444,
+   "shove_dir": [
+    0,
+    -1
+   ],
+   "attempts": [
+    [
+     0.48,
+     "prone",
+     "prone"
+    ]
+   ],
+   "t_detect": 8.140000000000054,
+   "t_stood": 13.734000000001922,
+   "prior_err_m": 1.3082500791149627,
+   "fix_err_m": 0.003923326609815339,
+   "fix_yaw_err_deg": 0.09659952573200606,
+   "friction_scale": 0.5004402263703576,
+   "payload_kg": 0.19522696819144714,
+   "running_goal_error_m": 0.9949141436307184,
+   "running_stage": "start"
+  },
+  {
+   "seed": 1005,
+   "completed": true,
+   "final_goal_error_m": 0.15023148556083749,
+   "est_goal_error_m": 0.13293738902334004,
+   "n_collisions": 0,
+   "resume_delay_s": 8.530000000000422,
+   "interrupted": true,
+   "stage": "start",
+   "path_ratio": 1.41679647921361,
+   "path_total_ratio": 1.7414511111928366,
+   "fall_excursion_m": 1.3315536360968752,
+   "base_path_m": 4.101446598741509,
+   "base_goal_error_m": 0.16777656841131672,
+   "naive_goal_error_m": 1.2563982125193962,
+   "naive_collisions": 0,
+   "naive_stage": "start",
+   "shove_N": 470.86255879929996,
+   "shove_dir": [
+    0,
+    -1
+   ],
+   "attempts": [
+    [
+     0.5,
+     "prone",
+     "prone"
+    ]
+   ],
+   "t_detect": 8.132000000000051,
+   "t_stood": 14.424000000001774,
+   "prior_err_m": 1.1173011147637826,
+   "fix_err_m": 0.003966210414985889,
+   "fix_yaw_err_deg": 0.03069131823351067,
+   "friction_scale": 0.5411095865339468,
+   "payload_kg": 1.3958430635829053,
+   "running_goal_error_m": 0.7012660625434768,
+   "running_stage": "start"
+  },
+  {
+   "seed": 1006,
+   "completed": true,
+   "final_goal_error_m": 0.12484869007737248,
+   "est_goal_error_m": 0.1308694626702378,
+   "n_collisions": 0,
+   "resume_delay_s": 8.538000000000462,
+   "interrupted": true,
+   "stage": "start",
+   "path_ratio": 1.4395076114939742,
+   "path_total_ratio": 1.8740564065506928,
+   "fall_excursion_m": 1.7958061048050524,
+   "base_path_m": 4.132576422334018,
+   "base_goal_error_m": 0.14287280928666088,
+   "naive_goal_error_m": 1.6800362430020341,
+   "naive_collisions": 0,
+   "naive_stage": "start",
+   "shove_N": 460.7272247100343,
+   "shove_dir": [
+    0,
+    -1
+   ],
+   "attempts": [
+    [
+     0.49,
+     "left",
+     "left"
+    ]
+   ],
+   "t_detect": 8.116000000000046,
+   "t_stood": 14.382000000001797,
+   "prior_err_m": 1.5590316941663755,
+   "fix_err_m": 0.004451935294853026,
+   "fix_yaw_err_deg": 0.06439633226486287,
+   "friction_scale": 0.6684607167864123,
+   "payload_kg": 0.9012854156994823,
+   "running_goal_error_m": 0.17413113174055642,
+   "running_stage": "start"
+  },
+  {
+   "seed": 1007,
+   "completed": true,
+   "final_goal_error_m": 0.16398448307314956,
+   "est_goal_error_m": 0.13668588954938055,
+   "n_collisions": 0,
+   "resume_delay_s": 7.948000000000745,
+   "interrupted": true,
+   "stage": "start",
+   "path_ratio": 1.3709597155406423,
+   "path_total_ratio": 1.6685924941833188,
+   "fall_excursion_m": 1.2234754753364872,
+   "base_path_m": 4.110687945447474,
+   "base_goal_error_m": 0.16537826193406222,
+   "naive_goal_error_m": 1.2002722628964542,
+   "naive_collisions": 0,
+   "naive_stage": "start",
+   "shove_N": 444.6802818524048,
+   "shove_dir": [
+    0,
+    -1
+   ],
+   "attempts": [
+    [
+     0.49,
+     "prone",
+     "prone"
+    ]
+   ],
+   "t_detect": 8.140000000000054,
+   "t_stood": 13.842000000001958,
+   "prior_err_m": 1.0760066866717857,
+   "fix_err_m": 0.005158479055873238,
+   "fix_yaw_err_deg": 0.13922143613495003,
+   "friction_scale": 0.5356124687304429,
+   "payload_kg": 1.223970517766915,
+   "running_goal_error_m": 0.7203735250920782,
+   "running_stage": "start"
+  },
+  {
+   "seed": 1008,
+   "completed": true,
+   "final_goal_error_m": 0.1525096736689095,
+   "est_goal_error_m": 0.1345577059362188,
+   "n_collisions": 0,
+   "resume_delay_s": 11.573999999998735,
+   "interrupted": true,
+   "stage": "start",
+   "path_ratio": 1.4011225474049969,
+   "path_total_ratio": 1.9587833126354666,
+   "fall_excursion_m": 2.3041977306343666,
+   "base_path_m": 4.131898591937141,
+   "base_goal_error_m": 0.15493267549374246,
+   "naive_goal_error_m": 0.8547693705051225,
+   "naive_collisions": 0,
+   "naive_stage": "start",
+   "shove_N": 477.26626903048657,
+   "shove_dir": [
+    0,
+    -1
+   ],
+   "attempts": [
+    [
+     0.01,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.41,
+     null,
+     "prone"
+    ],
+    [
+     4.5,
+     "prone",
+     "prone"
+    ]
+   ],
+   "t_detect": 8.124000000000049,
+   "t_stood": 17.46800000000009,
+   "prior_err_m": 0.7262810858813245,
+   "fix_err_m": 0.010387807813342443,
+   "fix_yaw_err_deg": 0.2703139968223494,
+   "friction_scale": 0.5836263745273094,
+   "payload_kg": 1.2195761215931689,
+   "running_goal_error_m": 0.7517919931260374,
+   "running_stage": "start"
+  },
+  {
+   "seed": 1009,
+   "completed": true,
+   "final_goal_error_m": 0.16124086531932805,
+   "est_goal_error_m": 0.1388987505989759,
+   "n_collisions": 0,
+   "resume_delay_s": 7.936000000000751,
+   "interrupted": true,
+   "stage": "start",
+   "path_ratio": 1.4009623986981048,
+   "path_total_ratio": 1.7191373665911447,
+   "fall_excursion_m": 1.3073542207221411,
+   "base_path_m": 4.108916013662116,
+   "base_goal_error_m": 0.16338056626599218,
+   "naive_goal_error_m": 1.235646909272327,
+   "naive_collisions": 0,
+   "naive_stage": "start",
+   "shove_N": 439.58974523432414,
+   "shove_dir": [
+    0,
+    -1
+   ],
+   "attempts": [
+    [
+     0.49,
+     "prone",
+     "prone"
+    ]
+   ],
+   "t_detect": 8.140000000000054,
+   "t_stood": 13.830000000001954,
+   "prior_err_m": 1.0997952468925103,
+   "fix_err_m": 0.014430863465396897,
+   "fix_yaw_err_deg": 0.39171059758894283,
+   "friction_scale": 0.5282502310267196,
+   "payload_kg": 0.49037338150929266,
+   "running_goal_error_m": 0.7616691399894355,
+   "running_stage": "start"
+  }
+ ],
+ "details": {},
+ "command": "python s14_fall-recovery/run.py FR17 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 120.8,
+ "load_avg_1min": 13.6,
+ "date": "2026-11-30"
+}

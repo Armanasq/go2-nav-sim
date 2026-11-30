@@ -1,0 +1,220 @@
+{
+ "id": "TI06",
+ "stage": "s15_terrain-interaction",
+ "title": "Cross a small obstacle",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "max_roll_error_deg": {
+   "value": 0.780366958299423,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "max_pitch_error_deg": {
+   "value": 0.35410864629198563,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "max_torque_fraction": {
+   "value": 0.4143468857196967,
+   "rule": "max 0.8",
+   "passed": true
+  },
+  "max_stance_slip_m": {
+   "value": 0.0005110687605162373,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "n_other_contacts_max": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "min_edge_clearance_m": {
+   "value": 0.006195438676543284,
+   "rule": "min 0.005",
+   "passed": true
+  },
+  "min_landing_edge_distance_m": {
+   "value": 0.03685281565672527,
+   "rule": "min 0.022",
+   "passed": true
+  }
+ },
+ "measured": {
+  "max_roll_error_deg": 0.780366958299423,
+  "max_pitch_error_deg": 0.35410864629198563,
+  "max_torque_fraction": 0.4143468857196967,
+  "max_stance_slip_m": 0.0005110687605162373,
+  "n_other_contacts_max": 0.0,
+  "min_edge_clearance_m": 0.006195438676543284,
+  "min_landing_edge_distance_m": 0.03685281565672527,
+  "success_rate": 1.0
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "a31851e0a7c1fc08",
+ "outputs": [
+  "figures/TI06_heldout.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "value_m": 0.046,
+   "outcome": "done",
+   "completed": true,
+   "max_roll_error_deg": 0.7801867570622218,
+   "max_pitch_error_deg": 0.351329238406028,
+   "max_torque_fraction": 0.41022885122368796,
+   "max_stance_slip_m": 0.0005110687605162373,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.008471706542623046,
+   "min_landing_edge_distance_m": 0.0393923662815141
+  },
+  {
+   "seed": 1001,
+   "value_m": 0.048,
+   "outcome": "done",
+   "completed": true,
+   "max_roll_error_deg": 0.780366958299423,
+   "max_pitch_error_deg": 0.35410864629198563,
+   "max_torque_fraction": 0.4143468857196967,
+   "max_stance_slip_m": 0.000510926378683531,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.008449268348337056,
+   "min_landing_edge_distance_m": 0.039398772946509175
+  },
+  {
+   "seed": 1002,
+   "value_m": 0.041,
+   "outcome": "done",
+   "completed": true,
+   "max_roll_error_deg": 0.7735138200275447,
+   "max_pitch_error_deg": 0.3451330280788234,
+   "max_torque_fraction": 0.37998348137693816,
+   "max_stance_slip_m": 0.0004879856350946717,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.006195438676543284,
+   "min_landing_edge_distance_m": 0.036861757303644105
+  },
+  {
+   "seed": 1003,
+   "value_m": 0.036,
+   "outcome": "done",
+   "completed": true,
+   "max_roll_error_deg": 0.7577186882857873,
+   "max_pitch_error_deg": 0.3347446357838328,
+   "max_torque_fraction": 0.36546714241839473,
+   "max_stance_slip_m": 0.0004556591314099353,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.006444902928562278,
+   "min_landing_edge_distance_m": 0.036853821146189236
+  },
+  {
+   "seed": 1004,
+   "value_m": 0.03,
+   "outcome": "done",
+   "completed": true,
+   "max_roll_error_deg": 0.749206874281269,
+   "max_pitch_error_deg": 0.326995359645906,
+   "max_torque_fraction": 0.36625863682796134,
+   "max_stance_slip_m": 0.0004444281736951631,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.009030492116842335,
+   "min_landing_edge_distance_m": 0.03934922615384101
+  },
+  {
+   "seed": 1005,
+   "value_m": 0.032,
+   "outcome": "done",
+   "completed": true,
+   "max_roll_error_deg": 0.7493228963599089,
+   "max_pitch_error_deg": 0.3293099409142916,
+   "max_torque_fraction": 0.36623025106784096,
+   "max_stance_slip_m": 0.00044444395394644954,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.009005520320322112,
+   "min_landing_edge_distance_m": 0.03935515387119709
+  },
+  {
+   "seed": 1006,
+   "value_m": 0.04,
+   "outcome": "done",
+   "completed": true,
+   "max_roll_error_deg": 0.7734600836190509,
+   "max_pitch_error_deg": 0.34450438272124034,
+   "max_torque_fraction": 0.3781353819767276,
+   "max_stance_slip_m": 0.0004879795612632883,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.006209116816492742,
+   "min_landing_edge_distance_m": 0.03686096032367764
+  },
+  {
+   "seed": 1007,
+   "value_m": 0.032,
+   "outcome": "done",
+   "completed": true,
+   "max_roll_error_deg": 0.7493228963599089,
+   "max_pitch_error_deg": 0.3293099409142916,
+   "max_torque_fraction": 0.36623025106784096,
+   "max_stance_slip_m": 0.00044444395394644954,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.009005520320322112,
+   "min_landing_edge_distance_m": 0.03935515387119709
+  },
+  {
+   "seed": 1008,
+   "value_m": 0.035,
+   "outcome": "done",
+   "completed": true,
+   "max_roll_error_deg": 0.7576737572874024,
+   "max_pitch_error_deg": 0.334162852709947,
+   "max_torque_fraction": 0.3654724692068041,
+   "max_stance_slip_m": 0.0004556499099502415,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.006458189005712343,
+   "min_landing_edge_distance_m": 0.03685281565672527
+  },
+  {
+   "seed": 1009,
+   "value_m": 0.032,
+   "outcome": "done",
+   "completed": true,
+   "max_roll_error_deg": 0.7493228963599089,
+   "max_pitch_error_deg": 0.3293099409142916,
+   "max_torque_fraction": 0.36623025106784096,
+   "max_stance_slip_m": 0.00044444395394644954,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.009005520320322112,
+   "min_landing_edge_distance_m": 0.03935515387119709
+  }
+ ],
+ "details": {
+  "reuse": [
+   "s05_terrain",
+   "run.course_trial",
+   "lib_step.crawl_to",
+   "lib_step.obstacle_scene"
+  ]
+ },
+ "command": "python s15_terrain-interaction/run.py TI06 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 2070.4,
+ "load_avg_1min": 14.6,
+ "date": "2026-11-30"
+}

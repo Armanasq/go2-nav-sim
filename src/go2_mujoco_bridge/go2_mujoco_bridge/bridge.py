@@ -1,5 +1,6 @@
-"""MuJoCo-to-ROS 2 bridge for the Go2: publishes /clock, /joint_states, /imu/data, /odom_gt, /tf and /tf_static, subscribes to
-/cmd_vel and runs module 09's controller on it. Two front ends share the `Bridge` class below:
+"""MuJoCo-to-ROS 2 bridge for the Go2: publishes /clock, /joint_states, /imu/data, /odom (module 11 leg odometry), /odom_gt,
+/tf and /tf_static, subscribes to /cmd_vel and runs module 09's controller on it. executive.py adds controller ownership,
+/execute_skill, /skill_state and /safety_state. Two front ends share the `Bridge` class below:
 
   ros2 run go2_mujoco_bridge bridge             plain node, starts simulating at once
   ros2 run go2_mujoco_bridge bridge_lifecycle   managed node: configure loads the model, activate starts the clock,
@@ -42,6 +43,7 @@ from sensor_msgs.msg import Imu, JointState
 from tf2_msgs.msg import TFMessage
 
 from go2_mujoco_bridge.core import CTRL_DT, CmdFilter, Pacer, SimCore, quat_ros, stamp
+from go2_mujoco_bridge.executive import Executive
 
 QOS_TF = QoSProfile(depth=100, reliability=ReliabilityPolicy.RELIABLE)
 QOS_TF_STATIC = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL,
@@ -51,7 +53,8 @@ QOS_CMD = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
 
 PARAMS = dict(gait='trot', rtf=1.0, pacing='thread', rate_clock=250.0, rate_imu=250.0, rate_joint=125.0, rate_odom=125.0,
               cmd_timeout=0.5, accel_limit=[1.0, 1.0, 2.0], odom_frame='odom', base_frame='base_link', imu_frame='imu_link',
-              publish_tf=True, log_path='', gil_switch_us=0.0, executor='single')
+              publish_tf=True, log_path='', gil_switch_us=0.0, executor='single',
+              max_tilt_deg=30.0, manual_kp=60.0, manual_kd=2.0, manual_timeout=0.1)
 
 
 def tmsg(t):
@@ -72,7 +75,8 @@ class Bridge:
         self.thread, self.timer, self.running = None, None, False
         self.log = dict(tick=[], rx=[], odom_pub=[], action=[])   # filled only when log_path is set
         self.pubs, self.sub, self.action = {}, None, None
-        self.pose = None                                    # (sim t, x, y, yaw) after the last tick, swapped whole
+        self.pose = None                                    # (sim t, x, y, yaw) of the module 11 estimate, swapped whole
+        self.exec = None                                    # Executive: controller ownership, /execute_skill
         if self.p['gil_switch_us'] > 0:
             sys.setswitchinterval(self.p['gil_switch_us'] * 1e-6)
 
@@ -90,15 +94,17 @@ class Bridge:
         self.pubs = dict(clock=mp(Clock, '/clock', QOS_CLOCK),
                          imu=mp(Imu, '/imu/data', qos_profile_sensor_data),
                          joint=mp(JointState, '/joint_states', qos_profile_sensor_data),
-                         odom=mp(Odometry, '/odom_gt', qos_profile_sensor_data))
+                         odom=mp(Odometry, '/odom_gt', qos_profile_sensor_data),
+                         odom_est=mp(Odometry, '/odom', qos_profile_sensor_data))
         if p['publish_tf']:
             self.pubs['tf'] = mp(TFMessage, '/tf', QOS_TF)
             self.pubs['tf_static'] = mp(TFMessage, '/tf_static', QOS_TF_STATIC)
         self.sub = n.create_subscription(Twist, '/cmd_vel', self.on_cmd, QOS_CMD)
         self.action = ActionServer(n, DriveOnHeading, '~/drive_on_heading', self.on_drive,
-                                   goal_callback=lambda _: GoalResponse.ACCEPT,
+                                   goal_callback=self.on_drive_goal,
                                    cancel_callback=lambda _: CancelResponse.ACCEPT, callback_group=ReentrantCallbackGroup())
         self._prealloc()
+        self.exec = Executive(self)
         self.t_configure = time.monotonic() - t
         n.get_logger().info(f'configured in {self.t_configure * 1e3:.0f} ms: gait {p["gait"]}, rtf {p["rtf"]}, '
                             f'pacing {p["pacing"]}, decimation {self.div}')
@@ -132,21 +138,28 @@ class Bridge:
             self.node.destroy_subscription(self.sub)
         if self.action is not None:
             self.action.destroy()
-        self.pubs, self.sub, self.core, self.action = {}, None, None, None
+        if self.exec is not None:
+            self.exec.destroy()
+        self.pubs, self.sub, self.core, self.action, self.exec = {}, None, None, None, None
 
     # ---- input ----------------------------------------------------------------------------------------------------------
     def on_cmd(self, msg):
         raw = (msg.linear.x, msg.linear.y, msg.angular.z)
         with self.lock:
             t_sim = self.core.t if self.core is not None else float('nan')
-            ok = self.filter.set(raw, t_sim) if self.core is not None else False
+            owned = self.exec is not None and self.exec.owner == 'locomotion'
+            ok = self.filter.set(raw, t_sim) if self.core is not None and owned else False
+            if self.exec is not None and not owned:
+                self.exec.rejected['cmd_vel'] += 1        # refused, not queued: a stale velocity must not run after a skill
         if self.p['log_path']:
             self.log['rx'].append((time.monotonic(), t_sim, *raw, ok))
 
     def on_drive(self, gh):
         """DriveOnHeading: walk target.x metres along the heading at goal start at `speed` m/s. Blocks this executor thread
         until done (polls every 20 ms wall, re-sending the target to the command filter like a 50 Hz publisher), publishes
-        the distance as feedback, and stops when the goal is cancelled. Distance is ground truth (MuJoCo base position)."""
+        the distance as feedback, and stops when the goal is cancelled. Distance comes from module 11's leg odometry (the
+        same estimate as /odom: gyro, encoders, foot forces), never from the simulator's base position. Aborted when another
+        owner takes the actuators (an /execute_skill goal, a fault)."""
         g, fb = gh.request, DriveOnHeading.Feedback()
         while self.pose is None:
             time.sleep(0.004)
@@ -157,9 +170,11 @@ class Bridge:
             t, x, y, _ = self.pose
             dist = (x - x0) * math.cos(yaw0) + (y - y0) * math.sin(yaw0)
             cancel = gh.is_cancel_requested
-            done = cancel or abs(dist) >= dist_goal or not self.running
             with self.lock:
-                self.filter.set((0.0, 0.0, 0.0) if done else (v, 0.0, 0.0), t)
+                lost = self.exec.owner != 'locomotion'
+                done = cancel or lost or abs(dist) >= dist_goal or not self.running
+                if not lost:
+                    self.filter.set((0.0, 0.0, 0.0) if done else (v, 0.0, 0.0), t)
             log.append((time.monotonic(), t, dist, float(cancel), float(done)))
             if done:
                 break
@@ -169,16 +184,31 @@ class Bridge:
         res = DriveOnHeading.Result()
         s, ns = stamp(t - t0)
         res.total_elapsed_time = Duration(sec=s, nanosec=ns)
-        gh.canceled() if cancel else gh.succeed()
+        gh.canceled() if cancel else gh.abort() if lost else gh.succeed()
         return res
+
+    def on_drive_goal(self, _):
+        if self.exec is not None and self.exec.owner != 'locomotion':
+            self.exec.rejected['goals'] += 1
+            return GoalResponse.REJECT
+        return GoalResponse.ACCEPT
 
     # ---- the loop -------------------------------------------------------------------------------------------------------
     def _loop(self):
         while self.running and rclpy.ok():
-            lag = self.pacer.wait()
+            ex = self.exec
             try:
-                self.step(lag)
-            except Exception:
+                if ex.pending_fault:
+                    ex.recover(ex.pending_fault, hold=True)
+                elif ex.ready():
+                    ex.serve()                      # runs the goal to its end on this thread, then hands back
+                else:
+                    self.step(self.pacer.wait())
+            except Exception as e:
+                g = ex.goal
+                if g is not None and g.future is not None and not g.future.done():   # never leave a client waiting
+                    from go2_mujoco_bridge.action import ExecuteSkill
+                    g.future.set_result(ExecuteSkill.Result(success=False, status='aborted', reason=f'bridge error: {e!r}'))
                 if rclpy.ok():                      # a publish after Ctrl-C fails on the shut-down context: not an error
                     raise
                 return
@@ -193,12 +223,24 @@ class Bridge:
         pc.k += 1
         self.step(lag)
 
-    def step(self, lag):
-        c = self.core
+    def step(self, lag, ctrl=None, on_step=None):
+        """One control period. ctrl None: the owner is locomotion, module 09 on the filtered command. Otherwise ctrl runs every
+        physics step (a skill, a hold, the manual servo); the filter still advances so the command it holds keeps ramping to
+        zero. Topics are published even when on_step stopped the skill (motionlab's _Stop is re-raised at the end)."""
+        c, ex, err = self.core, self.exec, None
         ta = time.monotonic()
         with self.lock:
             u = self.filter(c.t, c.ctrl_dt)
-        c.tick(u)
+        if ctrl is None and ex is not None and ex.latched_hold is not None:
+            ctrl = ex.latched_hold                  # latched fault: nothing but the joint hold until restart
+        if ctrl is None:
+            c.tick(u)
+        else:
+            try:
+                c.tick_with(ctrl, on_step)
+            except Exception as e:                  # noqa: BLE001
+                err = e
+        p_est, R_est, v_est = c.estimate()
         tb = time.monotonic()
         k = c.ticks
         if k % self.div['clock'] == 0:
@@ -210,14 +252,17 @@ class Bridge:
             self.publish_joints()
         if k % self.div['odom'] == 0:
             self.publish_odom()
-        q = c.d.qpos
-        self.pose = (c.t, float(q[0]), float(q[1]),
-                     math.atan2(2 * (q[3] * q[6] + q[4] * q[5]), 1 - 2 * (q[5] ** 2 + q[6] ** 2)))
+            self.publish_odom_est(p_est, R_est, v_est)
+        self.pose = (c.t, float(p_est[0]), float(p_est[1]), math.atan2(R_est[1, 0], R_est[0, 0]))
+        if ex is not None:
+            ex.tick_done(k, math.degrees(math.acos(min(1.0, max(-1.0, R_est[2, 2])))), float(p_est[2]))
         if self.p['log_path']:
             tc = time.monotonic()
             _, pb, qb, vb, wb = c.base()
             # columns: wall end, sim t, lag, tick s, publish s, u (3), v_body (3), w_body (3), qpos (19)
             self.log['tick'].append(np.r_[tc, c.t, lag, tb - ta, tc - tb, u, vb, wb, c.d.qpos])
+        if err is not None:
+            raise err
 
     # ---- messages -------------------------------------------------------------------------------------------------------
     def _prealloc(self):
@@ -229,6 +274,8 @@ class Bridge:
         self.joint_msg = JointState(name=list(c.joint_names))
         self.odom_msg = Odometry()
         self.odom_msg.header.frame_id, self.odom_msg.child_frame_id = p['odom_frame'], p['base_frame']
+        self.odom_est_msg = Odometry()
+        self.odom_est_msg.header.frame_id, self.odom_est_msg.child_frame_id = p['odom_frame'], p['base_frame']
         self.tf_msg = TFMessage(transforms=[TransformStamped()])
         self.tf_msg.transforms[0].header.frame_id = p['odom_frame']
         self.tf_msg.transforms[0].child_frame_id = p['base_frame']
@@ -279,6 +326,22 @@ class Bridge:
             tr.transform.translation.x, tr.transform.translation.y, tr.transform.translation.z = pp.x, pp.y, pp.z
             tr.transform.rotation = qq
             self.pubs['tf'].publish(self.tf_msg)
+
+    def publish_odom_est(self, p, R, v):
+        """/odom: module 11's leg odometry, what a real Go2 can publish (no ground truth). Twist: estimated body velocity
+        and the gyro."""
+        c = self.core
+        o = self.odom_est_msg
+        o.header.stamp = tmsg(c.t)
+        q = np.empty(4)
+        c.mj.mju_mat2Quat(q, np.ascontiguousarray(R).ravel())
+        pp, qq = o.pose.pose.position, o.pose.pose.orientation
+        pp.x, pp.y, pp.z = map(float, p)
+        qq.x, qq.y, qq.z, qq.w = quat_ros(q)
+        tl, ta = o.twist.twist.linear, o.twist.twist.angular
+        tl.x, tl.y, tl.z = map(float, v)
+        ta.x, ta.y, ta.z = map(float, c.d.sensordata[c.sl_gyro])
+        self.pubs['odom_est'].publish(o)
 
     def save(self):
         if not self.p['log_path']:

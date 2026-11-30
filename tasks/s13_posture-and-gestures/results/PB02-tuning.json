@@ -1,0 +1,154 @@
+{
+ "id": "PB02",
+ "stage": "s13_posture-and-gestures",
+ "title": "Stand and hold posture",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "hold_s": {
+   "value": 10.000000000000176,
+   "rule": "min 10.0",
+   "passed": true
+  },
+  "height_drift_m": {
+   "value": 0.000361116786069815,
+   "rule": "max 0.002",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.001995124791934336,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "push_max_tilt_deg": {
+   "value": 2.889403071978588,
+   "rule": "max 6.0",
+   "passed": true
+  },
+  "push_recovery_s": {
+   "value": 0.0779999999995967,
+   "rule": "max 1.5",
+   "passed": true
+  },
+  "min_com_margin_m": {
+   "value": 0.1239281339105226,
+   "rule": "min 0.1",
+   "passed": true
+  },
+  "min_foot_load_frac": {
+   "value": 0.16692805047119497,
+   "rule": "min 0.15",
+   "passed": true
+  },
+  "contact_consistency": {
+   "value": 1.0,
+   "rule": "min 0.99",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "n_seeds": 3,
+  "height_drift_m": 0.000361116786069815,
+  "max_foot_slip_m": 0.001995124791934336,
+  "push_max_tilt_deg": 2.889403071978588,
+  "push_recovery_s": 0.0779999999995967,
+  "height_drift_pre_push_m": 0.0001703211693963591,
+  "height_drift_end_m": 0.000361116786069815,
+  "push_max_dz_m": 0.00025998293749673884,
+  "push_max_dy_m": 0.01702618890585183,
+  "max_tilt_deg": 2.889403071978588,
+  "hold_s": 10.000000000000176,
+  "min_com_margin_m": 0.1239281339105226,
+  "min_foot_load_frac": 0.16692805047119497,
+  "contact_consistency": 1.0
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/PB02_stand_and_hold_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "status": "success",
+   "reason": "",
+   "hold_s": 10.000000000000176,
+   "height_drift_m": 0.0001703211693963591,
+   "height_drift_pre_push_m": 0.0001703211693963591,
+   "height_drift_end_m": 0.00011465087320045031,
+   "max_foot_slip_m": 0.0011829130235922484,
+   "min_com_margin_m": 0.1239281339105226,
+   "min_foot_load_frac": 0.16692805047119497,
+   "contact_consistency": 1.0,
+   "max_tilt_deg": 2.889403071978588,
+   "push_max_tilt_deg": 2.889403071978588,
+   "push_recovery_s": 0.07599999999959692,
+   "push_max_dz_m": 0.00012826485444861202,
+   "push_max_dy_m": 0.016556508488117776
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "status": "success",
+   "reason": "",
+   "hold_s": 10.000000000000176,
+   "height_drift_m": 0.00014675177902423453,
+   "height_drift_pre_push_m": 0.00014675177902423453,
+   "height_drift_end_m": 0.0001298280461458634,
+   "max_foot_slip_m": 0.0013966659596398652,
+   "min_com_margin_m": 0.12723509482730314,
+   "min_foot_load_frac": 0.17814588403525008,
+   "contact_consistency": 1.0,
+   "max_tilt_deg": 2.6778223858248746,
+   "push_max_tilt_deg": 2.6778223858248746,
+   "push_recovery_s": 0.07199999999959736,
+   "push_max_dz_m": 0.00012226318692021287,
+   "push_max_dy_m": 0.01561470475890071
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "status": "success",
+   "reason": "",
+   "hold_s": 10.000000000000176,
+   "height_drift_m": 0.000361116786069815,
+   "height_drift_pre_push_m": 0.0001242237218317399,
+   "height_drift_end_m": 0.000361116786069815,
+   "max_foot_slip_m": 0.001995124791934336,
+   "min_com_margin_m": 0.12444315957786924,
+   "min_foot_load_frac": 0.1673751146724798,
+   "contact_consistency": 1.0,
+   "max_tilt_deg": 2.175795252928365,
+   "push_max_tilt_deg": 2.175795252928365,
+   "push_recovery_s": 0.0779999999995967,
+   "push_max_dz_m": 0.00025998293749673884,
+   "push_max_dy_m": 0.01702618890585183
+  }
+ ],
+ "details": {},
+ "command": "python s13_posture-and-gestures/run.py PB02 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 57.8,
+ "load_avg_1min": 20.5,
+ "date": "2026-11-30"
+}

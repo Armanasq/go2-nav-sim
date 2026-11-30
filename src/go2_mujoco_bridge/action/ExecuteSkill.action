@@ -1,0 +1,19 @@
+# /execute_skill: run one discrete behaviour with exclusive ownership of the actuators (modules/m18_ros2, Skills over ROS 2).
+# Goal
+string skill            # a skill in skills/library (e.g. crouch_and_rise), 'return_to_stand', or 'manual' (ros2_control owns the joints)
+string parameters       # JSON object. Library skill: overrides of its spec (moves, interp, controller, safety, timeout, tol). manual: {"duration": s}
+float64 timeout         # s of simulated time for the whole goal, safe stop included; <= 0 for none
+---
+# Result
+bool success
+string status          # success | cancelled | timeout | aborted | precondition_failed | infeasible
+string reason
+float64 stop_time       # s (sim) the previous owner took to stop safely before the skill started
+float64 run_time        # s (sim) from the skill's start to its end, abort hold included
+string metrics          # JSON: motionlab metrics of the run (manual: joint-command count, rate and latency)
+---
+# Feedback
+string phase            # stopping | running | holding
+float64 elapsed         # s (sim) since the goal started executing
+string owner            # locomotion | skill | recovery | manual
+float64 tilt_est_deg    # module 11 attitude estimate

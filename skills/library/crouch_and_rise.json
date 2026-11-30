@@ -1,0 +1,74 @@
+{
+ "spec": {
+  "name": "crouch_and_rise",
+  "kind": "body",
+  "interp": "quintic",
+  "moves": [
+   [
+    [
+     0.0,
+     0.0,
+     -0.1
+    ],
+    1.2
+   ],
+   [
+    [
+     0.0,
+     0.0,
+     -0.1
+    ],
+    0.3
+   ],
+   [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    1.2
+   ]
+  ],
+  "controller": {
+   "type": "joint_ct",
+   "wn": 20.0,
+   "zeta": 1.0
+  },
+  "precondition": "standing",
+  "safety": {
+   "max_tilt_deg": 25.0,
+   "min_base_height": 0.1
+  },
+  "timeout": 1.0,
+  "tol": 0.03
+ },
+ "evidence": {
+  "id": "EX01",
+  "stage": "stage_template",
+  "command": "python stage_template/run.py EX01 --split heldout",
+  "acceptance_hash": "877fc4dca193de28",
+  "measured": {
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "n_seeds": 10,
+   "completion_s": 2.7039999999998683,
+   "joint_rms_error_rad": 0.008279912786456048,
+   "joint_max_error_rad": 0.019994373960149366,
+   "foot_rms_error_m": 0.0026488452231735638,
+   "jerk_rms_rad_s3": 6.673639705734752,
+   "max_tilt_deg": 2.530650563412133,
+   "max_tilt_est_deg": 2.5306505634147265,
+   "attitude_est_error_deg": 7.296591109096084e-11,
+   "energy_J": 33.28114800354804,
+   "peak_torque_frac": 0.24063547029937016,
+   "max_foot_slip_m": 0.0049093634568971424,
+   "base_z_min_m": 0.18081971388322693,
+   "contact_consistency": 1.0,
+   "min_drop_m": 0.09935145622320432,
+   "max_return_error_m": 0.0015859253283096453,
+   "too_fast_rejected": true,
+   "too_deep_rejected": true
+  },
+  "date": "2026-11-30"
+ }
+}

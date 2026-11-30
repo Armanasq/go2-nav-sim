@@ -23,6 +23,9 @@ CMD_LO = np.array([-0.4, -0.3, -1.5])             # vx, vy (m/s), wz (rad/s): mo
 CMD_HI = np.array([0.8, 0.3, 1.5])                # vx capped at 0.8 m/s, the top of module 09's tracking band
 ACCEL = np.array([1.0, 1.0, 2.0])                 # m/s^2, m/s^2, rad/s^2: module 09 validate.py ACC
 TIMEOUT = 0.5                                     # s of sim time without /cmd_vel before the target falls to zero
+F_ON = 12.0                                       # N, foot contact threshold (module 11 validate.py F_ON)
+SETTLE_CONTACT = 0.06                             # s of continuous contact before a foot counts (module 11 SETTLE_S)
+R_ROLL, KAPPA = 0.0142, 6.15e-5                   # m, m/N: module 11 results.json rolling_radius_m, compliance_m_per_N
 
 
 def modules_dir():
@@ -40,14 +43,15 @@ def _imports():
     M = modules_dir()
     if str(M) not in sys.path:
         sys.path.insert(0, str(M))
-    for sub in ('m09_locomotion', 'm06_sensors'):          # appended: their validate.py must not shadow anyone's
+    for sub in ('m09_locomotion', 'm06_sensors', 'm11_estimation'):          # appended: their validate.py must not shadow anyone's
         if str(M / sub) not in sys.path:
             sys.path.append(str(M / sub))
     import sim                                              # noqa: F401  (sets MUJOCO_GL before mujoco)
     import mujoco
     import locomotion
     import sensors
-    return sim, mujoco, locomotion, sensors
+    import estimation
+    return sim, mujoco, locomotion, sensors, estimation
 
 
 # ---- conversions ---------------------------------------------------------------------------------------------------------
@@ -155,8 +159,8 @@ class SimCore:
     below; the bridge never reads d.* directly."""
 
     def __init__(self, gait='trot', ctrl_dt=CTRL_DT, settle=SETTLE, **ctrl_kw):
-        sim, mujoco, L, S = _imports()
-        self.sim, self.mj, self.L = sim, mujoco, L
+        sim, mujoco, L, S, E = _imports()
+        self.sim, self.mj, self.L, self.ctrl_kw = sim, mujoco, L, ctrl_kw
         self.m, self.d = S.build_model()
         sim.place_on_ground(self.m, self.d)
         self.idx = sim.index(self.m)
@@ -171,6 +175,10 @@ class SimCore:
         self.joint_names = [f'{l}_{p}_joint' for l in sim.LEGS for p in sim.JOINTS]
         self.gait_name, self.settle, self.walking = gait, settle, False
         self.ticks = 0
+        assert np.allclose(self.imu_quat, [1, 0, 0, 0]), 'the estimator takes the gyro as body rates: imu site must be unrotated'
+        p0, _, R0 = sim.base_pose(self.d)                  # odometry starts at the true pose, as /odom starts at the origin
+        self.odo = E.LegOdometry(E.Legs(self.m), R0, p0, R_ROLL, kappa=KAPPA)
+        self.n_contact = np.zeros(4, int)
 
     @property
     def t(self):
@@ -190,6 +198,56 @@ class SimCore:
         for _ in range(self.dec):
             self.mj.mj_step(m, d)
         self.ticks += 1
+
+    def tick_with(self, ctrl, on_step=None):
+        """One control period under a controller that runs every physics step (motionlab's rate: skills, holds, the joint
+        servo of the ros2_control path), with on_step(m, d) after each step, like sim.run. An exception from on_step
+        (motionlab stops a skill this way) is re-raised after the period has been completed under the last torque, so d.time
+        stays on the 4 ms grid every stamp and decimation of the bridge assumes."""
+        m, d, err = self.m, self.d, None
+        for _ in range(self.dec):
+            if err is None:
+                tau = ctrl(m, d)
+                if tau is not None:
+                    d.ctrl[self.idx.act] = np.clip(tau, self.lo, self.hi)
+            self.mj.mj_step(m, d)
+            if err is None and on_step is not None:
+                try:
+                    on_step(m, d)
+                except Exception as e:                      # noqa: BLE001  (motionlab's _Stop, re-raised below)
+                    err = e
+        self.ticks += 1
+        if err is not None:
+            raise err
+
+    def stand_when_down(self):
+        """Stop stepping: switch the gait controller to the stand gait (four feet in stance) at an instant when every
+        swinging foot is due to touch down within this period, so no foot is held as stance in mid air. Call every tick until
+        it returns True. The position target stays where it is, so the base decelerates under module 09's PD."""
+        c, t = self.ctrl, self.d.time
+        if c.gait.name != 'stand':
+            st, _, s_sw, _, T_sw = c.gait.state(t)
+            if not np.all(st | (s_sw >= 1 - 1.5 * self.ctrl_dt / T_sw)):
+                return False
+            c.gait = self.L.gaits()['stand']
+        self.walking, self.settle = False, np.inf           # inf: tick() must not restart the gait
+        return True
+
+    def restart_gait(self):
+        """Hand the actuators back to locomotion: a fresh module 09 controller in the stand gait, the configured gait after
+        SETTLE, exactly the start-up path module 09 validated (a controller kept from before a skill holds stale targets)."""
+        self.ctrl = self.L.Locomotion(self.m, self.L.gaits()['stand'], **self.ctrl_kw)
+        self.walking, self.settle = False, self.d.time + SETTLE
+
+    def estimate(self):
+        """Module 11's leg odometry, one step per control period, from what the robot itself measures: gyro, joint encoders,
+        foot forces (contact after 60 ms above 12 N, rolling foot, compliance). Returns (position, R body->world, v body)."""
+        d, idx = self.d, self.idx
+        fz = self.sim.foot_forces(self.m, d)[:, 2]
+        self.n_contact = np.where(fz > F_ON, self.n_contact + 1, 0)
+        contact = self.n_contact * self.ctrl_dt > SETTLE_CONTACT
+        p, R = self.odo.step(d.sensordata[self.sl_gyro], d.qpos[idx.qpos], d.qvel[idx.qvel], contact, self.ctrl_dt, fz)
+        return p, R, self.odo.v_body
 
     # state readout (copies) -----------------------------------------------------------------------------------------------
     def joints(self):

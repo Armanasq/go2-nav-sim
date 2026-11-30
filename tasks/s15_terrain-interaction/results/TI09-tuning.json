@@ -1,0 +1,119 @@
+{
+ "id": "TI09",
+ "stage": "s15_terrain-interaction",
+ "title": "Traverse uneven ground",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "completion_rate_20mm": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "completion_rate_40mm": {
+   "value": 1.0,
+   "rule": "min 0.8",
+   "passed": true
+  },
+  "max_roll_error_deg_completed": {
+   "value": 2.0612815787186345,
+   "rule": "max 8.0",
+   "passed": true
+  },
+  "max_pitch_error_deg_completed": {
+   "value": 2.5396965747022304,
+   "rule": "max 8.0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "completion_rate_20mm": 1.0,
+  "completion_rate_40mm": 1.0,
+  "max_roll_error_deg_completed": 2.0612815787186345,
+  "max_pitch_error_deg_completed": 2.5396965747022304
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/TI09_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "h_max_m": 0.02,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 1.765086707239886,
+   "max_pitch_error_deg": 1.4032931770728019,
+   "box_min_m": 0.00404381600272237,
+   "box_max_m": 0.019955358972627377
+  },
+  {
+   "seed": 0,
+   "h_max_m": 0.04,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 2.0612815787186345,
+   "max_pitch_error_deg": 2.5396965747022304,
+   "box_min_m": 0.00808763200544474,
+   "box_max_m": 0.039910717945254755
+  },
+  {
+   "seed": 1,
+   "h_max_m": 0.02,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 1.886437689302886,
+   "max_pitch_error_deg": 1.5612695025992176,
+   "box_min_m": 0.004440945811889094,
+   "box_max_m": 0.01969179519681982
+  },
+  {
+   "seed": 1,
+   "h_max_m": 0.04,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 1.9088403483361331,
+   "max_pitch_error_deg": 1.5334913890053103,
+   "box_min_m": 0.008881891623778188,
+   "box_max_m": 0.03938359039363964
+  },
+  {
+   "seed": 2,
+   "h_max_m": 0.02,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 1.9468017061517153,
+   "max_pitch_error_deg": 1.8329261861544934,
+   "box_min_m": 0.004882346037329091,
+   "box_max_m": 0.019478975239898826
+  },
+  {
+   "seed": 2,
+   "h_max_m": 0.04,
+   "completed": true,
+   "outcome": "done",
+   "max_roll_error_deg": 1.7980506520109536,
+   "max_pitch_error_deg": 1.9063520940474443,
+   "box_min_m": 0.009764692074658183,
+   "box_max_m": 0.03895795047979765
+  }
+ ],
+ "details": {
+  "reuse": [
+   "s05_terrain",
+   "run._rough_trial",
+   "fix_5_12.walk",
+   "lib.rough_scene"
+  ]
+ },
+ "command": "python s15_terrain-interaction/run.py TI09 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 274.0,
+ "load_avg_1min": 27.1,
+ "date": "2026-11-30"
+}

@@ -1,0 +1,493 @@
+{
+ "id": "PB11",
+ "stage": "s13_posture-and-gestures",
+ "title": "Tap the ground with one foot",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "taps_detected": {
+   "value": 3,
+   "rule": "equals 3",
+   "passed": true
+  },
+  "detect_latency_s": {
+   "value": 0.021999999999997577,
+   "rule": "max 0.03",
+   "passed": true
+  },
+  "tap_peak_force_frac_weight": {
+   "value": 0.10618392498472458,
+   "rule": "max 0.5",
+   "passed": true
+  },
+  "pad_height_error_m": {
+   "value": 0.00022145592461245145,
+   "rule": "max 0.006",
+   "passed": true
+  },
+  "retract_clear_m": {
+   "value": 0.04925897717522512,
+   "rule": "min 0.03",
+   "passed": true
+  },
+  "min_com_margin_m": {
+   "value": 0.05416314978288936,
+   "rule": "min 0.025",
+   "passed": true
+  },
+  "stance_foot_min_Fz_N": {
+   "value": 35.793408407137846,
+   "rule": "min 12.0",
+   "passed": true
+  },
+  "miss_reported": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "miss_foot_min_z_m": {
+   "value": 0.031896784354620934,
+   "rule": "min 0.03",
+   "passed": true
+  },
+  "total_s": {
+   "value": 6.071999999999498,
+   "rule": "max 8.0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "n_seeds": 3,
+  "taps_detected": 3,
+  "detect_latency_s": 0.021999999999997577,
+  "tap_peak_force_frac_weight": 0.10618392498472458,
+  "pad_height_error_m": 0.00022145592461245145,
+  "retract_clear_m": 0.04925897717522512,
+  "min_com_margin_m": 0.05416314978288936,
+  "stance_foot_min_Fz_N": 35.793408407137846,
+  "miss_reported": true,
+  "miss_foot_min_z_m": 0.031896784354620934,
+  "total_s": 6.071999999999498
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/PB11_tap_the_ground_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "world": "tap",
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "fell": false,
+   "total_s": 6.071999999999498,
+   "taps": [
+    {
+     "t_det": 0.9919999999999458,
+     "c_det": 0.042712508627130025,
+     "F_det": 13.947546136802371,
+     "pad_est": 0.029782508627130028
+    },
+    {
+     "t_det": 1.3779999999999033,
+     "c_det": 0.04294896076040863,
+     "F_det": 12.968460910708057,
+     "pad_est": 0.030018960760408636
+    },
+    {
+     "t_det": 1.7639999999998608,
+     "c_det": 0.04314364021042075,
+     "F_det": 12.170963833182103,
+     "pad_est": 0.03021364021042075
+    }
+   ],
+   "miss": null,
+   "weight_N": 153.14477397303537,
+   "feasibility": {
+    "joint_limit": -0.5910376203394119,
+    "joint_speed": 0.12626824851711987,
+    "reachable": 0.0,
+    "stance_slip": 1.2060115687845426e-07,
+    "touchdown": 0.0,
+    "self_collision": 0,
+    "body_ground": 0,
+    "com_margin": 0.05627836242583067,
+    "grf": 0.0006480867811199913,
+    "torque": 0.30314105102771916
+   },
+   "latency_s": [
+    0.021999999999997577,
+    0.021999999999997577,
+    0.019999999999997797
+   ],
+   "retract_clear_m": [
+    0.04925897717522512,
+    0.049274108790106144,
+    0.04928442355123649
+   ],
+   "pad_err_m": [
+    0.00021749137286997122,
+    1.8960760408637256e-05,
+    0.00021364021042075132
+   ],
+   "peak_force_N": 16.176253790749993,
+   "stance_min_Fz_N": 35.793408407137846,
+   "min_margin_m": 0.05432475674841754,
+   "min_z_at_pad_m": 0.04014596748815485
+  },
+  {
+   "seed": 0,
+   "world": "tap_missing",
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "fell": false,
+   "total_s": 5.559999999999555,
+   "taps": [],
+   "miss": {
+    "t": 1.04399999999994,
+    "c_ref": 0.032,
+    "c": 0.03195649644627199
+   },
+   "weight_N": 153.14477397303537,
+   "feasibility": {
+    "joint_limit": -0.5910376203394119,
+    "joint_speed": 0.12626824851711987,
+    "reachable": 0.0,
+    "stance_slip": 1.2060115687845426e-07,
+    "touchdown": 0.0,
+    "self_collision": 0,
+    "body_ground": 0,
+    "com_margin": 0.056264446223622845,
+    "grf": 0.0006476986686493438,
+    "torque": 0.2770823203523656
+   },
+   "latency_s": [],
+   "retract_clear_m": [],
+   "pad_err_m": [],
+   "peak_force_N": 0.0,
+   "stance_min_Fz_N": 35.793408407137846,
+   "min_margin_m": 0.05416314978288936,
+   "min_z_at_pad_m": 0.031896784354620934
+  },
+  {
+   "seed": 1,
+   "world": "tap",
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "fell": false,
+   "total_s": 6.071999999999498,
+   "taps": [
+    {
+     "t_det": 0.9919999999999458,
+     "c_det": 0.042714538126337825,
+     "F_det": 13.977665208721263,
+     "pad_est": 0.02978453812633783
+    },
+    {
+     "t_det": 1.3779999999999033,
+     "c_det": 0.04295299699363761,
+     "F_det": 12.986997666400892,
+     "pad_est": 0.030022996993637613
+    },
+    {
+     "t_det": 1.7639999999998608,
+     "c_det": 0.04314998292314659,
+     "F_det": 12.176330818605065,
+     "pad_est": 0.030219982923146593
+    }
+   ],
+   "miss": null,
+   "weight_N": 163.16093577143616,
+   "feasibility": {
+    "joint_limit": -0.6102856536168941,
+    "joint_speed": 0.1273015047525468,
+    "reachable": 0.0,
+    "stance_slip": 7.546291549295547e-08,
+    "touchdown": 0.0,
+    "self_collision": 0,
+    "body_ground": 0,
+    "com_margin": 0.05998430817984129,
+    "grf": 0.0005771364894731007,
+    "torque": 0.33311374032690594
+   },
+   "latency_s": [
+    0.021999999999997577,
+    0.021999999999997577,
+    0.019999999999997797
+   ],
+   "retract_clear_m": [
+    0.04926647211123112,
+    0.04927875111274538,
+    0.0492865768195544
+   ],
+   "pad_err_m": [
+    0.0002154618736621705,
+    2.2996993637613983e-05,
+    0.0002199829231465944
+   ],
+   "peak_force_N": 16.223996943842717,
+   "stance_min_Fz_N": 40.09917248768607,
+   "min_margin_m": 0.05816049920252026,
+   "min_z_at_pad_m": 0.04014009261954269
+  },
+  {
+   "seed": 1,
+   "world": "tap_missing",
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "fell": false,
+   "total_s": 5.557999999999554,
+   "taps": [],
+   "miss": {
+    "t": 1.04399999999994,
+    "c_ref": 0.032,
+    "c": 0.03197324854673991
+   },
+   "weight_N": 163.16093577143616,
+   "feasibility": {
+    "joint_limit": -0.6102856536168941,
+    "joint_speed": 0.1273015047525468,
+    "reachable": 0.0,
+    "stance_slip": 7.546291549295547e-08,
+    "touchdown": 0.0,
+    "self_collision": 0,
+    "body_ground": 0,
+    "com_margin": 0.05997280232649025,
+    "grf": 0.0005768226359358652,
+    "torque": 0.30682559336531856
+   },
+   "latency_s": [],
+   "retract_clear_m": [],
+   "pad_err_m": [],
+   "peak_force_N": 0.0,
+   "stance_min_Fz_N": 40.09917248768607,
+   "min_margin_m": 0.05802066527168577,
+   "min_z_at_pad_m": 0.03191952017899595
+  },
+  {
+   "seed": 2,
+   "world": "tap",
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "fell": false,
+   "total_s": 6.071999999999498,
+   "taps": [
+    {
+     "t_det": 0.9919999999999458,
+     "c_det": 0.042708544075387544,
+     "F_det": 14.050926852432342,
+     "pad_est": 0.029778544075387547
+    },
+    {
+     "t_det": 1.3779999999999033,
+     "c_det": 0.042940903812529435,
+     "F_det": 13.081009358191634,
+     "pad_est": 0.030010903812529438
+    },
+    {
+     "t_det": 1.7639999999998608,
+     "c_det": 0.04313302858148263,
+     "F_det": 12.281980560018496,
+     "pad_est": 0.030203028581482633
+    }
+   ],
+   "miss": null,
+   "weight_N": 153.56715965533886,
+   "feasibility": {
+    "joint_limit": -0.6365733192123302,
+    "joint_speed": 0.12812124835154753,
+    "reachable": 0.0,
+    "stance_slip": 8.627082062251882e-08,
+    "touchdown": 0.0,
+    "self_collision": 0,
+    "body_ground": 0,
+    "com_margin": 0.06665222226623957,
+    "grf": 0.00041752655049000535,
+    "torque": 0.30608621219449783
+   },
+   "latency_s": [
+    0.021999999999997577,
+    0.021999999999997577,
+    0.019999999999997797
+   ],
+   "retract_clear_m": [
+    0.04928563431760119,
+    0.04929630739724022,
+    0.049300657403298566
+   ],
+   "pad_err_m": [
+    0.00022145592461245145,
+    1.0903812529439172e-05,
+    0.0002030285814826338
+   ],
+   "peak_force_N": 16.306363760959723,
+   "stance_min_Fz_N": 37.96850382584755,
+   "min_margin_m": 0.06512711515249507,
+   "min_z_at_pad_m": 0.040133662689244405
+  },
+  {
+   "seed": 2,
+   "world": "tap_missing",
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "fell": false,
+   "total_s": 5.557999999999554,
+   "taps": [],
+   "miss": {
+    "t": 1.04399999999994,
+    "c_ref": 0.032,
+    "c": 0.03197421736158734
+   },
+   "weight_N": 153.56715965533886,
+   "feasibility": {
+    "joint_limit": -0.6365733192123302,
+    "joint_speed": 0.12812124835154753,
+    "reachable": 0.0,
+    "stance_slip": 8.627082062251882e-08,
+    "touchdown": 0.0,
+    "self_collision": 0,
+    "body_ground": 0,
+    "com_margin": 0.06661773933156266,
+    "grf": 0.0004173498846316109,
+    "torque": 0.2792972184797116
+   },
+   "latency_s": [],
+   "retract_clear_m": [],
+   "pad_err_m": [],
+   "peak_force_N": 0.0,
+   "stance_min_Fz_N": 37.96850382584755,
+   "min_margin_m": 0.06497461497139301,
+   "min_z_at_pad_m": 0.03191111392358716
+  }
+ ],
+ "details": {
+  "details": {
+   "spec": {
+    "name": "tap_the_ground",
+    "kind": "event",
+    "controller": {
+     "type": "tap",
+     "wn_st": 20.0,
+     "wn_fl": 160.0,
+     "zeta": 1.0
+    },
+    "v_down": 0.4,
+    "retract": 0.05,
+    "stroke": 0.02,
+    "f_on": 12.0,
+    "f_off": 3.0,
+    "taps": 3,
+    "pad_top_told": 0.03,
+    "pad_xy": [
+     0.285,
+     0.142
+    ],
+    "sink_law": {
+     "a": 0.00741,
+     "b": 0.151
+    },
+    "delta_det": 0.00907
+   },
+   "nominal_plan_check": {
+    "joint_limit": -0.5910376203394119,
+    "joint_speed": 0.12626824851711987,
+    "reachable": 0.0,
+    "stance_slip": 1.2060115687845426e-07,
+    "touchdown": 0.0,
+    "self_collision": 0,
+    "body_ground": 0,
+    "com_margin": 0.05627836242583067,
+    "grf": 0.0006480867811199913,
+    "torque": 0.30314105102771916
+   }
+  }
+ },
+ "command": "python s13_posture-and-gestures/run.py PB11 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 100.6,
+ "load_avg_1min": 13.9,
+ "date": "2026-11-30"
+}

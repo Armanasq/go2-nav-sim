@@ -1,0 +1,234 @@
+{
+ "id": "EX01",
+ "stage": "stage_template",
+ "title": "Crouch and rise (example task of the template)",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "joint_rms_error_rad": {
+   "value": 0.006123238880003489,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "foot_rms_error_m": {
+   "value": 0.0017196960763194331,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "min_drop_m": {
+   "value": 0.09944643172779724,
+   "rule": "min 0.09",
+   "passed": true
+  },
+  "max_return_error_m": {
+   "value": 0.001511402253936922,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 2.1401401658460086,
+   "rule": "max 3.0",
+   "passed": true
+  },
+  "contact_consistency": {
+   "value": 1.0,
+   "rule": "min 0.99",
+   "passed": true
+  },
+  "completion_s": {
+   "value": 2.7039999999998683,
+   "rule": "max 3.2",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.2369595233472049,
+   "rule": "max 0.6",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.004874709521035861,
+   "rule": "max 0.008",
+   "passed": true
+  },
+  "too_fast_rejected": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "too_deep_rejected": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "n_seeds": 3,
+  "completion_s": 2.7039999999998683,
+  "joint_rms_error_rad": 0.006123238880003489,
+  "joint_max_error_rad": 0.016036011772653014,
+  "foot_rms_error_m": 0.0017196960763194331,
+  "jerk_rms_rad_s3": 6.453187728368104,
+  "max_tilt_deg": 2.1401401658460086,
+  "max_tilt_est_deg": 2.140140165841409,
+  "attitude_est_error_deg": 1.6667833779848706e-11,
+  "energy_J": 32.78850823325805,
+  "peak_torque_frac": 0.2369595233472049,
+  "max_foot_slip_m": 0.004874709521035861,
+  "base_z_min_m": 0.17942994152240418,
+  "contact_consistency": 1.0,
+  "min_drop_m": 0.09944643172779724,
+  "max_return_error_m": 0.001511402253936922,
+  "too_fast_rejected": true,
+  "too_deep_rejected": true
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/EX01_crouch_and_rise_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 2.7039999999998683,
+    "joint_rms_error_rad": 0.006051556198903778,
+    "joint_max_error_rad": 0.01591989578047137,
+    "jerk_rms_rad_s3": 6.372806248402376,
+    "jerk_ref_rms_rad_s3": 5.073439087956714,
+    "max_tilt_deg": 1.285346945436936,
+    "max_tilt_est_deg": 1.285346945442324,
+    "attitude_est_error_deg": 8.458567180014143e-12,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 31.04587631812603,
+    "peak_torque_frac": 0.23067483172186068,
+    "base_z_start_m": 0.2745238075246319,
+    "base_z_min_m": 0.1749976729076115,
+    "base_z_end_m": 0.27313154923225935,
+    "max_foot_slip_m": 0.004874709521035861,
+    "foot_rms_error_m": 0.0016520446153726741
+   }
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 2.7039999999998683,
+    "joint_rms_error_rad": 0.006123238880003489,
+    "joint_max_error_rad": 0.015175444324728948,
+    "jerk_rms_rad_s3": 6.453187728368104,
+    "jerk_ref_rms_rad_s3": 5.096384929323228,
+    "max_tilt_deg": 0.9844275494167314,
+    "max_tilt_est_deg": 0.9844275494126586,
+    "attitude_est_error_deg": 1.6667833779848706e-11,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 32.78850823325805,
+    "peak_torque_frac": 0.2369595233472049,
+    "base_z_start_m": 0.27678812337600334,
+    "base_z_min_m": 0.1772353281523302,
+    "base_z_end_m": 0.27542435620197053,
+    "max_foot_slip_m": 0.004467844706745439,
+    "foot_rms_error_m": 0.0017196960763194331
+   }
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 2.7039999999998683,
+    "joint_rms_error_rad": 0.006119861055586097,
+    "joint_max_error_rad": 0.016036011772653014,
+    "jerk_rms_rad_s3": 6.4412329046664984,
+    "jerk_ref_rms_rad_s3": 5.125542345647995,
+    "max_tilt_deg": 2.1401401658460086,
+    "max_tilt_est_deg": 2.140140165841409,
+    "attitude_est_error_deg": 7.111644606538903e-12,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 31.541687365787077,
+    "peak_torque_frac": 0.23633675600740417,
+    "base_z_start_m": 0.2788763732502014,
+    "base_z_min_m": 0.17942994152240418,
+    "base_z_end_m": 0.2773649709962645,
+    "max_foot_slip_m": 0.004729025880140736,
+    "foot_rms_error_m": 0.0016522238005021567
+   }
+  }
+ ],
+ "details": {
+  "feasibility": {
+   "too_fast": [
+    {
+     "check": "grf",
+     "value": 4.133163863958737,
+     "t": 0.02
+    },
+    {
+     "check": "torque",
+     "value": 1.3013844820076355,
+     "t": 0.14
+    }
+   ],
+   "too_deep": [
+    {
+     "check": "reachable",
+     "value": 0.02275985247081687,
+     "t": 0.8320000000000001
+    },
+    {
+     "check": "body_ground",
+     "value": 36,
+     "t": 0.85
+    },
+    {
+     "check": "torque",
+     "value": 1.0880832614816134,
+     "t": 0.8300000000000001
+    }
+   ],
+   "nominal_worst": {
+    "joint_limit": -0.33427260769686473,
+    "joint_speed": 0.04294818023254386,
+    "reachable": 0.0,
+    "stance_slip": 4.2678194952886425e-08,
+    "self_collision": 0,
+    "body_ground": 0,
+    "com_margin": 0.13511591970246206,
+    "grf": 0.0002677735332462154,
+    "torque": 0.1800167243351795
+   }
+  }
+ },
+ "command": "python stage_template/run.py EX01 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 17.9,
+ "load_avg_1min": 2.9,
+ "date": "2026-11-30"
+}

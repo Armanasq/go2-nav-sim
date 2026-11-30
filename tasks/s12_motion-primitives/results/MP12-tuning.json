@@ -1,0 +1,107 @@
+{
+ "id": "MP12",
+ "stage": "s12_motion-primitives",
+ "title": "Reject an infeasible movement",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "n_infeasible_rejected": {
+   "value": 10.0,
+   "rule": "equals 10",
+   "passed": true
+  },
+  "intended_check_hit_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "false_reject_count": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "moved_before_reject_m": {
+   "value": 0.0,
+   "rule": "max 0.0",
+   "passed": true
+  },
+  "speed_formula_error": {
+   "value": 2.220446049250313e-16,
+   "rule": "max 0.001",
+   "passed": true
+  },
+  "grf_bound_error": {
+   "value": 0.020057603055550266,
+   "rule": "max 0.05",
+   "passed": true
+  }
+ },
+ "measured": {
+  "n_infeasible_rejected": 10.0,
+  "intended_check_hit_rate": 1.0,
+  "false_reject_count": 0.0,
+  "moved_before_reject_m": 0.0,
+  "speed_formula_error": 2.220446049250313e-16,
+  "grf_bound_error": 0.020057603055550266,
+  "n_seeds": 3
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/MP12_reject_infeasible_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "n_infeasible_rejected": 10,
+   "intended_check_hit_rate": 1.0,
+   "false_reject_count": 0,
+   "moved_before_reject_m": 0.0,
+   "speed_formula_error": 0.0,
+   "grf_bound_error": 0.012770455710011341,
+   "T_bisect_s": 0.230517578125,
+   "T_formula_s": 0.2334994728007125,
+   "false_rejects": []
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "n_infeasible_rejected": 10,
+   "intended_check_hit_rate": 1.0,
+   "false_reject_count": 0,
+   "moved_before_reject_m": 0.0,
+   "speed_formula_error": 2.220446049250313e-16,
+   "grf_bound_error": 0.020057603055550266,
+   "T_bisect_s": 0.229248046875,
+   "T_formula_s": 0.23394032913548432,
+   "false_rejects": []
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "n_infeasible_rejected": 10,
+   "intended_check_hit_rate": 1.0,
+   "false_reject_count": 0,
+   "moved_before_reject_m": 0.0,
+   "speed_formula_error": 2.220446049250313e-16,
+   "grf_bound_error": 0.01264275155723349,
+   "T_bisect_s": 0.23061523437499998,
+   "T_formula_s": 0.23356817883164394,
+   "false_rejects": []
+  }
+ ],
+ "details": {},
+ "command": "python s12_motion-primitives/run.py MP12 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 52.0,
+ "load_avg_1min": 3.6,
+ "date": "2026-11-30"
+}

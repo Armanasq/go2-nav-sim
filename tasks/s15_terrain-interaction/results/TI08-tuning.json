@@ -1,0 +1,145 @@
+{
+ "id": "TI08",
+ "stage": "s15_terrain-interaction",
+ "title": "Walk across stepping stones",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "stone_margin_min_m": {
+   "value": 0.03728080238542844,
+   "rule": "min 0.022",
+   "passed": true
+  },
+  "min_foot_z_m": {
+   "value": 0.007353350612037068,
+   "rule": "min -0.02",
+   "passed": true
+  },
+  "max_placement_error_m": {
+   "value": 0.006642422395947894,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "max_roll_error_deg": {
+   "value": 0.7629948858161705,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "max_pitch_error_deg": {
+   "value": 0.7551021295854581,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "max_torque_fraction": {
+   "value": 0.555167108615904,
+   "rule": "max 0.8",
+   "passed": true
+  },
+  "max_stance_slip_m": {
+   "value": 0.0007708651895411776,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "n_other_contacts_max": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "max_roll_error_deg": 0.7629948858161705,
+  "max_pitch_error_deg": 0.7551021295854581,
+  "max_torque_fraction": 0.555167108615904,
+  "max_stance_slip_m": 0.0007708651895411776,
+  "n_other_contacts_max": 0.0,
+  "max_placement_error_m": 0.006642422395947894,
+  "stone_margin_min_m": 0.03728080238542844,
+  "min_foot_z_m": 0.007353350612037068,
+  "success_rate": 1.0
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/TI08_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "outcome": "done",
+   "end_on_platform": true,
+   "success": true,
+   "stone_margin_min_m": 0.037644868069519166,
+   "min_foot_z_m": 0.007406665708898724,
+   "max_placement_error_m": 0.006377225779223458,
+   "n_placements": 44,
+   "max_roll_error_deg": 0.7629948858161705,
+   "max_pitch_error_deg": 0.4220833300788736,
+   "max_abs_roll_deg": 0.7629948858161705,
+   "max_abs_pitch_deg": 0.4942933442868485,
+   "max_torque_fraction": 0.5416824180205059,
+   "n_other_contacts_max": 0,
+   "n_other_contact_samples": 0,
+   "max_stance_slip_m": 0.0007120751054148154
+  },
+  {
+   "seed": 1,
+   "outcome": "done",
+   "end_on_platform": true,
+   "success": true,
+   "stone_margin_min_m": 0.037917032590377986,
+   "min_foot_z_m": 0.007547300743160956,
+   "max_placement_error_m": 0.0063969801615257555,
+   "n_placements": 40,
+   "max_roll_error_deg": 0.49773224883992906,
+   "max_pitch_error_deg": 0.7551021295854581,
+   "max_abs_roll_deg": 0.5364794181783752,
+   "max_abs_pitch_deg": 0.9556745749532046,
+   "max_torque_fraction": 0.5341787107559739,
+   "n_other_contacts_max": 0,
+   "n_other_contact_samples": 0,
+   "max_stance_slip_m": 0.000653442212113365
+  },
+  {
+   "seed": 2,
+   "outcome": "done",
+   "end_on_platform": true,
+   "success": true,
+   "stone_margin_min_m": 0.03728080238542844,
+   "min_foot_z_m": 0.007353350612037068,
+   "max_placement_error_m": 0.006642422395947894,
+   "n_placements": 44,
+   "max_roll_error_deg": 0.7606871529782204,
+   "max_pitch_error_deg": 0.4519365851040187,
+   "max_abs_roll_deg": 0.7606871529782204,
+   "max_abs_pitch_deg": 0.507414603406765,
+   "max_torque_fraction": 0.555167108615904,
+   "n_other_contacts_max": 0,
+   "n_other_contact_samples": 0,
+   "max_stance_slip_m": 0.0007708651895411776
+  }
+ ],
+ "details": {
+  "reuse": [
+   "s05_terrain",
+   "lib.spawn",
+   "lib_step.prepare",
+   "lib_step.crawl_to",
+   "lib_step.foothold",
+   "run.phase_stats"
+  ]
+ },
+ "command": "python s15_terrain-interaction/run.py TI08 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 470.4,
+ "load_avg_1min": 11.7,
+ "date": "2026-11-30"
+}

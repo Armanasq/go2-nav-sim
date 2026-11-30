@@ -1,0 +1,253 @@
+{
+ "id": "TI14",
+ "stage": "s15_terrain-interaction",
+ "title": "Detect and climb an unknown step",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "detection_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "height_error_max_m": {
+   "value": 0.00037245585843402595,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "edge_error_max_m": {
+   "value": 0.0009320920200781568,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "n_unsafe": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "n_attempted": {
+   "value": 9,
+   "rule": "min 3",
+   "passed": true
+  },
+  "climb_success_rate": {
+   "value": 1.0,
+   "rule": "min 0.9",
+   "passed": true
+  },
+  "agree_rate": {
+   "value": 0.9,
+   "rule": "min 0.8",
+   "passed": true
+  }
+ },
+ "measured": {
+  "detection_rate": 1.0,
+  "height_error_max_m": 0.00037245585843402595,
+  "edge_error_max_m": 0.0009320920200781568,
+  "n_attempted": 9,
+  "n_unsafe": 0,
+  "climb_success_rate": 1.0,
+  "agree_rate": 0.9,
+  "limit_m": 0.11
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "2f5ad93e55cb677b",
+ "outputs": [
+  "figures/TI14_heldout.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "h_m": 0.097,
+   "x_edge_m": 0.506,
+   "limit_m": 0.11,
+   "detected": true,
+   "traversable_truth": true,
+   "height_error_m": 0.00023598607947797334,
+   "edge_error_m": 7.786359391481756e-05,
+   "decision": "traversable",
+   "attempted": true,
+   "success": true,
+   "up": "done",
+   "max_tilt_deg": 15.425088899479052,
+   "agree": true,
+   "unsafe": false
+  },
+  {
+   "seed": 1001,
+   "h_m": 0.107,
+   "x_edge_m": 0.471,
+   "limit_m": 0.11,
+   "detected": true,
+   "traversable_truth": true,
+   "height_error_m": 0.00037245585843402595,
+   "edge_error_m": 1.6408942800083537e-06,
+   "decision": "not traversable",
+   "attempted": false,
+   "agree": false,
+   "unsafe": false
+  },
+  {
+   "seed": 1002,
+   "h_m": 0.082,
+   "x_edge_m": 0.491,
+   "limit_m": 0.11,
+   "detected": true,
+   "traversable_truth": true,
+   "height_error_m": 0.000287380702519463,
+   "edge_error_m": 7.936237437111693e-05,
+   "decision": "traversable",
+   "attempted": true,
+   "success": true,
+   "up": "done",
+   "max_tilt_deg": 13.150285114453053,
+   "agree": true,
+   "unsafe": false
+  },
+  {
+   "seed": 1003,
+   "h_m": 0.061,
+   "x_edge_m": 0.485,
+   "limit_m": 0.11,
+   "detected": true,
+   "traversable_truth": true,
+   "height_error_m": 0.0003169410829059194,
+   "edge_error_m": 0.0009320920200781568,
+   "decision": "traversable",
+   "attempted": true,
+   "success": true,
+   "up": "done",
+   "max_tilt_deg": 9.88981014680613,
+   "agree": true,
+   "unsafe": false
+  },
+  {
+   "seed": 1004,
+   "h_m": 0.04,
+   "x_edge_m": 0.478,
+   "limit_m": 0.11,
+   "detected": true,
+   "traversable_truth": true,
+   "height_error_m": 0.00030237905852262964,
+   "edge_error_m": 0.0006641939070429759,
+   "decision": "traversable",
+   "attempted": true,
+   "success": true,
+   "up": "done",
+   "max_tilt_deg": 6.580869828161548,
+   "agree": true,
+   "unsafe": false
+  },
+  {
+   "seed": 1005,
+   "h_m": 0.049,
+   "x_edge_m": 0.526,
+   "limit_m": 0.11,
+   "detected": true,
+   "traversable_truth": true,
+   "height_error_m": 0.0002974290870654678,
+   "edge_error_m": 0.000804340180652674,
+   "decision": "traversable",
+   "attempted": true,
+   "success": true,
+   "up": "done",
+   "max_tilt_deg": 8.000753453594305,
+   "agree": true,
+   "unsafe": false
+  },
+  {
+   "seed": 1006,
+   "h_m": 0.077,
+   "x_edge_m": 0.506,
+   "limit_m": 0.11,
+   "detected": true,
+   "traversable_truth": true,
+   "height_error_m": 0.00025077486107086266,
+   "edge_error_m": 0.0004653859907340907,
+   "decision": "traversable",
+   "attempted": true,
+   "success": true,
+   "up": "done",
+   "max_tilt_deg": 12.375066816503004,
+   "agree": true,
+   "unsafe": false
+  },
+  {
+   "seed": 1007,
+   "h_m": 0.048,
+   "x_edge_m": 0.519,
+   "limit_m": 0.11,
+   "detected": true,
+   "traversable_truth": true,
+   "height_error_m": 0.0003240498655997445,
+   "edge_error_m": 0.00012504362280396641,
+   "decision": "traversable",
+   "attempted": true,
+   "success": true,
+   "up": "done",
+   "max_tilt_deg": 7.843969080285313,
+   "agree": true,
+   "unsafe": false
+  },
+  {
+   "seed": 1008,
+   "h_m": 0.058,
+   "x_edge_m": 0.519,
+   "limit_m": 0.11,
+   "detected": true,
+   "traversable_truth": true,
+   "height_error_m": 0.0002803658078071383,
+   "edge_error_m": 0.0008987477192954341,
+   "decision": "traversable",
+   "attempted": true,
+   "success": true,
+   "up": "done",
+   "max_tilt_deg": 9.413394502564811,
+   "agree": true,
+   "unsafe": false
+  },
+  {
+   "seed": 1009,
+   "h_m": 0.046,
+   "x_edge_m": 0.49,
+   "limit_m": 0.11,
+   "detected": true,
+   "traversable_truth": true,
+   "height_error_m": 0.00021215546601960344,
+   "edge_error_m": 0.00026800909744728596,
+   "decision": "traversable",
+   "attempted": true,
+   "success": true,
+   "up": "done",
+   "max_tilt_deg": 7.523336985514356,
+   "agree": true,
+   "unsafe": false
+  }
+ ],
+ "details": {
+  "reuse": [
+   "s11_perceptive-locomotion",
+   "terrain.detect_step",
+   "terrain.classify",
+   "mujoco_path.trial",
+   "s05_terrain 5.08 limit"
+  ]
+ },
+ "command": "python s15_terrain-interaction/run.py TI14 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 647.6,
+ "load_avg_1min": 5.9,
+ "date": "2026-11-30"
+}

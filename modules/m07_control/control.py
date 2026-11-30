@@ -152,7 +152,7 @@ def contact_consistent_id(T, q, v, a_j, feet):
     a = np.concatenate([a_b, a_j])
     r = T.rnea(q, v, a)                                    # M a + h
     f = np.linalg.pinv(J[:, :6].T) @ r[:6]                 # min-norm solution of J_b^T f = r_b
-    return r[6:] - J[:, 6:].T @ f, f.reshape(4, 3), a
+    return r[6:] - J[:, 6:].T @ f, f.reshape(-1, 3), a
 
 
 def static_torques(T, q, feet):

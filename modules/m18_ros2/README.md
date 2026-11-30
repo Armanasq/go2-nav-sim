@@ -3,16 +3,18 @@
 ## Objective
 
 Put the simulated Go2 and module 09's trotting controller behind a ROS 2 interface, the way a real robot driver sits behind
-one: an ament_python package, [`src/go2_mujoco_bridge`](../../src/go2_mujoco_bridge), publishes `/clock`, `/joint_states`,
-`/imu/data`, `/odom_gt`, `/tf` and `/tf_static`, subscribes to `/cmd_vel`, serves a `DriveOnHeading` action, and runs the
-controller on what arrives. The roadmap ([site/data/roadmap.json](../../site/data/roadmap.json), id 18) defines three levels;
+one: an ament_cmake package, [`src/go2_mujoco_bridge`](../../src/go2_mujoco_bridge), publishes `/clock`, `/joint_states`,
+`/imu/data`, `/odom` (module 11's leg odometry), `/odom_gt`, `/tf` and `/tf_static`, subscribes to `/cmd_vel`, serves a
+`DriveOnHeading` action, and runs the controller on what arrives. Since the skill curriculum it also executes discrete skills
+through an `/execute_skill` action under explicit controller ownership, and carries a C++ `ros2_control` hardware interface
+([Skills over ROS 2](#skills-over-ros-2)). The roadmap ([site/data/roadmap.json](../../site/data/roadmap.json), id 18) defines three levels;
 the table below says what this module does for each item, and what it does not do.
 
 | Level | Roadmap item | Here | Status |
 |---|---|---|---|
 | 1 | nodes, topics | the bridge, a probe node, two client nodes; rates, stamps and frames measured (Theory 1 to 3) | done, measured |
 | 1 | services | the lifecycle `change_state` / `get_state` services and the parameter services, called by `ros2 lifecycle set` and `ros2 param get`; call times measured (Theory 7) | done, measured; no custom `.srv` |
-| 1 | actions | `~/drive_on_heading` (`nav2_msgs/action/DriveOnHeading`): goal, 50 Hz feedback, cancel, result (Theory 8) | done, measured |
+| 1 | actions | `~/drive_on_heading` (`nav2_msgs/action/DriveOnHeading`): goal, 50 Hz feedback, cancel, result (Theory 8); `/execute_skill` (own `.action`): skills with feedback, cancel, timeout, explicit result ([Skills over ROS 2](#skills-over-ros-2)) | done, measured |
 | 1 | parameters | 17 declared parameters, `config/bridge.yaml`, `ros2 param get` | done, measured |
 | 1 | launch | `launch/bridge.launch.py`, plain and lifecycle node; node list and parameters checked after `ros2 launch` | done, checked |
 | 2 | QoS | request/offer matching, transient local, measured on live and replayed topics (Theory 4, 10) | done, measured |
@@ -22,10 +24,10 @@ the table below says what this module does for each item, and what it does not d
 | 2 | bags | `ros2 bag record` of the bridge, replay at 1x and 2x on simulated time, the `--clock` pitfall (Theory 10) | done, measured |
 | 3 | DDS tuning | only a loopback-only Cyclone DDS profile (`config/cyclonedds.xml`) and a private domain id; no buffer, transport or shared-memory tuning measured | not done |
 | 3 | real-time scheduling | CPU pinning (measured), choosing idle cores, the GIL switch interval (measured); `SCHED_FIFO` is not permitted for this user on this machine (measured `EPERM`, Theory 11) | partial |
-| 3 | ros2_control hardware interfaces | not written: a hardware interface is a C++ plugin of `controller_manager`; this bridge is Python and drives its own controller | not done |
+| 3 | ros2_control hardware interfaces | `Go2BridgeSystem`, a C++ `SystemInterface` plugin: 12 joints, position/velocity/effort, `joint_trajectory_controller` drives the simulated robot through it at 249 Hz; no IMU or foot-force interfaces, transport over DDS ([Skills over ROS 2](#the-ros2_control-hardware-interface)) | done, measured; limits listed |
 | 3 | multi-machine | not run: one machine, loopback only | not done |
 
-So levels 1 and 2 are covered with measurements, level 3 only in its real-time-scheduling item, and that only partly.
+So levels 1 and 2 are covered with measurements, level 3 in its real-time-scheduling item (partly) and the hardware interface.
 Afterwards the reader can write a simulator bridge whose stamps, frames and QoS are right, predict from small models how fast
 the simulator can run and how long the robot takes to respond to a command, find out from the command line why a topic is
 silent or late, look up transforms on simulated time without extrapolation errors, record a bag that estimation and mapping
@@ -659,6 +661,9 @@ low-level loop runs on its own board) and keep Python for the slower layers.
 | [`src/go2_mujoco_bridge/go2_mujoco_bridge/core.py`](../../src/go2_mujoco_bridge/go2_mujoco_bridge/core.py) | `SimCore` (module 06 sensors + module 09 controller, one tick = controller + 2 `mj_step`), `CmdFilter`, `Pacer` (the lag recursion and re-anchor of Theory 1), `stamp`, `quat_ros`, `odom_twist`. No rclpy. | 1, 2, 3, 7 |
 | [`bridge.py`](../../src/go2_mujoco_bridge/go2_mujoco_bridge/bridge.py) | `Bridge` (publishers, QoS, decimation, messages, logging, the `DriveOnHeading` server, `gil_switch_us`), `BridgeNode`, `BridgeLifecycleNode`, executor choice (`executor:=single/multi`); entry points `bridge`, `bridge_lifecycle` | 2, 4, 7, 8 |
 | [`probe.py`](../../src/go2_mujoco_bridge/go2_mujoco_bridge/probe.py) | measurement node: arrival times and stamps of every message, the DDS source timestamp of every IMU message (`imu_info`), the IMU history depth (`imu_depth`), a `/cmd_vel` schedule at `cmd_rate`, the two QoS checks | 4, 6, 10 |
+| [`executive.py`](../../src/go2_mujoco_bridge/go2_mujoco_bridge/executive.py) | controller ownership, `/execute_skill`, `/skill_state`, `/safety_state`, safe stop, planning in a worker thread, the manual joint servo, recovery | Skills over ROS 2 |
+| [`src/go2_bridge_system.cpp`](../../src/go2_mujoco_bridge/src/go2_bridge_system.cpp), [`urdf/go2_ros2_control.urdf`](../../src/go2_mujoco_bridge/urdf/go2_ros2_control.urdf), [`launch/ros2_control.launch.py`](../../src/go2_mujoco_bridge/launch/ros2_control.launch.py), [`config/controllers.yaml`](../../src/go2_mujoco_bridge/config/controllers.yaml) | the `ros2_control` hardware interface and its controller manager set-up | Skills over ROS 2 |
+| [`test/test_skills_ros.py`](../../src/go2_mujoco_bridge/test/test_skills_ros.py), [`skills_demo.py`](skills_demo.py) | the eight live tests; the measured run and its video (`skills_demo.json`) | Skills over ROS 2 |
 | [`clients.py`](../../src/go2_mujoco_bridge/go2_mujoco_bridge/clients.py) | `tf_check` (five tf2 lookups at 20 Hz, listener on its own node or shared) and `action_check` (goal, feedback, cancel, result timing) | 8, 9 |
 | [`launch/bridge.launch.py`](../../src/go2_mujoco_bridge/launch/bridge.launch.py), [`config/bridge.yaml`](../../src/go2_mujoco_bridge/config/bridge.yaml) | launch with parameters; `lifecycle:=true` for the managed node | 7 |
 | [`integration.py`](integration.py) | environment (domain 61, PYTHONPATH), colcon build into `/tmp/m18_arman`, process control, statistics, the step and ramp models | 5, 6 |
@@ -677,17 +682,18 @@ Design choices and their reasons:
   values are rejected (`cmdfilter_rejected_nan` = 1, target unchanged), the result is rate-limited at module 09's
   (1, 1, 2) m/s², m/s², rad/s², and a watchdog drops the target to zero 0.5 s of simulated time after the last message. Each
   of these is a line a real driver has; the watchdog is the one that turns a crashed teleop into a stop instead of a runaway.
-- The action feeds the same command filter as `/cmd_vel` (clamp, ramp, watchdog all apply), and its distance is ground truth
-  from MuJoCo; on the robot it would come from the estimator. A `/cmd_vel` message during a goal overrides it until the
+- The action feeds the same command filter as `/cmd_vel` (clamp, ramp, watchdog all apply). Its distance came from MuJoCo's
+  ground truth until the skill work; it now comes from module 11's leg odometry, the same estimate as `/odom` (Skills over
+  ROS 2). The measurements of Theory 8 were taken with the ground-truth version. A `/cmd_vel` message during a goal overrides it until the
   action's next 20 ms re-send; I left that race in because it is what a teleop and a behaviour tree do to each other on a real
   robot too.
 - `pose` (time, x, y, yaw after the last tick) is replaced as one tuple per tick, so the action thread never reads a
   half-updated state; the GIL makes the reference swap atomic.
 - Rates are integer decimations of the 250 Hz tick: `/clock` and `/imu/data` 250 Hz, `/joint_states`, `/odom_gt`, `/tf` 125 Hz.
 - Skipped: per-link TF from `robot_state_publisher` (it needs a URDF; this package has only the MJCF, and the Gazebo URDF's
-  joint names differ), sensor noise (module 06's models are not applied; the IMU is exact), a C++ executor, and a
-  `ros2_control` hardware interface. Add the first when RViz should draw the legs, the second before tuning an estimator on these
-  topics, the last two when the controller moves to C++.
+  joint names differ), sensor noise (module 06's models are not applied; the IMU is exact) and a C++ executor. Add the first
+  when RViz should draw the legs, the second before tuning an estimator on these topics, the last when the controller moves
+  to C++.
 
 ## Experiment
 
@@ -696,8 +702,12 @@ Design choices and their reasons:
 .venv-modules/bin/python modules/m18_ros2/validate.py --reuse    # re-analyse the ROS runs kept in /tmp/m18_arman/runs (gone after a reboot: run the full command first); re-runs the offline part
 .venv-modules/bin/python modules/m18_ros2/validate.py --reuse --bag-burst   # also the seven start-up replays of the kept bag (Theory 10)
 .venv-modules/bin/python -m pytest -q modules/m18_ros2           # 9 tests, about 11 s (one live ROS run)
-/usr/bin/python3 -m pytest -q src/go2_mujoco_bridge/test         # 5 pure-Python tests of the core
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 /usr/bin/python3 -m pytest -q src/go2_mujoco_bridge/test   # 5 core tests and the 8 skill tests, 67 to 73 s (Skills over ROS 2)
+/usr/bin/python3 modules/m18_ros2/skills_demo.py run /tmp/skills_demo      # about 60 s: the measured run of Skills over ROS 2; copy its skills_demo.json here
+MUJOCO_GL=glfw flock /tmp/go2_render.lock .venv-modules/bin/python modules/m18_ros2/skills_demo.py render /tmp/skills_demo   # media/skill_action.mp4
 ```
+The ROS commands need Humble and this package sourced (`colcon build --symlink-install --packages-select go2_mujoco_bridge`),
+`ROS_DOMAIN_ID=61` and the module venv's site-packages appended to `PYTHONPATH`.
 
 By hand, in three terminals (what `integration.ros_env()` sets up):
 
@@ -1139,8 +1149,290 @@ could not hold on this CPU. A C++ node with a real-time scheduling policy on iso
 measurements in this module are the tools to check that it worked. Open problems this leaves for later modules: how much the
 estimators of module 11 degrade with real transport jitter and stamp offsets (a test this bridge can run by delaying topics,
 or by replaying a bag with shifted stamps), whether a lifecycle manager should refuse to activate the controller until the
-estimator is publishing, and a `ros2_control` hardware interface in C++ that would put this robot behind the same controller
-manager as the hardware.
+estimator is publishing. The `ros2_control` hardware interface now exists (Skills over ROS 2); what it still lacks is listed
+there.
+
+## Skills over ROS 2
+
+The skill curriculum ([curriculum/skills-spec.md](../../curriculum/skills-spec.md), "ROS 2 integration") asks for discrete
+behaviours (crouch, greet, climb a step) to be started, watched, cancelled and timed out from ROS 2, without two controllers
+ever commanding the motors at once. This section adds that to the bridge: an `/execute_skill` action that runs the motion lab's
+skills ([skills/motionlab](../../skills/motionlab)), `/skill_state` and `/safety_state` topics, an explicit owner of the
+actuators, `DriveOnHeading` measured with the estimator instead of ground truth, and a C++ `ros2_control` hardware interface.
+Every number below comes from `skills_demo.json` (the run of 2026-11-30 14:48, load average 13.6, bridge pinned to cpus 0 to 15),
+from the bridge's tick log of that run, or from a run named where it is quoted.
+
+[![The Go2 in MuJoCo crouching and rising under /execute_skill; the owner and phase from /skill_state are printed at the top](media/skill_action.png)](media/skill_action.mp4)
+
+*[Video](media/skill_action.mp4), 6.3 s: the first goal of `skills_demo.py`. The robot trots at 0.4 m/s under `/cmd_vel`, the
+goal `crouch_and_rise` arrives, locomotion stops, the skill runs, and the robot goes back to locomotion. The frames replay the
+bridge's logged `qpos` at 30 frames per simulated second; the banner is the last `/skill_state` received before each frame.*
+
+### The picture: one steering wheel
+
+Think of the actuators as one steering wheel. Nav2 (through `/cmd_vel`), a skill, a recovery routine and a person with a joint
+controller all want to hold it. If two hold it at once, each one's corrections fight the other's, and neither one's safety
+checks describe what the robot is doing. So exactly one owner holds it at any time, every handover is announced, and the one
+letting go first brings the robot to a state the next one can start from. That is all "controller ownership" means; the rest
+of this section is what each of those three clauses costs in code and in time.
+
+### Interfaces
+
+| Name | Type | When | Content |
+|---|---|---|---|
+| `/execute_skill` | action `go2_mujoco_bridge/action/ExecuteSkill` | per goal | goal: `skill` (a file stem of `skills/library`, `return_to_stand` or `manual`), `parameters` (JSON overrides of the skill spec), `timeout` (s of simulated time, safe stop included; ≤ 0 for none). Feedback at 10 Hz: `phase` (stopping, running, holding), `elapsed`, `owner`, `tilt_est_deg`. Result: `success`, `status` (success, cancelled, timeout, aborted, precondition_failed, infeasible), `reason`, `stop_time`, `run_time`, `metrics` (JSON: the motion lab's metrics, planning times) |
+| `/skill_state` | `go2_mujoco_bridge/msg/SkillState` | 10 Hz and on every change, reliable, transient local | `owner`, `skill`, `phase` (idle, stopping, running, holding, recovering, latched), `elapsed`, the last goal's skill, status and reason |
+| `/safety_state` | `go2_mujoco_bridge/msg/SafetyState` | 10 Hz, reliable, transient local | `ok`, `fault`, estimated tilt and height (module 11), counters of refused `/cmd_vel`, `/joint_commands` and goals, the two watchdog flags |
+| `/odom` | `nav_msgs/Odometry` | 125 Hz | module 11's leg odometry (gyro, encoders, foot forces); `/odom_gt` stays for evaluation |
+| `/joint_commands` | `sensor_msgs/JointState` | from the hardware interface | 12 joints by name, position (velocity, effort optional); applied only while `manual` owns the actuators |
+
+Transient local on the two state topics means a node that starts late still receives the current owner at once; the same
+reasoning as `/tf_static` (Theory 4). Every stamp on them is simulated time, like every other stamp of the bridge.
+
+### Ownership rules
+
+The sim thread reads the owner once per 4 ms tick and runs that owner's controller and no other; nothing else writes
+`d.ctrl` ([`executive.py`](../../src/go2_mujoco_bridge/go2_mujoco_bridge/executive.py)).
+
+| Owner | Commands the actuators with | Gets them | Gives them back |
+|---|---|---|---|
+| `locomotion` | module 09 on the filtered `/cmd_vel` (and `~/drive_on_heading`) | at start, and after every handback | when a goal is accepted |
+| `skill` | a motion lab skill: its controller every 2 ms physics step | an accepted goal naming a skill | success, cancel, goal timeout, safety abort |
+| `manual` | the joint servo $\tau = \tau_{ff} + K_p(q^* - q) + K_d(\dot q^* - \dot q)$ on `/joint_commands` | an accepted goal `manual` | after `duration`, cancel, timeout, tilt fault |
+| `recovery` | a safe hold, then `return_to_stand` | a skill aborts, or estimated tilt above 30° during locomotion | `return_to_stand` succeeded; otherwise it keeps a latched joint hold until the bridge restarts |
+
+The rules, each of which a test checks:
+
+1. A goal is accepted only while `locomotion` owns the robot and no goal is active. A second goal is rejected, not queued
+   (`test_ownership_rejection`).
+2. From the line in `on_goal` that sets the owner, under the same lock that `/cmd_vel` takes, every `/cmd_vel` message and
+   every new `DriveOnHeading` goal is refused and counted in `/safety_state`; a running `DriveOnHeading` goal is aborted. I chose
+   rejection over queueing: a velocity queued during a 3 s crouch would start the robot walking with a command its sender
+   stopped meaning long ago. In the demo run 163 messages were refused during the first goal (the client kept publishing at 20 Hz
+   for 8.3 s), and the base did not move forward (the test checks less than 3 cm on `/odom_gt`).
+3. `/joint_commands` are applied only while `manual` owns the robot, and a command received before the goal started is dropped
+   (it was meant for a different posture).
+4. The owner changes only on the sim thread, between two ticks, and the outgoing owner's safe stop always runs first.
+
+The safe stop depends on who lets go:
+
+| Leaving | Safe stop |
+|---|---|
+| `locomotion` | command ramped to zero at module 09's acceleration limit, stand gait switched in at a touchdown instant, then wait (at most 3 s) for the next owner's precondition; else `precondition_failed` and the robot stays with locomotion |
+| `skill`, success | the skill ends settled at its final posture; four feet down, then a fresh module 09 controller in the stand gait, the trot 0.5 s later |
+| `skill`, cancel, timeout or abort | the motion lab's abort hold for 1 s: `balance_hold` with four feet loaded, else a joint PD hold; after an abort, `recovery` takes over |
+| `manual` | 0.5 s joint hold where the joints are; during the goal, a `/joint_commands` stream older than 0.1 s turns into a damped hold at the posture of that moment (the watchdog) |
+| `recovery` | `return_to_stand` (feet planted, body shifted back over them), then locomotion; if not all four feet are down, a latched joint hold |
+
+### Safe stop on handover: how long it takes
+
+Locomotion has to stop before a skill whose precondition is "standing still" may start. The stop has three stages, and each
+has a closed form.
+
+Stage 1, the ramp. The command filter (`CmdFilter`, Theory 5) moves the command toward the target by at most $a\,\Delta t$ per
+tick. With the target set to zero at acceptance and a start speed $v_0$:
+
+$$ u_{k+1} = u_k - \min(u_k,\ a\,\Delta t) \quad\Rightarrow\quad u_k = \max(v_0 - k\,a\,\Delta t,\ 0), \qquad
+N_{ramp} = \left\lceil \frac{v_0}{a\,\Delta t} \right\rceil . $$
+
+The distance walked during the ramp is the area of the triangle under $u$:
+
+$$ s_{ramp} = \sum_{k=0}^{N-1} u_k\,\Delta t \approx \int_0^{v_0/a} (v_0 - a t)\,dt = \frac{v_0^2}{2a} . $$
+
+Stage 2, the touchdown wait. Switching the gait to "stand" makes every foot a stance foot. A foot switched while in the air
+would be commanded to push on nothing, so `stand_when_down` switches only at an instant when every swinging foot is due to land
+within 1.5 ticks. In the trot ($T = 0.4$ s, duty 0.5, module 09 `gaits()`) one diagonal pair is always in swing and lands
+every $T_{sw} = (1 - 0.5)\,T = 0.2$ s, so the wait is uniform on $[0, T_{sw})$: 0.1 s on average, 0.2 s at most.
+
+Stage 3, settling. The motion lab's `standing` precondition asks for four feet above 12 N, tilt below 5°, $|v| < 0.05$ m/s and
+$|\omega| < 0.2$ rad/s. Under module 09's base PD this takes a few ticks once the gait is "stand".
+
+$$ t_{stop} = N_{ramp}\,\Delta t + t_{td} + t_{settle}, \qquad t_{td} \in [0, T_{sw}) . $$
+
+Worked example (the demo run). $v_0$ = 0.4049 m/s (`/odom_gt` just before the goal), $a$ = 1 m/s², $\Delta t$ = 4 ms:
+$N_{ramp} = \lceil 0.4049 / 0.004 \rceil = 102$ ticks = 0.408 s, and $s_{ramp} = 0.4049^2 / 2 = 0.082$ m. The prediction is
+0.408 to 0.608 s plus settling. Measured `stop_time` = 0.516 s, so touchdown and settling took 0.108 s together. With the robot
+trotting in place ($v_0 = 0$) the cancel and timeout goals measured 0.124 s and 0.088 s: the touchdown wait and settling alone.
+`test_safe_stop_on_handover` walks at 0.5 m/s and asserts `stop_time` ≥ 0.5 s, the ramp's lower bound.
+
+Tip: if a skill reports `precondition_failed: base moving` right after a handover, compute $N_{ramp}$ before tuning anything.
+A command of 0.8 m/s needs 0.8 s of ramp, and the stop limit of 3 s leaves 2.2 s for the rest.
+
+### Planning without stopping the clock
+
+A library skill plans its reference from the measured state, then checks it for feasibility (joint limits, reachability,
+slip, self-collision, torque) before anything moves. Offline, on this machine at load about 13, `crouch_and_rise` took 0.372 s to
+plan and 1.081 s to check. My first version called `motionlab.run_skill` on the sim thread, which does both at its start. The
+tick log of that version shows wall gaps of 1.598 s and 1.391 s between two ticks, one at the start of each skill: for 1.4 to
+1.6 s no `/clock`, no `/joint_states`, no `/safety_state`. In simulation the robot does not mind (its time stopped too), but
+every wall-clock watchdog downstream does: the `ros2_control` interface below declares the hardware failed after 0.5 s
+without `/joint_states`.
+
+The fix runs plan and check in a worker thread on a copy of `MjData`, while the sim thread keeps ticking. What it ticks
+matters. I first kept the stand gait running; the goal then failed with `joints moved 0.075 rad while planning`, because the
+stand gait was still settling the legs after the trot, and a reference planned from one posture would have started with a
+0.075 rad jump. A plain joint PD hold at the posture of the copy keeps them still: drift 0.0022, 0.0012 and 0.0019 rad in the
+three goals of the demo run, under the 0.02 rad the executive accepts. The skill then runs with the frozen plan and
+`feasibility=False` (the check has already run, its report is in `metrics.feasibility`).
+
+The price is the GIL. During planning the demo run's ticks took 12.69 ms median against a 4 ms budget, and the real-time factor
+fell to 0.24, with a longest gap of 157 ms instead of 1.6 s. A simple bound shows how much of this is the lock itself. The
+sim thread needs $c$ = 3.3 ms of CPU per tick at RTF 1 (walking, same run), the worker needs $W$ ≈ 1.45 s (offline). If the
+two shared one interpreter with no overhead, over a planning window of wall length $T_w$ at real-time factor $r$:
+
+$$ W + \frac{r\,T_w}{\Delta t}\,c = T_w \quad\Rightarrow\quad T_w = \frac{W}{1 - r\,c/\Delta t} . $$
+
+In the first of the two comparison runs described next, at Python's default 5 ms switch interval, the window lasted $T_w$ = 3.13 s with $r$ = 0.152. The equation then
+predicts $T_w = 1.45/(1 - 0.152 \cdot 0.825) = 1.65$ s; the measured window is 1.9 times that, so about 1.5 s of the 3.13 s
+neither thread ran Python (my inference: the hand-over cost of the GIL between a thread that sleeps every tick and one that
+never yields voluntarily, Theory 8). Shortening the switch interval to 1 ms (`gil_switch_us:=1000`, one run each, load 14.4
+and 13.7) moved the planning window from 3.13 s at RTF 0.152 to 2.17 s at RTF 0.224. Better, not solved. Planning in a separate
+process (no shared GIL) is the next step; I did not build it because skill execution below is slower still.
+
+### Skill execution runs slower than real time
+
+| Window of the demo run (tick log) | Tick median | Real-time factor | Longest gap |
+|---|---|---|---|
+| walking, locomotion | 3.27 ms | 1.00 | 6 ms |
+| stopping | 3.35 ms | 1.01 | 6 ms |
+| planning (worker thread) | 12.69 ms | 0.24 | 157 ms |
+| `crouch_and_rise` running | 7.28 ms | 0.52 | 28 ms |
+| locomotion after the handback | 3.15 ms | 1.00 | 5 ms |
+
+A skill's controller runs every 2 ms physics step (module 07's computed torque with contact-consistent inverse dynamics, in
+Python), and the motion lab's monitor runs its own attitude estimate and logging after each step. Offline, without ROS, the same
+skill cost 3.54 ms per 2 ms step, a real-time factor of 0.56. In the bridge a tick is two steps plus `/odom` estimation and
+publishing, 7.28 ms, hence 0.52. The bridge cannot run faster than its slowest controller. Nothing breaks, because every
+duration in the executive (goal timeout, stop limit, abort hold, manual duration) is simulated time and the pacer re-anchors
+instead of bursting (Theory 1). What a client sees is wall-clock latency stretched by $1/r$: the cancel test below waited
+0.8 s of wall time after "running" and the result reports `cancelled at 0.36 s` of skill time.
+
+Watch for this on the real robot: there is no slowing down. A controller that needs 3.5 ms per 2 ms period misses deadlines, and
+the motors hold the last torque. The skill controllers have to move to C++ (or to a 250 Hz rate with a validated hold in
+between) before a skill runs on hardware.
+
+### `DriveOnHeading` on the estimate
+
+The action used to measure its distance from MuJoCo's base position, which a real robot does not have. It now uses the pose
+module 11's leg odometry integrates every tick, the same estimate the bridge publishes on `/odom`:
+
+$$ p_{k+1} = p_k + R_k\,\hat v_{b,k}\,\Delta t, \qquad \psi_0 = \operatorname{atan2}(R_{0,21},\ R_{0,11}), \qquad
+s_k = (p_k - p_0)^\top \begin{bmatrix} \cos\psi_0 \\ \sin\psi_0 \\ 0 \end{bmatrix}, $$
+
+with $\hat v_b$ the mean stance-foot velocity in the body frame (rolling foot radius 0.0142 m, compliance
+6.15e-5 m/N, module 11 `results.json`) and $R_k$ integrated from the gyro. The goal ends when $|s_k|$ reaches the target. The
+yaw comes from the rotation matrix directly ($R_{21} = \cos\theta\sin\psi$, $R_{11} = \cos\theta\cos\psi$, the pitch factor
+cancels), so no quaternion convention can flip its sign.
+
+Worked example (demo run): target 1 m at 0.3 m/s. The action stops commanding when the estimate reads 1 m; the ramp adds
+$0.3^2/(2 \cdot 1) = 0.045$ m and one 20 ms polling period 0.006 m, so the estimate should end near 1.051 m. Measured 1.5 s after
+the result: estimate 1.076 m, ground truth 1.093 m. The estimate is 0.017 m (1.6 %) short of the truth, which is the error the
+action now carries, as it would on the robot. The extra 0.025 m beyond my prediction is the stand transition after the ramp
+(stage 2 above; inference, not separately measured).
+
+### The ros2_control hardware interface
+
+What is installed decides what can be built: ROS 2 Humble with `controller_manager` 2.54.4, `hardware_interface`,
+`joint_trajectory_controller`, `joint_state_broadcaster` and `realtime_tools`, all under `/opt/ros/humble`. That is enough for a
+C++ `SystemInterface` plugin, so the package became ament_cmake (pluginlib and rosidl need CMake) and builds one:
+[`go2_bridge_system.cpp`](../../src/go2_mujoco_bridge/src/go2_bridge_system.cpp), exported as
+`go2_mujoco_bridge/Go2BridgeSystem`.
+
+The bridge plays the motor drivers. The plugin is the controller manager's side of that link:
+
+```
+controller_manager (250 Hz, wall clock)                 go2_mujoco_bridge (sim thread, 500 Hz physics)
+  read():  spin own node -> copy newest /joint_states   <-  /joint_states 125 Hz
+  update(): joint_trajectory_controller writes q*
+  write(): publish q*, dq*, tau_ff on /joint_commands   ->  servo  tau = tau_ff + Kp (q* - q) + Kd (dq* - dq)  every 2 ms
+                                                             (only while the goal 'manual' owns the actuators)
+```
+
+Three details took thought.
+
+1. In Humble a hardware component gets no node from the controller manager. The plugin makes its own (`go2_bridge_system`,
+   with `use_global_arguments(false)` so remappings meant for the manager do not move its topics) and spins it with
+   `spin_some(0)` inside `read()`, so the newest state is copied exactly once per update, on the update thread.
+2. `on_activate` waits up to 3 s for a complete `/joint_states` and starts with $q^* = q$, so a controller never starts from a
+   posture the robot is not in.
+3. `write()` publishes only while a controller has claimed command interfaces (`perform_command_mode_switch`). Without this,
+   the plugin published its activation posture all the time. A posture from launch time, delivered the moment `manual` takes
+   ownership, makes every joint jump to where it was at launch. For the same reason the launch file loads `leg_controller`
+   inactive: send the `manual` goal first, then activate the controller, which then holds the posture the robot has now.
+
+Measured (the first passing run of `test_ros2_control_manual`, which prints its metrics): `joint_trajectory_controller` drove the robot through the plugin for 6 s,
+1496 commands at 249.2 Hz, write-to-bridge latency (the plugin stamps each message with the update time; the bridge subtracts
+it on receipt) 0.34 ms median and 4.37 ms p99. In the attempt before it, a two-point trajectory that bent thighs by 0.3 rad and calves by -0.6 rad and back
+lowered the base from 0.295 m to 0.170 m and brought it back to 0.274 m: 2.1 cm short, because $K_p$ = 60 N·m/rad with no gravity
+feed-forward sags under the robot's weight. The test now uses 0.2 and -0.4 rad and asserts more than 3 cm down and back within
+4 cm. During a `manual` goal the bridge's tick is cheap (0.9 to 1.2 ms median, RTF 1.00, in a separate 6 s `manual` goal sent
+from the command line with its tick log), so here the controller manager's wall
+clock and the simulated clock agree.
+
+What a real driver has and this one does not, precisely:
+
+| Missing | Consequence | What would add it |
+|---|---|---|
+| per-joint gains as command interfaces (the Unitree low-level command carries kp, kd per motor) | gains fixed at the bridge parameters `manual_kp` = 60, `manual_kd` = 2 | two more command interfaces per joint, carried in the message |
+| IMU and foot-force state interfaces | only joint-space controllers can run on it; a locomotion controller under `ros2_control` would have no attitude | a sensor component (or extra state interfaces) fed from `/imu/data` and the contact forces |
+| real-time-safe `write()` | `rclcpp` publish on the update thread can allocate and block | `realtime_tools::RealtimePublisher` (installed) |
+| shared clock | the manager updates on wall time; if the simulation slows (a skill at RTF 0.52), trajectory time and robot time diverge | `use_sim_time` on the manager, or keep `manual` cheap as now |
+| automatic hand-over | a person sends the `manual` goal, then activates the controller | a small node doing both and deactivating on goal end |
+
+### Tests
+
+`ROS_DOMAIN_ID=61 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 /usr/bin/python3 -m pytest -q src/go2_mujoco_bridge/test` with Humble and
+this package sourced and the module venv's site-packages on `PYTHONPATH`. One bridge process serves the tests in file order;
+each test leaves the robot to locomotion and the next checks that first. The last two runs: 13 passed in 66.8 s and in 73.0 s (5 core tests, 8 below).
+
+| Test | Sets up | Asserts |
+|---|---|---|
+| `test_success` | `crouch_and_rise` | status SUCCEEDED, `success`, feedback phases stopping then running, owner `skill` throughout, back to `locomotion`/idle with `last_status` success |
+| `test_ownership_rejection` | goal running; a second goal; a `DriveOnHeading` goal; 1 s of `/cmd_vel` at 0.6 m/s | both goals rejected, ≥ 15 `/cmd_vel` refused, base moved < 3 cm; after handback `/cmd_vel` accepted again |
+| `test_cancel` | cancel 0.8 s after "running" | CANCELED, status cancelled, a holding phase before handback, locomotion back within 3 s of the request |
+| `test_timeout` | goal timeout 1 s | ABORTED with status timeout; stop plus run time between 1 and 2.1 s (timeout, then the 1 s hold) |
+| `test_safe_stop_on_handover` | walk at 0.5 m/s, then a goal | success, `stop_time` ≥ 0.5 s |
+| `test_safe_stop_on_fault` | `min_base_height` 0.29 m, above the crouch depth | ABORTED with a height reason, owner `recovery`, then locomotion with `/safety_state.ok` |
+| `test_manual_owner` | `/joint_commands` before and during a `manual` goal | refused before (counter rises), success, > 100 commands applied, latency < 5 ms |
+| `test_ros2_control_manual` | `ros2_control.launch.py`, `manual` goal, activate `leg_controller`, trajectory | base down > 3 cm and back within 4 cm, > 100 Hz, latency < 5 ms |
+
+Latencies from the demo run, wall clock at the client:
+
+| Event | Measured |
+|---|---|
+| goal sent to accepted | 17.3 ms and 21.3 ms (the first goal, sent while walking, polled at 50 ms: ≤ 50 ms) |
+| goal sent to first feedback (stopping) | 19.6, 23.4, 26.2 ms |
+| goal sent to running, robot walking at 0.4 m/s | 2.77 s (stop 0.528 s wall, planning 2.24 s wall) |
+| cancel request to holding feedback | 4.8 ms |
+| cancel request to result | 1.657 s (the 1 s abort hold at RTF about 0.6) |
+| cancel request to locomotion owning again | 1.661 s |
+| `crouch_and_rise` goal, sent to result | 8.31 s wall for 0.516 + 0.532 + 2.704 s simulated (stop, plan, skill) |
+
+### Pitfalls I hit, and how each showed itself
+
+- `ros2 run go2_mujoco_bridge bridge` printed `No executable found` after the switch to ament_cmake. With `--symlink-install`
+  the installed script is a symlink to the file CMake generated, and `file(WRITE)` makes it mode 644. `file(CHMOD)` in
+  `CMakeLists.txt` fixes it; `ls -la` on the symlink target shows the mode.
+- `pytest` from the module venv refuses to start with `Plugin 'launch_testing' ... Argument(s) {'path'} are declared in the
+  hookimpl but can not be found in the hookspec`: Humble's `launch_testing` plugin targets an older pytest.
+  `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` skips plugin loading; the tests do not need it.
+- The skill tests reported "1 skipped" when run together with `test_core.py`. That file inserted the source directory at the
+  front of `sys.path`, which hides the installed package and its generated `action` and `msg` modules. It now appends.
+- `latency_ms_median` came out as 1.8e12 ms: my test client sent `/joint_commands` without a stamp, so the bridge subtracted
+  zero from the epoch time. The bridge now ignores messages with a zero stamp for the latency statistic.
+- A test read `/safety_state` one second after publishing `/cmd_vel` and found 0 refusals. The bridge had refused them; the
+  state topic had not been published yet, because it is published by the sim thread every 0.1 s of simulated time, and
+  simulated time was running at RTF 0.24 while the skill planned. Tests that read state published on simulated time must
+  wait for the condition, not for a fixed wall time.
+- Planning freeze, stand-gait drift and the stale controller posture: above, each with its number.
+
+### Limits
+
+The composite mission of the specification (navigate, stop, greet, return to standing, approach and climb a step, resume,
+return) is not run here; each piece it needs from ROS 2 (preemption of Nav2, the safe stop, a skill result a behaviour tree can
+branch on) is in place and tested, the mission itself is not. Skill execution runs at RTF 0.52 and planning at 0.15 to 0.24 in
+this Python process; the numbers above are from one machine at load 13 to 14 and will differ on a quieter one. Only
+`crouch_and_rise` exists in `skills/library` today, so every live test uses it.
 
 ## References
 

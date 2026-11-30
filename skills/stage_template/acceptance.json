@@ -1,0 +1,30 @@
+{
+  "_about": "Thresholds, seeds and conditions per task, written before the first held-out run and frozen by it (acceptance.lock.json). Each check compares one key of results/<id>.json 'measured' with max (value <= x), min (value >= x) or equals; a measured value is the worst seed of the split. Tuning seeds may be run any number of times while developing; held-out seeds are run for acceptance only. Once a task is frozen, any change to its entry or to task_<id>.py is refused on the held-out split until 'changes' holds {id, old_hash (the frozen hash), date, change (old and new values), reason}; the runner stores that entry in the lock.",
+  "EX01": {
+    "title": "Crouch and rise (example task of the template)",
+    "checks": {
+      "success_rate": {"min": 1.0},
+      "n_falls": {"equals": 0},
+      "joint_rms_error_rad": {"max": 0.02},
+      "foot_rms_error_m": {"max": 0.010},
+      "min_drop_m": {"min": 0.090},
+      "max_return_error_m": {"max": 0.005},
+      "max_tilt_deg": {"max": 3.0},
+      "contact_consistency": {"min": 0.99},
+      "completion_s": {"max": 3.2},
+      "peak_torque_frac": {"max": 0.6},
+      "max_foot_slip_m": {"max": 0.008},
+      "too_fast_rejected": {"equals": true},
+      "too_deep_rejected": {"equals": true}
+    },
+    "tuning_seeds": [0, 1, 2],
+    "heldout_seeds": [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009],
+    "conditions": {"joint_offset_sd_rad": 0.03, "friction_scale": [0.5, 1.0], "payload_kg": [0.0, 1.5], "settle_s": 0.5},
+    "basis": "Body lowered 0.10 m and raised again, feet planted, quintic 1.2 s down, 0.3 s hold, 1.2 s up (2.7 s). Joint error 0.02 rad is about 4 mm at the 0.213 m thigh; module 07's stance computed torque held the base to 1.5 mm RMS (modules/m07_control/results.json stance_ct_base_rms_mm). Drop 0.090 m allows 10 mm for tracking and the soft contact; return 5 mm. Tilt 3 deg includes the start tilt from the 0.03 rad joint offsets. Completion = 2.7 s plan + 0.5 s to settle within 0.03 rad. Torque 0.6 of the limit: the feasibility check predicts 0.18 at the nominal speed. Slip 8 mm: the 22 mm foot sphere rolls about 3.5 mm in module 07's stance experiment (stance_ct_foot_slip_max_mm). Too fast = the same plan 12.5 x faster (0.22 s), too deep = a 0.20 m drop; both must be rejected before any motion."
+  },
+  "changes": [
+    {"id": "EX01", "old_hash": "467acc1efd0d3658", "date": "2026-11-30",
+     "change": "The frozen hash now covers task_EX01.py (skill spec, gains, tolerances, safety, how each measured value is computed) as well as checks, seeds and conditions. No threshold, seed, condition or spec value changed.",
+     "reason": "A hash of the entry alone let the skill spec change between held-out runs without a refusal."}
+  ]
+}

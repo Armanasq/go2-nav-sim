@@ -1,0 +1,452 @@
+{
+ "id": "PB06",
+ "stage": "s13_posture-and-gestures",
+ "title": "Stretch the front legs",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "front_extension_reached": {
+   "value": 0.7592009109966463,
+   "rule": "min 0.75",
+   "passed": true
+  },
+  "front_extension_peak": {
+   "value": 0.8019169090928537,
+   "rule": "max 0.9",
+   "passed": true
+  },
+  "min_com_margin_m": {
+   "value": 0.049803584354221546,
+   "rule": "min 0.035",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.0065559695718935065,
+   "rule": "max 0.009",
+   "passed": true
+  },
+  "joint_rms_error_rad": {
+   "value": 0.004228508752208199,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "foot_rms_error_m": {
+   "value": 0.0015666526180493213,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.5422764461512583,
+   "rule": "max 0.7",
+   "passed": true
+  },
+  "max_return_error_m": {
+   "value": 0.0009815624255105795,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "completion_s": {
+   "value": 4.503999999999671,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "too_far_rejected": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "n_seeds": 10,
+  "completion_s": 4.503999999999671,
+  "joint_rms_error_rad": 0.004228508752208199,
+  "joint_max_error_rad": 0.012055734538036433,
+  "foot_rms_error_m": 0.0015666526180493213,
+  "jerk_rms_rad_s3": 2.186434359338131,
+  "max_tilt_deg": 2.607887782441488,
+  "max_tilt_est_deg": 2.6078877824420466,
+  "attitude_est_error_deg": 2.1285417872718426e-11,
+  "energy_J": 33.2963823461845,
+  "peak_torque_frac": 0.5422764461512583,
+  "max_foot_slip_m": 0.0065559695718935065,
+  "base_z_min_m": 0.2789402564598825,
+  "contact_consistency": 1.0,
+  "front_extension_reached": 0.7592009109966463,
+  "front_extension_peak": 0.8019169090928537,
+  "min_com_margin_m": 0.049803584354221546,
+  "max_return_error_m": 0.0009815624255105795,
+  "too_far_rejected": true
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "f3cc0efbe1de2aed",
+ "outputs": [
+  "figures/PB06_stretch_front_legs.png",
+  "media/PB06_stretch_front_legs.mp4",
+  "media/PB06_stretch_front_legs.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "friction_scale": 0.7606928689875314,
+   "payload_kg": 0.9057627705094944,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 4.503999999999671,
+    "joint_rms_error_rad": 0.003892103575034554,
+    "joint_max_error_rad": 0.010632928744923165,
+    "jerk_rms_rad_s3": 2.084569967927064,
+    "jerk_ref_rms_rad_s3": 1.2461170902113794,
+    "max_tilt_deg": 1.6169405128248335,
+    "max_tilt_est_deg": 1.6169405128219028,
+    "attitude_est_error_deg": 5.639044786676095e-12,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 24.464300186210775,
+    "peak_torque_frac": 0.4164251170680498,
+    "base_z_start_m": 0.2718508381479258,
+    "base_z_min_m": 0.27172229901409695,
+    "base_z_end_m": 0.271809060504375,
+    "max_foot_slip_m": 0.006517808457794937,
+    "foot_rms_error_m": 0.0015060076069069598
+   },
+   "ext_reached": 0.7722320091791827,
+   "ext_peak": 0.7730730088363811,
+   "min_com_margin_m": 0.07441943758095049
+  },
+  {
+   "seed": 1001,
+   "friction_scale": 0.8062974642849754,
+   "payload_kg": 0.02355070173049728,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 4.503999999999671,
+    "joint_rms_error_rad": 0.004228508752208199,
+    "joint_max_error_rad": 0.010648741614355028,
+    "jerk_rms_rad_s3": 1.9875494695799512,
+    "jerk_ref_rms_rad_s3": 1.267478548018385,
+    "max_tilt_deg": 1.3815605451127648,
+    "max_tilt_est_deg": 1.3815605451167223,
+    "attitude_est_error_deg": 1.0887402090986598e-11,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 24.76208293430982,
+    "peak_torque_frac": 0.4053031062043601,
+    "base_z_start_m": 0.2743384906734409,
+    "base_z_min_m": 0.27430890044003997,
+    "base_z_end_m": 0.2744591744276984,
+    "max_foot_slip_m": 0.006368219387153448,
+    "foot_rms_error_m": 0.0015666526180493213
+   },
+   "ext_reached": 0.7592009109966463,
+   "ext_peak": 0.7776825659629453,
+   "min_com_margin_m": 0.0670807999143173
+  },
+  {
+   "seed": 1002,
+   "friction_scale": 0.690410579741558,
+   "payload_kg": 0.5357840065064204,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 4.503999999999671,
+    "joint_rms_error_rad": 0.003890303253345399,
+    "joint_max_error_rad": 0.011358612720406835,
+    "jerk_rms_rad_s3": 1.9785182340204022,
+    "jerk_ref_rms_rad_s3": 1.2948240066749137,
+    "max_tilt_deg": 1.035385181535728,
+    "max_tilt_est_deg": 1.035385181535024,
+    "attitude_est_error_deg": 1.1598833005166398e-11,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 29.750516519431073,
+    "peak_torque_frac": 0.47637313936854825,
+    "base_z_start_m": 0.26821082198784313,
+    "base_z_min_m": 0.2671544236012815,
+    "base_z_end_m": 0.2683348818354622,
+    "max_foot_slip_m": 0.006212069539631449,
+    "foot_rms_error_m": 0.0014430082096051626
+   },
+   "ext_reached": 0.7636082545453229,
+   "ext_peak": 0.7751074800453177,
+   "min_com_margin_m": 0.05620296967417544
+  },
+  {
+   "seed": 1003,
+   "friction_scale": 0.5938786841343167,
+   "payload_kg": 0.38505871532823316,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 4.503999999999671,
+    "joint_rms_error_rad": 0.003924039444087011,
+    "joint_max_error_rad": 0.011466395572080068,
+    "jerk_rms_rad_s3": 1.9974873438608272,
+    "jerk_ref_rms_rad_s3": 1.24888501431192,
+    "max_tilt_deg": 1.3074506233939076,
+    "max_tilt_est_deg": 1.3074506233888896,
+    "attitude_est_error_deg": 1.3878453941629232e-11,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 25.760363212569107,
+    "peak_torque_frac": 0.43602288663801814,
+    "base_z_start_m": 0.2796096120413585,
+    "base_z_min_m": 0.2783762301311286,
+    "base_z_end_m": 0.27960378090756033,
+    "max_foot_slip_m": 0.006431769481422403,
+    "foot_rms_error_m": 0.0015110551342922278
+   },
+   "ext_reached": 0.7742602113053483,
+   "ext_peak": 0.7835213879761418,
+   "min_com_margin_m": 0.0662614809961051
+  },
+  {
+   "seed": 1004,
+   "friction_scale": 0.5004402263703576,
+   "payload_kg": 0.19522696819144714,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 4.503999999999671,
+    "joint_rms_error_rad": 0.0037940271162171697,
+    "joint_max_error_rad": 0.011874344105380352,
+    "jerk_rms_rad_s3": 2.0457851641767295,
+    "jerk_ref_rms_rad_s3": 1.2622977689209516,
+    "max_tilt_deg": 1.8222718707347494,
+    "max_tilt_est_deg": 1.8222718707311485,
+    "attitude_est_error_deg": 5.520250923041203e-12,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 27.520532587618256,
+    "peak_torque_frac": 0.46334401183398105,
+    "base_z_start_m": 0.27559204516276,
+    "base_z_min_m": 0.2723105560856707,
+    "base_z_end_m": 0.27559280600681374,
+    "max_foot_slip_m": 0.006139020445171583,
+    "foot_rms_error_m": 0.0014357776485873935
+   },
+   "ext_reached": 0.7782629586642722,
+   "ext_peak": 0.7876236045777788,
+   "min_com_margin_m": 0.06193338506418605
+  },
+  {
+   "seed": 1005,
+   "friction_scale": 0.5411095865339468,
+   "payload_kg": 1.3958430635829053,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 4.503999999999671,
+    "joint_rms_error_rad": 0.0035571506226990653,
+    "joint_max_error_rad": 0.011687768236946283,
+    "jerk_rms_rad_s3": 2.153062642662545,
+    "jerk_ref_rms_rad_s3": 1.2644856560798665,
+    "max_tilt_deg": 2.607887782441488,
+    "max_tilt_est_deg": 2.6078877824420466,
+    "attitude_est_error_deg": 3.1588065496634954e-12,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 31.013337600438405,
+    "peak_torque_frac": 0.5381397161839887,
+    "base_z_start_m": 0.2787654675370902,
+    "base_z_min_m": 0.2752129766856959,
+    "base_z_end_m": 0.2787281763851196,
+    "max_foot_slip_m": 0.00603810682736371,
+    "foot_rms_error_m": 0.0013645167540184244
+   },
+   "ext_reached": 0.7882808282500225,
+   "ext_peak": 0.7953063893917192,
+   "min_com_margin_m": 0.05750672926850395
+  },
+  {
+   "seed": 1006,
+   "friction_scale": 0.6684607167864123,
+   "payload_kg": 0.9012854156994823,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 4.503999999999671,
+    "joint_rms_error_rad": 0.00391521420691982,
+    "joint_max_error_rad": 0.010621012098173677,
+    "jerk_rms_rad_s3": 1.9240575384833967,
+    "jerk_ref_rms_rad_s3": 1.251619522562779,
+    "max_tilt_deg": 1.5952752886140866,
+    "max_tilt_est_deg": 1.595275288625283,
+    "attitude_est_error_deg": 1.3623990824385146e-11,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 25.321558162853098,
+    "peak_torque_frac": 0.4431379155093226,
+    "base_z_start_m": 0.27651677170555494,
+    "base_z_min_m": 0.27643292867906016,
+    "base_z_end_m": 0.27648746571062116,
+    "max_foot_slip_m": 0.0065559695718935065,
+    "foot_rms_error_m": 0.0015363896400407263
+   },
+   "ext_reached": 0.7677483953197395,
+   "ext_peak": 0.772832773379466,
+   "min_com_margin_m": 0.06921019440621737
+  },
+  {
+   "seed": 1007,
+   "friction_scale": 0.5356124687304429,
+   "payload_kg": 1.223970517766915,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 4.503999999999671,
+    "joint_rms_error_rad": 0.003663535334274967,
+    "joint_max_error_rad": 0.011322030424365526,
+    "jerk_rms_rad_s3": 1.9637027317097522,
+    "jerk_ref_rms_rad_s3": 1.258149042980689,
+    "max_tilt_deg": 1.4241308673250006,
+    "max_tilt_est_deg": 1.4241308673234647,
+    "attitude_est_error_deg": 1.0096812275151024e-11,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 27.867822546301042,
+    "peak_torque_frac": 0.4796237098201318,
+    "base_z_start_m": 0.279797132386415,
+    "base_z_min_m": 0.2789402564598825,
+    "base_z_end_m": 0.2797618787604831,
+    "max_foot_slip_m": 0.006116642518992294,
+    "foot_rms_error_m": 0.001435468143744058
+   },
+   "ext_reached": 0.7776565412239963,
+   "ext_peak": 0.8019169090928537,
+   "min_com_margin_m": 0.06506289521262079
+  },
+  {
+   "seed": 1008,
+   "friction_scale": 0.5836263745273094,
+   "payload_kg": 1.2195761215931689,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 4.503999999999671,
+    "joint_rms_error_rad": 0.003704242519346999,
+    "joint_max_error_rad": 0.011745479084151467,
+    "jerk_rms_rad_s3": 2.186434359338131,
+    "jerk_ref_rms_rad_s3": 1.3063621132997472,
+    "max_tilt_deg": 2.08612641582979,
+    "max_tilt_est_deg": 2.0861264158336343,
+    "attitude_est_error_deg": 4.362732397567015e-12,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 33.2963823461845,
+    "peak_torque_frac": 0.5422764461512583,
+    "base_z_start_m": 0.26555135697505255,
+    "base_z_min_m": 0.26355348733482803,
+    "base_z_end_m": 0.2655993426812943,
+    "max_foot_slip_m": 0.00627728768171896,
+    "foot_rms_error_m": 0.00138939882152997
+   },
+   "ext_reached": 0.7613450383030137,
+   "ext_peak": 0.7691691948129841,
+   "min_com_margin_m": 0.049803584354221546
+  },
+  {
+   "seed": 1009,
+   "friction_scale": 0.5282502310267196,
+   "payload_kg": 0.49037338150929266,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 4.503999999999671,
+    "joint_rms_error_rad": 0.003859137989838757,
+    "joint_max_error_rad": 0.012055734538036433,
+    "jerk_rms_rad_s3": 2.174482272314095,
+    "jerk_ref_rms_rad_s3": 1.2415753852518367,
+    "max_tilt_deg": 1.7077024951048279,
+    "max_tilt_est_deg": 1.7077024951112316,
+    "attitude_est_error_deg": 2.1285417872718426e-11,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 26.379475463711323,
+    "peak_torque_frac": 0.45997418462279943,
+    "base_z_start_m": 0.2802702686601431,
+    "base_z_min_m": 0.27726444947432827,
+    "base_z_end_m": 0.28019985943935344,
+    "max_foot_slip_m": 0.006434248661037638,
+    "foot_rms_error_m": 0.0014878372197638444
+   },
+   "ext_reached": 0.7762213016018642,
+   "ext_peak": 0.7937920652325486,
+   "min_com_margin_m": 0.06474738891889417
+  }
+ ],
+ "details": {
+  "feasibility": {
+   "too_far": [
+    {
+     "check": "reachable",
+     "value": 0.023580435292849145,
+     "t": 1.492
+    },
+    {
+     "check": "stance_slip",
+     "value": 0.01656170790729338,
+     "t": 2.0
+    },
+    {
+     "check": "com_margin",
+     "value": -0.07044142570182663,
+     "t": 1.57
+    },
+    {
+     "check": "grf",
+     "value": 0.14023302572538582,
+     "t": 1.49
+    },
+    {
+     "check": "torque",
+     "value": 2.36665029696437,
+     "t": 1.49
+    }
+   ],
+   "nominal_worst": {
+    "joint_limit": -0.6889188389312114,
+    "joint_speed": 0.019299674858909557,
+    "reachable": 0.0,
+    "stance_slip": 4.267819491405975e-08,
+    "touchdown": 0.0,
+    "self_collision": 0.0,
+    "body_ground": 0.0,
+    "com_margin": 0.04822196542383165,
+    "grf": 0.001126869650079724,
+    "torque": 0.45021550004497324
+   },
+   "nominal_ok": true
+  }
+ },
+ "command": "python s13_posture-and-gestures/run.py PB06 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 126.7,
+ "load_avg_1min": 12.5,
+ "date": "2026-11-30",
+ "library": "skills/library/stretch_front_legs.json"
+}

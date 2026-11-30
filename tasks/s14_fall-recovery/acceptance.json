@@ -1,0 +1,1108 @@
+{
+ "_about": "Thresholds, seeds and conditions per task of stage 14, written before the held-out runs and frozen by them (acceptance.lock.json). Each check compares one key of results/<id>.json \"measured\" with max (value <= x), min (value >= x) or equals; a measured value is the worst seed of the split. Tuning seeds may be run any number of times while developing; held-out seeds are run for acceptance only. Once a task is frozen, any change to its entry or to task_<id>.py is refused on the held-out split until \"changes\" holds {id, old_hash, date, change, reason}. A threshold below was derived from physics, the module numbers or the curriculum spec (see basis) and not from a tuning run.",
+ "FR01": {
+  "title": "Detect excessive body tilt",
+  "checks": {
+   "sample_accuracy": {
+    "min": 0.98
+   },
+   "rms_estimate_error_deg": {
+    "max": 3.0
+   },
+   "crossing_latency_max_s": {
+    "max": 0.08
+   },
+   "n_missed": {
+    "equals": 0
+   },
+   "n_false_alarms": {
+    "equals": 0
+   },
+   "trot_max_tilt_deg": {
+    "max": 12.0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "Excessive tilt = true tilt above 30 deg (a trot stays below 12 deg: trot_max_tilt_deg checks the scenario; 30 deg is 18 deg above it and 15 deg below the 45 deg posture boundary of scenes.true_posture). Tilt from the accelerometer at rest: u = f/|f|, tilt = arccos(u_z); the per-axis bias sd of 0.1 m/s^2 (module 15 B0_SD) is 0.58 deg, and a gyro bias of 5 mrad/s integrated over the 1 s correction time constant is 0.29 deg, so the static error is below 2 deg at 3 sigma; 3 deg RMS leaves room for the acceleration of a tip-over (the specific force departs from g). Samples within 3 deg of the 30 deg threshold are not scored (sensor error band), the rest must be right 98 % of the time: at 250 Hz a trial has about 1000 samples and the only expected errors are at the crossing. Latency 0.08 s: a tip rotates at most about 2 rad/s near 30 deg, so 0.08 s is 9 deg of motion; the detector must not add more than that. Scenarios per seed: slow tip (ramped torque on the base), fast tip (pulse), trot, stand, crouch. A missed tip or any alarm in trot, stand or crouch fails the task."
+ },
+ "FR02": {
+  "title": "Detect loss of normal foot contact",
+  "checks": {
+   "accuracy_min": {
+    "min": 0.92
+   },
+   "accuracy_mean": {
+    "min": 0.96
+   },
+   "events_missed": {
+    "equals": 0
+   },
+   "false_alarms": {
+    "equals": 0
+   },
+   "latency_max_s": {
+    "max": 0.1
+   },
+   "latency_min_s": {
+    "min": -0.1
+   },
+   "tip_min_peak_tilt_deg": {
+    "min": 30.0
+   },
+   "tip_events_min": {
+    "min": 1
+   },
+   "drop_events_min": {
+    "min": 1
+   },
+   "trot_min_base_z_m": {
+    "min": 0.2
+   },
+   "schedule_free_alarms_min": {
+    "min": 1
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "Per (foot, 2 ms sample) state against the geometric contact of MuJoCo. The detector is module 06 (15-sample moving average, hysteresis 3.5 N on and 1.0 N off, force noise sd 3 N): its group delay is 7 samples = 14 ms, and each stance-swing transition misreads for about that long plus the rise time of the force. A trot foot makes two transitions per 0.4 to 0.5 s cycle, so about 2 x 14 ms / 0.45 s = 6 % of its samples are late: the worst run (trot) must stay above 0.92 and the mean over trot, tip and drop above 0.96. A required foot (scheduled stance, 60 ms after touchdown to 30 ms before lift-off) that reads off for 10 samples (20 ms) raises the alarm; latency = alarm edge minus the truth loss start must lie in [-0.10, 0.10] s (the scoring window is 100 ms early to 300 ms late; the filter and the 20 ms confirmation add about 35 ms). No missed event and no false alarm in 3 scenarios x seeds: trot (feet leave the floor by design), tip, drop. Scenario validity: the tip must reach 30 deg, trot must keep the base above 0.20 m, and the same monitor without the gait schedule must alarm in the trot (it is the control that shows why the schedule is needed)."
+ },
+ "FR03": {
+  "title": "Distinguish crouching from falling",
+  "checks": {
+   "crouch_trials_per_seed": {
+    "min": 5.0
+   },
+   "n_false_alarms": {
+    "equals": 0
+   },
+   "fall_detection_rate": {
+    "equals": 1.0
+   },
+   "alarm_latency_max_s": {
+    "max": 0.2
+   },
+   "max_crouch_tilt_deg": {
+    "max": 15.0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "Crouch trials per seed: nominal crouch and rise, fast crouch, play bow, lying down, a bump the robot survives (5 per seed, 50 on the 10 held-out seeds): a false alarm is any alarm, so the rate must be 0 of 50 (a rate of 0 of 50 bounds the true rate below 6 % at 95 % confidence). Fall trials per seed: limp collapse of all legs, of the rear legs, of the front legs, shoves from four directions: all must be detected. Latency: a limp collapse from the 0.288 m standing height to the 0.077 m lying height takes at least sqrt(2 x 0.211 / 9.81) = 0.207 s, so an alarm in 0.20 s of the motors going off or the shove starting is raised before the body arrives; that makes the alarm useful (the reflex can still act). Crouches keep the tilt below 15 deg (the play bow pitches about 10 deg); max_crouch_tilt_deg checks the scenario."
+ },
+ "FR04": {
+  "title": "Detect a completed fall",
+  "checks": {
+   "trials_per_seed": {
+    "min": 5.0
+   },
+   "falls_per_seed": {
+    "min": 1.0
+   },
+   "detection_rate": {
+    "equals": 1.0
+   },
+   "n_false_alarms": {
+    "equals": 0
+   },
+   "n_premature": {
+    "equals": 0
+   },
+   "max_latency_s": {
+    "max": 0.4
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "Latency = detection time minus the true rest time (last time base speed exceeds 0.02 m/s or angular speed 0.2 rad/s). The detector needs the gyro below 0.05 rad/s (bias sd 5 mrad/s, noise 1.6 mrad/s at 250 Hz) and | |f| - g | below 0.3 m/s^2 (bias sd 0.1) for 0.20 s, so the smallest latency is 0.20 s; 0.40 s allows the rest threshold lag and one more dwell. 5 kinds per seed (fall, stumble, stand, crouch, trot; trials_per_seed at least 5); every trial that ends not standing must be detected (falls_per_seed at least 1 shows the pushes did topple the robot), nothing that ends standing may raise the alarm, and a detection before the true rest is \"premature\" and also fails."
+ },
+ "FR05": {
+  "title": "Classify prone, side and inverted postures",
+  "checks": {
+   "accuracy": {
+    "min": 0.98
+   },
+   "fall_confusions": {
+    "equals": 0
+   },
+   "fall_called_standing": {
+    "equals": 0
+   },
+   "min_class_recall": {
+    "min": 0.9
+   },
+   "min_gravity_margin_deg": {
+    "min": 20.0
+   },
+   "max_latency_s": {
+    "max": 0.45
+   },
+   "tumble_accuracy": {
+    "min": 0.95
+   },
+   "tumble_premature": {
+    "equals": 0
+   },
+   "tumble_unrested": {
+    "max": 1
+   },
+   "accel_only_cannot_separate_standing": {
+    "equals": true
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "Specific force at rest f = R^T (0, 0, g) = g u, so the accelerometer returns the world up axis in body axes, u = f / |f|. The classes are cones of the body z axis about up and down (45 deg half angle, scenes.true_posture) and the sign of u_y on the sides. The per-axis accelerometer bias sd is 0.1 m/s^2 (module 15 B0_SD), 0.6 deg of tilt, so a pose more than 20 deg from a cone boundary cannot be misread: the three fallen postures lie 39 to 45 deg from the nearest boundary. Accuracy 0.98 = at most one error in 50 trials (10 seeds x 5 classes); the two confusion counts must be 0 because the recovery for each fallen posture is different and a fall labelled standing would be left lying. Standing and prone both give u_z ~ 1, so they are separated by the foot height from the encoders (0.288 m standing, 0.077 m prone, threshold 0.20 m); accel_only_cannot_separate_standing records that the accelerometer alone makes the standing-to-prone separation impossible (all standing trials read upright). Latency 0.45 s = the 0.30 s still window + 0.15 s of the 1.0 s stream before the first update that satisfies it at 250 Hz. Tumble set: 3 drops per seed from 0.30 m with random orientation and joint angles; the label must not be committed before the robot has come to rest in a different posture (premature = 0) and at most one drop per split may fail to come to rest in 4 s."
+ },
+ "FR06": {
+  "title": "Interrupt locomotion following a fall (command arbitration)",
+  "checks": {
+   "fall_interrupted_rate": {
+    "min": 1.0
+   },
+   "max_latency_s": {
+    "max": 0.1
+   },
+   "n_false_interrupts": {
+    "equals": 0
+   },
+   "walk_command_accept_rate": {
+    "min": 0.99
+   },
+   "nav_rejected_rate": {
+    "min": 1.0
+   },
+   "nav_accepted_while_latched": {
+    "equals": 0
+   },
+   "gait_torque_ticks_while_latched": {
+    "equals": 0
+   },
+   "max_gait_command_while_latched": {
+    "max": 0.0
+   },
+   "max_settle_s": {
+    "max": 2.0
+   },
+   "peak_torque_frac_latched": {
+    "max": 0.9
+   },
+   "rearm_early_accepts": {
+    "equals": 0
+   },
+   "rearm_min_delay_s": {
+    "min": 1.0
+   },
+   "rearm_max_delay_s": {
+    "max": 3.0
+   },
+   "rearm_walk_ok": {
+    "equals": true
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "The gait takes the torques away within 0.10 s of the true tilt passing 45 deg (onset): a fall from 45 deg to the floor takes at least 0.2 s, so 0.10 s leaves half of it for the reflex; the monitor predicts 0.10 s ahead, so a negative latency is allowed. A shove the robot survives and a clean walk (straight, turn, sidestep) must never be interrupted, and every walking command must reach the gait (accept rate at least 0.99). While latched, no navigator command is accepted, no gait torque is produced and the commanded gait velocity is exactly 0. The reflex is a damped joint hold: its peak torque stays under 0.9 of the limit and the robot is at rest within 2.0 s of the takeover (0.21 s free fall + settling). Re-arm: the gait is released only after the robot has stood for rearm_s = 1.0 s (rearm_min_delay at least 1.0 s), at most 3.0 s after the recovery starts (1 s + the 0.4 s time constant of the tilt filter to bring a 90 deg estimate under 5 deg: 0.4 ln(90/5) = 1.2 s, rounded up with 0.8 s margin); the walk then continues 2 s without a second interruption."
+ },
+ "FR07": {
+  "title": "Recover from a belly-down posture",
+  "checks": {
+   "success_rate": {
+    "equals": 1.0
+   },
+   "final_height_m": {
+    "min": 0.27
+   },
+   "final_tilt_deg": {
+    "max": 5.0
+   },
+   "final_min_foot_force_N": {
+    "min": 12.0
+   },
+   "final_speed_ms": {
+    "max": 0.05
+   },
+   "hold_max_tilt_deg": {
+    "max": 5.0
+   },
+   "recovery_s": {
+    "max": 6.0
+   },
+   "peak_torque_frac": {
+    "max": 0.8
+   },
+   "n_refalls": {
+    "equals": 0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "Standing = the motionlab.standing predicate (four feet above 12 N, tilt below 5 deg, base speed below 0.05 m/s) plus a base height of at least 0.27 m (nominal 0.288 m, scenes.STAND_Z 0.20 m is the lying/standing boundary; 0.27 m allows the 0.03 rad joint offsets, about 15 mm). Start: scenes.fallen(seed, \"prone\"), legs folded (Q_LIE), base 0.077 m high. Statics: the weight is 15.61 kg x 9.81 = 153.1 N, 38.3 N per foot; at Q_STAND the foot is 0.167 m in front of the knee, so the knee torque is 38.3 x 0.167 = 6.4 N m (0.14 of the 45.43 N m limit); at the folded posture 0.205 m, 7.9 N m (0.17). Quasi-static standing needs under 0.2 of the limit and 0.8 leaves room for the dynamic part of a 2 s quintic. recovery_s: 2 s lie-to-stand plan, 1 s hold, 3 s margin for the gate. hold_max_tilt_deg: after done, 3 s more of standing with joint control must keep the tilt below 5 deg (stable standing, not a passage through the standing pose)."
+ },
+ "FR08": {
+  "title": "Recover from the left side",
+  "checks": {
+   "success_rate": {
+    "equals": 1.0
+   },
+   "final_height_m": {
+    "min": 0.27
+   },
+   "final_tilt_deg": {
+    "max": 5.0
+   },
+   "final_min_foot_force_N": {
+    "min": 12.0
+   },
+   "final_speed_ms": {
+    "max": 0.05
+   },
+   "recovery_s": {
+    "max": 8.0
+   },
+   "max_joint_speed_frac": {
+    "max": 0.8
+   },
+   "drift_m": {
+    "max": 0.8
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "Standing = the motionlab.standing predicate (four feet above 12 N, tilt below 5 deg, base speed below 0.05 m/s) plus a base height of at least 0.27 m (nominal 0.288 m, scenes.STAND_Z 0.20 m is the lying/standing boundary; 0.27 m allows the 0.03 rad joint offsets, about 15 mm). Roll criterion: the trunk is a box 0.376 x 0.094 x 0.114 m (MuJoCo geom half sizes 0.188, 0.047, 0.057) of 7.33 kg; the four legs weigh 4 x 2.07 = 8.28 kg, 0.53 of 15.61 kg. Lying on its left side the centre of mass is 0.057 m above the floor edge it must cross to fall belly-down, so the legs must move the centre of mass 0.057 m toward the belly side: a mass-weighted leg displacement of 0.057 / 0.53 = 0.108 m, and a torque of 153.1 x 0.057 = 8.7 N m about the edge; this needs little joint torque, so the roll is a geometry problem (reach and collision), not a torque problem. Total time 8.0 s = the skill timeout (T_MAX); joint speed under 0.8 of QD_MAX (module 04); drift under 0.8 m, about two trunk lengths (0.376 m each)."
+ },
+ "FR09": {
+  "title": "Recover from the right side",
+  "checks": {
+   "success_rate": {
+    "equals": 1.0
+   },
+   "final_height_m": {
+    "min": 0.27
+   },
+   "final_tilt_deg": {
+    "max": 5.0
+   },
+   "final_min_foot_force_N": {
+    "min": 12.0
+   },
+   "final_speed_ms": {
+    "max": 0.05
+   },
+   "recovery_s": {
+    "max": 8.0
+   },
+   "max_joint_speed_frac": {
+    "max": 0.8
+   },
+   "drift_m": {
+    "max": 0.8
+   },
+   "mirror_time_diff_s": {
+    "max": 1.0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "Same checks as FR08 on scenes.fallen(seed, \"right\"). The skill is the left-side skill mirrored (motionlab.mirror: the hip angles change sign, thigh and calf keep theirs). The robot is left-right symmetric apart from the seed-drawn payload, friction and joint offsets, which are identical in a left and a right trial of the same seed, so the mean recovery times must agree: mirror_time_diff_s = |mean time right - mean time left| at most 1.0 s (one third of the 3 s stand-up part). A larger difference means the mirrored skill is not the mirror of the original. Standing = the motionlab.standing predicate (four feet above 12 N, tilt below 5 deg, base speed below 0.05 m/s) plus a base height of at least 0.27 m (nominal 0.288 m, scenes.STAND_Z 0.20 m is the lying/standing boundary; 0.27 m allows the 0.03 rad joint offsets, about 15 mm)."
+ },
+ "FR10": {
+  "title": "Recover from a back-down posture (self-righting)",
+  "checks": {
+   "success_rate": {
+    "equals": 1.0
+   },
+   "final_height_m": {
+    "min": 0.27
+   },
+   "final_tilt_deg": {
+    "max": 5.0
+   },
+   "final_min_foot_force_N": {
+    "min": 12.0
+   },
+   "final_speed_ms": {
+    "max": 0.05
+   },
+   "recovery_s": {
+    "max": 15.0
+   },
+   "max_joint_speed_frac": {
+    "max": 0.9
+   },
+   "n_joint_limit_violations": {
+    "equals": 0
+   },
+   "start_all_inverted": {
+    "equals": true
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "Standing = the motionlab.standing predicate (four feet above 12 N, tilt below 5 deg, base speed below 0.05 m/s) plus a base height of at least 0.27 m (nominal 0.288 m, scenes.STAND_Z 0.20 m is the lying/standing boundary; 0.27 m allows the 0.03 rad joint offsets, about 15 mm). Start: scenes.fallen(seed, \"inverted\"), true tilt above 135 deg. Roll criterion as FR08 with the half width 0.047 m in place of the half height: the legs must move the centre of mass 0.047 m sideways, a mass-weighted displacement of 0.047 / 0.53 = 0.089 m, after which the robot lies on its side and FR08 or FR09 applies; the legs start pointing up and must swing through the hip abduction range (about +-1.05 rad). Two rolls and a stand-up: 15 s = two 4.5 s side recoveries (the FR08 time at the tuning seeds) plus 6 s for the first half turn. Joint speed under 0.9 of the limit; no joint may touch its range limit (n_joint_limit_violations = 0), because the legs reach through large angles. start_all_inverted guards the scenario."
+ },
+ "FR11": {
+  "title": "Recover from randomised joint configurations",
+  "checks": {
+   "success_rate": {
+    "min": 0.9
+   },
+   "classification_correct_rate": {
+    "min": 0.98
+   },
+   "n_unsafe_stops": {
+    "equals": 0
+   },
+   "recovery_s": {
+    "max": 20.0
+   },
+   "n_not_at_rest_starts": {
+    "max": 2
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019,
+   1020,
+   1021,
+   1022,
+   1023,
+   1024,
+   1025,
+   1026,
+   1027,
+   1028,
+   1029,
+   1030,
+   1031,
+   1032,
+   1033,
+   1034,
+   1035,
+   1036,
+   1037,
+   1038,
+   1039,
+   1040,
+   1041,
+   1042,
+   1043,
+   1044,
+   1045,
+   1046,
+   1047,
+   1048,
+   1049
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "Start: scenes.random_fallen: a uniformly random orientation and joint angles uniform inside 0.9 of the joint ranges, dropped and settled. 50 held-out seeds, so the success rate has a resolution of 2 %. Hypothesis: the stage 14 skills cover every orientation class (the 45 deg cones of true_posture partition the sphere) so at least 90 % succeed; refuted if 44 or fewer of 50 succeed. A failure is allowed only as a safe stop (FR12): n_unsafe_stops counts failures that ended with a joint at its limit, a torque at the limit for over 1 s, or the robot not at rest, and must be 0. The posture class from FR05 must match the true class in 98 % of starts (one error in 50 allowed). At most 2 starts may fail to come to rest in 3 s (the drop settles on a leg), because those have no resting posture to classify. 20 s covers the 15 s of FR10 plus the classification window."
+ },
+ "FR12": {
+  "title": "Detect an obstructed recovery (safe failure)",
+  "checks": {
+   "detection_rate": {
+    "equals": 1.0
+   },
+   "n_false_aborts": {
+    "equals": 0
+   },
+   "detect_latency_max_s": {
+    "max": 6.0
+   },
+   "peak_torque_frac": {
+    "max": 0.9
+   },
+   "n_joint_limit_violations": {
+    "equals": 0
+   },
+   "final_joint_speed_max_radps": {
+    "max": 0.1
+   },
+   "reports_failure": {
+    "equals": true
+   },
+   "retries_max": {
+    "max": 1
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "Scenes: scenes.fallen(seed, \"left\", blocker=True) with the 0.8 x 0.2 x 0.30 m box of scenes.BLOCKER placed 0.35 m from the base on the side the roll goes to and made immovable (mass 1000 kg), and the same start without the box. Detection = the skill aborts with the reason \"obstructed\" in at most 6.0 s: the unobstructed roll completes in 4.5 s (FR08 tuning), so a roll that has not produced a tilt change of 20 deg within 3 s is stalled; the monitor adds one retry (at most 1) and then stops, which is 6 s. The unobstructed trials must never abort (n_false_aborts = 0). A safe failure means the robot ends at rest with the joints in a damped hold (joint speed below 0.1 rad/s), no joint at its limit, torque never above 0.9 of the limit (no motor stall), and the status is reported to the caller (reports_failure)."
+ },
+ "FR13": {
+  "title": "Recover on a mildly inclined surface",
+  "checks": {
+   "success_rate": {
+    "equals": 1.0
+   },
+   "final_height_m": {
+    "min": 0.27
+   },
+   "final_tilt_to_slope_deg": {
+    "max": 5.0
+   },
+   "final_min_foot_force_N": {
+    "min": 12.0
+   },
+   "final_speed_ms": {
+    "max": 0.05
+   },
+   "max_slide_m": {
+    "max": 0.5
+   },
+   "slope_error_deg": {
+    "max": 0.5
+   },
+   "n_refalls": {
+    "equals": 0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "Slope 10 deg (scenes.tilt_floor), uphill direction random relative to the heading, seeds draw friction 0.5 to 1.0 of nominal. The contact friction of a foot-floor pair is the larger of the two (floor 1.0, foot 0.8, both scaled by the seed): 0.5 at the lowest scale, and standing on a slope needs tan(alpha) <= mu: 26.6 deg (inscribed pyramid mu/sqrt(2) = 0.354: 19.5 deg). 10 deg is tan = 0.176, half of the pyramid limit, so a stand is feasible; the stance polygon tips at tan(alpha) = 0.14 / 0.288 = 0.49, 26 deg. Final tilt is measured against the slope normal (5 deg as in standing). Slide: the base may move at most 0.5 m along the surface during the recovery. slope_error_deg guards the scene (the floor must be within 0.5 deg of 10 deg)."
+ },
+ "FR14": {
+  "title": "Recover after an external disturbance (repeatability)",
+  "checks": {
+   "min_success_rate_per_start": {
+    "min": 0.9
+   },
+   "recovery_time_sd_s": {
+    "max": 1.0
+   },
+   "min_impulse_Ns": {
+    "min": 10.0
+   },
+   "n_unsafe": {
+    "equals": 0
+   },
+   "max_peak_torque_frac": {
+    "max": 0.95
+   },
+   "n_starts": {
+    "min": 5
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "Five fixed starts (scenes.fallen with seeds 1000 to 1004), each repeated 10 times with a push on the base during the recovery: direction, time (uniform over the first 4 s) and magnitude (60 N for 0.2 s, 12 N s, 0.77 m/s if the robot were free) drawn from an independent stream per repeat; sensor noise differs per repeat. Repeatability = per start at least 9 of 10 repeats succeed and the standard deviation of the recovery time over the successful repeats is at most 1.0 s (a third of the 3 s stand-up phase). The applied impulse must be at least 10 N s in every repeat (min_impulse_Ns): a push that did nothing proves nothing. No repeat may end unsafe (joint at a limit, torque at the limit for over 1 s, robot moving) and peak torque stays below 0.95."
+ },
+ "FR15": {
+  "title": "Reinitialise locomotion after recovery (walking capability)",
+  "checks": {
+   "success_rate": {
+    "equals": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "gate_refused_while_down": {
+    "equals": true
+   },
+   "handover_tilt_deg": {
+    "max": 5.0
+   },
+   "handover_height_m": {
+    "min": 0.26
+   },
+   "handover_speed_mps": {
+    "max": 0.05
+   },
+   "time_to_engage_s": {
+    "max": 6.0
+   },
+   "fwd_speed_err_mps": {
+    "max": 0.05
+   },
+   "fwd_cross_speed_mps": {
+    "max": 0.05
+   },
+   "arc_yaw_rate_err_radps": {
+    "max": 0.1
+   },
+   "arc_speed_err_mps": {
+    "max": 0.05
+   },
+   "lat_speed_err_mps": {
+    "max": 0.05
+   },
+   "fwd_yaw_drift_deg": {
+    "max": 10.0
+   },
+   "fwd_lateral_drift_m": {
+    "max": 0.25
+   },
+   "max_tilt_deg": {
+    "max": 15.0
+   },
+   "min_base_height_m": {
+    "min": 0.22
+   },
+   "stop_speed_mps": {
+    "max": 0.05
+   },
+   "torque_saturation_frac": {
+    "max": 0.05
+   },
+   "contact_agreement": {
+    "min": 0.85
+   },
+   "min_steps_per_foot": {
+    "min": 5
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "After the get-up (2 s quintic, joint PD) and the module 09 balance stand, a gate (motionlab.standing and a base height of at least 0.26 m, held 0.3 s) starts a NEW module 09 controller. Hand-over state: tilt below 5 deg, height at least 0.26 m (0.288 nominal), speed below 0.05 m/s. Engagement within 6.0 s of the start of the get-up (2 s + up to 3 s of gate wait + 0.3 s hold + margin). Walking test after the hand-over: 4 s forward at 0.4 m/s, 3 s arc (0.2 m/s, 0.6 rad/s), 3 s sideways at 0.2 m/s, 2 s stop, each measured over its last 1.5 s. The tolerances are module 09 validate.py thresholds: speed error 0.05 m/s (trot), yaw rate error 0.1 rad/s (module 09 sweep), torque saturation 0.05 (module 09 reports 0.0). Yaw drift 10 deg and lateral drift 0.25 m over the 1.6 m forward leg (9 deg of heading). Tilt below 15 deg, base height above 0.22 m (a trot at 0.288 m oscillates by a few mm; 0.22 m is the 0.20 m lying/standing boundary of scenes.STAND_Z plus 0.02 m). Contact agreement: the measured foot contact must agree with the gait schedule for 85 % of samples (module 09 phases, 60 ms touchdown lag at a 0.4 s cycle = 15 %). At least 5 steps per foot in the first 4 s forward leg (gait frequency about 2 Hz)."
+ },
+ "FR16": {
+  "title": "Reassess localisation after recovery (estimator consistency)",
+  "checks": {
+   "ate_post_m": {
+    "max": 0.15
+   },
+   "yaw_error_post_deg": {
+    "max": 5.0
+   },
+   "nees_pos_mean": {
+    "max": 6.0
+   },
+   "nees_over_bound_frac": {
+    "max": 0.05
+   },
+   "naive_nees_pos_mean": {
+    "min": 20.0
+   },
+   "relocalised_all": {
+    "equals": true
+   },
+   "reassess_time_max_s": {
+    "max": 5.0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "MuJoCo, module 11 InEKF with leg odometry (module 15 Bridge, estimator \"inekf\"), the module 15 box world and start. A shove at a random time during the walk topples the robot; it recovers (FR07 to FR10 skills, chosen by FR05); the filter is reassessed: orientation re-initialised from gravity, position and yaw covariance inflated by the dead-reckoning growth over the fall, and position and yaw re-localised against the known map (module 13 scan-to-map matching of the module 15 lidar). Consistency: NEES = e^T P^-1 e of the 3-D position error. For a consistent filter E[NEES] = 3 (chi-square, 3 dof); mean at most 6 (2 x), and at most 5 % of samples above the 95 % bound 7.81 (so over_bound_frac under 0.05 is the expected rate of a consistent filter). Accuracy: ATE of the 10 s after reassessment at most 0.15 m (the module 15 goal tolerance), yaw within 5 deg. The control run without reassessment (naive: the filter keeps running through the fall and the recovery) must be inconsistent (mean NEES at least 20, 3.3 times the limit of 6 on the reassessed filter): this is the prediction that a fall breaks the filter; if the naive filter is already consistent the task has nothing to fix. Reassess time: 5 s from standing to a pose fix."
+ },
+ "FR17": {
+  "title": "Resume an interrupted navigation mission",
+  "checks": {
+   "mission_completion_rate": {
+    "equals": 1.0
+   },
+   "final_goal_error_m": {
+    "max": 0.3
+   },
+   "n_collisions": {
+    "equals": 0
+   },
+   "resume_delay_max_s": {
+    "max": 30.0
+   },
+   "path_length_ratio_max": {
+    "max": 1.5
+   },
+   "all_interrupted": {
+    "equals": true
+   },
+   "naive_goal_error_m_min": {
+    "min": 0.5
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.05,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 3.0,
+   "drop_gap_m": 0.005
+  },
+  "basis": "The module 15 box mission (world 4 m x 1 m, box at (2.0, 0.3), start (0, 0), goal (4, 0)) in MuJoCo with module 11 InEKF state estimation and module 15 Navigator; the ROS bridge is not used. A shove at 8 s into the mission topples the robot (all seeds must fall: all_interrupted). Chain: FR04 detection, FR06 interruption, FR05 classification, recovery skill, FR15 re-initialisation, FR16 reassessment, then Navigator re-plans from the estimated pose to the original goal. Completion: the true base within 0.30 m of the goal (module 15 tol 0.15 m on the estimate + 0.15 m of the FR16 ATE bound) with no collision with the box (the module 15 footprint clearance check). Resume delay (fall to first navigator command accepted) at most 30 s = 0.5 s detection + 15 s recovery (FR10 worst case) + 6 s FR15 + 5 s FR16 + 3.5 s margin. Path length at most 1.5 x the length of the same seed without a fall: the detour is the way back to the planned path. Prediction tested by the control: without FR16 the robot ends at least 0.5 m from the goal (naive_goal_error_m_min), so the reassessment is what lets the mission finish."
+ },
+ "changes": [
+  {
+   "id": "FR01",
+   "old_hash": "6f2b712d981bf7c0",
+   "date": "2026-11-30",
+   "change": "scenario in task_FR01.py only: start pose drawn from the perturbed_start stream; trot command ramped over 0.5 s. Estimator, thresholds, seeds and conditions unchanged.",
+   "reason": "The first held-out attempt stopped on seed 1000 before writing a result: the crouch of that seed was infeasible (body_ground) because the start pose came from an unrelated random stream, and a stepped trot command pitched the body to 13.2 deg, above the 12 deg that the trot_max_tilt_deg check assumes for a ramped command. Four trials of seed 1000 were printed before the stop (slow tip, fast tip, trot, stand), so that seed is partly seen; the result is reported with that disclosure."
+  }
+ ]
+}

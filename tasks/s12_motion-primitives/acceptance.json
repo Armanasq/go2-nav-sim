@@ -1,0 +1,853 @@
+{
+ "_about": "Thresholds, seeds and conditions per task of stage 12, written before any run of the task and frozen by the first held-out run (acceptance.lock.json). Each check compares one key of results/<id>.json 'measured' with max (value <= x), min (value >= x) or equals; a measured value is the worst seed of the split. Tuning seeds (0, 1, 2) may be run any number of times while developing; held-out seeds (1000 to 1009) are run for acceptance only and never overlap the tuning seeds. Once a task is frozen, any change to its entry, to task_<id>.py or to mp_common.py (pinned by each task file) is refused on the held-out split until 'changes' holds {id, old_hash (the frozen hash), date, change, reason}.",
+ "MP01": {
+  "title": "Save and restore a joint configuration",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "keyframe_roundtrip_error_rad": {
+    "max": 1e-06
+   },
+   "restore_joint_error_rad": {
+    "max": 0.02
+   },
+   "restore_height_error_m": {
+    "max": 0.005
+   },
+   "restore_stance_slip_m": {
+    "max": 0.005
+   },
+   "max_foot_slip_m": {
+    "max": 0.008
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "contact_consistency": {
+    "min": 0.99
+   },
+   "bad_file_rejected": {
+    "equals": true
+   },
+   "unknown_name_rejected": {
+    "equals": true
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "save_keyframes writes angles rounded to 6 decimals, so the largest round-trip error is 5e-7 rad; 1e-6 allows float noise. Restore: the robot is lowered 0.06 m with the feet planted (body_shift), the posture it reached is saved, and a joint-space quintic move of 1.2 s plus 0.5 s hold goes back to the saved standing posture. Joint error 0.02 rad after the hold: the worst joint maximum of EX01's held-out seeds (0.020 rad), which is the friction-band offset of module 07's computed torque at wn = 20 rad/s (EX01 failure analysis). Height 5 mm as EX01's return error. Stance slip 5 mm is the feasibility check's own limit (SLIP_TOL): the plan from a captured posture back to a captured posture must pass it, because both postures came from the same planted feet (README, pitfalls). Foot slip 8 mm and joint RMS 0.02 rad as EX01. A file with one missing angle must raise ValueError on load and a frame name that is not in the file must raise KeyError: the file is the trust boundary."
+ },
+ "MP02": {
+  "title": "Transition between two postures",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "plan_end_error_rad": {
+    "max": 1e-09
+   },
+   "plan_end_rates": {
+    "max": 1e-09
+   },
+   "speed_formula_error": {
+    "max": 0.001
+   },
+   "plan_stance_slip_m": {
+    "max": 0.005
+   },
+   "reach_joint_error_rad": {
+    "max": 0.02
+   },
+   "return_joint_error_rad": {
+    "max": 0.02
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "max_foot_slip_m": {
+    "max": 0.008
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "max_tilt_deg": {
+    "max": 4.0
+   },
+   "completion_s": {
+    "max": 3.6
+   },
+   "contact_consistency": {
+    "min": 0.99
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "Posture B is the nominal stand with the body moved (0.03, 0, -0.06) m and the feet planted (body_shift from the measured posture); the transition is a joint-space quintic from A to B in 1.5 s, 0.3 s hold, back in 1.5 s (3.3 s). A rest-to-rest quintic reaches q1 exactly with zero velocity and acceleration (skills/README.md 3.1): end error and end rates are float round-off, 1e-9. The peak joint speed of the plan must equal 1.875 max|dq| / T (relative error 1e-3, from sampling at 2 ms). Plan stance slip 5 mm is the check's limit. Measured joint errors 0.02 rad, RMS 0.02 rad, slip 8 mm, torque 0.6 as EX01 (0.0083 rad RMS, 4.9 mm, 0.24 on the 0.10 m crouch, which is a larger move). Tilt 4 deg: the start tilt from the 0.03 rad joint offsets reached 2.5 deg in EX01, and the 5 deg precondition of 'standing' bounds the start. Completion 3.6 s = 3.3 s plan plus 0.3 s to settle within 0.03 rad."
+ },
+ "MP03": {
+  "title": "Generate a smooth movement (cubic and quintic)",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "quintic_end_accel_rad_s2": {
+    "max": 1e-09
+   },
+   "cubic_accel_step_error": {
+    "max": 1e-06
+   },
+   "jerk_peak_ratio": {
+    "min": 20.0
+   },
+   "quintic_peak_vel_error": {
+    "max": 0.001
+   },
+   "quintic_peak_acc_error": {
+    "max": 0.001
+   },
+   "min_jerk_cost_gap": {
+    "min": -1e-09
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "max_foot_slip_m": {
+    "max": 0.008
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "Same A to B as MP02, T = 1.0 s, once with the cubic and once with the quintic time scaling, each placed between two holds so that the step in acceleration at the junction is visible in the sampled reference. Quintic: end acceleration is exactly 0 (1e-9). Cubic: s''(0) = 6, so the acceleration the plan starts with is 6 max|dq| / T^2 (relative error 1e-6). Peak jerk of the sampled reference: the cubic's acceleration step shows up as one 2 ms difference, 6 dq / T^2 / DT; the quintic's peak jerk is 60 dq / T^3 at most, so the ratio is T / (10 DT) = 50 for T = 1 s; 20 leaves a factor 2.5 for sampling and for the joint that does not move the most. Quintic peak speed 1.875 dq / T and peak acceleration 10 / sqrt(3) dq / T^2 reproduced to 1e-3 (skills/README.md 3.1). Minimum-jerk optimality (Flash and Hogan): for 40 random perturbations tau^3 (1 - tau)^3 (c0 + c1 tau + c2 tau^2) that keep the six boundary conditions, the integral of s'''^2 never falls below the quintic's: the difference is the integral of the perturbation's third derivative squared, >= 0, so the gap is >= -1e-9 numerically. Execution of both on the robot: joint RMS 0.02 rad, torque 0.6, slip 8 mm as EX01."
+ },
+ "MP04": {
+  "title": "Change movement duration (time scaling)",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "path_error_rad": {
+    "max": 0.0001
+   },
+   "speed_scaling_error": {
+    "max": 0.001
+   },
+   "accel_scaling_error": {
+    "max": 0.001
+   },
+   "torque_monotone": {
+    "equals": true
+   },
+   "torque_ratio_at_least_4": {
+    "equals": true
+   },
+   "completion_scaling_error_s": {
+    "max": 0.2
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "max_foot_slip_m": {
+    "max": 0.008
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "traj.scaled(k) with k = 0.5, 1, 2 of the MP02 move A to B (1.2 s). Same path: the scaled plan sampled at k t equals the original at t within the linear resampling error, (1/8) q'' h^2 with q'' up to 3 rad/s^2 and h = k DT: 1e-5 rad at k = 2; 1e-4 allows k = 2 with a larger Delta q. Velocity scales as 1/k and acceleration as 1/k^2 (chain rule, skills/README.md 3.1): relative error 1e-3 after resampling. Torque (feasibility check, module 07 inverse dynamics): tau = M(q) qdd + C(q, qd) qd + g(q); qdd and the Coriolis term scale by 1/k^2 and gravity does not, so the check's worst torque falls as k grows (monotone). With x = 1/k^2 the worst torque is f(x) = max over samples and joints of |g + x D|, a maximum of convex functions of x, hence convex, with f(0) = tau_g (the same plan at k = 6, where the dynamic part is 3 % of its k = 1 value). For a convex f the slope (f(x) - f(0)) / x does not decrease, so (tau(0.5) - tau_g) / (tau(1) - tau_g) = (f(4) - f(0)) / (f(1) - f(0)) is at least 4, with equality only when the same sample and joint give the maximum at both durations and g and D have the same sign there; nothing bounds it above. The check allows 3.96, the 1 % of slack for the different sampling of the scaled plans. Execution at the three durations: completion time differs by 1.5 x 1.2 s = 1.8 s between k = 2 and k = 0.5, within 0.2 s for the settling time. Joint RMS 0.02 rad, torque 0.6, slip 8 mm as EX01; k = 0.5 (0.6 s) is above the contact-limited minimum sqrt(5.774 dc / g) = 0.21 s for dc = 0.06 m."
+ },
+ "MP05": {
+  "title": "Move a foot along a straight line",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "plan_ik_residual_m": {
+    "max": 1e-06
+   },
+   "plan_line_deviation_m": {
+    "max": 1e-06
+   },
+   "plan_peak_speed_error": {
+    "max": 0.01
+   },
+   "plan_joint_jump_ratio": {
+    "max": 1.5
+   },
+   "unreachable_target_rejected": {
+    "equals": true
+   },
+   "line_deviation_m": {
+    "max": 0.01
+   },
+   "endpoint_error_m": {
+    "max": 0.01
+   },
+   "foot_rms_error_m": {
+    "max": 0.01
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "max_foot_slip_m": {
+    "max": 0.008
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "contact_consistency": {
+    "min": 0.99
+   },
+   "com_margin_m": {
+    "min": 0.02
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "FL foot: up 0.05 m in 0.8 s, forward 0.08 m on a straight line in 1.5 s, back to the start in 0.8 s, after com_shift. Closed-form IK (module 04) returns joint angles whose FK is the target to double precision: plan residual and distance to the line 1e-6 m. Peak foot speed of a quintic along a line of length L is 1.875 L / T (relative error 0.01 from finite differences of the plan). IK branch continuity: the largest joint step between two samples is at most 1.5 x max|qd| DT (a branch flip would be many times that). A target 0.40 m beyond the line's end is outside the leg's 0.426 m reach: the plan must be flagged unreachable and the check must fail on 'reachable'. Foot error 10 mm: EX01 measured a worst joint RMS error of 0.0083 rad and joint maximum 0.020 rad on its ten held-out seeds (stage_template/results/EX01.json); a foot error is J dq with column norms of about 0.3 m (thigh and calf are 0.213 m each), so one joint at the friction band moves the foot by about 2.5 mm and three joints add up to at most 7.5 mm; 10 mm leaves 2.5 mm for the soft contact. Skill sequence com_shift, gesture, return_to_stand: the swing foot is lifted only after the CoM sits 40 mm inside the triangle of the other three feet (skills/README.md section 4; the check's limit is 20 mm, so com_margin_m min 0.02). Slip 8 mm and torque 0.6 as EX01 (the same controller and the same 22 mm foot sphere); the lift in skills/README.md peaked at 0.26 to 0.30 of the torque limit and slipped 0.3 mm. Contact consistency 0.99: module 06 must see the lifted foot leave and touch the floor when the plan says so, with 0.01 for the 2 samples of delay at each of the two transitions in 2 s of samples. Endpoint error 10 mm: the same bound at the sample where the reference stops, where the speed is zero."
+ },
+ "MP06": {
+  "title": "Move a foot along a circle",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "plan_radius_error_m": {
+    "max": 1e-06
+   },
+   "plan_peak_accel_error": {
+    "max": 0.02
+   },
+   "plan_joint_jump_ratio": {
+    "max": 1.5
+   },
+   "radial_error_m": {
+    "max": 0.01
+   },
+   "plane_error_m": {
+    "max": 0.01
+   },
+   "closure_error_m": {
+    "max": 0.01
+   },
+   "foot_rms_error_m": {
+    "max": 0.01
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "max_foot_slip_m": {
+    "max": 0.008
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "contact_consistency": {
+    "min": 0.99
+   },
+   "com_margin_m": {
+    "min": 0.02
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "FL foot, one turn of radius 0.03 m in the sagittal plane, T = 2.0 s, at 0.05 m above the floor (lowest point 0.02 m above), after com_shift. Plan: every sample at distance r from the centre (1e-6 m). Acceleration of a point on a circle moved by a quintic s(tau): |p-ddot| = (2 pi r / T^2) sqrt(s''^2 + (2 pi s'^2)^2) (derivation in the README); the peak of the plan's finite-difference acceleration matches the formula within 2 %. Foot error 10 mm: EX01 measured a worst joint RMS error of 0.0083 rad and joint maximum 0.020 rad on its ten held-out seeds (stage_template/results/EX01.json); a foot error is J dq with column norms of about 0.3 m (thigh and calf are 0.213 m each), so one joint at the friction band moves the foot by about 2.5 mm and three joints add up to at most 7.5 mm; 10 mm leaves 2.5 mm for the soft contact. Radial error, plane (y) error and closure are bounded by the same 10 mm. Skill sequence com_shift, gesture, return_to_stand: the swing foot is lifted only after the CoM sits 40 mm inside the triangle of the other three feet (skills/README.md section 4; the check's limit is 20 mm, so com_margin_m min 0.02). Slip 8 mm and torque 0.6 as EX01 (the same controller and the same 22 mm foot sphere); the lift in skills/README.md peaked at 0.26 to 0.30 of the torque limit and slipped 0.3 mm. Contact consistency 0.99: module 06 must see the lifted foot leave and touch the floor when the plan says so, with 0.01 for the 2 samples of delay at each of the two transitions in 2 s of samples. "
+ },
+ "MP07": {
+  "title": "Draw a figure-eight with one foot",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "plan_hausdorff_m": {
+    "max": 1e-06
+   },
+   "plan_crossing_error_m": {
+    "max": 1e-09
+   },
+   "plan_joint_jump_ratio": {
+    "max": 1.5
+   },
+   "hausdorff_m": {
+    "max": 0.01
+   },
+   "crossing_error_m": {
+    "max": 0.01
+   },
+   "foot_rms_error_m": {
+    "max": 0.01
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "max_foot_slip_m": {
+    "max": 0.008
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "contact_consistency": {
+    "min": 0.99
+   },
+   "com_margin_m": {
+    "min": 0.02
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "Lemniscate of Gerono, half-width 0.04 m and half-height 0.02 m, crossing at the start point, T = 3.0 s, 0.055 m above the floor (lowest point 0.035 m above). The curve passes through the start point at s = 0, 0.5 and 1 exactly (sin 2 pi s = 0), so the plan's crossing error is 1e-9 m; every plan sample lies on the curve (Hausdorff distance 1e-6 m). Foot error 10 mm: EX01 measured a worst joint RMS error of 0.0083 rad and joint maximum 0.020 rad on its ten held-out seeds (stage_template/results/EX01.json); a foot error is J dq with column norms of about 0.3 m (thigh and calf are 0.213 m each), so one joint at the friction band moves the foot by about 2.5 mm and three joints add up to at most 7.5 mm; 10 mm leaves 2.5 mm for the soft contact. Hausdorff distance between the measured foot trace and the curve (both directions) and the distance of the measured foot to the crossing at s = 0.5 are bounded by the same 10 mm. Skill sequence com_shift, gesture, return_to_stand: the swing foot is lifted only after the CoM sits 40 mm inside the triangle of the other three feet (skills/README.md section 4; the check's limit is 20 mm, so com_margin_m min 0.02). Slip 8 mm and torque 0.6 as EX01 (the same controller and the same 22 mm foot sphere); the lift in skills/README.md peaked at 0.26 to 0.30 of the torque limit and slipped 0.3 mm. Contact consistency 0.99: module 06 must see the lifted foot leave and touch the floor when the plan says so, with 0.01 for the 2 samples of delay at each of the two transitions in 2 s of samples. "
+ },
+ "MP08": {
+  "title": "Mirror a movement to the opposite leg",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "mirror_plan_error_rad": {
+    "max": 1e-06
+   },
+   "mirror_feet_error_m": {
+    "max": 1e-09
+   },
+   "mirror_stance_mismatch": {
+    "equals": 0
+   },
+   "radial_error_m": {
+    "max": 0.01
+   },
+   "foot_rms_error_m": {
+    "max": 0.01
+   },
+   "mirror_trace_asymmetry_m": {
+    "max": 0.01
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "max_foot_slip_m": {
+    "max": 0.008
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "contact_consistency": {
+    "min": 0.99
+   },
+   "com_margin_m": {
+    "min": 0.02
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "A circle of radius 0.03 m in the frontal (y, z) plane, FL, 2.0 s, then the same gesture on FR through ml.mirror_curve. The reflection y -> -y is exact (module 04 geometry is left-right symmetric): from the nominal symmetric posture, mirror(plan of FL) equals the plan of FR built from the mirrored curve to 1e-6 rad (IK branch choice is the only freedom, and it is made by closeness to the previous sample), the mirrored foot targets equal the reflected ones to 1e-9 m, and the planned stance masks are swapped (0 mismatches). On the perturbed robot: each side's radial error and foot RMS error 10 mm as MP06; trace asymmetry: reflect the left foot's displacement from its start and subtract the right's; each measured trace is within 5 mm of its ideal (MP06 numbers), so the difference of two displacements stays below 10 mm. Skill sequence com_shift, gesture, return_to_stand: the swing foot is lifted only after the CoM sits 40 mm inside the triangle of the other three feet (skills/README.md section 4; the check's limit is 20 mm, so com_margin_m min 0.02). Slip 8 mm and torque 0.6 as EX01 (the same controller and the same 22 mm foot sphere); the lift in skills/README.md peaked at 0.26 to 0.30 of the torque limit and slipped 0.3 mm. Contact consistency 0.99: module 06 must see the lifted foot leave and touch the floor when the plan says so, with 0.01 for the 2 samples of delay at each of the two transitions in 2 s of samples. "
+ },
+ "MP09": {
+  "title": "Execute synchronised leg movements",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "plan_leg_skew_s": {
+    "max": 0.002
+   },
+   "plan_stance_slip_m": {
+    "max": 0.005
+   },
+   "leg_skew_s": {
+    "max": 0.03
+   },
+   "pitch_error_deg": {
+    "max": 1.0
+   },
+   "pitch_overshoot_deg": {
+    "max": 1.0
+   },
+   "foot_rms_error_m": {
+    "max": 0.01
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "max_foot_slip_m": {
+    "max": 0.008
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "contact_consistency": {
+    "min": 0.99
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "All four feet move on straight base-frame lines, one clock, to pitch the body 10 deg nose down with the feet planted (the feet's target is R_y(theta)^T times its start), 1.5 s, hold 0.3 s, back in 1.5 s. Planned timing: each leg reaches half its excursion when s = 0.5, i.e. at T/2, the same for all four: skew at most one sample (0.002 s) of the FK of the plan. Measured skew: the time at which each foot has covered half of its own measured excursion (start to hold value, which removes the friction offset); the controller lag 2 zeta / wn = 0.1 s is the same for all joints, so the legs differ only by loading and friction; 30 % of that lag (0.03 s). Pitch reached within 1 deg: the foot error of 3 mm at a 0.38 m wheelbase is 0.5 deg; overshoot of the planned 10 deg within 1 deg. Plan stance slip 5 mm: the chord of the straight base-frame line against the arc of the rotation is r theta^2 / 8 = 0.3 x 0.17^2 / 8 = 1.1 mm. Foot RMS 10 mm, joint RMS 0.02 rad, slip 8 mm, torque 0.6 as EX01."
+ },
+ "MP10": {
+  "title": "Blend two movements smoothly",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "blend_endpoint_error_rad": {
+    "max": 1e-09
+   },
+   "blend_velocity_jump_ratio": {
+    "max": 1.5
+   },
+   "linear_blend_jump_ratio": {
+    "min": 10.0
+   },
+   "junction_speed_ratio": {
+    "min": 0.2
+   },
+   "plan_stance_slip_m": {
+    "max": 0.005
+   },
+   "time_saved_s": {
+    "min": 0.4
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "max_foot_slip_m": {
+    "max": 0.008
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "contact_consistency": {
+    "min": 0.99
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "a: body down 0.06 m in 1.2 s; b: body sideways 0.04 m (from a's end posture, feet planted) in 1.2 s; blended with a 0.5 s quintic overlap. Blend endpoints are a's start and b's end exactly (1e-9 rad). With the quintic weight w the blend is C2: the largest change of joint velocity between two 2 ms samples is at most 1.5 max|qdd| DT (no velocity step; skills/README.md 3.3). Positive control: the same blend with a linear weight steps the velocity by D / overlap at both ends of the overlap, so its per-sample jump is at least 10 times the bound (D = 0.5 rad / 0.5 s = 1 rad/s against max|qdd| DT = 0.02 rad/s). Not stopping: at the middle of the overlap the joint speed norm is at least 0.2 of the peak speed norm (analytic: the middle of the overlap is 0.25 s before the end of a, at tau = 0.79 where s' = 0.82 against a peak of 1.875, i.e. 0.44 for a alone, and b's rise adds to it). Time saved: the blended execution finishes 0.5 s earlier than the stop-and-go execution; 0.4 s allows for settling. Joint RMS 0.02 rad, slip 8 mm, torque 0.6 as EX01; plan stance slip 5 mm is the check's limit."
+ },
+ "MP11": {
+  "title": "Pause and resume a movement",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "ref_velocity_jump_ratio": {
+    "max": 1.5
+   },
+   "hard_stop_jump_ratio": {
+    "min": 10.0
+   },
+   "tau_advance_in_pause_s": {
+    "max": 0.001
+   },
+   "lost_time_error_s": {
+    "max": 0.01
+   },
+   "completion_delay_error_s": {
+    "max": 0.1
+   },
+   "hold_joint_drift_rad": {
+    "max": 0.01
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "max_tilt_deg": {
+    "max": 4.0
+   },
+   "foot_rms_error_m": {
+    "max": 0.01
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "The MP06 circle gesture (FL, 2.0 s). Pause commanded 0.6 s into the curve, resume 1.0 s later. Player ramps the clock rate r between 1 and 0 with a quintic of 0.25 s: the reference velocity is r q' and the acceleration r^2 q'' + r-dot q', both continuous, so the largest velocity change per 2 ms sample stays at most 1.5 max|qdd| DT; with ramp 0.001 s (hard stop, positive control) it is at least 10 times larger. Trajectory time lost to a pause equals the interval between the commands, because the two ramps lose 0.125 s each and the plateau the rest (derived in the README): total time = plan + 1.0 s within 0.01 s in the Player alone and within 0.1 s on the robot (settling). During the plateau (0.4 s after the command until resume) the clock does not advance (1 ms of trajectory time) and no joint drifts by more than 0.01 rad (the friction band, EX01). Tilt 4 deg, joint RMS 0.02 rad and foot RMS 10 mm as above."
+ },
+ "MP12": {
+  "title": "Reject an infeasible movement",
+  "checks": {
+   "n_infeasible_rejected": {
+    "equals": 10
+   },
+   "intended_check_hit_rate": {
+    "min": 1.0
+   },
+   "false_reject_count": {
+    "equals": 0
+   },
+   "moved_before_reject_m": {
+    "max": 0.0
+   },
+   "speed_formula_error": {
+    "max": 0.001
+   },
+   "grf_bound_error": {
+    "max": 0.05
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "Ten plans, each built to break one check of motionlab.check (joint_limit, joint_speed, reachable, stance_slip, touchdown, self_collision, body_ground, com_margin, grf, torque): all ten must come back 'infeasible' from run_skill, with the intended check among the failures, and before anything moves (the base pose and joint angles and the simulation time unchanged: 0 m). Five plans that are feasible by construction (crouch 0.10 m in 1.2 s, 10 deg pitch, FL lift after com_shift, circle gesture, its mirror) must all be accepted: 0 false rejections. Speed check: for a joint-space quintic the report's joint_speed equals 1.875 max(|dq| / qd_max) / T to 1e-3. GRF check: the fastest CoM descent the feet can support is T = sqrt(5.774 dc / g) (skills/README.md 3.1); bisecting the duration of the 0.10 m crouch on the check lands within 5 % of this with dc the plan's CoM drop (EX01 found 0.231 s against 0.233 s, 1 %)."
+ },
+ "changes": []
+}

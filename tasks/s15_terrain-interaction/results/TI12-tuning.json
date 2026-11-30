@@ -1,0 +1,269 @@
+{
+ "id": "TI12",
+ "stage": "s15_terrain-interaction",
+ "title": "Press a simulated button",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "n_false_presses": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "button_error_m": {
+   "value": 0.008862839697696344,
+   "rule": "max 0.015",
+   "passed": true
+  },
+  "press_depth_m": {
+   "value": 0.010044014117282268,
+   "rule": "min 0.008",
+   "passed": true
+  },
+  "pressed_s": {
+   "value": 1.036,
+   "rule": "min 0.3",
+   "passed": true
+  },
+  "peak_press_force_N": {
+   "value": 27.607521063438583,
+   "rule": "max 30.0",
+   "passed": true
+  },
+  "n_wall_contacts": {
+   "value": 0.0,
+   "rule": "max 0",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.0005060528128379996,
+   "rule": "max 0.008",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 2.719596141904633,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.3515989426001071,
+   "rule": "max 0.6",
+   "passed": true
+  }
+ },
+ "measured": {
+  "button_error_m": 0.008862839697696344,
+  "peak_press_force_N": 27.607521063438583,
+  "n_wall_contacts": 0.0,
+  "max_foot_slip_m": 0.0005060528128379996,
+  "max_tilt_deg": 2.719596141904633,
+  "peak_torque_frac": 0.3515989426001071,
+  "pressed_s": 1.036,
+  "press_depth_m": 0.010044014117282268,
+  "success_rate": 1.0,
+  "n_false_presses": 0,
+  "n_falls": 0
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/TI12_tuning.png",
+  "media/TI12_press_button.mp4",
+  "media/TI12_press_button.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "truth": [
+    0.4558036828094261,
+    0.16509992737794363,
+    0.08094643388770996
+   ],
+   "perceived": [
+    0.45778219899663347,
+    0.16011013596301418,
+    0.08799890741403511
+   ],
+   "press": {
+    "status": [
+     "success",
+     "success",
+     "success"
+    ],
+    "reason": [
+     "",
+     "",
+     ""
+    ],
+    "skills_ok": true,
+    "press_depth_m": 0.011120269864514606,
+    "pressed_s": 1.08,
+    "peak_press_force_N": 26.539614491259236,
+    "n_wall_contacts": 0,
+    "fell": false,
+    "friction_scale": 0.8184808436607272,
+    "max_foot_slip_m": 0.0005060528128379996,
+    "max_tilt_deg": 0.7677318510162103,
+    "peak_torque_frac": 0.3437832702953792,
+    "video": null,
+    "still": null
+   },
+   "control": {
+    "status": [
+     "success",
+     "success",
+     "success"
+    ],
+    "reason": [
+     "",
+     "",
+     ""
+    ],
+    "skills_ok": true,
+    "press_depth_m": 0.0,
+    "pressed_s": 0.0,
+    "peak_press_force_N": 0.0,
+    "n_wall_contacts": 0,
+    "fell": false,
+    "friction_scale": 0.8184808436607272,
+    "max_foot_slip_m": 0.0002835838756592556,
+    "max_tilt_deg": 0.7682576434558209,
+    "peak_torque_frac": 0.3437832702953792
+   }
+  },
+  {
+   "seed": 1,
+   "truth": [
+    0.4420756569342752,
+    0.15973367515084463,
+    0.11841151738182659
+   ],
+   "perceived": [
+    0.44325811667974413,
+    0.15456691761498012,
+    0.12252160251469735
+   ],
+   "press": {
+    "status": [
+     "success",
+     "success",
+     "success"
+    ],
+    "reason": [
+     "",
+     "",
+     ""
+    ],
+    "skills_ok": true,
+    "press_depth_m": 0.010044014117282268,
+    "pressed_s": 1.036,
+    "peak_press_force_N": 24.795528323915082,
+    "n_wall_contacts": 0,
+    "fell": false,
+    "friction_scale": 0.7559108123501284,
+    "max_foot_slip_m": 0.0004449435188487061,
+    "max_tilt_deg": 1.1454167895743246,
+    "peak_torque_frac": 0.3515989426001071
+   },
+   "control": {
+    "status": [
+     "success",
+     "success",
+     "success"
+    ],
+    "reason": [
+     "",
+     "",
+     ""
+    ],
+    "skills_ok": true,
+    "press_depth_m": 0.0,
+    "pressed_s": 0.0,
+    "peak_press_force_N": 0.0,
+    "n_wall_contacts": 0,
+    "fell": false,
+    "friction_scale": 0.7559108123501284,
+    "max_foot_slip_m": 0.00030162546072271364,
+    "max_tilt_deg": 1.1454167895743246,
+    "peak_torque_frac": 0.3515989426001071
+   }
+  },
+  {
+   "seed": 2,
+   "truth": [
+    0.4635248459304489,
+    0.12108995917711009,
+    0.1113736021826824
+   ],
+   "perceived": [
+    0.46455016787850467,
+    0.11743610620501835,
+    0.11619810550548385
+   ],
+   "press": {
+    "status": [
+     "success",
+     "success",
+     "success"
+    ],
+    "reason": [
+     "",
+     "",
+     ""
+    ],
+    "skills_ok": true,
+    "press_depth_m": 0.010434891225751601,
+    "pressed_s": 1.048,
+    "peak_press_force_N": 27.607521063438583,
+    "n_wall_contacts": 0,
+    "fell": false,
+    "friction_scale": 0.6308060671246583,
+    "max_foot_slip_m": 0.00043685111450740837,
+    "max_tilt_deg": 2.719596141904633,
+    "peak_torque_frac": 0.33389268043828463
+   },
+   "control": {
+    "status": [
+     "success",
+     "success",
+     "success"
+    ],
+    "reason": [
+     "",
+     "",
+     ""
+    ],
+    "skills_ok": true,
+    "press_depth_m": 0.0,
+    "pressed_s": 0.0,
+    "peak_press_force_N": 0.0,
+    "n_wall_contacts": 0,
+    "fell": false,
+    "friction_scale": 0.6308060671246583,
+    "max_foot_slip_m": 0.0003463739416148843,
+    "max_tilt_deg": 2.7189390947282517,
+    "peak_torque_frac": 0.3338646184830943
+   }
+  }
+ ],
+ "details": {},
+ "command": "python s15_terrain-interaction/run.py TI12 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 138.2,
+ "load_avg_1min": 13.5,
+ "date": "2026-11-30"
+}

@@ -1,0 +1,146 @@
+{
+ "id": "MP01",
+ "stage": "s12_motion-primitives",
+ "title": "Save and restore a joint configuration",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "keyframe_roundtrip_error_rad": {
+   "value": 4.875487404909506e-07,
+   "rule": "max 1e-06",
+   "passed": true
+  },
+  "restore_joint_error_rad": {
+   "value": 0.008030393102622657,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "restore_height_error_m": {
+   "value": 0.0005609204432638348,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "restore_stance_slip_m": {
+   "value": 0.0005415165057813709,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.002795647837143291,
+   "rule": "max 0.008",
+   "passed": true
+  },
+  "joint_rms_error_rad": {
+   "value": 0.006260504819472169,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "contact_consistency": {
+   "value": 1.0,
+   "rule": "min 0.99",
+   "passed": true
+  },
+  "bad_file_rejected": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "unknown_name_rejected": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0.0,
+  "keyframe_roundtrip_error_rad": 4.875487404909506e-07,
+  "restore_joint_error_rad": 0.008030393102622657,
+  "restore_height_error_m": 0.0005609204432638348,
+  "restore_stance_slip_m": 0.0005415165057813709,
+  "max_foot_slip_m": 0.002795647837143291,
+  "joint_rms_error_rad": 0.006260504819472169,
+  "contact_consistency": 1.0,
+  "bad_file_rejected": true,
+  "unknown_name_rejected": true,
+  "n_seeds": 3
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/MP01_save_restore_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "keyframe_roundtrip_error_rad": 4.825937215402476e-07,
+   "restore_joint_error_rad": 0.0079003946914451,
+   "restore_height_error_m": 0.0005106502936841895,
+   "restore_stance_slip_m": 0.0005415165057813709,
+   "max_foot_slip_m": 0.0027462710226843832,
+   "joint_rms_error_rad": 0.0061926844653758225,
+   "contact_consistency": 1.0,
+   "bad_file_rejected": true,
+   "unknown_name_rejected": true,
+   "nominal_restore_slip_m": 0.019657223836084422
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "keyframe_roundtrip_error_rad": 4.875487404909506e-07,
+   "restore_joint_error_rad": 0.0075678745486514876,
+   "restore_height_error_m": 0.0004823356839582238,
+   "restore_stance_slip_m": 0.00017872800982971645,
+   "max_foot_slip_m": 0.0026852400109161783,
+   "joint_rms_error_rad": 0.006007446209398135,
+   "contact_consistency": 1.0,
+   "bad_file_rejected": true,
+   "unknown_name_rejected": true,
+   "nominal_restore_slip_m": 0.004585181300997943
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "keyframe_roundtrip_error_rad": 4.796377247595629e-07,
+   "restore_joint_error_rad": 0.008030393102622657,
+   "restore_height_error_m": 0.0005609204432638348,
+   "restore_stance_slip_m": 0.00041537627918842413,
+   "max_foot_slip_m": 0.002795647837143291,
+   "joint_rms_error_rad": 0.006260504819472169,
+   "contact_consistency": 1.0,
+   "bad_file_rejected": true,
+   "unknown_name_rejected": true,
+   "nominal_restore_slip_m": 0.011011784308859709
+  }
+ ],
+ "details": {},
+ "command": "python s12_motion-primitives/run.py MP01 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 26.5,
+ "load_avg_1min": 33.4,
+ "date": "2026-11-30"
+}

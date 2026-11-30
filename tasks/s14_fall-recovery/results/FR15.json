@@ -1,0 +1,466 @@
+{
+ "id": "FR15",
+ "stage": "s14_fall-recovery",
+ "title": "Reinitialise locomotion after recovery (walking capability)",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "equals 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "gate_refused_while_down": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "handover_tilt_deg": {
+   "value": 0.5424958290361838,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "handover_height_m": {
+   "value": 0.28293747537175545,
+   "rule": "min 0.26",
+   "passed": true
+  },
+  "handover_speed_mps": {
+   "value": 0.009075855637010855,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "time_to_engage_s": {
+   "value": 2.607999999999848,
+   "rule": "max 6.0",
+   "passed": true
+  },
+  "fwd_speed_err_mps": {
+   "value": 0.00035675216120856224,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "fwd_cross_speed_mps": {
+   "value": 0.0007415580298906996,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "arc_yaw_rate_err_radps": {
+   "value": 0.0062407064546593505,
+   "rule": "max 0.1",
+   "passed": true
+  },
+  "arc_speed_err_mps": {
+   "value": 0.005304415108164956,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "lat_speed_err_mps": {
+   "value": 0.0261784678451617,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "fwd_yaw_drift_deg": {
+   "value": 0.09804625469186261,
+   "rule": "max 10.0",
+   "passed": true
+  },
+  "fwd_lateral_drift_m": {
+   "value": 0.0029650565000459705,
+   "rule": "max 0.25",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 12.085170386449906,
+   "rule": "max 15.0",
+   "passed": true
+  },
+  "min_base_height_m": {
+   "value": 0.2824159592360805,
+   "rule": "min 0.22",
+   "passed": true
+  },
+  "stop_speed_mps": {
+   "value": 0.018204735412505918,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "torque_saturation_frac": {
+   "value": 0.0,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "contact_agreement": {
+   "value": 0.9221666666666667,
+   "rule": "min 0.85",
+   "passed": true
+  },
+  "min_steps_per_foot": {
+   "value": 30.0,
+   "rule": "min 5",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "n_seeds": 10,
+  "gate_refused_while_down": true,
+  "handover_tilt_deg": 0.5424958290361838,
+  "handover_height_m": 0.28293747537175545,
+  "handover_speed_mps": 0.009075855637010855,
+  "time_to_engage_s": 2.607999999999848,
+  "fwd_speed_err_mps": 0.00035675216120856224,
+  "fwd_cross_speed_mps": 0.0007415580298906996,
+  "arc_yaw_rate_err_radps": 0.0062407064546593505,
+  "arc_speed_err_mps": 0.005304415108164956,
+  "lat_speed_err_mps": 0.0261784678451617,
+  "fwd_yaw_drift_deg": 0.09804625469186261,
+  "fwd_lateral_drift_m": 0.0029650565000459705,
+  "max_tilt_deg": 12.085170386449906,
+  "stop_speed_mps": 0.018204735412505918,
+  "torque_saturation_frac": 0.0,
+  "min_base_height_m": 0.2824159592360805,
+  "contact_agreement": 0.9221666666666667,
+  "min_steps_per_foot": 30.0
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "f56d3fc46257e84e",
+ "outputs": [
+  "figures/FR15_recovery_to_walk.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "friction_scale": 0.7606928689875314,
+   "payload_kg": 0.9057627705094944,
+   "yaw": 1.0681236953355349,
+   "attempts": 1,
+   "metrics": {
+    "handed_over": true,
+    "fell": false,
+    "gate_refused_while_down": true,
+    "time_to_engage_s": 2.603999999999837,
+    "handover": {
+     "tilt": 0.487697449340625,
+     "z": 0.2836049755380385,
+     "speed": 0.008910000366430491
+    },
+    "fwd_speed_err_mps": 0.00030690139906619507,
+    "fwd_cross_speed_mps": 0.0007415580298906996,
+    "arc_yaw_rate_err_radps": 0.005927184825759824,
+    "arc_speed_err_mps": 0.004181878088099111,
+    "lat_speed_err_mps": 0.021657673898712815,
+    "fwd_yaw_drift_deg": 0.08544197800986064,
+    "fwd_lateral_drift_m": 0.002742134584350908,
+    "max_tilt_deg": 11.665527933721942,
+    "min_base_height_m": 0.2831419029280073,
+    "contact_agreement": 0.9221666666666667,
+    "min_steps_per_foot": 30,
+    "stop_speed_mps": 0.018204735412505918,
+    "torque_saturation_frac": 0.0
+   }
+  },
+  {
+   "seed": 1001,
+   "friction_scale": 0.8062974642849754,
+   "payload_kg": 0.02355070173049728,
+   "yaw": -0.058930096849619584,
+   "attempts": 1,
+   "metrics": {
+    "handed_over": true,
+    "fell": false,
+    "gate_refused_while_down": true,
+    "time_to_engage_s": 2.5639999999998846,
+    "handover": {
+     "tilt": 0.5424958290361838,
+     "z": 0.28358051312008703,
+     "speed": 0.009075855637010855
+    },
+    "fwd_speed_err_mps": 0.00028352250032936954,
+    "fwd_cross_speed_mps": 0.00032516622008457827,
+    "arc_yaw_rate_err_radps": 0.005995770059507466,
+    "arc_speed_err_mps": 0.004711981896484696,
+    "lat_speed_err_mps": 0.0261784678451617,
+    "fwd_yaw_drift_deg": 0.08017130044540963,
+    "fwd_lateral_drift_m": 0.0029650565000459705,
+    "max_tilt_deg": 10.750341732168023,
+    "min_base_height_m": 0.28316650598519805,
+    "contact_agreement": 0.92375,
+    "min_steps_per_foot": 30,
+    "stop_speed_mps": 0.017229909423231084,
+    "torque_saturation_frac": 0.0
+   }
+  },
+  {
+   "seed": 1002,
+   "friction_scale": 0.690410579741558,
+   "payload_kg": 0.5357840065064204,
+   "yaw": -1.3629701680732231,
+   "attempts": 1,
+   "metrics": {
+    "handed_over": true,
+    "fell": false,
+    "gate_refused_while_down": true,
+    "time_to_engage_s": 2.5999999999998384,
+    "handover": {
+     "tilt": 0.5011905769749126,
+     "z": 0.28337914871546,
+     "speed": 0.008389223728380477
+    },
+    "fwd_speed_err_mps": 0.0003193925345763571,
+    "fwd_cross_speed_mps": 0.0007027793705592581,
+    "arc_yaw_rate_err_radps": 0.006031114934479942,
+    "arc_speed_err_mps": 0.004495237835314803,
+    "lat_speed_err_mps": 0.019281411379017233,
+    "fwd_yaw_drift_deg": 0.08283704535208052,
+    "fwd_lateral_drift_m": 0.0007766435014884832,
+    "max_tilt_deg": 11.523558344453775,
+    "min_base_height_m": 0.2828816014690573,
+    "contact_agreement": 0.9246666666666666,
+    "min_steps_per_foot": 30,
+    "stop_speed_mps": 0.01752259502490955,
+    "torque_saturation_frac": 0.0
+   }
+  },
+  {
+   "seed": 1003,
+   "friction_scale": 0.5938786841343167,
+   "payload_kg": 0.38505871532823316,
+   "yaw": -0.6941303822703282,
+   "attempts": 1,
+   "metrics": {
+    "handed_over": true,
+    "fell": false,
+    "gate_refused_while_down": true,
+    "time_to_engage_s": 2.599999999999847,
+    "handover": {
+     "tilt": 0.515140214869345,
+     "z": 0.28315716598005913,
+     "speed": 0.007376833499481695
+    },
+    "fwd_speed_err_mps": 0.00033039555853436875,
+    "fwd_cross_speed_mps": 0.00061643607069038,
+    "arc_yaw_rate_err_radps": 0.006153061540763338,
+    "arc_speed_err_mps": 0.004766232756048899,
+    "lat_speed_err_mps": 0.01224565635878852,
+    "fwd_yaw_drift_deg": 0.08757831375413452,
+    "fwd_lateral_drift_m": 0.0008929235948874625,
+    "max_tilt_deg": 11.762679660505608,
+    "min_base_height_m": 0.28263862997068084,
+    "contact_agreement": 0.9251666666666667,
+    "min_steps_per_foot": 30,
+    "stop_speed_mps": 0.017787007065519327,
+    "torque_saturation_frac": 0.0
+   }
+  },
+  {
+   "seed": 1004,
+   "friction_scale": 0.5004402263703576,
+   "payload_kg": 0.19522696819144714,
+   "yaw": 2.923440027906728,
+   "attempts": 1,
+   "metrics": {
+    "handed_over": true,
+    "fell": false,
+    "gate_refused_while_down": true,
+    "time_to_engage_s": 2.5959999999998615,
+    "handover": {
+     "tilt": 0.5212799382009178,
+     "z": 0.28293747537175545,
+     "speed": 0.006147029800655629
+    },
+    "fwd_speed_err_mps": 0.00035675216120856224,
+    "fwd_cross_speed_mps": 0.0004308533487412237,
+    "arc_yaw_rate_err_radps": 0.0062407064546593505,
+    "arc_speed_err_mps": 0.005304415108164956,
+    "lat_speed_err_mps": 0.023749684785751873,
+    "fwd_yaw_drift_deg": 0.08247470076647975,
+    "fwd_lateral_drift_m": 0.0029448170272886043,
+    "max_tilt_deg": 10.660199820866424,
+    "min_base_height_m": 0.2824159592360805,
+    "contact_agreement": 0.9268333333333333,
+    "min_steps_per_foot": 30,
+    "stop_speed_mps": 0.016055769724058096,
+    "torque_saturation_frac": 0.0
+   }
+  },
+  {
+   "seed": 1005,
+   "friction_scale": 0.5411095865339468,
+   "payload_kg": 1.3958430635829053,
+   "yaw": -0.33261464139298713,
+   "attempts": 1,
+   "metrics": {
+    "handed_over": true,
+    "fell": false,
+    "gate_refused_while_down": true,
+    "time_to_engage_s": 2.607999999999848,
+    "handover": {
+     "tilt": 0.5359135308372359,
+     "z": 0.28324986823406995,
+     "speed": 0.006748526283488409
+    },
+    "fwd_speed_err_mps": 0.00033838713498579587,
+    "fwd_cross_speed_mps": 0.0006696093497891276,
+    "arc_yaw_rate_err_radps": 0.006114686436078931,
+    "arc_speed_err_mps": 0.004266973409329744,
+    "lat_speed_err_mps": 0.023222010947050592,
+    "fwd_yaw_drift_deg": 0.09804625469186261,
+    "fwd_lateral_drift_m": 0.002697711519312973,
+    "max_tilt_deg": 11.628635493031522,
+    "min_base_height_m": 0.2827769011264324,
+    "contact_agreement": 0.92525,
+    "min_steps_per_foot": 30,
+    "stop_speed_mps": 0.01694163613164668,
+    "torque_saturation_frac": 0.0
+   }
+  },
+  {
+   "seed": 1006,
+   "friction_scale": 0.6684607167864123,
+   "payload_kg": 0.9012854156994823,
+   "yaw": 1.8531555229246948,
+   "attempts": 1,
+   "metrics": {
+    "handed_over": true,
+    "fell": false,
+    "gate_refused_while_down": true,
+    "time_to_engage_s": 2.6039999999998424,
+    "handover": {
+     "tilt": 0.5189566302915462,
+     "z": 0.28341638087071336,
+     "speed": 0.008180476814523498
+    },
+    "fwd_speed_err_mps": 0.0003110954037580105,
+    "fwd_cross_speed_mps": 0.0005765602657497727,
+    "arc_yaw_rate_err_radps": 0.006009389676980503,
+    "arc_speed_err_mps": 0.004275344553536481,
+    "lat_speed_err_mps": 0.01512153834771357,
+    "fwd_yaw_drift_deg": 0.08502037841157957,
+    "fwd_lateral_drift_m": 3.2458538557766925e-05,
+    "max_tilt_deg": 12.085170386449906,
+    "min_base_height_m": 0.2829505674362727,
+    "contact_agreement": 0.9245833333333333,
+    "min_steps_per_foot": 30,
+    "stop_speed_mps": 0.017936412159311285,
+    "torque_saturation_frac": 0.0
+   }
+  },
+  {
+   "seed": 1007,
+   "friction_scale": 0.5356124687304429,
+   "payload_kg": 1.223970517766915,
+   "yaw": 2.9693875576135476,
+   "attempts": 1,
+   "metrics": {
+    "handed_over": true,
+    "fell": false,
+    "gate_refused_while_down": true,
+    "time_to_engage_s": 2.6039999999998305,
+    "handover": {
+     "tilt": 0.5391296272836172,
+     "z": 0.28319076516820046,
+     "speed": 0.006702606396393701
+    },
+    "fwd_speed_err_mps": 0.00033397105836585617,
+    "fwd_cross_speed_mps": 0.0005359409039236839,
+    "arc_yaw_rate_err_radps": 0.006118287806558653,
+    "arc_speed_err_mps": 0.004403853327264923,
+    "lat_speed_err_mps": 0.02425385414531797,
+    "fwd_yaw_drift_deg": 0.09600534331566096,
+    "fwd_lateral_drift_m": 0.0027614697764472007,
+    "max_tilt_deg": 11.437633020707052,
+    "min_base_height_m": 0.2827231999496768,
+    "contact_agreement": 0.9255,
+    "min_steps_per_foot": 30,
+    "stop_speed_mps": 0.016652602529439023,
+    "torque_saturation_frac": 0.0
+   }
+  },
+  {
+   "seed": 1008,
+   "friction_scale": 0.5836263745273094,
+   "payload_kg": 1.2195761215931689,
+   "yaw": -0.30402273744604136,
+   "attempts": 1,
+   "metrics": {
+    "handed_over": true,
+    "fell": false,
+    "gate_refused_while_down": true,
+    "time_to_engage_s": 2.603999999999857,
+    "handover": {
+     "tilt": 0.5312599679719504,
+     "z": 0.28327722814753875,
+     "speed": 0.007332526967623508
+    },
+    "fwd_speed_err_mps": 0.00033119715929830207,
+    "fwd_cross_speed_mps": 0.000647466355300181,
+    "arc_yaw_rate_err_radps": 0.006066891008512987,
+    "arc_speed_err_mps": 0.004236820812170583,
+    "lat_speed_err_mps": 0.024017303620082642,
+    "fwd_yaw_drift_deg": 0.09367770557947114,
+    "fwd_lateral_drift_m": 0.002697370381698927,
+    "max_tilt_deg": 11.511767577349724,
+    "min_base_height_m": 0.2828155908066739,
+    "contact_agreement": 0.9250833333333334,
+    "min_steps_per_foot": 30,
+    "stop_speed_mps": 0.017158257404990253,
+    "torque_saturation_frac": 0.0
+   }
+  },
+  {
+   "seed": 1009,
+   "friction_scale": 0.5282502310267196,
+   "payload_kg": 0.49037338150929266,
+   "yaw": -1.3930628424663039,
+   "attempts": 1,
+   "metrics": {
+    "handed_over": true,
+    "fell": false,
+    "gate_refused_while_down": true,
+    "time_to_engage_s": 2.5999999999998504,
+    "handover": {
+     "tilt": 0.5324670483593411,
+     "z": 0.2830401995685316,
+     "speed": 0.006555766143367696
+    },
+    "fwd_speed_err_mps": 0.0003538736789526764,
+    "fwd_cross_speed_mps": 0.0005195891701960503,
+    "arc_yaw_rate_err_radps": 0.006203531312848454,
+    "arc_speed_err_mps": 0.004918913671119934,
+    "lat_speed_err_mps": 0.018960016457299167,
+    "fwd_yaw_drift_deg": 0.08074510429354503,
+    "fwd_lateral_drift_m": 0.0007830847988688494,
+    "max_tilt_deg": 11.295868340862711,
+    "min_base_height_m": 0.28252014966295186,
+    "contact_agreement": 0.9263333333333333,
+    "min_steps_per_foot": 30,
+    "stop_speed_mps": 0.016520458812223172,
+    "torque_saturation_frac": 0.0
+   }
+  }
+ ],
+ "details": {},
+ "command": "python s14_fall-recovery/run.py FR15 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 239.8,
+ "load_avg_1min": 33.4,
+ "date": "2026-11-30"
+}

@@ -1,0 +1,176 @@
+{
+ "id": "MP06",
+ "stage": "s12_motion-primitives",
+ "title": "Move a foot along a circle",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "plan_radius_error_m": {
+   "value": 2.42861286636753e-16,
+   "rule": "max 1e-06",
+   "passed": true
+  },
+  "plan_peak_accel_error": {
+   "value": 1.689910922442195e-05,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "plan_joint_jump_ratio": {
+   "value": 1.0000358544396846,
+   "rule": "max 1.5",
+   "passed": true
+  },
+  "radial_error_m": {
+   "value": 0.006256107396959122,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "plane_error_m": {
+   "value": 0.002165115469204393,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "closure_error_m": {
+   "value": 0.004253853856174098,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "foot_rms_error_m": {
+   "value": 0.005591203924659712,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "joint_rms_error_rad": {
+   "value": 0.008188274772819977,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.00302914494778724,
+   "rule": "max 0.008",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.2973814898961146,
+   "rule": "max 0.6",
+   "passed": true
+  },
+  "contact_consistency": {
+   "value": 1.0,
+   "rule": "min 0.99",
+   "passed": true
+  },
+  "com_margin_m": {
+   "value": 0.03715974425300153,
+   "rule": "min 0.02",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0.0,
+  "plan_radius_error_m": 2.42861286636753e-16,
+  "plan_peak_accel_error": 1.689910922442195e-05,
+  "plan_joint_jump_ratio": 1.0000358544396846,
+  "radial_error_m": 0.006256107396959122,
+  "plane_error_m": 0.002165115469204393,
+  "closure_error_m": 0.004253853856174098,
+  "foot_rms_error_m": 0.005591203924659712,
+  "joint_rms_error_rad": 0.008188274772819977,
+  "max_foot_slip_m": 0.00302914494778724,
+  "peak_torque_frac": 0.2973814898961146,
+  "contact_consistency": 1.0,
+  "com_margin_m": 0.03715974425300153,
+  "n_seeds": 3
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/MP06_foot_circle_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "plan_radius_error_m": 2.2898349882893854e-16,
+   "plan_peak_accel_error": 1.6899062562192313e-05,
+   "plan_joint_jump_ratio": 1.0000223464696127,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "foot_rms_error_m": 0.005591203924659712,
+   "joint_rms_error_rad": 0.008178374174715838,
+   "max_foot_slip_m": 0.00302914494778724,
+   "peak_torque_frac": 0.2646308538153538,
+   "contact_consistency": 1.0,
+   "max_tilt_deg": 1.3587028325836963,
+   "com_margin_m": 0.03715974425300153,
+   "completion_s": 3.9039999999996255,
+   "radial_error_m": 0.006256107396959122,
+   "plane_error_m": 0.0020432835941298078,
+   "closure_error_m": 0.003916635139565395
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "plan_radius_error_m": 2.42861286636753e-16,
+   "plan_peak_accel_error": 1.689910922442195e-05,
+   "plan_joint_jump_ratio": 1.0000101517830629,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "foot_rms_error_m": 0.005507869394985253,
+   "joint_rms_error_rad": 0.008188274772819977,
+   "max_foot_slip_m": 0.002818701631008231,
+   "peak_torque_frac": 0.2973814898961146,
+   "contact_consistency": 1.0,
+   "max_tilt_deg": 1.1386451457371563,
+   "com_margin_m": 0.04069198965939957,
+   "completion_s": 3.9039999999996255,
+   "radial_error_m": 0.006160211703891499,
+   "plane_error_m": 0.002165115469204393,
+   "closure_error_m": 0.004253853856174098
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "plan_radius_error_m": 2.1510571102112408e-16,
+   "plan_peak_accel_error": 1.689905589619123e-05,
+   "plan_joint_jump_ratio": 1.0000358544396846,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "foot_rms_error_m": 0.0050982918755181255,
+   "joint_rms_error_rad": 0.008112126202912876,
+   "max_foot_slip_m": 0.0027703166580168516,
+   "peak_torque_frac": 0.271017095621415,
+   "contact_consistency": 1.0,
+   "max_tilt_deg": 2.662560052711253,
+   "com_margin_m": 0.04740243055178378,
+   "completion_s": 3.9039999999996255,
+   "radial_error_m": 0.005922076041839027,
+   "plane_error_m": 0.0020300097460239086,
+   "closure_error_m": 0.0036692373347183586
+  }
+ ],
+ "details": {},
+ "command": "python s12_motion-primitives/run.py MP06 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 38.5,
+ "load_avg_1min": 7.4,
+ "date": "2026-11-30"
+}

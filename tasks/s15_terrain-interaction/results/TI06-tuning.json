@@ -1,0 +1,122 @@
+{
+ "id": "TI06",
+ "stage": "s15_terrain-interaction",
+ "title": "Cross a small obstacle",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "max_roll_error_deg": {
+   "value": 0.7956492107347933,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "max_pitch_error_deg": {
+   "value": 0.3579491889281588,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "max_torque_fraction": {
+   "value": 0.43139959616020884,
+   "rule": "max 0.8",
+   "passed": true
+  },
+  "max_stance_slip_m": {
+   "value": 0.000554841555528781,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "n_other_contacts_max": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "min_edge_clearance_m": {
+   "value": 0.005795599783333459,
+   "rule": "min 0.005",
+   "passed": true
+  },
+  "min_landing_edge_distance_m": {
+   "value": 0.03690747352660134,
+   "rule": "min 0.022",
+   "passed": true
+  }
+ },
+ "measured": {
+  "max_roll_error_deg": 0.7956492107347933,
+  "max_pitch_error_deg": 0.3579491889281588,
+  "max_torque_fraction": 0.43139959616020884,
+  "max_stance_slip_m": 0.000554841555528781,
+  "n_other_contacts_max": 0.0,
+  "min_edge_clearance_m": 0.005795599783333459,
+  "min_landing_edge_distance_m": 0.03690747352660134,
+  "success_rate": 1.0
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/TI06_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "value_m": 0.049,
+   "outcome": "done",
+   "completed": true,
+   "max_roll_error_deg": 0.7956492107347933,
+   "max_pitch_error_deg": 0.3579491889281588,
+   "max_torque_fraction": 0.43139959616020884,
+   "max_stance_slip_m": 0.000554841555528781,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.005795599783333459,
+   "min_landing_edge_distance_m": 0.03690747352660134
+  },
+  {
+   "seed": 1,
+   "value_m": 0.045,
+   "outcome": "done",
+   "completed": true,
+   "max_roll_error_deg": 0.7801207849875286,
+   "max_pitch_error_deg": 0.35066557261059333,
+   "max_torque_fraction": 0.40819657299417067,
+   "max_stance_slip_m": 0.0005110433293775065,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.008485964525782617,
+   "min_landing_edge_distance_m": 0.03939166913107267
+  },
+  {
+   "seed": 2,
+   "value_m": 0.038,
+   "outcome": "done",
+   "completed": true,
+   "max_roll_error_deg": 0.7643086412811502,
+   "max_pitch_error_deg": 0.33897491378496947,
+   "max_torque_fraction": 0.37444167196738765,
+   "max_stance_slip_m": 0.0004749947413386072,
+   "n_other_contacts_max": 0,
+   "min_edge_clearance_m": 0.008744850425123428,
+   "min_landing_edge_distance_m": 0.039366323872571884
+  }
+ ],
+ "details": {
+  "reuse": [
+   "s05_terrain",
+   "run.course_trial",
+   "lib_step.crawl_to",
+   "lib_step.obstacle_scene"
+  ]
+ },
+ "command": "python s15_terrain-interaction/run.py TI06 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 187.7,
+ "load_avg_1min": 7.1,
+ "date": "2026-11-30"
+}

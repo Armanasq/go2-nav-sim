@@ -1,0 +1,296 @@
+{
+ "id": "MP08",
+ "stage": "s12_motion-primitives",
+ "title": "Mirror a movement to the opposite leg",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "mirror_plan_error_rad": {
+   "value": 4.440892098500626e-16,
+   "rule": "max 1e-06",
+   "passed": true
+  },
+  "mirror_feet_error_m": {
+   "value": 0.0,
+   "rule": "max 1e-09",
+   "passed": true
+  },
+  "mirror_stance_mismatch": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "radial_error_m": {
+   "value": 0.004868598117760411,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "foot_rms_error_m": {
+   "value": 0.005463009569149689,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "mirror_trace_asymmetry_m": {
+   "value": 0.00246868262477658,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "joint_rms_error_rad": {
+   "value": 0.009364247485093733,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.0038690699181389908,
+   "rule": "max 0.008",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.31473829925894165,
+   "rule": "max 0.6",
+   "passed": true
+  },
+  "contact_consistency": {
+   "value": 0.9984631147540983,
+   "rule": "min 0.99",
+   "passed": true
+  },
+  "com_margin_m": {
+   "value": 0.034446713542025775,
+   "rule": "min 0.02",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0.0,
+  "mirror_plan_error_rad": 4.440892098500626e-16,
+  "mirror_feet_error_m": 0.0,
+  "mirror_stance_mismatch": 0.0,
+  "radial_error_m": 0.004868598117760411,
+  "foot_rms_error_m": 0.005463009569149689,
+  "mirror_trace_asymmetry_m": 0.00246868262477658,
+  "joint_rms_error_rad": 0.009364247485093733,
+  "max_foot_slip_m": 0.0038690699181389908,
+  "peak_torque_frac": 0.31473829925894165,
+  "contact_consistency": 0.9984631147540983,
+  "com_margin_m": 0.034446713542025775,
+  "n_seeds": 10
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "2e589ad56443b3e8",
+ "outputs": [
+  "figures/MP08_mirror_circle.png",
+  "media/MP08_mirror_circle.mp4",
+  "media/MP08_mirror_circle.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "friction_scale": 0.7606928689875314,
+   "payload_kg": 0.9057627705094944,
+   "mirror_plan_error_rad": 4.440892098500626e-16,
+   "mirror_feet_error_m": 0.0,
+   "mirror_stance_mismatch": 0,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "radial_error_m": 0.00478186904763259,
+   "mirror_trace_asymmetry_m": 0.001195364805113323,
+   "foot_rms_error_m": 0.005434648980898349,
+   "joint_rms_error_rad": 0.008951421009970088,
+   "max_foot_slip_m": 0.0038690699181389908,
+   "peak_torque_frac": 0.30892244003741187,
+   "contact_consistency": 0.9988473360655737,
+   "com_margin_m": 0.034446713542025775
+  },
+  {
+   "seed": 1001,
+   "friction_scale": 0.8062974642849754,
+   "payload_kg": 0.02355070173049728,
+   "mirror_plan_error_rad": 4.440892098500626e-16,
+   "mirror_feet_error_m": 0.0,
+   "mirror_stance_mismatch": 0,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "radial_error_m": 0.0046463237562058834,
+   "mirror_trace_asymmetry_m": 0.0011888029547979053,
+   "foot_rms_error_m": 0.0053386134461201745,
+   "joint_rms_error_rad": 0.009065532226812273,
+   "max_foot_slip_m": 0.003229672043850025,
+   "peak_torque_frac": 0.2623750994415542,
+   "contact_consistency": 1.0,
+   "com_margin_m": 0.03552063008461717
+  },
+  {
+   "seed": 1002,
+   "friction_scale": 0.690410579741558,
+   "payload_kg": 0.5357840065064204,
+   "mirror_plan_error_rad": 4.440892098500626e-16,
+   "mirror_feet_error_m": 0.0,
+   "mirror_stance_mismatch": 0,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "radial_error_m": 0.004743804065425718,
+   "mirror_trace_asymmetry_m": 0.0007757178003320015,
+   "foot_rms_error_m": 0.005382738467329593,
+   "joint_rms_error_rad": 0.008994108695480507,
+   "max_foot_slip_m": 0.002984578981102465,
+   "peak_torque_frac": 0.28643176382342234,
+   "contact_consistency": 1.0,
+   "com_margin_m": 0.03692577568264995
+  },
+  {
+   "seed": 1003,
+   "friction_scale": 0.5938786841343167,
+   "payload_kg": 0.38505871532823316,
+   "mirror_plan_error_rad": 4.440892098500626e-16,
+   "mirror_feet_error_m": 0.0,
+   "mirror_stance_mismatch": 0,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "radial_error_m": 0.004821256673896997,
+   "mirror_trace_asymmetry_m": 0.0012507005257303872,
+   "foot_rms_error_m": 0.005077543797760274,
+   "joint_rms_error_rad": 0.009364247485093733,
+   "max_foot_slip_m": 0.0028093528537359506,
+   "peak_torque_frac": 0.2667761273551154,
+   "contact_consistency": 1.0,
+   "com_margin_m": 0.03619234120362204
+  },
+  {
+   "seed": 1004,
+   "friction_scale": 0.5004402263703576,
+   "payload_kg": 0.19522696819144714,
+   "mirror_plan_error_rad": 4.440892098500626e-16,
+   "mirror_feet_error_m": 0.0,
+   "mirror_stance_mismatch": 0,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "radial_error_m": 0.004828483287503741,
+   "mirror_trace_asymmetry_m": 0.0012085304756984593,
+   "foot_rms_error_m": 0.005168850009509918,
+   "joint_rms_error_rad": 0.009158070040876265,
+   "max_foot_slip_m": 0.002848657244127448,
+   "peak_torque_frac": 0.2833000966173044,
+   "contact_consistency": 1.0,
+   "com_margin_m": 0.03990895715782995
+  },
+  {
+   "seed": 1005,
+   "friction_scale": 0.5411095865339468,
+   "payload_kg": 1.3958430635829053,
+   "mirror_plan_error_rad": 4.440892098500626e-16,
+   "mirror_feet_error_m": 0.0,
+   "mirror_stance_mismatch": 0,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "radial_error_m": 0.004686272439980023,
+   "mirror_trace_asymmetry_m": 0.00023991695660629815,
+   "foot_rms_error_m": 0.005350207139310097,
+   "joint_rms_error_rad": 0.009044953208713432,
+   "max_foot_slip_m": 0.003721493010980964,
+   "peak_torque_frac": 0.30369358909260735,
+   "contact_consistency": 0.9984631147540983,
+   "com_margin_m": 0.03677947684632455
+  },
+  {
+   "seed": 1006,
+   "friction_scale": 0.6684607167864123,
+   "payload_kg": 0.9012854156994823,
+   "mirror_plan_error_rad": 4.440892098500626e-16,
+   "mirror_feet_error_m": 0.0,
+   "mirror_stance_mismatch": 0,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "radial_error_m": 0.004868598117760411,
+   "mirror_trace_asymmetry_m": 0.00246868262477658,
+   "foot_rms_error_m": 0.005369202193317525,
+   "joint_rms_error_rad": 0.009170252646434049,
+   "max_foot_slip_m": 0.002978927903497425,
+   "peak_torque_frac": 0.29847582773372017,
+   "contact_consistency": 1.0,
+   "com_margin_m": 0.03447283860876021
+  },
+  {
+   "seed": 1007,
+   "friction_scale": 0.5356124687304429,
+   "payload_kg": 1.223970517766915,
+   "mirror_plan_error_rad": 4.440892098500626e-16,
+   "mirror_feet_error_m": 0.0,
+   "mirror_stance_mismatch": 0,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "radial_error_m": 0.004740908788690053,
+   "mirror_trace_asymmetry_m": 0.0010704538969786694,
+   "foot_rms_error_m": 0.005347715257122692,
+   "joint_rms_error_rad": 0.009062894679867267,
+   "max_foot_slip_m": 0.00379196586129012,
+   "peak_torque_frac": 0.2835400806588572,
+   "contact_consistency": 1.0,
+   "com_margin_m": 0.03545907953287789
+  },
+  {
+   "seed": 1008,
+   "friction_scale": 0.5836263745273094,
+   "payload_kg": 1.2195761215931689,
+   "mirror_plan_error_rad": 4.440892098500626e-16,
+   "mirror_feet_error_m": 0.0,
+   "mirror_stance_mismatch": 0,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "radial_error_m": 0.004832986948964144,
+   "mirror_trace_asymmetry_m": 0.0017348312438727161,
+   "foot_rms_error_m": 0.005463009569149689,
+   "joint_rms_error_rad": 0.009029567543660234,
+   "max_foot_slip_m": 0.003199237114471456,
+   "peak_torque_frac": 0.31473829925894165,
+   "contact_consistency": 1.0,
+   "com_margin_m": 0.03496769117246162
+  },
+  {
+   "seed": 1009,
+   "friction_scale": 0.5282502310267196,
+   "payload_kg": 0.49037338150929266,
+   "mirror_plan_error_rad": 4.440892098500626e-16,
+   "mirror_feet_error_m": 0.0,
+   "mirror_stance_mismatch": 0,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "radial_error_m": 0.004804580475204028,
+   "mirror_trace_asymmetry_m": 0.0014953996127457744,
+   "foot_rms_error_m": 0.0053176743736405244,
+   "joint_rms_error_rad": 0.009084299429427962,
+   "max_foot_slip_m": 0.0030365679421802834,
+   "peak_torque_frac": 0.2735468470099995,
+   "contact_consistency": 1.0,
+   "com_margin_m": 0.03929608744583504
+  }
+ ],
+ "details": {},
+ "command": "python s12_motion-primitives/run.py MP08 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 552.7,
+ "load_avg_1min": 41.4,
+ "date": "2026-11-30"
+}

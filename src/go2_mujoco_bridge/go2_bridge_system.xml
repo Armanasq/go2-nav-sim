@@ -1,0 +1,7 @@
+<library path="go2_bridge_system">
+  <class name="go2_mujoco_bridge/Go2BridgeSystem" type="go2_mujoco_bridge::Go2BridgeSystem"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>Go2 in MuJoCo behind go2_mujoco_bridge: joint states from /joint_states, commands (position, velocity,
+      effort) to /joint_commands, applied by the bridge while the arbiter gives the actuators to manual.</description>
+  </class>
+</library>

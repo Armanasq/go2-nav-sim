@@ -1,0 +1,282 @@
+{
+ "id": "MP03",
+ "stage": "s12_motion-primitives",
+ "title": "Generate a smooth movement (cubic and quintic)",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "quintic_end_accel_rad_s2": {
+   "value": 0.0,
+   "rule": "max 1e-09",
+   "passed": true
+  },
+  "cubic_accel_step_error": {
+   "value": 0.0,
+   "rule": "max 1e-06",
+   "passed": true
+  },
+  "jerk_peak_ratio": {
+   "value": 50.30140602489624,
+   "rule": "min 20.0",
+   "passed": true
+  },
+  "quintic_peak_vel_error": {
+   "value": 0.0,
+   "rule": "max 0.001",
+   "passed": true
+  },
+  "quintic_peak_acc_error": {
+   "value": 8.198124913927352e-06,
+   "rule": "max 0.001",
+   "passed": true
+  },
+  "min_jerk_cost_gap": {
+   "value": 1.3241215458915576,
+   "rule": "min -1e-09",
+   "passed": true
+  },
+  "joint_rms_error_rad": {
+   "value": 0.006075935814920135,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.18002477465157604,
+   "rule": "max 0.6",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.0004419798248492301,
+   "rule": "max 0.008",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0.0,
+  "quintic_end_accel_rad_s2": 0.0,
+  "cubic_accel_step_error": 0.0,
+  "jerk_peak_ratio": 50.30140602489624,
+  "quintic_peak_vel_error": 0.0,
+  "quintic_peak_acc_error": 8.198124913927352e-06,
+  "min_jerk_cost_gap": 1.3241215458915576,
+  "joint_rms_error_rad": 0.006075935814920135,
+  "peak_torque_frac": 0.18002477465157604,
+  "max_foot_slip_m": 0.0004419798248492301,
+  "n_seeds": 10
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "90b4effca97cd822",
+ "outputs": [
+  "figures/MP03_cubic_vs_quintic.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "friction_scale": 0.7606928689875314,
+   "payload_kg": 0.9057627705094944,
+   "quintic_end_accel_rad_s2": 0.0,
+   "cubic_accel_step_error": 0.0,
+   "jerk_peak_ratio": 50.301406024896245,
+   "quintic_peak_vel_error": 0.0,
+   "quintic_peak_acc_error": 8.19812491381633e-06,
+   "min_jerk_cost_gap": 535.2272139682823,
+   "jerk_cubic_per_quintic_peak_accel": 1.0392390043524993,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "joint_rms_error_rad": 0.005457509378393144,
+   "peak_torque_frac": 0.1743872135038123,
+   "max_foot_slip_m": 0.0004340770572619563,
+   "cubic_over_quintic_measured_jerk": 1.5498007261313775
+  },
+  {
+   "seed": 1001,
+   "friction_scale": 0.8062974642849754,
+   "payload_kg": 0.02355070173049728,
+   "quintic_end_accel_rad_s2": 0.0,
+   "cubic_accel_step_error": 0.0,
+   "jerk_peak_ratio": 50.301406024896245,
+   "quintic_peak_vel_error": 0.0,
+   "quintic_peak_acc_error": 8.19812491381633e-06,
+   "min_jerk_cost_gap": 57.536339407476135,
+   "jerk_cubic_per_quintic_peak_accel": 1.0392390043524993,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "joint_rms_error_rad": 0.0055917078761051914,
+   "peak_torque_frac": 0.1564605882201668,
+   "max_foot_slip_m": 0.0003747524174244533,
+   "cubic_over_quintic_measured_jerk": 1.4772504684060104
+  },
+  {
+   "seed": 1002,
+   "friction_scale": 0.690410579741558,
+   "payload_kg": 0.5357840065064204,
+   "quintic_end_accel_rad_s2": 0.0,
+   "cubic_accel_step_error": 0.0,
+   "jerk_peak_ratio": 50.301406024896245,
+   "quintic_peak_vel_error": 0.0,
+   "quintic_peak_acc_error": 8.198124913927352e-06,
+   "min_jerk_cost_gap": 314.93056461365813,
+   "jerk_cubic_per_quintic_peak_accel": 1.0392390043524993,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "joint_rms_error_rad": 0.006075935814920135,
+   "peak_torque_frac": 0.16227293232787796,
+   "max_foot_slip_m": 0.0002846202953675469,
+   "cubic_over_quintic_measured_jerk": 1.4771169853542356
+  },
+  {
+   "seed": 1003,
+   "friction_scale": 0.5938786841343167,
+   "payload_kg": 0.38505871532823316,
+   "quintic_end_accel_rad_s2": 0.0,
+   "cubic_accel_step_error": 0.0,
+   "jerk_peak_ratio": 50.30140602489625,
+   "quintic_peak_vel_error": 0.0,
+   "quintic_peak_acc_error": 8.19812491381633e-06,
+   "min_jerk_cost_gap": 37.41322215394757,
+   "jerk_cubic_per_quintic_peak_accel": 1.0392390043524993,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "joint_rms_error_rad": 0.00538923808556872,
+   "peak_torque_frac": 0.16609158948175748,
+   "max_foot_slip_m": 0.00040300043777115714,
+   "cubic_over_quintic_measured_jerk": 1.4920213281420516
+  },
+  {
+   "seed": 1004,
+   "friction_scale": 0.5004402263703576,
+   "payload_kg": 0.19522696819144714,
+   "quintic_end_accel_rad_s2": 0.0,
+   "cubic_accel_step_error": 0.0,
+   "jerk_peak_ratio": 50.301406024896245,
+   "quintic_peak_vel_error": 0.0,
+   "quintic_peak_acc_error": 8.19812491381633e-06,
+   "min_jerk_cost_gap": 52.587724839326256,
+   "jerk_cubic_per_quintic_peak_accel": 1.0392390043524993,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "joint_rms_error_rad": 0.005333585864582299,
+   "peak_torque_frac": 0.16015441329759111,
+   "max_foot_slip_m": 0.0002923276934325234,
+   "cubic_over_quintic_measured_jerk": 1.4662231947569213
+  },
+  {
+   "seed": 1005,
+   "friction_scale": 0.5411095865339468,
+   "payload_kg": 1.3958430635829053,
+   "quintic_end_accel_rad_s2": 0.0,
+   "cubic_accel_step_error": 0.0,
+   "jerk_peak_ratio": 50.30140602489624,
+   "quintic_peak_vel_error": 0.0,
+   "quintic_peak_acc_error": 8.198124913927352e-06,
+   "min_jerk_cost_gap": 1.3241215458915576,
+   "jerk_cubic_per_quintic_peak_accel": 1.0392390043524993,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "joint_rms_error_rad": 0.005970888340884171,
+   "peak_torque_frac": 0.16443576489812714,
+   "max_foot_slip_m": 0.0004419798248492301,
+   "cubic_over_quintic_measured_jerk": 1.5432141475786854
+  },
+  {
+   "seed": 1006,
+   "friction_scale": 0.6684607167864123,
+   "payload_kg": 0.9012854156994823,
+   "quintic_end_accel_rad_s2": 0.0,
+   "cubic_accel_step_error": 0.0,
+   "jerk_peak_ratio": 50.301406024896245,
+   "quintic_peak_vel_error": 0.0,
+   "quintic_peak_acc_error": 8.19812491381633e-06,
+   "min_jerk_cost_gap": 44.200132862754344,
+   "jerk_cubic_per_quintic_peak_accel": 1.0392390043524993,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "joint_rms_error_rad": 0.005474673341413348,
+   "peak_torque_frac": 0.18002477465157604,
+   "max_foot_slip_m": 0.0003267771713292296,
+   "cubic_over_quintic_measured_jerk": 1.5159104026771721
+  },
+  {
+   "seed": 1007,
+   "friction_scale": 0.5356124687304429,
+   "payload_kg": 1.223970517766915,
+   "quintic_end_accel_rad_s2": 0.0,
+   "cubic_accel_step_error": 0.0,
+   "jerk_peak_ratio": 50.301406024896245,
+   "quintic_peak_vel_error": 0.0,
+   "quintic_peak_acc_error": 8.198124913927352e-06,
+   "min_jerk_cost_gap": 320.9702230079065,
+   "jerk_cubic_per_quintic_peak_accel": 1.0392390043524993,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "joint_rms_error_rad": 0.005582776651371665,
+   "peak_torque_frac": 0.1670818236303623,
+   "max_foot_slip_m": 0.0004251155985829092,
+   "cubic_over_quintic_measured_jerk": 1.502414148492338
+  },
+  {
+   "seed": 1008,
+   "friction_scale": 0.5836263745273094,
+   "payload_kg": 1.2195761215931689,
+   "quintic_end_accel_rad_s2": 0.0,
+   "cubic_accel_step_error": 0.0,
+   "jerk_peak_ratio": 50.30140602489625,
+   "quintic_peak_vel_error": 0.0,
+   "quintic_peak_acc_error": 8.19812491381633e-06,
+   "min_jerk_cost_gap": 242.82196124432357,
+   "jerk_cubic_per_quintic_peak_accel": 1.0392390043524993,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "joint_rms_error_rad": 0.005627147367318087,
+   "peak_torque_frac": 0.16747806492918074,
+   "max_foot_slip_m": 0.00030521930713479304,
+   "cubic_over_quintic_measured_jerk": 1.5377892617583087
+  },
+  {
+   "seed": 1009,
+   "friction_scale": 0.5282502310267196,
+   "payload_kg": 0.49037338150929266,
+   "quintic_end_accel_rad_s2": 0.0,
+   "cubic_accel_step_error": 0.0,
+   "jerk_peak_ratio": 50.301406024896245,
+   "quintic_peak_vel_error": 0.0,
+   "quintic_peak_acc_error": 8.19812491381633e-06,
+   "min_jerk_cost_gap": 420.7592918738228,
+   "jerk_cubic_per_quintic_peak_accel": 1.0392390043524993,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "joint_rms_error_rad": 0.005605746846733147,
+   "peak_torque_frac": 0.15771393781091966,
+   "max_foot_slip_m": 0.00039589363943623375,
+   "cubic_over_quintic_measured_jerk": 1.5218502086425896
+  }
+ ],
+ "details": {},
+ "command": "python s12_motion-primitives/run.py MP03 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 111.5,
+ "load_avg_1min": 6.8,
+ "date": "2026-11-30"
+}

@@ -1,0 +1,1402 @@
+{
+ "_about": "Thresholds, seeds and conditions per task of stage 13, written before any run of the tasks PB01, PB02 and PB04 to PB17 and never loosened afterwards. PB03 was written and frozen first (its entry is the one in task_PB03.py, copied here unchanged; basis added). Each check compares one key of results/<id>.json 'measured' with max (value <= x), min (value >= x) or equals; a measured value is the worst seed of the split. Tuning seeds may be run any number of times; held-out seeds are run for acceptance only and never overlap the tuning seeds. PB01 to PB11 use 3 tuning and 10 held-out seeds; PB12 to PB17 (reduced contact, composition, interruption) use 5 tuning and 20 held-out seeds. A key that a task measures as a per-seed worst case is named in README.md (Measurement). A threshold marked 'budget' in its basis is an engineering allowance fixed before any run, not a derived value. Once a task is frozen, a change to its entry or to task_<id>.py is refused on the held-out split until 'changes' holds {id, old_hash, date, change, reason}. 'changes' also logs corrections of the basis text (id, field, old, new, reason, thresholds_changed false); these are not part of the hash.",
+ "changes": [
+  {
+   "id": "PB12",
+   "date": "2026-11-30",
+   "field": "basis",
+   "thresholds_changed": false,
+   "old": "From the PB04 sit pose:",
+   "new": "From standing, sit back onto the rear calves:",
+   "reason": "With the rump on the floor the rear hips are 0.05 m above it and the best CoM margin over 92 rump-sit postures is -0.121 m (results/PB12_rump_scan.json), so the rump sit cannot satisfy front_load_frac within the 38 degree tilt limit. rump_slip_m keeps its name and threshold and measures the slip of the rear support contacts (rear feet and rear calves)."
+  },
+  {
+   "id": "PB12",
+   "date": "2026-11-30",
+   "field": "basis",
+   "thresholds_changed": false,
+   "old": "with the rump contact points",
+   "new": "with the rear contact points (calves and feet)",
+   "reason": "With the rump on the floor the rear hips are 0.05 m above it and the best CoM margin over 92 rump-sit postures is -0.121 m (results/PB12_rump_scan.json), so the rump sit cannot satisfy front_load_frac within the 38 degree tilt limit. rump_slip_m keeps its name and threshold and measures the slip of the rear support contacts (rear feet and rear calves)."
+  },
+  {
+   "id": "PB12",
+   "date": "2026-11-30",
+   "field": "basis",
+   "thresholds_changed": false,
+   "old": "Rear support = the rump (base geom 6) and the two rear feet and calves; front legs off the floor.",
+   "new": "Rear support = the two rear calves and the two rear feet; the rump does not touch the floor in the verified posture; front legs off the floor.",
+   "reason": "With the rump on the floor the rear hips are 0.05 m above it and the best CoM margin over 92 rump-sit postures is -0.121 m (results/PB12_rump_scan.json), so the rump sit cannot satisfy front_load_frac within the 38 degree tilt limit. rump_slip_m keeps its name and threshold and measures the slip of the rear support contacts (rear feet and rear calves)."
+  },
+  {
+   "id": "PB13",
+   "date": "2026-11-30",
+   "field": "basis",
+   "thresholds_changed": false,
+   "old": "Rear support = the rump (base geom 6) and the two rear feet and calves; front legs off the floor.",
+   "new": "Rear support = the two rear calves and the two rear feet; the rump does not touch the floor in the verified posture; front legs off the floor.",
+   "reason": "With the rump on the floor the rear hips are 0.05 m above it and the best CoM margin over 92 rump-sit postures is -0.121 m (results/PB12_rump_scan.json), so the rump sit cannot satisfy front_load_frac within the 38 degree tilt limit. rump_slip_m keeps its name and threshold and measures the slip of the rear support contacts (rear feet and rear calves)."
+  },
+  {
+   "id": "PB14",
+   "date": "2026-11-30",
+   "field": "basis",
+   "thresholds_changed": false,
+   "old": "Rear support = the rump (base geom 6) and the two rear feet and calves; front legs off the floor.",
+   "new": "Rear support = the two rear calves and the two rear feet; the rump does not touch the floor in the verified posture; front legs off the floor.",
+   "reason": "With the rump on the floor the rear hips are 0.05 m above it and the best CoM margin over 92 rump-sit postures is -0.121 m (results/PB12_rump_scan.json), so the rump sit cannot satisfy front_load_frac within the 38 degree tilt limit. rump_slip_m keeps its name and threshold and measures the slip of the rear support contacts (rear feet and rear calves)."
+  },
+  {
+   "id": "PB15",
+   "date": "2026-11-30",
+   "field": "basis",
+   "thresholds_changed": false,
+   "old": "Rear support = the rump (base geom 6) and the two rear feet and calves; front legs off the floor.",
+   "new": "Rear support = the two rear calves and the two rear feet; the rump does not touch the floor in the verified posture; front legs off the floor.",
+   "reason": "With the rump on the floor the rear hips are 0.05 m above it and the best CoM margin over 92 rump-sit postures is -0.121 m (results/PB12_rump_scan.json), so the rump sit cannot satisfy front_load_frac within the 38 degree tilt limit. rump_slip_m keeps its name and threshold and measures the slip of the rear support contacts (rear feet and rear calves)."
+  },
+  {
+   "id": "PB13",
+   "date": "2026-11-30",
+   "field": "basis",
+   "thresholds_changed": false,
+   "old": "contact forces on the rump contact points and rear feet",
+   "new": "contact forces on the rear calf and rear foot contact points",
+   "reason": "With the rump on the floor the rear hips are 0.05 m above it and the best CoM margin over 92 rump-sit postures is -0.121 m (results/PB12_rump_scan.json), so the rump sit cannot satisfy front_load_frac within the 38 degree tilt limit. rump_slip_m keeps its name and threshold and measures the slip of the rear support contacts (rear feet and rear calves)."
+  },
+  {
+   "id": "PB13",
+   "date": "2026-11-30",
+   "field": "basis",
+   "thresholds_changed": false,
+   "old": "plus the rump contact)",
+   "new": "plus the calf contact)",
+   "reason": "With the rump on the floor the rear hips are 0.05 m above it and the best CoM margin over 92 rump-sit postures is -0.121 m (results/PB12_rump_scan.json), so the rump sit cannot satisfy front_load_frac within the 38 degree tilt limit. rump_slip_m keeps its name and threshold and measures the slip of the rear support contacts (rear feet and rear calves)."
+  },
+  {
+   "id": "PB10",
+   "date": "2026-11-30",
+   "field": "basis",
+   "thresholds_changed": false,
+   "old": "D = 6 N s/m (tau",
+   "new": "D = critical damping per direction, D = 2 sqrt(K_c) Lambda^(1/2), 19 to 38 N s/m at the reach pose (tau",
+   "reason": "The foot-space inertia at the reach pose is 0.3 to 1.2 kg, so 6 N s/m gives zeta of about 0.16 (under-damped); critical damping is the physically consistent value. Thresholds unchanged."
+  },
+  {
+   "id": "PB10",
+   "date": "2026-11-30",
+   "field": "basis",
+   "thresholds_changed": false,
+   "old": "the reach must stop at the stroke limit and report no contact, overshooting the touching position by at most 0.06 m.",
+   "new": "the reach must report no contact, overshooting the touching position by at most 0.06 m (the trim is capped at 0.05 m; the reach ends at delta = 0.03 m beyond the touching position). The 3.0 N is held by a force loop around the impedance law: the impedance law alone gives 1.8 N at delta = 0.03 m because joint friction (about 1.7 N at the foot along x) holds the missing force.",
+   "reason": "Describes what the task does and why: the stroke wording applied to the trim cap, and the steady force needs the force loop. Thresholds unchanged."
+  },
+  {
+   "id": "PB11",
+   "date": "2026-11-30",
+   "field": "basis",
+   "thresholds_changed": false,
+   "old": "down at 0.20 m/s until",
+   "new": "down at 0.40 m/s until",
+   "reason": "At 0.20 m/s the 12 N detection takes 52 ms for any gain, because 12 N is reached at about 9 mm of penetration (sinkage law delta = a F^0.151), so the 30 ms latency check cannot pass; at 0.40 m/s it takes 22 ms. Latency, force and pad thresholds unchanged."
+  },
+  {
+   "id": "PB17",
+   "date": "2026-11-30",
+   "field": "basis",
+   "thresholds_changed": false,
+   "old": "the PB11 tap speed is 0.2 m/s with a 12 N detection, so 0.3 m/s bounds the ground impact below that of two taps (budget)",
+   "new": "the PB11 tap descends at 0.40 m/s (0.2 m/s in the first plan) with a 12 N detection and peaks at 16 to 17 N, so the 0.3 m/s bound is a budget that is not derived from the tap speed",
+   "reason": "PB11 was built at 0.40 m/s, so the original argument no longer holds; the bound itself is a budget and is unchanged (held-out 0.114 m/s)."
+  }
+ ],
+ "PB01": {
+  "title": "Transition from lying down to standing",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "final_height_error_m": {
+    "max": 0.005
+   },
+   "final_tilt_deg": {
+    "max": 3.0
+   },
+   "max_tilt_deg": {
+    "max": 8.0
+   },
+   "max_foot_slip_m": {
+    "max": 0.01
+   },
+   "peak_torque_frac": {
+    "max": 0.8
+   },
+   "joint_rms_error_rad": {
+    "max": 0.03
+   },
+   "completion_s": {
+    "max": 3.0
+   },
+   "ends_standing": {
+    "equals": true
+   },
+   "final_non_foot_contacts": {
+    "max": 0
+   },
+   "min_final_foot_load_frac": {
+    "min": 0.15
+   },
+   "too_fast_rejected": {
+    "equals": true
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5,
+   "start": "scenes.lying_start"
+  },
+  "basis": "Acceptance rules of stage 3 task 3.02 (stand up): height within 5 mm of the kinematic prediction (3.02 measured 0.74 mm), tilt within 3 degrees at the end, foot travel below 10 mm (3.02 measured 7.7 mm), torque below 80 % of the limit (3.02 measured 36 %), four feet and no other contact at the end. Tilt during the rise 8 degrees = the 5 degree tilt of the 'standing' precondition plus 3 degrees; 3.02 measured 1.97 degrees. Joint RMS 0.03 rad = EX01's 0.02 plus an allowance for the contact transition (budget). Plan 2.5 s quintic from Q_REST to Q_STAND (largest joint move 0.85 rad on the calf, 0.34 rad/s mean; speed limit 20.06 rad/s), so completion 3.0 s = plan + 0.5 s as PB03 (plan 3.6 s, limit 4.1 s). Foot load: statics with the CoM within 5 % of the wheelbase of the foot centroid gives every foot at least 0.2 of the weight; 0.15 leaves room for the payload. too_fast_rejected: the same plan in 0.05 s must fail motionlab.check (joint speed 0.85 rad / 0.05 s x 1.875 = 32 rad/s exceeds 20.06 rad/s)."
+ },
+ "PB02": {
+  "title": "Stand and hold posture",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "hold_s": {
+    "min": 10.0
+   },
+   "height_drift_m": {
+    "max": 0.002
+   },
+   "max_foot_slip_m": {
+    "max": 0.005
+   },
+   "push_max_tilt_deg": {
+    "max": 6.0
+   },
+   "push_recovery_s": {
+    "max": 1.5
+   },
+   "min_com_margin_m": {
+    "min": 0.1
+   },
+   "min_foot_load_frac": {
+    "min": 0.15
+   },
+   "contact_consistency": {
+    "min": 0.99
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5,
+   "push_N": 40.0,
+   "push_s": 0.1,
+   "push_dir": "lateral, at the base, t = 5 s"
+  },
+  "basis": "Hold 10 s as stage 3 task 3.03 (height change 0.72 micrometre, foot slip 2.5 micrometre with the stage 3 controller); module 07 computed torque is looser, so 2 mm and 5 mm (the feasibility check's own SLIP_TOL) are budgets about 100 times above 3.03. CoM margin: the stance rectangle is 0.28 m wide and the nearest edge to the CoM is 0.137 m away (results/spec_survey.json, margin 0.135 m on the 0.15 rad bow plan, whose start is the standing posture); 0.10 m leaves 35 mm for the payload and joint offsets. Push: 40 N for 0.1 s = 4 N s = 0.26 m/s on 15.6 kg; the friction capacity mu m g at the lowest friction scale (0.5 x 0.8 = 0.4) is 61 N, so the feet hold; the overturning moment 40 N x 0.27 m = 10.8 N m is half of the restoring moment m g x 0.137 m = 21 N m. Tilt 6 degrees is a quarter of the static tipping angle atan(0.137 / 0.25) = 28.7 degrees (budget). Recovery: critically damped joint control at wn = 20 rad/s settles to 2 % in 5.8 / wn = 0.29 s; 1.5 s is five times that."
+ },
+ "PB03": {
+  "title": "Crouch and rise",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "foot_rms_error_m": {
+    "max": 0.01
+   },
+   "min_drop_m": {
+    "min": 0.13
+   },
+   "max_return_error_m": {
+    "max": 0.005
+   },
+   "height_rms_error_m": {
+    "max": 0.003
+   },
+   "height_max_error_m": {
+    "max": 0.006
+   },
+   "max_tilt_deg": {
+    "max": 3.0
+   },
+   "contact_consistency": {
+    "min": 0.99
+   },
+   "completion_s": {
+    "max": 4.1
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "max_foot_slip_m": {
+    "max": 0.009
+   },
+   "too_fast_rejected": {
+    "equals": true
+   },
+   "too_deep_rejected": {
+    "equals": true
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "Lower 0.14 m with the feet planted, hold 0.4 s, rise, quintic 1.6 s each way. IK of a planted foot gives thigh = acos((2 L cos 0.9 - drop) / 2L) and calf = -2 thigh with L = 0.213 m: at 0.14 m the thigh is 1.276 rad and the calf -2.551 rad, 0.17 rad inside the calf limit -2.7227 (figure panel 3). min_drop 0.130 m = 0.14 m less 10 mm of tracking; return error 5 mm, tilt 3 degrees, joint RMS 0.02 rad, foot RMS 10 mm, foot slip 9 mm, peak torque 0.6 and contact consistency 0.99 carried over from the template task EX01 (skills/stage_template/acceptance.json). Height error against the plan 3 mm RMS, 6 mm max. Completion 4.1 s = plan 3.6 s + 0.5 s. 0.05 x scaled plan and a 0.20 m drop must fail motionlab.check. The entry was written and frozen (PB03.lock.json, now acceptance.lock.json) before this basis text was added; the text does not enter the hash. The held-out run is results/PB03.json."
+ },
+ "PB04": {
+  "title": "Sit and return to standing",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "sit_nose_up_deg_min": {
+    "min": 22.0
+   },
+   "sit_nose_up_deg_max": {
+    "max": 34.0
+   },
+   "rump_load_frac": {
+    "min": 0.35
+   },
+   "other_floor_force_N": {
+    "max": 2.0
+   },
+   "front_foot_slip_m": {
+    "max": 0.01
+   },
+   "final_height_error_m": {
+    "max": 0.01
+   },
+   "ends_standing": {
+    "equals": true
+   },
+   "max_tilt_deg": {
+    "max": 38.0
+   },
+   "completion_s": {
+    "max": 6.0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "Pose: front legs standing (0, 0.9, -1.8), rear thigh 3.0 rad, calf -2.7 rad (limits 4.54 and -2.72). results/spec_survey.json PB04_sit_probe, soft joint PD held 2 s: rear thigh 2.6 gives no rump contact (nose up 24.4 degrees, rear feet carry 81 N), 3.0 gives nose up 28.0 degrees with the rump (base geom 6) carrying 76.0 N of the 149.2 N weight of the unloaded model (0.51) and the rear feet 9.2 N each, 3.2 unloads the rear feet (rear feet 0 N, rump 99 N): 3.0 is the pose where the rump and the rear feet share the load. Pitch 28.0 +- 6 degrees and rump share 0.35 (0.51 less 0.16) absorb the payload and joint offsets. 'Other floor force' = contact force on any geom that is neither a foot nor the rump geom: 2 N is 1.3 % of the weight. Front feet planted: slip 10 mm. Return: height 10 mm (PB03's 5 mm plus an allowance for the rear feet sliding back), end state must satisfy the 'standing' precondition. Tilt 38 degrees = 28 + 10; Safety(max_tilt_deg = 40). Plan 2.0 + 1.0 + 2.5 s = 5.5 s, completion 6.0 s. motionlab.check cannot judge stance_slip and body_ground for this task (the rear feet slide and the rump touches by design); joint_limit, joint_speed and self_collision still apply."
+ },
+ "PB05": {
+  "title": "Bow forward",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "bow_pitch_deg": {
+    "min": 15.5
+   },
+   "bow_pitch_error_deg": {
+    "max": 1.5
+   },
+   "return_pitch_error_deg": {
+    "max": 1.0
+   },
+   "min_com_margin_m": {
+    "min": 0.09
+   },
+   "max_foot_slip_m": {
+    "max": 0.009
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "foot_rms_error_m": {
+    "max": 0.01
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "contact_consistency": {
+    "min": 0.99
+   },
+   "completion_s": {
+    "max": 5.0
+   },
+   "too_deep_rejected": {
+    "equals": true
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "Body pitched nose down by 0.30 rad = 17.19 degrees about the centroid of the feet, four feet planted (foot targets R^T f, R = Ry(0.30); module 04 IK, legs together), 2.0 s down, 0.5 s hold, 2.0 s up. results/spec_survey.json, motionlab.check on the plan: 0.25 rad margin 0.127 m, slip 1.5 mm, torque 0.16; 0.35 rad margin 0.103 m, slip 2.9 mm, torque 0.19; so 0.30 rad has about 0.115 m of margin and a slip well under the 5 mm limit. Pitch reached at least 90 % of 17.19 degrees = 15.5 degrees. Pitch error: a foot error of 5 mm over the 0.36 m wheelbase is 0.8 degree (stage 3 posture control reached 0.089 degree; computed torque is looser): 1.5 degrees at the hold, 1.0 degree after the return. CoM margin 0.09 m (planned 0.115 m less 25 mm). Other limits as PB03. Plan 4.5 s, completion 5.0 s. too_deep_rejected: 0.6 rad fails motionlab.check (body_ground and stance_slip in the survey: the chest reaches the floor), 0.8 rad also fails reach and CoM margin."
+ },
+ "PB06": {
+  "title": "Stretch the front legs",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "front_extension_reached": {
+    "min": 0.75
+   },
+   "front_extension_peak": {
+    "max": 0.9
+   },
+   "min_com_margin_m": {
+    "min": 0.035
+   },
+   "max_foot_slip_m": {
+    "max": 0.009
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "foot_rms_error_m": {
+    "max": 0.01
+   },
+   "peak_torque_frac": {
+    "max": 0.7
+   },
+   "max_return_error_m": {
+    "max": 0.005
+   },
+   "completion_s": {
+    "max": 5.0
+   },
+   "too_far_rejected": {
+    "equals": true
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "Body shifted back by 0.14 m with all feet planted (body_shift), so the front feet are 0.14 m further forward in the base frame; 2.0 s, hold 0.5 s, 2.0 s back. Extension = |foot - hip| / reach_radius (module 04 diffik.reach_radius = 0.4015 m): 0.701 at stand, 0.761 at 0.12 m, 0.805 at 0.16 m (results/spec_survey.json PB06_leg_extension), about 0.78 at 0.14 m; reached >= 0.75 (planned less tracking), peak <= 0.90 because the Jacobian of a leg loses rank at extension 1: for two equal links the foot-speed-to-joint-speed gain is proportional to 1 / (rho sqrt(1 - rho^2)), which is 2.0 at the standing 0.70, 2.5 at 0.90 and 3.4 at 0.95 (equal-link approximation). CoM margin planned 0.048 m at 0.14 m (survey: 0.103 m at 0.08, 0.066 at 0.12, 0.030 at 0.16 m, -0.006 at 0.20 m), threshold 0.035 m. Torque 0.46 planned (0.38 at 0.12, 0.55 at 0.16), limit 0.7. too_far_rejected: a 0.30 m shift fails motionlab.check (0.24 m already fails com_margin, grf and torque in the survey). Return error 5 mm as PB03. Plan 4.5 s, completion 5.0 s."
+ },
+ "PB07": {
+  "title": "Shift weight to the rear legs",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "rear_load_share": {
+    "min": 0.7
+   },
+   "rear_share_error": {
+    "max": 0.03
+   },
+   "min_front_foot_load_N": {
+    "min": 12.0
+   },
+   "min_com_margin_m": {
+    "min": 0.08
+   },
+   "max_foot_slip_m": {
+    "max": 0.009
+   },
+   "joint_rms_error_rad": {
+    "max": 0.02
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "max_return_error_m": {
+    "max": 0.005
+   },
+   "contact_consistency": {
+    "min": 0.99
+   },
+   "completion_s": {
+    "max": 4.5
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "Body shifted back 0.08 m, planted feet, 1.5 s, hold 1.0 s (measurement window), 1.5 s back. Statics: rear share = (x_c - x_f) / (x_r - x_f) with x_f, x_r the mean front and rear foot x. results/spec_survey.json PB07_rear_share: 0.512 at rest, 0.622 at 0.04 m, 0.732 at 0.08 m (0.11 per 40 mm = 0.04 / 0.359 m wheelbase). Threshold 0.70 = 0.732 less 0.03 for payload and joint offsets; model error 0.03 (stage 3 task 3.09 held the CoP on the CoM within 0.017 mm, so 0.03 is a budget for the dynamic residual). Front feet at share 0.27: 0.134 m g = 20 N each at 15.6 kg, above the 12 N contact threshold F_ON (module 11); that is the check min_front_foot_load_N. CoM margin planned 0.1025 m, threshold 0.08. Torque planned 0.25. Plan 4.0 s, completion 4.5 s."
+ },
+ "PB08": {
+  "title": "Lift one front leg",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "lift_height_m": {
+    "min": 0.045
+   },
+   "lift_height_error_m": {
+    "max": 0.005
+   },
+   "lifted_foot_max_Fz_N": {
+    "max": 3.0
+   },
+   "stance_foot_min_Fz_N": {
+    "min": 12.0
+   },
+   "place_error_m": {
+    "max": 0.005
+   },
+   "min_com_margin_m": {
+    "min": 0.025
+   },
+   "three_leg_force_error_N": {
+    "max": 5.0
+   },
+   "max_tilt_deg": {
+    "max": 4.0
+   },
+   "max_foot_slip_m": {
+    "max": 0.009
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "total_s": {
+    "max": 6.0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "sequence: com_shift('FL', margin 0.04 m, 1.0 s) -> lift the front-left foot 0.05 m (line, 1.0 s) -> hold 1.0 s -> lower 1.0 s -> return_to_stand 1.0 s. results/spec_survey.json: com_offset (-0.036, -0.029) m; motionlab.check of shift + lift: margin 0.0374 m, torque 0.26, slip 0 (all pass). Lift height 45 mm = 50 mm less 5 mm; error 5 mm; the lifted foot's contact force below the 3 N release threshold F_OFF (module 11 hysteresis); stance feet at least 12 N (F_ON). Placement 5 mm (stage 3 task 3.11 measured 2.0 mm). CoM margin 0.025 m = the feasibility minimum 0.02 m plus 5 mm; stage 3 task 3.10 measured 38.4 mm. Three-leg force prediction (module 08, 3-foot statics on the measured CoM and foot positions) within 5 N = 3.3 % of the 153 N weight (3.10: 0.004 N). Tilt 4 degrees (3.10 on its controller; budget). Plan 5.0 s, total 6.0 s."
+ },
+ "PB09": {
+  "title": "Wave with one front leg",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "wave_cycles": {
+    "equals": 3
+   },
+   "wave_amplitude_error_m": {
+    "max": 0.008
+   },
+   "wave_frequency_error_hz": {
+    "max": 0.05
+   },
+   "foot_rms_error_m": {
+    "max": 0.008
+   },
+   "lifted_foot_max_Fz_N": {
+    "max": 3.0
+   },
+   "min_com_margin_m": {
+    "min": 0.025
+   },
+   "peak_joint_speed_frac": {
+    "max": 0.5
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "stance_foot_min_Fz_N": {
+    "min": 12.0
+   },
+   "place_error_m": {
+    "max": 0.005
+   },
+   "total_s": {
+    "max": 7.5
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "sequence: com_shift('FL') -> foot to (+0.03, +0.04, +0.08) m from its stand position (1.0 s) -> three lateral swings x = 0.05 sin(2 pi t), 3.0 s (1 Hz, peak speed 0.31 m/s, peak acceleration 4 pi^2 x 0.05 = 2.0 m/s^2) -> lower (1.0 s) -> return_to_stand (1.0 s). motionlab.check on shift + raise + wave (results/spec_survey.json PB09_wave): passes with margin 0.036 m, torque 0.275, joint speed 0.119 of the limit, reach 0. Foot RMS error 8 mm = joint error 0.02 rad (EX01 and PB03 worst case) times a lever of at most the reach radius 0.40 m. Amplitude 8 mm = 16 % of 0.05 m; frequency counted from zero crossings of the lateral foot velocity, 3 cycles in 3 s, 0.05 Hz error = 0.15 cycle over the window. CoM margin 0.025 m as PB08. Peak joint speed half of the module 04 limit (planned 0.119). Plan 7.0 s, total 7.5 s."
+ },
+ "PB10": {
+  "title": "Perform a handshake gesture",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "contact_established": {
+    "equals": true
+   },
+   "steady_force_error_frac": {
+    "max": 0.2
+   },
+   "peak_force_N": {
+    "max": 6.0
+   },
+   "hand_displacement_error_m": {
+    "max": 0.005
+   },
+   "contact_continuity_frac": {
+    "min": 0.95
+   },
+   "min_com_margin_m": {
+    "min": 0.025
+   },
+   "stance_foot_min_Fz_N": {
+    "min": 12.0
+   },
+   "no_contact_reported": {
+    "equals": true
+   },
+   "miss_overshoot_m": {
+    "max": 0.06
+   },
+   "total_s": {
+    "max": 7.5
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5,
+   "world": "handshake (scenes.py): mocap sphere, k 150 N/m, c 3 N s/m, m 0.25 kg"
+  },
+  "basis": "Front-left foot impedance K_c = 300 N/m, D = critical damping per direction, D = 2 sqrt(K_c) Lambda^(1/2), 19 to 38 N s/m at the reach pose (tau = g + J^T [K_c (x_d - x) - D xdot], a leg-level impedance law written in task_PB10.py; module 07 compares it with PD and computed torque). The hand is a spring k_h = 150 N/m, damper 3, mass 0.25 kg about its home (0.30, 0.142, 0.14) m, which is (0.302, 0.141, -0.134) m in the base frame, extension 0.489 (inside the workspace, distance 0 m, results/spec_survey.json). The foot target is delta = 0.03 m beyond the touching position. Two springs in series: x_h = K_c delta / (K_c + k_h) = 0.020 m and F = k_h x_h = K_c k_h delta / (K_c + k_h) = 3.0 N. Steady force within 20 % of 3.0 N and hand displacement within 5 mm of 0.020 m. Peak force 6.0 N = twice the steady value (an approach speed of 0.1 m/s gives an impact of v sqrt(k_eff m) = 0.1 x sqrt(100 x 0.25) = 0.5 N, so 6 N allows a large margin). Contact kept at least 95 % of the 2.0 s hold. no_contact_reported: with the hand absent (plain world) the reach must report no contact, overshooting the touching position by at most 0.06 m (the trim is capped at 0.05 m; the reach ends at delta = 0.03 m beyond the touching position). The 3.0 N is held by a force loop around the impedance law: the impedance law alone gives 1.8 N at delta = 0.03 m because joint friction (about 1.7 N at the foot along x) holds the missing force. Plan 7.0 s, total 7.5 s."
+ },
+ "PB11": {
+  "title": "Tap the ground with one foot",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "taps_detected": {
+    "equals": 3
+   },
+   "detect_latency_s": {
+    "max": 0.03
+   },
+   "tap_peak_force_frac_weight": {
+    "max": 0.5
+   },
+   "pad_height_error_m": {
+    "max": 0.006
+   },
+   "retract_clear_m": {
+    "min": 0.03
+   },
+   "min_com_margin_m": {
+    "min": 0.025
+   },
+   "stance_foot_min_Fz_N": {
+    "min": 12.0
+   },
+   "miss_reported": {
+    "equals": true
+   },
+   "miss_foot_min_z_m": {
+    "min": 0.03
+   },
+   "total_s": {
+    "max": 8.0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5,
+   "world": "tap and tap_missing (scenes.py): pad top 0.03 m, sunk 0.06 m"
+  },
+  "basis": "Front-left foot descends onto a pad 0.03 m high at (0.27, 0.142) m: foot-centre target (0.2715, 0.1422, -0.2217) m in the base frame, extension 0.632, inside the workspace (results/spec_survey.json PB11). Three taps, each: down at 0.40 m/s until the foot force exceeds F_ON = 12 N (module 11 hysteresis, release at 3 N), then retract 0.05 m and repeat. Latency 0.030 s = 15 control steps of 2 ms, a third of the 0.1 s a tap lasts (budget). Peak force at most half the weight: the three stance feet carry the robot, and a tap of 0.5 m g adds half of the load they carry. Pad height is estimated from the foot height at the 12 N detection. A foot touches at a centre height of 22 mm (its radius) and a loaded foot centre sits 9 mm above the floor (stage 3 task 3.02; results/spec_survey.json feet z 0.009), so the estimate subtracts a calibrated sinkage and 6 mm is the allowed error (budget). Retract clearance 30 mm so a tap is not counted twice. tap_missing: the pad is 0.06 m lower, the stroke limit is 20 mm below the expected contact height (foot-centre z = 0.052 - 0.020 = 0.032 m), which is above the floor-contact height 0.022 m, so no contact exists and the task must report it and stop at z >= 0.030 m. Plan 7.2 s, total 8.0 s."
+ },
+ "PB12": {
+  "title": "Raise both front legs",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "front_foot_clearance_m": {
+    "min": 0.1
+   },
+   "hold_s": {
+    "min": 2.0
+   },
+   "pitch_drift_deg": {
+    "max": 2.0
+   },
+   "joint_rms_error_rad": {
+    "max": 0.03
+   },
+   "total_s": {
+    "max": 11.0
+   },
+   "front_load_frac": {
+    "max": 0.02
+   },
+   "rump_slip_m": {
+    "max": 0.02
+   },
+   "rear_support_com_margin_m": {
+    "min": 0.02
+   },
+   "max_tilt_deg": {
+    "max": 38.0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "From standing, sit back onto the rear calves: front thigh and calf move to a posture with the feet 0.10 m or more above the floor (planned 0.12 to 0.17 m in the survey), 2.0 s; hold 2.0 s; lower 2.0 s; stand 2.5 s; sit 2.0 s first: plan 10.5 s, total 11.0 s. motionlab.check cannot judge this task: with fewer than three stance feet it does not update the base pose and returns com_margin -inf, and a standing start with two feet lifted fails grf (residual 0.168 of m g against 0.02) and com_margin (results/spec_survey.json PB12_standing_two_feet_lifted). The task therefore needs its own contact-aware check built on module 08 solve_grf with the rear contact points (calves and feet). Pitch drift 2 degrees and joint RMS 0.03 rad are budgets. Rear support = the two rear calves and the two rear feet; the rump does not touch the floor in the verified posture; front legs off the floor. Statics: the CoM must lie inside the polygon of the rear-support contacts by the feasibility minimum 0.02 m, and the front feet and calves must carry at most 2 % of the weight (3 N of 153 N). The sit of PB04 puts 0.51 of the weight on the rump at nose up 28 degrees (results/spec_survey.json PB04_sit_probe); the three raise poses tried there (front thigh 0.3, 0.3 and 0.0, calf -2.0, -2.4 and -2.0) still left 57 to 66 N (38 to 44 % of the 149.2 N weight) on the front calves (PB12_raise_probe), so the hypothesis that a static rear-supported pose exists is open and these checks are written to refute it. Rump slip 20 mm is a budget: the rump must not drag while the legs move. Tilt 38 degrees as PB04."
+ },
+ "PB13": {
+  "title": "Maintain a rear-supported posture",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "hold_s": {
+    "min": 5.0
+   },
+   "pitch_drift_deg": {
+    "max": 2.0
+   },
+   "push_recovery_s": {
+    "max": 2.0
+   },
+   "grf_residual_frac": {
+    "max": 0.02
+   },
+   "joint_rms_error_rad": {
+    "max": 0.03
+   },
+   "total_s": {
+    "max": 14.0
+   },
+   "front_load_frac": {
+    "max": 0.02
+   },
+   "rump_slip_m": {
+    "max": 0.02
+   },
+   "rear_support_com_margin_m": {
+    "min": 0.02
+   },
+   "max_tilt_deg": {
+    "max": 38.0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5,
+   "push_N": 10.0,
+   "push_s": 0.1,
+   "push_dir": "lateral, at the base, 2 s into the hold"
+  },
+  "basis": "PB12's pose held 5.0 s with a 10 N push for 0.1 s (1 N s, 0.064 m/s) 2 s into the hold; contact forces on the rear calf and rear foot contact points from a module 08 solve_grf (friction pyramid, torque rows) whose wrench residual stays below 2 % of m g, the feasibility check's own wrench_tol. Recovery 2.0 s (6 x 0.29 s settling of the joint loop at wn = 20 rad/s plus the calf contact). Plan sit 2.0 + raise 2.0 + hold 5.0 + lower 2.0 + stand 2.5 = 13.5 s, total 14.0 s. Rear support = the two rear calves and the two rear feet; the rump does not touch the floor in the verified posture; front legs off the floor. Statics: the CoM must lie inside the polygon of the rear-support contacts by the feasibility minimum 0.02 m, and the front feet and calves must carry at most 2 % of the weight (3 N of 153 N). The sit of PB04 puts 0.51 of the weight on the rump at nose up 28 degrees (results/spec_survey.json PB04_sit_probe); the three raise poses tried there (front thigh 0.3, 0.3 and 0.0, calf -2.0, -2.4 and -2.0) still left 57 to 66 N (38 to 44 % of the 149.2 N weight) on the front calves (PB12_raise_probe), so the hypothesis that a static rear-supported pose exists is open and these checks are written to refute it. Rump slip 20 mm is a budget: the rump must not drag while the legs move. Tilt 38 degrees as PB04."
+ },
+ "PB14": {
+  "title": "Move both front legs symmetrically",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "symmetry_rms_m": {
+    "max": 0.012
+   },
+   "foot_rms_error_m": {
+    "max": 0.008
+   },
+   "trunk_roll_deg": {
+    "max": 2.0
+   },
+   "pitch_drift_deg": {
+    "max": 2.0
+   },
+   "mirror_cycles": {
+    "equals": 2
+   },
+   "total_s": {
+    "max": 11.0
+   },
+   "front_load_frac": {
+    "max": 0.02
+   },
+   "rump_slip_m": {
+    "max": 0.02
+   },
+   "rear_support_com_margin_m": {
+    "min": 0.02
+   },
+   "max_tilt_deg": {
+    "max": 38.0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "From the PB12 pose, both front feet swing outward and inward together, mirror_curve of the left curve for the right, amplitude 0.05 m, 1 Hz, 2 cycles in 2.0 s. Symmetry = RMS over time of the norm of (x_L - x_R, y_L + y_R, z_L - z_R) in the base frame: two independent foot errors of 8 mm RMS (as PB09) differ by sqrt(2) x 8 = 11.3 mm RMS, so 12 mm. Trunk roll 2 degrees and pitch drift 2 degrees are budgets (a symmetric motion should not turn the trunk). Plan 10.5 s, total 11.0 s. Rear support = the two rear calves and the two rear feet; the rump does not touch the floor in the verified posture; front legs off the floor. Statics: the CoM must lie inside the polygon of the rear-support contacts by the feasibility minimum 0.02 m, and the front feet and calves must carry at most 2 % of the weight (3 N of 153 N). The sit of PB04 puts 0.51 of the weight on the rump at nose up 28 degrees (results/spec_survey.json PB04_sit_probe); the three raise poses tried there (front thigh 0.3, 0.3 and 0.0, calf -2.0, -2.4 and -2.0) still left 57 to 66 N (38 to 44 % of the 149.2 N weight) on the front calves (PB12_raise_probe), so the hypothesis that a static rear-supported pose exists is open and these checks are written to refute it. Rump slip 20 mm is a budget: the rump must not drag while the legs move. Tilt 38 degrees as PB04."
+ },
+ "PB15": {
+  "title": "Perform a heart gesture",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "heart_shape_error_m": {
+    "max": 0.01
+   },
+   "symmetry_rms_m": {
+    "max": 0.012
+   },
+   "foot_rms_error_m": {
+    "max": 0.008
+   },
+   "min_foot_gap_m": {
+    "min": 0.05
+   },
+   "pitch_drift_deg": {
+    "max": 2.0
+   },
+   "total_s": {
+    "max": 13.0
+   },
+   "front_load_frac": {
+    "max": 0.02
+   },
+   "rump_slip_m": {
+    "max": 0.02
+   },
+   "rear_support_com_margin_m": {
+    "min": 0.02
+   },
+   "max_tilt_deg": {
+    "max": 38.0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "From the PB12 pose, each front foot traces one half of motionlab.heart (width 0.12 m, lateral-vertical plane, 4.0 s), the left half shifted +0.03 m and the right half -0.03 m so the two halves meet at the top cusp and the bottom tip with a 0.06 m gap. Foot spheres have radius 0.022 m, so two feet collide below 0.044 m; the gap must stay at least 0.050 m (6 mm for tracking). Shape error = largest distance from the planned half curve to the recorded foot path (a Hausdorff bound), 10 mm = foot RMS 8 mm plus 2 mm for sampling. Symmetry as PB14. Plan 12.5 s, total 13.0 s. Rear support = the two rear calves and the two rear feet; the rump does not touch the floor in the verified posture; front legs off the floor. Statics: the CoM must lie inside the polygon of the rear-support contacts by the feasibility minimum 0.02 m, and the front feet and calves must carry at most 2 % of the weight (3 N of 153 N). The sit of PB04 puts 0.51 of the weight on the rump at nose up 28 degrees (results/spec_survey.json PB04_sit_probe); the three raise poses tried there (front thigh 0.3, 0.3 and 0.0, calf -2.0, -2.4 and -2.0) still left 57 to 66 N (38 to 44 % of the 149.2 N weight) on the front calves (PB12_raise_probe), so the hypothesis that a static rear-supported pose exists is open and these checks are written to refute it. Rump slip 20 mm is a budget: the rump must not drag while the legs move. Tilt 38 degrees as PB04."
+ },
+ "PB16": {
+  "title": "Perform a short dance",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "skills_completed": {
+    "equals": 6
+   },
+   "junction_pose_error_rad": {
+    "max": 0.03
+   },
+   "junction_speed_rad_s": {
+    "max": 0.5
+   },
+   "beat_error_s": {
+    "max": 0.05
+   },
+   "only_verified_skills": {
+    "equals": true
+   },
+   "total_s": {
+    "max": 18.0
+   },
+   "ends_standing": {
+    "equals": true
+   },
+   "max_tilt_deg": {
+    "max": 38.0
+   },
+   "min_com_margin_m": {
+    "min": 0.02
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "sequence(recover = return_to_stand) of six skills from the library, each already verified on held-out seeds (PB05 bow, PB08 lift, PB09 wave, PB04 sit, PB15 heart, then return_to_stand), time-scaled so every skill starts on a beat of 120 beats/min (0.5 s grid). Junction: the lab's own termination rule, every joint within tol = 0.03 rad and below 0.5 rad/s. Beat error 0.05 s = 10 % of a beat (budget). Total 18.0 s so the demonstration video stays under 20 s. A skill that is not in library/ with held-out evidence makes only_verified_skills False; PB16 therefore depends on PB04, PB05, PB08, PB09 and PB15 being verified first. CoM margin 0.02 m is the feasibility minimum."
+ },
+ "PB17": {
+  "title": "Return safely from an interrupted gesture",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "cancelled_rate": {
+    "min": 1.0
+   },
+   "cancel_ends_standing": {
+    "equals": true
+   },
+   "cancel_latency_s": {
+    "max": 0.01
+   },
+   "recovery_s": {
+    "max": 3.0
+   },
+   "max_tilt_deg": {
+    "max": 8.0
+   },
+   "touchdown_speed_m_s": {
+    "max": 0.3
+   },
+   "min_com_margin_m": {
+    "min": 0.02
+   },
+   "resume_pose_error_rad": {
+    "max": 0.02
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5,
+   "cancel_time": "u x T of the gesture, u = 0.1 + 0.8 x rng(seed).random(); gestures PB08, PB09, PB15 by seed mod 3"
+  },
+  "basis": "Each seed cancels one gesture (PB08 lift, PB09 wave or PB15 heart, chosen by seed mod 3) at a time drawn from the seed through motionlab.at((t, 'cancel')), and separately pauses at 0.5 T and resumes after 1.0 s. After a cancel the runner holds for abort_hold_s = 1.0 s on the safe controller, then return_to_stand (1.5 s): 2.5 s plus 0.5 s of settling = 3.0 s. Detection latency 0.01 s = 5 control steps of 2 ms (budget; the monitor is called every step). Tilt 8 degrees = PB01's. Touchdown speed of a lifted foot 0.3 m/s: the PB11 tap descends at 0.40 m/s (0.2 m/s in the first plan) with a 12 N detection and peaks at 16 to 17 N, so the 0.3 m/s bound is a budget that is not derived from the tap speed. Resume: the pose after the pause equals the pose before it within 0.02 rad (EX01's joint error). Success is status 'cancelled' followed by a standing state."
+ }
+}

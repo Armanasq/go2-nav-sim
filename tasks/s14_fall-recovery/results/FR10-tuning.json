@@ -1,0 +1,254 @@
+{
+ "id": "FR10",
+ "stage": "s14_fall-recovery",
+ "title": "Recover from a back-down posture (self-righting)",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "equals 1.0",
+   "passed": true
+  },
+  "final_height_m": {
+   "value": 0.27538969813965786,
+   "rule": "min 0.27",
+   "passed": true
+  },
+  "final_tilt_deg": {
+   "value": 0.3719649600215512,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "final_min_foot_force_N": {
+   "value": 37.82273656932369,
+   "rule": "min 12.0",
+   "passed": true
+  },
+  "final_speed_ms": {
+   "value": 0.0008628419272358866,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "recovery_s": {
+   "value": 5.687999999999553,
+   "rule": "max 15.0",
+   "passed": true
+  },
+  "max_joint_speed_frac": {
+   "value": 0.2613924086117648,
+   "rule": "max 0.9",
+   "passed": true
+  },
+  "n_joint_limit_violations": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "start_all_inverted": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "recovery_s": 5.687999999999553,
+  "final_height_m": 0.27538969813965786,
+  "final_tilt_deg": 0.3719649600215512,
+  "final_min_foot_force_N": 37.82273656932369,
+  "final_speed_ms": 0.0008628419272358866,
+  "max_joint_speed_frac": 0.2613924086117648,
+  "n_joint_limit_violations": 0,
+  "start_all_inverted": true
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/FR10_recover_back_tuning.png",
+  "figures/FR10_recover_back_tuning.svg"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "recovery_s": 5.583999999999564,
+    "side_s": 0.7400000000000004,
+    "side": "left",
+    "side_a_y": -0.966644063944808,
+    "start_tilt_deg": 179.98472928857205,
+    "final_height_m": 0.27560111570046564,
+    "final_tilt_deg": 0.36231847711821513,
+    "final_min_foot_force_N": 37.82273656932369,
+    "final_speed_ms": 0.00042574519120043976,
+    "max_joint_speed_frac": 0.2613924086117648,
+    "n_joint_limit_violations": 0,
+    "n_start_on_stop_samples": 0,
+    "min_limit_margin_rad": 0.012839226587667785,
+    "peak_torque_frac": 1.0,
+    "drift_m": 0.6308607064553858,
+    "energy_J": 318.771277463992,
+    "max_tilt_deg": 179.99092387339925
+   },
+   "phases": [
+    [
+     0.0,
+     "HALF"
+    ],
+    [
+     0.7000000000000004,
+     "WAIT"
+    ],
+    [
+     0.7400000000000004,
+     "SIDE_LEFT"
+    ],
+    [
+     0.7400000000000004,
+     "ROLL"
+    ],
+    [
+     2.1419999999999426,
+     "WAIT"
+    ],
+    [
+     2.5259999999999003,
+     "LIE"
+    ],
+    [
+     3.327999999999812,
+     "STAND"
+    ]
+   ],
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "attempts": 1
+  },
+  {
+   "seed": 1,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "recovery_s": 5.687999999999553,
+    "side_s": 0.7500000000000004,
+    "side": "left",
+    "side_a_y": -0.9669863334847056,
+    "start_tilt_deg": 179.97638793538667,
+    "final_height_m": 0.27538969813965786,
+    "final_tilt_deg": 0.3522446809600957,
+    "final_min_foot_force_N": 40.562399555631906,
+    "final_speed_ms": 0.0006170928467078966,
+    "max_joint_speed_frac": 0.2594779715530417,
+    "n_joint_limit_violations": 0,
+    "n_start_on_stop_samples": 0,
+    "min_limit_margin_rad": 0.03688695418021748,
+    "peak_torque_frac": 1.0,
+    "drift_m": 0.5937352575906084,
+    "energy_J": 320.05458696413825,
+    "max_tilt_deg": 179.9987860851861
+   },
+   "phases": [
+    [
+     0.0,
+     "HALF"
+    ],
+    [
+     0.7000000000000004,
+     "WAIT"
+    ],
+    [
+     0.7500000000000004,
+     "SIDE_LEFT"
+    ],
+    [
+     0.7500000000000004,
+     "ROLL"
+    ],
+    [
+     2.1519999999999415,
+     "WAIT"
+    ],
+    [
+     2.6319999999998887,
+     "LIE"
+    ],
+    [
+     3.4339999999998003,
+     "STAND"
+    ]
+   ],
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "attempts": 1
+  },
+  {
+   "seed": 2,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "recovery_s": 5.611999999999561,
+    "side_s": 0.7380000000000004,
+    "side": "left",
+    "side_a_y": -0.9671055924697892,
+    "start_tilt_deg": 179.96665202296558,
+    "final_height_m": 0.27542598869689583,
+    "final_tilt_deg": 0.3719649600215512,
+    "final_min_foot_force_N": 37.854450788373555,
+    "final_speed_ms": 0.0008628419272358866,
+    "max_joint_speed_frac": 0.2547675816009856,
+    "n_joint_limit_violations": 0,
+    "n_start_on_stop_samples": 32,
+    "min_limit_margin_rad": 0.005379317774129699,
+    "peak_torque_frac": 1.0,
+    "drift_m": 0.6037563747714431,
+    "energy_J": 312.1752538526467,
+    "max_tilt_deg": 179.99701339141782
+   },
+   "phases": [
+    [
+     0.0,
+     "HALF"
+    ],
+    [
+     0.7000000000000004,
+     "WAIT"
+    ],
+    [
+     0.7380000000000004,
+     "SIDE_LEFT"
+    ],
+    [
+     0.7380000000000004,
+     "ROLL"
+    ],
+    [
+     2.139999999999943,
+     "WAIT"
+    ],
+    [
+     2.555999999999897,
+     "LIE"
+    ],
+    [
+     3.3579999999998087,
+     "STAND"
+    ]
+   ],
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "attempts": 1
+  }
+ ],
+ "details": {},
+ "command": "python s14_fall-recovery/run.py FR10 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 17.4,
+ "load_avg_1min": 11.9,
+ "date": "2026-11-30"
+}

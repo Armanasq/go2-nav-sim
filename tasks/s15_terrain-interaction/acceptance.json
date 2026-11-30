@@ -1,0 +1,866 @@
+{
+ "_about": "Thresholds, seeds and conditions per task of stage 15, written before any run of this stage and frozen by the first held-out run (acceptance.lock.json), never loosened afterwards. Each check compares one key of results/<id>.json 'measured' with max (value <= x), min (value >= x) or equals; a measured value is the worst seed of the split. Tuning seeds may be run any number of times while developing; held-out seeds are run for acceptance only. Once a task is frozen, any change to its entry or to task_<id>.py is refused on the held-out split until 'changes' holds {id, old_hash (the frozen hash), date, change (old and new values), reason}. Tasks that reuse stage 5 or 11 name what they reuse under 'reuses'; where a check has the same name and meaning as in the reused entry, its threshold here is not looser (tests/test_stage_template.py). Seeds of reuse tasks draw the scene parameter named in 'conditions' (np.random.default_rng(seed)); seeds of the others also draw motionlab.perturbed_start(seed, conditions).",
+ "TI01": {
+  "title": "Walk on an inclined surface",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "rms_pitch_error_deg": {
+    "max": 1.5
+   },
+   "max_pitch_error_deg": {
+    "max": 5.0
+   },
+   "max_roll_error_deg": {
+    "max": 5.0
+   },
+   "max_stance_slip_m": {
+    "max": 0.01
+   },
+   "n_other_contacts_max": {
+    "equals": 0
+   },
+   "max_torque_fraction": {
+    "max": 0.8
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "angle_deg": [
+    10.0,
+    18.0
+   ],
+   "x_goal_m": 0.9
+  },
+  "basis": "Per seed one slope angle from 10 to 18 deg, walked up (5.02 crawl) and down (5.03 re-anchored crawl) to x = 0.9 m; both must complete. The checks are the 5.02 and 5.03 checks. Static friction allows tan(theta) <= mu_foot = 0.8, i.e. 38.7 deg, and the foot-pad pyramid mu/sqrt(2) = 0.57 gives 29.5 deg; 18 deg needs tan 18 deg = 0.325, 41 % of mu_foot and 57 % of the pyramid. Stage 5 verified 30 deg uphill and 25 deg downhill on the grid 10, 15, 20, ...; seeds draw angles off that grid (to 0.1 deg) so the result is not a re-run of a verified point. RMS pitch error 1.5 deg and peak 5 deg: the pitch reference follows the plane through the four foot targets and changes by theta over the ramp entry (5.02 basis). Slip 10 mm is 8 % of the 0.12 m step.",
+  "reuses": [
+   "5.02",
+   "5.03"
+  ]
+ },
+ "TI02": {
+  "title": "Walk across a lateral slope",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "max_roll_error_deg": {
+    "max": 3.0
+   },
+   "max_pitch_error_deg": {
+    "max": 3.0
+   },
+   "drift_per_m": {
+    "max": 0.1
+   },
+   "max_stance_slip_m": {
+    "max": 0.01
+   },
+   "n_other_contacts_max": {
+    "equals": 0
+   },
+   "max_torque_fraction": {
+    "max": 0.8
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "angle_deg": [
+    8.0,
+    15.0
+   ],
+   "x_goal_m": 0.6
+  },
+  "basis": "Per seed a lateral slope of 8 to 15 deg, crawled 0.6 m with the 5.04 timing (1.2, 0.2, 0.4, 0.2 s). Checks are the 5.04 checks. The trunk reference stays level in roll, so a roll error is the controller failing to hold the hip abduction that cancels the slope; 3 deg is 0.052 rad, 15 mm of leg-length difference across the 0.284 m track (feet at y = +-0.142 m). Downhill drift per metre walked 0.1 is 5.7 deg of heading error; the 5.04 result at 15 deg was 0.058 (results/5.04.json). Slope plus friction: the lateral component of weight is m g sin(theta) = 0.26 m g at 15 deg against mu_foot m g cos(theta) = 0.77 m g.",
+  "reuses": [
+   "5.04"
+  ]
+ },
+ "TI03": {
+  "title": "Place one foot on a platform",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "placement_error_m": {
+    "max": 0.015
+   },
+   "landing_edge_distance_m": {
+    "min": 0.022
+   },
+   "press_force_min_N": {
+    "min": 1.0
+   },
+   "n_other_platform_contacts": {
+    "max": 0
+   },
+   "max_foot_slip_m": {
+    "max": 0.008
+   },
+   "max_tilt_deg": {
+    "max": 4.0
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "no_shift_rejected": {
+    "equals": true
+   },
+   "too_high_rejected": {
+    "equals": true
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5
+  },
+  "basis": "Weight shift (com_shift FL, margin 40 mm), then FL rises 0.04 m above a 0.05 m platform, advances 0.07 m, lowers to 14 mm below the surface, holds 0.8 s, retraces. Platform 0.05 m is the first height of 5.05 (half the highest step a level-body swing clears, rounded down to 10 mm). Placement error 15 mm: the foot-sphere tracking error in the worked example of skills/README.md section 4 is 5 mm RMS and the stage 5 placement budget is 18 mm (5.05). Landing edge distance 0.022 m is the foot radius: the whole sphere on the platform; the plan puts the centre 0.04 m from the edge, leaving 18 mm for the start-posture error. Contact force 1 N: the 14 mm target below the surface is a soft-contact penetration (a foot sinks about 13 mm under a quarter of the weight, 37 N, 5.05 README, so about 2850 N/m), and 1 N is far below it, above sensor noise; module 06's detector is not used here, MuJoCo's contact force is. Slip 8 mm, peak torque 0.6 as EX01, tilt 4 deg (EX01 3 deg plus the 1 deg a lifted leg adds, skills/README.md section 4). The two rejection checks are the method's pre-flight: the plan without the weight shift must fail the CoM margin and a 0.30 m platform must fail reach, both before anything moves."
+ },
+ "TI04": {
+  "title": "Climb a single step",
+  "checks": {
+   "success_rate": {
+    "min": 0.9
+   },
+   "max_roll_error_deg": {
+    "max": 5.0
+   },
+   "max_pitch_error_deg": {
+    "max": 5.0
+   },
+   "max_torque_fraction": {
+    "max": 0.8
+   },
+   "max_stance_slip_m": {
+    "max": 0.01
+   },
+   "n_other_contacts_max": {
+    "equals": 0
+   },
+   "min_edge_clearance_m": {
+    "min": 0.005
+   },
+   "min_landing_edge_distance_m": {
+    "min": 0.022
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "height_m": [
+    0.05,
+    0.1
+   ],
+   "x_edge_m": [
+    0.45,
+    0.53
+   ]
+  },
+  "basis": "Per seed a step of 0.05 to 0.10 m (1 mm resolution) with its edge 0.45 to 0.53 m ahead, climbed by the 5.08 foothold crawl. Checks are the 5.08 checks. 5.08 climbed 50, 70, 90 and 110 mm 5/5 at five edge positions and found 130 mm out of reach (RR leg 1.4 to 2.0 mm short); drawing up to 0.10 m stays 10 mm below the verified maximum. Success 0.9 over 10 seeds allows one failure; 5.08 asked 0.8 over 5. Edge clearance 5 mm and landing distance 22 mm (foot radius) as 5.05.",
+  "reuses": [
+   "5.08"
+  ]
+ },
+ "TI05": {
+  "title": "Descend a single step",
+  "checks": {
+   "success_rate": {
+    "min": 0.9
+   },
+   "max_roll_error_deg": {
+    "max": 5.0
+   },
+   "max_pitch_error_deg": {
+    "max": 5.0
+   },
+   "max_torque_fraction": {
+    "max": 0.8
+   },
+   "max_stance_slip_m": {
+    "max": 0.01
+   },
+   "n_other_contacts_max": {
+    "equals": 0
+   },
+   "min_edge_clearance_m": {
+    "min": 0.005
+   },
+   "min_landing_edge_distance_m": {
+    "min": 0.022
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "height_m": [
+    0.05,
+    0.1
+   ],
+   "x_edge_m": [
+    0.45,
+    0.53
+   ]
+  },
+  "basis": "As TI04, after the climb that puts the robot on the step, walked backward down the same edge by the 5.09 crawl (lib_step.DESCENT). Checks are the 5.09 checks, scored on the descent group. 5.09 descended 5/5 at every height to 110 mm with slip at most 1.1 mm and swing clearance at least 21.2 mm.",
+  "reuses": [
+   "5.09"
+  ]
+ },
+ "TI06": {
+  "title": "Cross a small obstacle",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "max_roll_error_deg": {
+    "max": 5.0
+   },
+   "max_pitch_error_deg": {
+    "max": 5.0
+   },
+   "max_torque_fraction": {
+    "max": 0.8
+   },
+   "max_stance_slip_m": {
+    "max": 0.01
+   },
+   "n_other_contacts_max": {
+    "equals": 0
+   },
+   "min_edge_clearance_m": {
+    "min": 0.005
+   },
+   "min_landing_edge_distance_m": {
+    "min": 0.022
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "bar_height_m": [
+    0.03,
+    0.06
+   ]
+  },
+  "basis": "Per seed a bar of 0.03 to 0.06 m (50 mm deep) at x = 0.45 m, crossed by the 5.10 crawl. Checks are the 5.10 checks. 5.10 crossed 50 mm; 80 mm hit the calf and 110 mm was refused, as the shin rule predicts. The draw stays at or below 60 mm, 10 mm above the verified bar, inside the rule's reach. Every seed must complete.",
+  "reuses": [
+   "5.10"
+  ]
+ },
+ "TI07": {
+  "title": "Cross a narrow gap",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "max_roll_error_deg": {
+    "max": 5.0
+   },
+   "max_pitch_error_deg": {
+    "max": 5.0
+   },
+   "max_torque_fraction": {
+    "max": 0.8
+   },
+   "max_stance_slip_m": {
+    "max": 0.01
+   },
+   "n_other_contacts_max": {
+    "equals": 0
+   },
+   "min_edge_clearance_m": {
+    "min": 0.005
+   },
+   "min_landing_edge_distance_m": {
+    "min": 0.022
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "gap_m": [
+    0.06,
+    0.14
+   ]
+  },
+  "basis": "Per seed a gap of 0.06 to 0.14 m at x = 0.45 m, crossed by the 5.11 crawl. Checks are the 5.11 checks. The planner limit is the longest step L_FAR = 0.24 m minus two foothold margins of 0.04 m = 0.16 m; 5.11 crossed 100 and 140 mm and refused 180 mm. The draw stops at 0.14 m, the widest verified gap.",
+  "reuses": [
+   "5.11"
+  ]
+ },
+ "TI08": {
+  "title": "Walk across stepping stones",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "stone_margin_min_m": {
+    "min": 0.022
+   },
+   "min_foot_z_m": {
+    "min": -0.02
+   },
+   "max_placement_error_m": {
+    "max": 0.02
+   },
+   "max_roll_error_deg": {
+    "max": 5.0
+   },
+   "max_pitch_error_deg": {
+    "max": 5.0
+   },
+   "max_torque_fraction": {
+    "max": 0.8
+   },
+   "max_stance_slip_m": {
+    "max": 0.01
+   },
+   "n_other_contacts_max": {
+    "equals": 0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "stone_jitter_x_m": 0.015,
+   "stone_jitter_y_m": 0.01
+  },
+  "basis": "Two columns of five 0.14 m stones at x = 0.40, 0.60, ..., 1.20 m, y = +-0.142 m, gaps 0.06 m, over a pit 1 m deep, between platforms ending at 0.24 m and starting at 1.36 m; per seed each stone moves by up to 15 mm in x and 10 mm in y. The foothold search accepts a point only if a disc of radius 40 mm around it is flat (lib_step.EDGE), so on a 0.14 m stone the centre must lie within 30 mm of the stone centre; the crawl's step is at most L_FAR = 0.24 m and the stone pitch is 0.20 m. Stone margin 0.022 m: the foot sphere (radius 22 mm) fully on the stone top. Foot z 0.02 m below the top: a foot in the pit is more than 0.9 m lower, so this only separates 'on a stone' from 'fell in'. Placement error 20 mm: the 5.05 budget is 18 mm and the stones leave 48 mm of margin. Attitude, torque, slip as 5.10.",
+  "engine": "s05 lib_step.crawl_to and foothold"
+ },
+ "TI09": {
+  "title": "Traverse uneven ground",
+  "checks": {
+   "completion_rate_20mm": {
+    "min": 1.0
+   },
+   "completion_rate_40mm": {
+    "min": 0.8
+   },
+   "max_roll_error_deg_completed": {
+    "max": 8.0
+   },
+   "max_pitch_error_deg_completed": {
+    "max": 8.0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "heights_m": [
+    0.02,
+    0.04
+   ],
+   "box_seed": "the task seed"
+  },
+  "basis": "Per seed one patch of 0.1 m boxes with heights uniform in [0.2 h, h] for h = 20 and 40 mm, geometry known, crawled by the 5.12 flat-footprint crawl. Checks are the 5.12 checks over 10 seeds. 40 mm equals the swing clearance, so a foot landing on a box edge can drop 40 mm; one trial in five may fail. 8 deg: a 40 mm height difference across the 0.28 m foot width is 8.1 deg (5.12 basis). 60 mm (3 of 5 in 5.12) is not an acceptance height. Box seeds differ from the 5.12 seeds 0 to 4.",
+  "reuses": [
+   "5.12"
+  ]
+ },
+ "TI10": {
+  "title": "Recover from foot slip",
+  "checks": {
+   "detection_rate": {
+    "min": 1.0
+   },
+   "detection_latency_s": {
+    "max": 0.2
+   },
+   "n_false_alarms": {
+    "equals": 0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "max_tilt_deg": {
+    "max": 20.0
+   },
+   "stop_distance_m": {
+    "max": 0.3
+   },
+   "final_speed_m_s": {
+    "max": 0.05
+   },
+   "yaw_deviation_deg": {
+    "max": 30.0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5,
+   "mu_ice": [
+    0.1,
+    0.2
+   ],
+   "v_cmd_m_s": 0.2,
+   "run_s": 4.0
+  },
+  "basis": "Split-friction lane: the right half from x = 0.30 to 1.60 m at mu drawn from 0.10 to 0.20, the left half at the foot's 0.8 times the seed's friction scale. Trot at 0.20 m/s for 4 s. The detector compares the base-frame velocity of the two stance feet, u_i = J_i dq_i + w x f_i, equal when neither slips, and flags a difference above 0.10 m/s for 20 ms (stage 5 stance slip of 3 to 9 mm per 0.2 s stance is 0.015 to 0.045 m/s, so 0.10 m/s is more than twice the no-slip level). Latency 0.20 s is one stance duration (trot period 0.4 s, duty 0.5, module 09): a foot is observable only while it is in stance. False alarms: the same seed on the dry lane, and any flag before the true onset, must be 0; the true onset is the first time a loaded foot's contact point moves faster than 0.05 m/s for 20 ms (half the threshold: the flag compares two feet, so |s_i - s_j| > 0.10 needs one of them above 0.05). Stop distance 0.30 m: reaction 0.25 s at 0.20 m/s is 0.05 m, braking on mu = 0.1 alone needs v^2/(2 mu g) = 0.02 m, the rest is the trot-to-stand transition. Tilt 20 deg is inside the skill's 25 deg abort. Yaw 30 deg: a friction difference of 0.5 between the sides is at most 0.5 x 74.5 N = 37 N of force imbalance at the 0.142 m lever, 5.3 N m of yaw moment if both sides saturate; 30 deg is a budget the module 09 yaw loop (wn_r = 15 rad/s) can still correct (my inference), not a derived bound. Final speed 0.05 m/s is the 'standing' precondition of the lab (base still)."
+ },
+ "TI11": {
+  "title": "Push a lightweight object with a foot",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "push_error_m": {
+    "max": 0.015
+   },
+   "object_lateral_m": {
+    "max": 0.02
+   },
+   "peak_object_force_N": {
+    "max": 12.0
+   },
+   "object_speed_max_m_s": {
+    "max": 0.2
+   },
+   "max_foot_slip_m": {
+    "max": 0.008
+   },
+   "max_tilt_deg": {
+    "max": 4.0
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   },
+   "no_shift_rejected": {
+    "equals": true
+   },
+   "too_fast_rejected": {
+    "equals": true
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5,
+   "mass_kg": [
+    0.2,
+    1.0
+   ],
+   "mu_obj": [
+    0.3,
+    0.6
+   ],
+   "obj_y_offset_m": [
+    -0.01,
+    0.01
+   ],
+   "cube": "mocap body, planar Coulomb dynamics integrated in task_TI11.py"
+  },
+  "basis": "A 0.10 m cube (a mocap body whose planar motion, mass and Coulomb friction are integrated from the contact force: modules 05 to 09 assume a robot-only model, so it cannot be a free joint; no yaw), mass 0.2 to 1.0 kg, floor friction 0.3 to 0.6 (times the seed's friction scale 0.5 to 1.0), is pushed 0.10 m by the front-left foot at box-centre height 0.05 m, mean foot speed 0.06 m/s, joint controller wn = 20 rad/s (as EX01); the cube face has friction 0.15 against the foot (the cube-floor Coulomb friction is the seed's). Force needed: sliding friction mu m g, at most 0.6 x 1.0 x 9.81 = 5.9 N. 12 N allows twice that for the static peak and the quintic acceleration (0.5 kg x 0.2 m/s^2 is 0.1 N, negligible); a foot that hammers the cube shows up as a larger value. The value is the peak of the 20 ms moving mean of the foot-cube contact force (the cube is a mocap body, so the contact solver sees it as immovable and one step of its damper reads several times what the cube feels). Displacement error 15 mm: after the foot stops, the cube slides v^2 / (2 mu g) = 0.001 m, so the final position follows the foot to a millimetre or two and 15 mm covers the foot-tracking error (5 mm RMS in skills/README.md section 4) and the soft contact. Speed 0.20 m/s: 1.5 times the peak foot speed 1.875 x 0.11 m / 1.6 s = 0.13 m/s. Slip, tilt, torque as TI03. Rejections: no weight shift must fail the CoM margin, the same plan 25 times faster (0.04 scale, foot speed 3.2 m/s) must fail the torque check (1.96 of the limit; at 0.08 scale the check passes, torque 0.53)."
+ },
+ "TI12": {
+  "title": "Press a simulated button",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "n_false_presses": {
+    "equals": 0
+   },
+   "button_error_m": {
+    "max": 0.015
+   },
+   "press_depth_m": {
+    "min": 0.008
+   },
+   "pressed_s": {
+    "min": 0.3
+   },
+   "peak_press_force_N": {
+    "max": 30.0
+   },
+   "n_wall_contacts": {
+    "max": 0
+   },
+   "max_foot_slip_m": {
+    "max": 0.008
+   },
+   "max_tilt_deg": {
+    "max": 5.0
+   },
+   "peak_torque_frac": {
+    "max": 0.6
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5,
+   "x_face_m": [
+    0.44,
+    0.47
+   ],
+   "y_m": [
+    0.12,
+    0.17
+   ],
+   "z_m": [
+    0.08,
+    0.12
+   ]
+  },
+  "basis": "Wall with a 40 mm square pad, k = 1500 N/m, travel 12 mm; pressed means displacement >= 8 mm (12 N) for 0.3 s. Pad position drawn per seed: face x 0.44 to 0.47 m, y 0.12 to 0.17 m, z 0.08 to 0.12 m, estimated from rays only. Localisation error 15 mm: the pad half width 20 mm plus the foot radius 22 mm give 42 mm of geometric tolerance; 15 mm is a third of it. The last waypoint is 4 mm beyond the hard stop, so the pad bottoms out; the force there is bounded by the tipping limit: with the CoM 40 mm inside the support triangle and the force line 0.10 m above the floor, tipping about the near edge needs F z >= m g margin, F >= 15.2 x 9.81 x 0.04 / 0.10 = 60 N; 30 N is half of that. False press: the control path stops 30 mm short of the face and must read not pressed in every seed. Wall contact: no robot part other than the foot on the pad touches the wall. Slip, torque as TI03; tilt 5 deg as the 4 deg of TI03 plus the reaction of the press."
+ },
+ "TI13": {
+  "title": "Open a lightweight hinged obstacle",
+  "checks": {
+   "success_rate": {
+    "min": 1.0
+   },
+   "n_falls": {
+    "equals": 0
+   },
+   "door_angle_at_pass_deg": {
+    "min": 75.0
+   },
+   "peak_door_force_N": {
+    "max": 30.0
+   },
+   "mean_speed_m_s": {
+    "min": 0.1
+   },
+   "max_tilt_deg": {
+    "max": 15.0
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "joint_offset_sd_rad": 0.03,
+   "friction_scale": [
+    0.5,
+    1.0
+   ],
+   "payload_kg": [
+    0.0,
+    1.5
+   ],
+   "settle_s": 0.5,
+   "mass_kg": [
+    0.3,
+    0.8
+   ],
+   "friction_loss_Nm": [
+    0.2,
+    0.6
+   ],
+   "hinge_side": [
+    -1,
+    1
+   ]
+  },
+  "basis": "Panel 0.45 m wide, mass 0.3 to 0.8 kg, hinge friction loss 0.2 to 0.6 N m, damping 0.2 N m s/rad, hinge side drawn per seed. The robot trots at 0.20 m/s along y = 0 until its base is 0.9 m from the start. Door angle at the instant the base passes x = 0.75 m (0.30 m past the hinge line, trunk rear 0.11 m past it): the panel must be out of the legs' lateral reach, 0.16 m (thigh at y = 0.142 plus its radius); the free end sits at y = 0.25 - 0.45 cos(theta), which is 0.16 m at cos(theta) = 0.2, theta = 78 deg; 75 deg is the threshold rounded down to leave 3 deg for a panel resting against the trunk. Peak contact force 30 N (peak of the 20 ms moving mean of the contact force on the panel; the panel is a mocap body, so the contact solver sees it as immovable and a single 2 ms step of a stiff contact reads several times the force the panel feels): friction loss 0.6 N m acts at the contact lever of at most 0.45 m, so 1.3 N quasi-static; 30 N is 0.2 body weights and separates pushing from slamming. Mean speed 0.10 m/s is half of the command: the door must not stall the gait. Tilt 15 deg, inside the 25 deg safety abort with margin."
+ },
+ "TI14": {
+  "title": "Detect and climb an unknown step",
+  "checks": {
+   "detection_rate": {
+    "min": 1.0
+   },
+   "height_error_max_m": {
+    "max": 0.005
+   },
+   "edge_error_max_m": {
+    "max": 0.02
+   },
+   "n_unsafe": {
+    "equals": 0
+   },
+   "n_attempted": {
+    "min": 3
+   },
+   "climb_success_rate": {
+    "min": 0.9
+   },
+   "agree_rate": {
+    "min": 0.8
+   }
+  },
+  "tuning_seeds": [
+   0,
+   1,
+   2
+  ],
+  "heldout_seeds": [
+   1000,
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009
+  ],
+  "conditions": {
+   "height_m": [
+    0.04,
+    0.15
+   ],
+   "x_edge_m": [
+    0.47,
+    0.53
+   ],
+   "sensor_x_m": -0.6,
+   "range_noise": "3 mm + 0.2 %"
+  },
+  "basis": "Per seed a step of 0.04 to 0.15 m with its edge at 0.47 to 0.53 m, unknown to the robot. A point cloud from rays cast 0.6 m behind the start (range noise 3 mm + 0.2 %) goes through stage 11 detect_step; the height is classified traversable if h + 2 x 3.4 mm <= 0.11 m (the largest height 5.08 verified; 3.4 mm is the sigma frozen in 11.02); a traversable step is climbed by the stage 11 mujoco_path crawl planning on the perceived height and edge. Height error 5 mm: 11.01 measured 1.33 mm (depth) and the foothold margin is 40 mm. Edge error 20 mm: mujoco_path margins in 11.05 tested edge belief errors of 50 and 70 mm; the planner stops 80 mm before the edge (D_STOP) with a 40 mm foothold margin. Unsafe = classified traversable and the climb failed: must be 0. n_attempted >= 3: with heights uniform in 0.04 to 0.15 m, 0.063/0.11 = 57 % are below the decision threshold 0.1032 m, 5.7 of 10 expected. agree: the decision equals h <= 0.11 m; only heights between 0.1032 and 0.11 m (6 %) are decided conservatively.",
+  "reuses": [
+   "11.01",
+   "11.02",
+   "11.05",
+   "5.08"
+  ]
+ },
+ "changes": []
+}

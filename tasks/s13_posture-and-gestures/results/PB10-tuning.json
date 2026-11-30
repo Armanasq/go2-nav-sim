@@ -1,0 +1,225 @@
+{
+ "id": "PB10",
+ "stage": "s13_posture-and-gestures",
+ "title": "Perform a handshake gesture",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "contact_established": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "steady_force_error_frac": {
+   "value": 0.031802015424106024,
+   "rule": "max 0.2",
+   "passed": true
+  },
+  "peak_force_N": {
+   "value": 3.167985796004338,
+   "rule": "max 6.0",
+   "passed": true
+  },
+  "hand_displacement_error_m": {
+   "value": 0.0006161556928975173,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "contact_continuity_frac": {
+   "value": 1.0,
+   "rule": "min 0.95",
+   "passed": true
+  },
+  "min_com_margin_m": {
+   "value": 0.03476513228853385,
+   "rule": "min 0.025",
+   "passed": true
+  },
+  "stance_foot_min_Fz_N": {
+   "value": 26.948522068810465,
+   "rule": "min 12.0",
+   "passed": true
+  },
+  "no_contact_reported": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "miss_overshoot_m": {
+   "value": 0.025361030485158476,
+   "rule": "max 0.06",
+   "passed": true
+  },
+  "total_s": {
+   "value": 7.003999999999396,
+   "rule": "max 7.5",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "n_seeds": 3,
+  "contact_established": true,
+  "steady_force_error_frac": 0.031802015424106024,
+  "peak_force_N": 3.167985796004338,
+  "hand_displacement_error_m": 0.0006161556928975173,
+  "contact_continuity_frac": 1.0,
+  "min_com_margin_m": 0.03476513228853385,
+  "stance_foot_min_Fz_N": 26.948522068810465,
+  "no_contact_reported": true,
+  "miss_overshoot_m": 0.025361030485158476,
+  "total_s": 7.003999999999396
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/PB10_handshake_tuning.png",
+  "media/PB10_handshake.mp4",
+  "media/PB10_handshake.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "status": "success",
+   "reason": "",
+   "contact_established": true,
+   "sensor_vs_hand_max_diff_N": 0.0,
+   "steady_force_N": 3.090236757411653,
+   "steady_hand_force_N": 3.090236757411653,
+   "steady_force_error_frac": 0.030078919137217646,
+   "peak_force_N": 3.1608644471731218,
+   "peak_hand_force_N": 3.1608644471731218,
+   "hand_displacement_m": 0.020582381743962437,
+   "hand_displacement_error_m": 0.0005823817439624367,
+   "contact_continuity_frac": 1.0,
+   "min_com_margin_m": 0.03476513228853385,
+   "stance_foot_min_Fz_N": 26.948522068810465,
+   "total_s": 7.003999999999396,
+   "max_reach_beyond_touch_m": 0.029432889972387355
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "status": "success",
+   "reason": "",
+   "contact_established": true,
+   "sensor_vs_hand_max_diff_N": 0.0,
+   "steady_force_N": 3.095406046272318,
+   "steady_hand_force_N": 3.095406046272318,
+   "steady_force_error_frac": 0.031802015424106024,
+   "peak_force_N": 3.167985796004338,
+   "peak_hand_force_N": 3.167985796004338,
+   "hand_displacement_m": 0.020616155692897518,
+   "hand_displacement_error_m": 0.0006161556928975173,
+   "contact_continuity_frac": 1.0,
+   "min_com_margin_m": 0.038462902509762115,
+   "stance_foot_min_Fz_N": 30.334559119241337,
+   "total_s": 7.003999999999396,
+   "max_reach_beyond_touch_m": 0.029433780087692818
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "status": "success",
+   "reason": "",
+   "contact_established": true,
+   "sensor_vs_hand_max_diff_N": 0.0,
+   "steady_force_N": 3.089148945652003,
+   "steady_hand_force_N": 3.089148945652003,
+   "steady_force_error_frac": 0.029716315217334383,
+   "peak_force_N": 3.161761286991848,
+   "peak_hand_force_N": 3.161761286991848,
+   "hand_displacement_m": 0.020574650662419508,
+   "hand_displacement_error_m": 0.0005746506624195076,
+   "contact_continuity_frac": 1.0,
+   "min_com_margin_m": 0.0456327996899703,
+   "stance_foot_min_Fz_N": 34.342328246038846,
+   "total_s": 7.003999999999396,
+   "max_reach_beyond_touch_m": 0.029442161677752154
+  }
+ ],
+ "details": {
+  "details": {
+   "miss": [
+    {
+     "seed": 0,
+     "status": "success",
+     "contact_established": false,
+     "sensor_vs_hand_max_diff_N": 0.0,
+     "steady_force_N": 0.0,
+     "steady_hand_force_N": 0.0,
+     "steady_force_error_frac": 1.0,
+     "peak_force_N": 0.0,
+     "peak_hand_force_N": 0.0,
+     "hand_displacement_m": 0.0,
+     "hand_displacement_error_m": 0.02,
+     "contact_continuity_frac": 0.0,
+     "min_com_margin_m": 0.03428550469062859,
+     "stance_foot_min_Fz_N": 23.9634940762783,
+     "total_s": 7.003999999999396,
+     "max_reach_beyond_touch_m": 0.025361030485158476
+    },
+    {
+     "seed": 1,
+     "status": "success",
+     "contact_established": false,
+     "sensor_vs_hand_max_diff_N": 0.0,
+     "steady_force_N": 0.0,
+     "steady_hand_force_N": 0.0,
+     "steady_force_error_frac": 1.0,
+     "peak_force_N": 0.0,
+     "peak_hand_force_N": 0.0,
+     "hand_displacement_m": 0.0,
+     "hand_displacement_error_m": 0.02,
+     "contact_continuity_frac": 0.0,
+     "min_com_margin_m": 0.0380787862605975,
+     "stance_foot_min_Fz_N": 27.536222367354874,
+     "total_s": 7.003999999999396,
+     "max_reach_beyond_touch_m": 0.025181089907657994
+    },
+    {
+     "seed": 2,
+     "status": "success",
+     "contact_established": false,
+     "sensor_vs_hand_max_diff_N": 0.0,
+     "steady_force_N": 0.0,
+     "steady_hand_force_N": 0.0,
+     "steady_force_error_frac": 1.0,
+     "peak_force_N": 0.0,
+     "peak_hand_force_N": 0.0,
+     "hand_displacement_m": 0.0,
+     "hand_displacement_error_m": 0.02,
+     "contact_continuity_frac": 0.0,
+     "min_com_margin_m": 0.045319950122520686,
+     "stance_foot_min_Fz_N": 31.263182886688586,
+     "total_s": 7.003999999999396,
+     "max_reach_beyond_touch_m": 0.025157086434443587
+    }
+   ]
+  }
+ },
+ "command": "python s13_posture-and-gestures/run.py PB10 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 217.1,
+ "load_avg_1min": 19.8,
+ "date": "2026-11-30"
+}

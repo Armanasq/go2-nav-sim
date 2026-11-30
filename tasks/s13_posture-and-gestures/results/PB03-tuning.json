@@ -1,0 +1,291 @@
+{
+ "id": "PB03",
+ "stage": "s13_posture-and-gestures",
+ "title": "Crouch and rise",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "joint_rms_error_rad": {
+   "value": 0.006774935229866403,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "foot_rms_error_m": {
+   "value": 0.0019347612650148594,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "min_drop_m": {
+   "value": 0.13969353854777564,
+   "rule": "min 0.13",
+   "passed": true
+  },
+  "max_return_error_m": {
+   "value": 0.001448561426799555,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "height_rms_error_m": {
+   "value": 0.0012812415280900038,
+   "rule": "max 0.003",
+   "passed": true
+  },
+  "height_max_error_m": {
+   "value": 0.0016858929953877388,
+   "rule": "max 0.006",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 2.1720319707927396,
+   "rule": "max 3.0",
+   "passed": true
+  },
+  "contact_consistency": {
+   "value": 1.0,
+   "rule": "min 0.99",
+   "passed": true
+  },
+  "completion_s": {
+   "value": 3.6039999999997696,
+   "rule": "max 4.1",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.24296050296872546,
+   "rule": "max 0.6",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.006934924290624018,
+   "rule": "max 0.009",
+   "passed": true
+  },
+  "too_fast_rejected": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "too_deep_rejected": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "n_seeds": 3,
+  "completion_s": 3.6039999999997696,
+  "joint_rms_error_rad": 0.006774935229866403,
+  "joint_max_error_rad": 0.01639303977834894,
+  "foot_rms_error_m": 0.0019347612650148594,
+  "jerk_rms_rad_s3": 4.096677331388132,
+  "max_tilt_deg": 2.1720319707927396,
+  "max_tilt_est_deg": 2.1720319707929074,
+  "attitude_est_error_deg": 1.8631762799259377e-11,
+  "energy_J": 46.14147609018281,
+  "peak_torque_frac": 0.24296050296872546,
+  "max_foot_slip_m": 0.006934924290624018,
+  "base_z_min_m": 0.1391828357571643,
+  "contact_consistency": 1.0,
+  "min_drop_m": 0.13969353854777564,
+  "max_return_error_m": 0.001448561426799555,
+  "height_rms_error_m": 0.0012812415280900038,
+  "height_max_error_m": 0.0016858929953877388,
+  "too_fast_rejected": true,
+  "too_deep_rejected": true
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/PB03_crouch_and_rise_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 3.6039999999997696,
+    "joint_rms_error_rad": 0.006606536235649476,
+    "joint_max_error_rad": 0.01639303977834894,
+    "jerk_rms_rad_s3": 3.9907979459911225,
+    "jerk_ref_rms_rad_s3": 2.957707887096789,
+    "max_tilt_deg": 1.3547907962095938,
+    "max_tilt_est_deg": 1.3547907962079795,
+    "attitude_est_error_deg": 6.7690297811395794e-12,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 43.73612583800262,
+    "peak_torque_frac": 0.23519338812911672,
+    "base_z_start_m": 0.27452380863378323,
+    "base_z_min_m": 0.13476709149967198,
+    "base_z_end_m": 0.27320122115725287,
+    "max_foot_slip_m": 0.006934924290624018,
+    "foot_rms_error_m": 0.0017949604717209843
+   },
+   "height_rms_error_m": 0.0012360543854071824,
+   "height_max_error_m": 0.001631902830199261
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 3.6039999999997696,
+    "joint_rms_error_rad": 0.006774935229866403,
+    "joint_max_error_rad": 0.015714613682250134,
+    "jerk_rms_rad_s3": 4.096677331388132,
+    "jerk_ref_rms_rad_s3": 2.961940953763998,
+    "max_tilt_deg": 1.0282572614835728,
+    "max_tilt_est_deg": 1.0282572614828638,
+    "attitude_est_error_deg": 1.8631762799259377e-11,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 46.14147609018281,
+    "peak_torque_frac": 0.24296050296872546,
+    "base_z_start_m": 0.27678812448931367,
+    "base_z_min_m": 0.13702639155102256,
+    "base_z_end_m": 0.27549471209522464,
+    "max_foot_slip_m": 0.006212981370907247,
+    "foot_rms_error_m": 0.0019347612650148594
+   },
+   "height_rms_error_m": 0.0011933304312614196,
+   "height_max_error_m": 0.0015872451467768833
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 3.6039999999997696,
+    "joint_rms_error_rad": 0.00647959959505464,
+    "joint_max_error_rad": 0.01625524892006225,
+    "jerk_rms_rad_s3": 4.0613162130119065,
+    "jerk_ref_rms_rad_s3": 2.983159972864874,
+    "max_tilt_deg": 2.1720319707927396,
+    "max_tilt_est_deg": 2.1720319707929074,
+    "attitude_est_error_deg": 3.7907454952801345e-12,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 44.40801500833739,
+    "peak_torque_frac": 0.2405657305463071,
+    "base_z_start_m": 0.27887637430493994,
+    "base_z_min_m": 0.1391828357571643,
+    "base_z_end_m": 0.2774278128781404,
+    "max_foot_slip_m": 0.006574165251575483,
+    "foot_rms_error_m": 0.0017435523302134492
+   },
+   "height_rms_error_m": 0.0012812415280900038,
+   "height_max_error_m": 0.0016858929953877388
+  }
+ ],
+ "details": {
+  "feasibility": {
+   "too_fast": [
+    {
+     "check": "grf",
+     "value": 8.685340520872899,
+     "t": 0.02
+    },
+    {
+     "check": "torque",
+     "value": 2.433124746415793,
+     "t": 0.12
+    }
+   ],
+   "too_deep": [
+    {
+     "check": "reachable",
+     "value": 0.02275985247081687,
+     "t": 1.11
+    },
+    {
+     "check": "body_ground",
+     "value": 48,
+     "t": 1.1300000000000001
+    }
+   ],
+   "nominal_worst": {
+    "joint_limit": -0.12977432938813793,
+    "joint_speed": 0.0438730890347493,
+    "reachable": 0.0,
+    "stance_slip": 4.267819495806752e-08,
+    "touchdown": 0.0,
+    "self_collision": 0,
+    "body_ground": 0,
+    "com_margin": 0.13511591970246206,
+    "grf": 0.00026508068109862433,
+    "torque": 0.18340714719419954
+   }
+  }
+ },
+ "skill_spec": {
+  "name": "crouch_and_rise_deep",
+  "kind": "body",
+  "interp": "quintic",
+  "moves": [
+   [
+    [
+     0.0,
+     0.0,
+     -0.14
+    ],
+    1.6
+   ],
+   [
+    [
+     0.0,
+     0.0,
+     -0.14
+    ],
+    0.4
+   ],
+   [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    1.6
+   ]
+  ],
+  "controller": {
+   "type": "joint_ct",
+   "wn": 20.0,
+   "zeta": 1.0
+  },
+  "precondition": "standing",
+  "safety": {
+   "max_tilt_deg": 25.0,
+   "min_base_height": 0.1
+  },
+  "timeout": 1.0,
+  "tol": 0.03
+ },
+ "command": "python PB03_main.py --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 30.5,
+ "load_avg_1min": 7.0,
+ "date": "2026-11-30"
+}

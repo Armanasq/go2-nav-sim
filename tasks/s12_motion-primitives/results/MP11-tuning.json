@@ -1,0 +1,158 @@
+{
+ "id": "MP11",
+ "stage": "s12_motion-primitives",
+ "title": "Pause and resume a movement",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "ref_velocity_jump_ratio": {
+   "value": 1.0000482285779984,
+   "rule": "max 1.5",
+   "passed": true
+  },
+  "hard_stop_jump_ratio": {
+   "value": 58.08115303897366,
+   "rule": "min 10.0",
+   "passed": true
+  },
+  "tau_advance_in_pause_s": {
+   "value": 0.0,
+   "rule": "max 0.001",
+   "passed": true
+  },
+  "lost_time_error_s": {
+   "value": 0.003999999999681592,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "completion_delay_error_s": {
+   "value": 0.0019999999980271355,
+   "rule": "max 0.1",
+   "passed": true
+  },
+  "hold_joint_drift_rad": {
+   "value": 0.00681028592631705,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "joint_rms_error_rad": {
+   "value": 0.008124810892739089,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 2.3818695138181485,
+   "rule": "max 4.0",
+   "passed": true
+  },
+  "foot_rms_error_m": {
+   "value": 0.005549930665035852,
+   "rule": "max 0.01",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0.0,
+  "ref_velocity_jump_ratio": 1.0000482285779984,
+  "hard_stop_jump_ratio": 58.08115303897366,
+  "tau_advance_in_pause_s": 0.0,
+  "lost_time_error_s": 0.003999999999681592,
+  "completion_delay_error_s": 0.0019999999980271355,
+  "hold_joint_drift_rad": 0.00681028592631705,
+  "joint_rms_error_rad": 0.008124810892739089,
+  "max_tilt_deg": 2.3818695138181485,
+  "foot_rms_error_m": 0.005549930665035852,
+  "n_seeds": 3
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/MP11_pause_resume_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "ref_velocity_jump_ratio": 1.0000164255867863,
+   "hard_stop_jump_ratio": 58.953584015471215,
+   "tau_advance_in_pause_s": 0.0,
+   "lost_time_error_s": 0.003999999999681592,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "foot_rms_error_m": 0.005549930665035852,
+   "joint_rms_error_rad": 0.008124810892739089,
+   "max_foot_slip_m": 0.00296853707753196,
+   "peak_torque_frac": 0.2652113150848493,
+   "contact_consistency": 1.0,
+   "max_tilt_deg": 1.6407521334513404,
+   "com_margin_m": 0.0357741223935921,
+   "completion_s": 4.902000000001599,
+   "completion_delay_error_s": 0.0019999999980271355,
+   "hold_joint_drift_rad": 0.006719038424735313
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "ref_velocity_jump_ratio": 1.0000104309681028,
+   "hard_stop_jump_ratio": 58.46339419647607,
+   "tau_advance_in_pause_s": 0.0,
+   "lost_time_error_s": 0.003999999999681592,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "foot_rms_error_m": 0.005495726071075848,
+   "joint_rms_error_rad": 0.008121766007657207,
+   "max_foot_slip_m": 0.0028716311118646854,
+   "peak_torque_frac": 0.2980838231631005,
+   "contact_consistency": 1.0,
+   "max_tilt_deg": 0.884536514700873,
+   "com_margin_m": 0.03932289905081881,
+   "completion_s": 4.902000000001599,
+   "completion_delay_error_s": 0.0019999999980271355,
+   "hold_joint_drift_rad": 0.00680715417531097
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "ref_velocity_jump_ratio": 1.0000482285779984,
+   "hard_stop_jump_ratio": 58.08115303897366,
+   "tau_advance_in_pause_s": 0.0,
+   "lost_time_error_s": 0.003999999999681592,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "foot_rms_error_m": 0.005228425313562214,
+   "joint_rms_error_rad": 0.00802104981470111,
+   "max_foot_slip_m": 0.0027839334528178385,
+   "peak_torque_frac": 0.2716458952412439,
+   "contact_consistency": 1.0,
+   "max_tilt_deg": 2.3818695138181485,
+   "com_margin_m": 0.04602733678174747,
+   "completion_s": 4.902000000001599,
+   "completion_delay_error_s": 0.0019999999980271355,
+   "hold_joint_drift_rad": 0.00681028592631705
+  }
+ ],
+ "details": {},
+ "command": "python s12_motion-primitives/run.py MP11 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 61.6,
+ "load_avg_1min": 3.3,
+ "date": "2026-11-30"
+}

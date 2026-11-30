@@ -1,0 +1,260 @@
+{
+ "id": "PB04",
+ "stage": "s13_posture-and-gestures",
+ "title": "Sit and return to standing",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "sit_nose_up_deg_min": {
+   "value": 25.070857847812242,
+   "rule": "min 22.0",
+   "passed": true
+  },
+  "sit_nose_up_deg_max": {
+   "value": 25.24334547379364,
+   "rule": "max 34.0",
+   "passed": true
+  },
+  "rump_load_frac": {
+   "value": 0.4698530567257477,
+   "rule": "min 0.35",
+   "passed": true
+  },
+  "other_floor_force_N": {
+   "value": 0.0,
+   "rule": "max 2.0",
+   "passed": true
+  },
+  "front_foot_slip_m": {
+   "value": 0.00323867341324875,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "final_height_error_m": {
+   "value": 0.000625949812217419,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "ends_standing": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 25.71914862655839,
+   "rule": "max 38.0",
+   "passed": true
+  },
+  "completion_s": {
+   "value": 5.503999999999561,
+   "rule": "max 6.0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "n_seeds": 3,
+  "sit_nose_up_deg_min": 25.070857847812242,
+  "sit_nose_up_deg_max": 25.24334547379364,
+  "rump_load_frac": 0.4698530567257477,
+  "other_floor_force_N": 0.0,
+  "front_foot_slip_m": 0.00323867341324875,
+  "final_height_error_m": 0.000625949812217419,
+  "ends_standing": true,
+  "max_tilt_deg": 25.71914862655839,
+  "completion_s": 5.503999999999561
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/PB04_sit_and_return_tuning.png",
+  "media/PB04_sit_and_return.mp4",
+  "media/PB04_sit_and_return.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "status": "success",
+   "reason": "",
+   "ends_standing": true,
+   "standing_reason": "",
+   "completion_s": 5.503999999999561,
+   "max_tilt_deg": 25.71914862655839,
+   "sit_nose_up_deg": 25.24334547379364,
+   "rump_load_frac": 0.4698530567257477,
+   "rear_feet_load_frac": 0.015956118407761434,
+   "front_feet_load_frac": 0.5142087860565023,
+   "base_z_hold_m": 0.13266613338856584,
+   "other_floor_force_N": 0.0,
+   "front_foot_slip_m": 0.00323867341324875,
+   "final_height_error_m": 0.0003193020444294259,
+   "rump_peak_frac": 0.4707524642570477,
+   "feasibility": {
+    "worst": {
+     "joint_limit": -0.06341878147494695,
+     "joint_speed": 0.09878249490105287,
+     "reachable": 0.0
+    },
+    "self_collision_poses": 0,
+    "failures_used": [],
+    "ignored": [
+     "body_ground",
+     "stance_slip"
+    ]
+   }
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "status": "success",
+   "reason": "",
+   "ends_standing": true,
+   "standing_reason": "",
+   "completion_s": 5.503999999999561,
+   "max_tilt_deg": 25.615344417641847,
+   "sit_nose_up_deg": 25.185423870121877,
+   "rump_load_frac": 0.4713594258177235,
+   "rear_feet_load_frac": 0.01578149638990346,
+   "front_feet_load_frac": 0.5128775283006801,
+   "base_z_hold_m": 0.13251859911434394,
+   "other_floor_force_N": 0.0,
+   "front_foot_slip_m": 0.0029427723115438586,
+   "final_height_error_m": 0.000625949812217419,
+   "rump_peak_frac": 0.47217545456107946,
+   "feasibility": {
+    "worst": {
+     "joint_limit": -0.13470813338987542,
+     "joint_speed": 0.09455078647040006,
+     "reachable": 0.0
+    },
+    "self_collision_poses": 0,
+    "failures_used": [],
+    "ignored": [
+     "body_ground",
+     "stance_slip"
+    ]
+   }
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "status": "success",
+   "reason": "",
+   "ends_standing": true,
+   "standing_reason": "",
+   "completion_s": 5.503999999999561,
+   "max_tilt_deg": 25.50540734294486,
+   "sit_nose_up_deg": 25.070857847812242,
+   "rump_load_frac": 0.48252139674938604,
+   "rear_feet_load_frac": 0.012993245884465272,
+   "front_feet_load_frac": 0.5045018211978214,
+   "base_z_hold_m": 0.13222358214727054,
+   "other_floor_force_N": 0.0,
+   "front_foot_slip_m": 0.002991331994860249,
+   "final_height_error_m": 0.0005536449704356405,
+   "rump_peak_frac": 0.48301656048547637,
+   "feasibility": {
+    "worst": {
+     "joint_limit": -0.10647947395556834,
+     "joint_speed": 0.0982434351179589,
+     "reachable": 0.0
+    },
+    "self_collision_poses": 0,
+    "failures_used": [],
+    "ignored": [
+     "body_ground",
+     "stance_slip"
+    ]
+   }
+  }
+ ],
+ "details": {
+  "sweep": [
+   {
+    "dx": 0.14,
+    "rump": 0.4791038453618523,
+    "rear": 0.015862890604804565,
+    "front": 0.5050512470110973,
+    "predicted": 0.5196302133663242,
+    "other": 0.0,
+    "nose_up": 25.168478237852444,
+    "z": 0.13247332698774147,
+    "front_foot_slip_m": 0.003640845215497538
+   },
+   {
+    "dx": 0.16,
+    "rump": 0.5004564819256198,
+    "rear": 0.019883954319669373,
+    "front": 0.47967718906041107,
+    "predicted": 0.5452886695406144,
+    "other": 0.0,
+    "nose_up": 25.326070415926175,
+    "z": 0.13286977371078326,
+    "front_foot_slip_m": 0.003913134903002386
+   },
+   {
+    "dx": 0.18,
+    "rump": 0.5207970899451041,
+    "rear": 0.02269065190889788,
+    "front": 0.45652802861282227,
+    "predicted": 0.5675072209530889,
+    "other": 0.0,
+    "nose_up": 25.478655723476173,
+    "z": 0.1332525134794802,
+    "front_foot_slip_m": 0.010125822107715251
+   }
+  ],
+  "feasibility": {
+   "worst": {
+    "joint_limit": -0.06341878147494695,
+    "joint_speed": 0.09878249490105287,
+    "reachable": 0.0
+   },
+   "self_collision_poses": 0,
+   "failures_used": [],
+   "ignored": [
+    "body_ground",
+    "stance_slip"
+   ]
+  },
+  "plan": {
+   "pitch_deg": 25.0,
+   "dx": 0.14,
+   "s_c": 0.5,
+   "s_e": 1.0,
+   "slide": 0.05,
+   "lift": 0.006,
+   "y_plane_extra": 0.002,
+   "T_down": 2.0,
+   "T_hold": 1.0,
+   "T_up": 2.5,
+   "kp": 100.0,
+   "kd": 3.0,
+   "lp": 0.02
+  }
+ },
+ "command": "python s13_posture-and-gestures/run.py PB04 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 173.5,
+ "load_avg_1min": 31.9,
+ "date": "2026-11-30"
+}

@@ -1,0 +1,381 @@
+{
+ "id": "TI11",
+ "stage": "s15_terrain-interaction",
+ "title": "Push a lightweight object with a foot",
+ "split": "heldout",
+ "status": "failed",
+ "checks": {
+  "success_rate": {
+   "value": 0.9,
+   "rule": "min 1.0",
+   "passed": false
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "push_error_m": {
+   "value": 0.1,
+   "rule": "max 0.015",
+   "passed": false
+  },
+  "object_lateral_m": {
+   "value": 0.0028262216817442898,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "peak_object_force_N": {
+   "value": 5.091884378174736,
+   "rule": "max 12.0",
+   "passed": true
+  },
+  "object_speed_max_m_s": {
+   "value": 0.21047401031090993,
+   "rule": "max 0.2",
+   "passed": false
+  },
+  "max_foot_slip_m": {
+   "value": null,
+   "rule": "max 0.008",
+   "passed": false
+  },
+  "max_tilt_deg": {
+   "value": null,
+   "rule": "max 4.0",
+   "passed": false
+  },
+  "peak_torque_frac": {
+   "value": null,
+   "rule": "max 0.6",
+   "passed": false
+  },
+  "no_shift_rejected": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "too_fast_rejected": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  }
+ },
+ "measured": {
+  "push_error_m": 0.1,
+  "object_lateral_m": 0.0028262216817442898,
+  "peak_object_force_N": 5.091884378174736,
+  "object_speed_max_m_s": 0.21047401031090993,
+  "max_foot_slip_m": null,
+  "max_tilt_deg": null,
+  "peak_torque_frac": null,
+  "success_rate": 0.9,
+  "n_falls": 0,
+  "no_shift_rejected": true,
+  "too_fast_rejected": true
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "c48037fd91d87406",
+ "outputs": [
+  "figures/TI11_heldout.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "mass_kg": 0.7087660941903724,
+   "mu_eff": 0.4430668257705625,
+   "friction_scale": 0.7606928689875314,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "push_error_m": 0.004488889014696157,
+   "object_lateral_m": 0.0027170542285989974,
+   "peak_object_force_N": 5.0064655159870135,
+   "object_speed_max_m_s": 0.17038082761901668,
+   "max_foot_slip_m": 0.0001501650902666828,
+   "max_tilt_deg": 2.6666255855669054,
+   "peak_torque_frac": 0.28558667903342055,
+   "fell": false
+  },
+  {
+   "seed": 1001,
+   "mass_kg": 0.9361574911533943,
+   "mu_eff": 0.3506591211785207,
+   "friction_scale": 0.8062974642849754,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "push_error_m": 0.00469516772370851,
+   "object_lateral_m": 0.0028262216817442898,
+   "peak_object_force_N": 5.091884378174736,
+   "object_speed_max_m_s": 0.15914325497272444,
+   "max_foot_slip_m": 0.00018767259477781074,
+   "max_tilt_deg": 1.0224962709367027,
+   "peak_torque_frac": 0.269955323842847,
+   "fell": false
+  },
+  {
+   "seed": 1002,
+   "mass_kg": 0.6443059587389939,
+   "mu_eff": 0.23555776833807573,
+   "friction_scale": 0.690410579741558,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "push_error_m": 0.002040205930733091,
+   "object_lateral_m": 0.0018059329861796758,
+   "peak_object_force_N": 3.243538945161046,
+   "object_speed_max_m_s": 0.1579459747401346,
+   "max_foot_slip_m": 0.00012682465610961807,
+   "max_tilt_deg": 0.45199895604644796,
+   "peak_torque_frac": 0.28248660503428374,
+   "fell": false
+  },
+  {
+   "seed": 1003,
+   "mass_kg": 0.8147246740523537,
+   "mu_eff": 0.2106900625832763,
+   "friction_scale": 0.5938786841343167,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "push_error_m": 0.0023847075527774486,
+   "object_lateral_m": 0.001720244580328767,
+   "peak_object_force_N": 3.8482938373877826,
+   "object_speed_max_m_s": 0.16329869627835614,
+   "max_foot_slip_m": 0.0001255170079683554,
+   "max_tilt_deg": 0.5399121924557372,
+   "peak_torque_frac": 0.27521967420926796,
+   "fell": false
+  },
+  {
+   "seed": 1004,
+   "mass_kg": 0.9414464069331647,
+   "mu_eff": 0.16937286607616786,
+   "friction_scale": 0.5004402263703576,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "push_error_m": 0.0023428277519869922,
+   "object_lateral_m": 0.0015899399888829602,
+   "peak_object_force_N": 3.70452402498424,
+   "object_speed_max_m_s": 0.15722725512908137,
+   "max_foot_slip_m": 0.00011286314660036701,
+   "max_tilt_deg": 2.1411916920387983,
+   "peak_torque_frac": 0.27388778649279116,
+   "fell": false
+  },
+  {
+   "seed": 1005,
+   "mass_kg": 0.8598278036758926,
+   "mu_eff": 0.1884338171581642,
+   "friction_scale": 0.5411095865339468,
+   "status": [
+    "success",
+    "precondition_failed"
+   ],
+   "reason": [
+    "",
+    "foot unloaded (min Fz 9.8 N)"
+   ],
+   "success": false,
+   "push_error_m": 0.1,
+   "object_lateral_m": 0.0,
+   "peak_object_force_N": 0.0,
+   "object_speed_max_m_s": 0.0,
+   "fell": false
+  },
+  {
+   "seed": 1006,
+   "mass_kg": 0.20154566969267818,
+   "mu_eff": 0.33886078638862555,
+   "friction_scale": 0.6684607167864123,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "push_error_m": 0.0008728932584154692,
+   "object_lateral_m": 0.0017586963667090005,
+   "peak_object_force_N": 1.7782236036156918,
+   "object_speed_max_m_s": 0.21047401031090993,
+   "max_foot_slip_m": 0.00011244234963620271,
+   "max_tilt_deg": 1.9822746504207962,
+   "peak_torque_frac": 0.28230451913646926,
+   "fell": false
+  },
+  {
+   "seed": 1007,
+   "mass_kg": 0.20981587344636754,
+   "mu_eff": 0.2325378015927845,
+   "friction_scale": 0.5356124687304429,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "push_error_m": 0.0005003262203311098,
+   "object_lateral_m": 0.0013639339930818506,
+   "peak_object_force_N": 1.6287303852367994,
+   "object_speed_max_m_s": 0.1954827827076856,
+   "max_foot_slip_m": 0.0001275149140201671,
+   "max_tilt_deg": 0.5138600043747987,
+   "peak_torque_frac": 0.29398235305394765,
+   "fell": false
+  },
+  {
+   "seed": 1008,
+   "mass_kg": 0.9640041935360497,
+   "mu_eff": 0.21637817747919608,
+   "friction_scale": 0.5836263745273094,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "push_error_m": 0.002916963113432952,
+   "object_lateral_m": 0.0015492514540198787,
+   "peak_object_force_N": 4.062586914234123,
+   "object_speed_max_m_s": 0.14842829393484905,
+   "max_foot_slip_m": 0.0001427274264800694,
+   "max_tilt_deg": 1.1935571971899845,
+   "peak_torque_frac": 0.292631855617427,
+   "fell": false
+  },
+  {
+   "seed": 1009,
+   "mass_kg": 0.3553008973003922,
+   "mu_eff": 0.165963421566131,
+   "friction_scale": 0.5282502310267196,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "push_error_m": 0.0006621305521306298,
+   "object_lateral_m": 0.0014940319709306482,
+   "peak_object_force_N": 1.9007068781105991,
+   "object_speed_max_m_s": 0.1578290333346243,
+   "max_foot_slip_m": 0.00010707237933757214,
+   "max_tilt_deg": 1.3445423216849193,
+   "peak_torque_frac": 0.28083635820904257,
+   "fell": false
+  }
+ ],
+ "details": {
+  "feasibility": {
+   "nominal_worst": {
+    "joint_limit": -0.6927375832354716,
+    "joint_speed": 0.03576450297735441,
+    "reachable": 0.0,
+    "stance_slip": 4.267819495806752e-08,
+    "touchdown": 1.7467422076707095e-05,
+    "self_collision": 0,
+    "body_ground": 0,
+    "com_margin": 0.03560931594449181,
+    "grf": 0.001233769358539621,
+    "torque": 0.26140976199649046
+   },
+   "nominal_ok": true,
+   "no_shift": [
+    {
+     "check": "com_margin",
+     "value": -0.006374555105773307,
+     "t": 3.4000000000000004
+    }
+   ],
+   "too_fast": [
+    {
+     "check": "grf",
+     "value": 0.03304073203458306,
+     "t": 1.44
+    },
+    {
+     "check": "torque",
+     "value": 1.962835824925517,
+     "t": 1.47
+    }
+   ]
+  }
+ },
+ "command": "python s15_terrain-interaction/run.py TI11 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 183.4,
+ "load_avg_1min": 8.2,
+ "date": "2026-11-30"
+}

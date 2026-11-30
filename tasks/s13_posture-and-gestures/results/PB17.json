@@ -1,0 +1,1103 @@
+{
+ "id": "PB17",
+ "stage": "s13_posture-and-gestures",
+ "title": "Return safely from an interrupted gesture",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "cancelled_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "cancel_ends_standing": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "cancel_latency_s": {
+   "value": 0.0039039935087190614,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "recovery_s": {
+   "value": 2.503999999999801,
+   "rule": "max 3.0",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 3.6423432264914006,
+   "rule": "max 8.0",
+   "passed": true
+  },
+  "touchdown_speed_m_s": {
+   "value": 0.11355066470125755,
+   "rule": "max 0.3",
+   "passed": true
+  },
+  "min_com_margin_m": {
+   "value": 0.029278353715836907,
+   "rule": "min 0.02",
+   "passed": true
+  },
+  "resume_pose_error_rad": {
+   "value": 0.015335468622244663,
+   "rule": "max 0.02",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "cancelled_rate": 1.0,
+  "cancel_ends_standing": true,
+  "cancel_latency_s": 0.0039039935087190614,
+  "recovery_s": 2.503999999999801,
+  "max_tilt_deg": 3.6423432264914006,
+  "touchdown_speed_m_s": 0.11355066470125755,
+  "min_com_margin_m": 0.029278353715836907,
+  "resume_pose_error_rad": 0.015335468622244663,
+  "n_seeds": 20
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009,
+  1010,
+  1011,
+  1012,
+  1013,
+  1014,
+  1015,
+  1016,
+  1017,
+  1018,
+  1019
+ ],
+ "acceptance_hash": "82a0f96b098c7e26",
+ "outputs": [
+  "figures/PB17_interrupted.png",
+  "media/PB17_interrupted_wave.mp4",
+  "media/PB17_interrupted_wave.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "gesture": "wave",
+   "friction_scale": 0.7606928689875314,
+   "payload_kg": 0.9057627705094944,
+   "T_s": 7.0,
+   "t_cancel_planned_s": 3.6197601326603515,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 3.62 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 4.119999999999768,
+   "cancel_latency_s": 0.0022398673394161683,
+   "recovery_s": 2.5039999999997242,
+   "ends_standing": true,
+   "max_tilt_deg": 2.3721894912745336,
+   "touchdown_speed_m_s": 0.10541621240312668,
+   "touchdown_vertical_speed_m_s": 0.10456904719831114,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.5339999999999412
+   },
+   "min_com_margin_m": 0.04154023731026106,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "video": "None",
+   "resume": {
+    "seed": 1000,
+    "gesture": "wave",
+    "status": "success",
+    "reason": "",
+    "T_s": 7.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.015335468622244663,
+    "pause_drift_rad": 0.006846547276552428,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 2.3721894912745336,
+    "completion_s": 8.00399999999951
+   }
+  },
+  {
+   "seed": 1001,
+   "gesture": "heart",
+   "friction_scale": 0.8062974642849754,
+   "payload_kg": 0.02355070173049728,
+   "T_s": 8.0,
+   "t_cancel_planned_s": 4.720607542847686,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 4.72 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 5.221999999999647,
+   "cancel_latency_s": 0.0033924571519605706,
+   "recovery_s": 2.5039999999997242,
+   "ends_standing": true,
+   "max_tilt_deg": 1.6021804552309808,
+   "touchdown_speed_m_s": 0.0985568657123857,
+   "touchdown_vertical_speed_m_s": 0.09801833365178755,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.535999999999941
+   },
+   "min_com_margin_m": 0.03285839782800156,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1001,
+    "gesture": "heart",
+    "status": "success",
+    "reason": "",
+    "T_s": 8.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.004215170254179612,
+    "pause_drift_rad": 0.0026403223101187645,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 1.812660398378434,
+    "completion_s": 9.003999999999843
+   }
+  },
+  {
+   "seed": 1002,
+   "gesture": "lift",
+   "friction_scale": 0.690410579741558,
+   "payload_kg": 0.5357840065064204,
+   "T_s": 5.0,
+   "t_cancel_planned_s": 2.0232846379324636,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 2.02 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 2.5239999999999436,
+   "cancel_latency_s": 0.0027153620674793544,
+   "recovery_s": 2.5039999999997247,
+   "ends_standing": true,
+   "max_tilt_deg": 0.7905370963810292,
+   "touchdown_speed_m_s": 0.10364510290613312,
+   "touchdown_vertical_speed_m_s": 0.10311790404921331,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.28999999999996806
+   },
+   "min_com_margin_m": 0.03522396502777252,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1002,
+    "gesture": "lift",
+    "status": "success",
+    "reason": "",
+    "T_s": 5.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.014104604627681872,
+    "pause_drift_rad": 0.005644362854930307,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 1.5185908428321224,
+    "completion_s": 6.003999999999506
+   }
+  },
+  {
+   "seed": 1003,
+   "gesture": "wave",
+   "friction_scale": 0.5938786841343167,
+   "payload_kg": 0.38505871532823316,
+   "T_s": 7.0,
+   "t_cancel_planned_s": 1.751441262304347,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 1.75 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 2.2519999999999736,
+   "cancel_latency_s": 0.002558737695625979,
+   "recovery_s": 2.5039999999997247,
+   "ends_standing": true,
+   "max_tilt_deg": 1.0901266541978536,
+   "touchdown_speed_m_s": 0.10009559089547347,
+   "touchdown_vertical_speed_m_s": 0.09926412626997794,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.435999999999952
+   },
+   "min_com_margin_m": 0.03411740415731862,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1003,
+    "gesture": "wave",
+    "status": "success",
+    "reason": "",
+    "T_s": 7.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.013335679058912975,
+    "pause_drift_rad": 0.006471618413802949,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 1.8183546202950807,
+    "completion_s": 8.00399999999951
+   }
+  },
+  {
+   "seed": 1004,
+   "gesture": "heart",
+   "friction_scale": 0.5004402263703576,
+   "payload_kg": 0.19522696819144714,
+   "T_s": 8.0,
+   "t_cancel_planned_s": 0.8056348975405762,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 0.81 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 1.306000000000001,
+   "cancel_latency_s": 0.0023651024594244507,
+   "recovery_s": 2.503999999999801,
+   "ends_standing": true,
+   "max_tilt_deg": 2.0245257174177795,
+   "touchdown_speed_m_s": 0.0,
+   "touchdown_vertical_speed_m_s": 0.0,
+   "feet_up_at_cancel": [],
+   "touchdown_after_cancel_s": {},
+   "min_com_margin_m": 0.11833117919215265,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1004,
+    "gesture": "heart",
+    "status": "success",
+    "reason": "",
+    "T_s": 8.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.004315381806985333,
+    "pause_drift_rad": 0.0025139431436204673,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 2.01117096435139,
+    "completion_s": 9.003999999999843
+   }
+  },
+  {
+   "seed": 1005,
+   "gesture": "lift",
+   "friction_scale": 0.5411095865339468,
+   "payload_kg": 1.3958430635829053,
+   "T_s": 5.0,
+   "t_cancel_planned_s": 0.8288766922715749,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 0.83 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 1.330000000000001,
+   "cancel_latency_s": 0.0031233077284257282,
+   "recovery_s": 2.5039999999997984,
+   "ends_standing": true,
+   "max_tilt_deg": 3.145021511062276,
+   "touchdown_speed_m_s": 0.0,
+   "touchdown_vertical_speed_m_s": 0.0,
+   "feet_up_at_cancel": [],
+   "touchdown_after_cancel_s": {},
+   "min_com_margin_m": 0.096908027919001,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1005,
+    "gesture": "lift",
+    "status": "success",
+    "reason": "",
+    "T_s": 5.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.013628933058341036,
+    "pause_drift_rad": 0.005729652931823592,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 3.091751788514092,
+    "completion_s": 6.003999999999506
+   }
+  },
+  {
+   "seed": 1006,
+   "gesture": "wave",
+   "friction_scale": 0.6684607167864123,
+   "payload_kg": 0.9012854156994823,
+   "T_s": 7.0,
+   "t_cancel_planned_s": 2.586760028007817,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 2.59 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 3.0879999999998815,
+   "cancel_latency_s": 0.003239971992063939,
+   "recovery_s": 2.5039999999997247,
+   "ends_standing": true,
+   "max_tilt_deg": 1.786941900010806,
+   "touchdown_speed_m_s": 0.10497534260047903,
+   "touchdown_vertical_speed_m_s": 0.10406103163618266,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.5219999999999425
+   },
+   "min_com_margin_m": 0.03560467342004282,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1006,
+    "gesture": "wave",
+    "status": "success",
+    "reason": "",
+    "T_s": 7.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.014745707865549296,
+    "pause_drift_rad": 0.006714736658744336,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 1.786941900010806,
+    "completion_s": 8.00399999999951
+   }
+  },
+  {
+   "seed": 1007,
+   "gesture": "heart",
+   "friction_scale": 0.5356124687304429,
+   "payload_kg": 1.223970517766915,
+   "T_s": 8.0,
+   "t_cancel_planned_s": 1.255839599749669,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 1.26 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 1.7560000000000016,
+   "cancel_latency_s": 0.0021604002503319286,
+   "recovery_s": 2.5039999999997513,
+   "ends_standing": true,
+   "max_tilt_deg": 1.2179440864713484,
+   "touchdown_speed_m_s": 0.055174483450339304,
+   "touchdown_vertical_speed_m_s": 0.05456677206317618,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.04999999999999982
+   },
+   "min_com_margin_m": 0.03377983660089793,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1007,
+    "gesture": "heart",
+    "status": "success",
+    "reason": "",
+    "T_s": 8.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.00411074897665209,
+    "pause_drift_rad": 0.0024291779863474527,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 1.9391920122446995,
+    "completion_s": 9.003999999999843
+   }
+  },
+  {
+   "seed": 1008,
+   "gesture": "lift",
+   "friction_scale": 0.5836263745273094,
+   "payload_kg": 1.2195761215931689,
+   "T_s": 5.0,
+   "t_cancel_planned_s": 1.169010996218475,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 1.17 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 1.6700000000000013,
+   "cancel_latency_s": 0.0029890037815261117,
+   "recovery_s": 2.503999999999761,
+   "ends_standing": true,
+   "max_tilt_deg": 1.700087426462357,
+   "touchdown_speed_m_s": 0.0018969443715227549,
+   "touchdown_vertical_speed_m_s": 0.0014353897059449215,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.018000000000000016
+   },
+   "min_com_margin_m": 0.03374512497509868,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1008,
+    "gesture": "lift",
+    "status": "success",
+    "reason": "",
+    "T_s": 5.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.014183071198937691,
+    "pause_drift_rad": 0.005634432065821482,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 2.3624458117720923,
+    "completion_s": 6.003999999999506
+   }
+  },
+  {
+   "seed": 1009,
+   "gesture": "wave",
+   "friction_scale": 0.5282502310267196,
+   "payload_kg": 0.49037338150929266,
+   "T_s": 7.0,
+   "t_cancel_planned_s": 1.01640258749926,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 1.02 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 1.5180000000000011,
+   "cancel_latency_s": 0.0035974125007409707,
+   "recovery_s": 2.503999999999778,
+   "ends_standing": true,
+   "max_tilt_deg": 1.6475998329171704,
+   "touchdown_speed_m_s": 0.0,
+   "touchdown_vertical_speed_m_s": 0.0,
+   "feet_up_at_cancel": [],
+   "touchdown_after_cancel_s": {},
+   "min_com_margin_m": 0.11104475221908239,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1009,
+    "gesture": "wave",
+    "status": "success",
+    "reason": "",
+    "T_s": 7.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.014268693558546097,
+    "pause_drift_rad": 0.0066540328900897006,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 1.617557026555234,
+    "completion_s": 8.00399999999951
+   }
+  },
+  {
+   "seed": 1010,
+   "gesture": "heart",
+   "friction_scale": 0.5474961414807862,
+   "payload_kg": 0.8037085968552654,
+   "T_s": 8.0,
+   "t_cancel_planned_s": 1.4079506109540625,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 1.41 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 1.9080000000000017,
+   "cancel_latency_s": 0.0020493890459385433,
+   "recovery_s": 2.5039999999997344,
+   "ends_standing": true,
+   "max_tilt_deg": 3.6423432264914006,
+   "touchdown_speed_m_s": 0.10682655571936417,
+   "touchdown_vertical_speed_m_s": 0.1060274069135106,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.14199999999999413
+   },
+   "min_com_margin_m": 0.04706697333698209,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1010,
+    "gesture": "heart",
+    "status": "success",
+    "reason": "",
+    "T_s": 8.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.004663439236328865,
+    "pause_drift_rad": 0.0023588212467200997,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 2.8728985873699946,
+    "completion_s": 9.003999999999843
+   }
+  },
+  {
+   "seed": 1011,
+   "gesture": "lift",
+   "friction_scale": 0.6420624201752183,
+   "payload_kg": 0.8449853032640933,
+   "T_s": 5.0,
+   "t_cancel_planned_s": 1.6364993614017465,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 1.64 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 2.137999999999986,
+   "cancel_latency_s": 0.0035006385982390142,
+   "recovery_s": 2.5039999999997247,
+   "ends_standing": true,
+   "max_tilt_deg": 2.6798003400682147,
+   "touchdown_speed_m_s": 0.11355066470125755,
+   "touchdown_vertical_speed_m_s": 0.11312387883497807,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.20199999999997775
+   },
+   "min_com_margin_m": 0.036651428286332347,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1011,
+    "gesture": "lift",
+    "status": "success",
+    "reason": "",
+    "T_s": 5.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.012401139291013497,
+    "pause_drift_rad": 0.005754546949502615,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 3.023536557245437,
+    "completion_s": 6.003999999999506
+   }
+  },
+  {
+   "seed": 1012,
+   "gesture": "wave",
+   "friction_scale": 0.6531602416353195,
+   "payload_kg": 1.1709700265669885,
+   "T_s": 7.0,
+   "t_cancel_planned_s": 2.415394706315578,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 2.42 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 2.9159999999999004,
+   "cancel_latency_s": 0.002605293684321719,
+   "recovery_s": 2.5039999999997247,
+   "ends_standing": true,
+   "max_tilt_deg": 1.5843788067522013,
+   "touchdown_speed_m_s": 0.09992121212560234,
+   "touchdown_vertical_speed_m_s": 0.09889303790815963,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.5139999999999434
+   },
+   "min_com_margin_m": 0.03094516329970137,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1012,
+    "gesture": "wave",
+    "status": "success",
+    "reason": "",
+    "T_s": 7.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.013764711351135217,
+    "pause_drift_rad": 0.006639826890227907,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 1.9558119966611769,
+    "completion_s": 8.00399999999951
+   }
+  },
+  {
+   "seed": 1013,
+   "gesture": "heart",
+   "friction_scale": 0.8972464576530939,
+   "payload_kg": 0.11846920736138417,
+   "T_s": 8.0,
+   "t_cancel_planned_s": 5.884754657959602,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 5.89 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 6.385999999999519,
+   "cancel_latency_s": 0.0032453420399161104,
+   "recovery_s": 2.502000000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 3.3599714836344,
+   "touchdown_speed_m_s": 0.10852412402390908,
+   "touchdown_vertical_speed_m_s": 0.1081089319313355,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.5099999999999438
+   },
+   "min_com_margin_m": 0.04364886723223269,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1013,
+    "gesture": "heart",
+    "status": "success",
+    "reason": "",
+    "T_s": 8.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.004538845524799884,
+    "pause_drift_rad": 0.0025538395987237394,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 3.3063590866264176,
+    "completion_s": 9.003999999999843
+   }
+  },
+  {
+   "seed": 1014,
+   "gesture": "lift",
+   "friction_scale": 0.7177620008114,
+   "payload_kg": 0.8785534579506218,
+   "T_s": 5.0,
+   "t_cancel_planned_s": 2.2420960064911997,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 2.24 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 2.7439999999999194,
+   "cancel_latency_s": 0.0039039935087190614,
+   "recovery_s": 2.5039999999997247,
+   "ends_standing": true,
+   "max_tilt_deg": 0.9927026572240617,
+   "touchdown_speed_m_s": 0.10501540512530669,
+   "touchdown_vertical_speed_m_s": 0.10447194567196101,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.29199999999996784
+   },
+   "min_com_margin_m": 0.03757600057256607,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1014,
+    "gesture": "lift",
+    "status": "success",
+    "reason": "",
+    "T_s": 5.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.013805601631459039,
+    "pause_drift_rad": 0.00566693482665781,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 0.8548966027303706,
+    "completion_s": 6.003999999999506
+   }
+  },
+  {
+   "seed": 1015,
+   "gesture": "wave",
+   "friction_scale": 0.6799514676170291,
+   "payload_kg": 0.910601742911048,
+   "T_s": 7.0,
+   "t_cancel_planned_s": 2.715456437310726,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 2.72 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 3.2159999999998674,
+   "cancel_latency_s": 0.002543562689140799,
+   "recovery_s": 2.5039999999997247,
+   "ends_standing": true,
+   "max_tilt_deg": 2.3667364730061435,
+   "touchdown_speed_m_s": 0.10201704558835008,
+   "touchdown_vertical_speed_m_s": 0.10117197538732779,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.5199999999999427
+   },
+   "min_com_margin_m": 0.03979817688125301,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1015,
+    "gesture": "wave",
+    "status": "success",
+    "reason": "",
+    "T_s": 7.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.014397085816049815,
+    "pause_drift_rad": 0.006678403600757443,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 2.3667364730061435,
+    "completion_s": 8.00399999999951
+   }
+  },
+  {
+   "seed": 1016,
+   "gesture": "heart",
+   "friction_scale": 0.6139957983560926,
+   "payload_kg": 0.6640409866414672,
+   "T_s": 8.0,
+   "t_cancel_planned_s": 2.2591462189579863,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 2.26 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 2.7599999999999176,
+   "cancel_latency_s": 0.002853781041930681,
+   "recovery_s": 2.5039999999997247,
+   "ends_standing": true,
+   "max_tilt_deg": 2.198413318479946,
+   "touchdown_speed_m_s": 0.10463816210077082,
+   "touchdown_vertical_speed_m_s": 0.10375024676888726,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.4419999999999513
+   },
+   "min_com_margin_m": 0.03244944173075873,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1016,
+    "gesture": "heart",
+    "status": "success",
+    "reason": "",
+    "T_s": 8.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.004435291124722934,
+    "pause_drift_rad": 0.002330610531433186,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 2.7869248164977565,
+    "completion_s": 9.003999999999843
+   }
+  },
+  {
+   "seed": 1017,
+   "gesture": "lift",
+   "friction_scale": 0.9591758771551381,
+   "payload_kg": 1.2319978104507219,
+   "T_s": 5.0,
+   "t_cancel_planned_s": 4.173407017241105,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 4.17 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 4.673999999999707,
+   "cancel_latency_s": 0.0025929827586024246,
+   "recovery_s": 2.5039999999997242,
+   "ends_standing": true,
+   "max_tilt_deg": 1.3877982811239948,
+   "touchdown_speed_m_s": 0.0,
+   "touchdown_vertical_speed_m_s": 0.0,
+   "feet_up_at_cancel": [],
+   "touchdown_after_cancel_s": {},
+   "min_com_margin_m": 0.11774269343653888,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1017,
+    "gesture": "lift",
+    "status": "success",
+    "reason": "",
+    "T_s": 5.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.013302096008451239,
+    "pause_drift_rad": 0.005667879048088853,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 1.359399531169781,
+    "completion_s": 6.003999999999506
+   }
+  },
+  {
+   "seed": 1018,
+   "gesture": "wave",
+   "friction_scale": 0.7969877245943446,
+   "payload_kg": 0.6824386135426631,
+   "T_s": 7.0,
+   "t_cancel_planned_s": 4.0262625154566605,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 4.03 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 4.527999999999723,
+   "cancel_latency_s": 0.0037374845430626635,
+   "recovery_s": 2.5039999999997242,
+   "ends_standing": true,
+   "max_tilt_deg": 1.5222983441131748,
+   "touchdown_speed_m_s": 0.09824334149624621,
+   "touchdown_vertical_speed_m_s": 0.0977167916910545,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.49799999999994515
+   },
+   "min_com_margin_m": 0.03303037161486716,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1018,
+    "gesture": "wave",
+    "status": "success",
+    "reason": "",
+    "T_s": 7.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.014369628695209524,
+    "pause_drift_rad": 0.006710031917383175,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 1.7144190077614854,
+    "completion_s": 8.00399999999951
+   }
+  },
+  {
+   "seed": 1019,
+   "gesture": "heart",
+   "friction_scale": 0.6084634293032958,
+   "payload_kg": 0.5939925718405845,
+   "T_s": 8.0,
+   "t_cancel_planned_s": 2.188331895082186,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 2.19 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 2.6899999999999253,
+   "cancel_latency_s": 0.0036681049177387237,
+   "recovery_s": 2.5039999999997247,
+   "ends_standing": true,
+   "max_tilt_deg": 1.8340292730260082,
+   "touchdown_speed_m_s": 0.10179226296190576,
+   "touchdown_vertical_speed_m_s": 0.10087444977632117,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.435999999999952
+   },
+   "min_com_margin_m": 0.029278353715836907,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1019,
+    "gesture": "heart",
+    "status": "success",
+    "reason": "",
+    "T_s": 8.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.00429241571021996,
+    "pause_drift_rad": 0.002689837364895281,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 2.5968672316756125,
+    "completion_s": 9.003999999999843
+   }
+  }
+ ],
+ "details": {
+  "details": {
+   "video_seed": 1000,
+   "gestures": {
+    "1000": "wave",
+    "1001": "heart",
+    "1002": "lift",
+    "1003": "wave",
+    "1004": "heart",
+    "1005": "lift",
+    "1006": "wave",
+    "1007": "heart",
+    "1008": "lift",
+    "1009": "wave",
+    "1010": "heart",
+    "1011": "lift",
+    "1012": "wave",
+    "1013": "heart",
+    "1014": "lift",
+    "1015": "wave",
+    "1016": "heart",
+    "1017": "lift",
+    "1018": "wave",
+    "1019": "heart"
+   },
+   "abort": "balance_hold, or lowering at 0.15 m/s until contact then pressing 0.006 m over 0.2 s",
+   "return_to_stand_s": 1.5,
+   "settle_s": 0.5,
+   "pause_s": 1.0
+  }
+ },
+ "command": "python s13_posture-and-gestures/run.py PB17 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 418.4,
+ "load_avg_1min": 3.0,
+ "date": "2026-11-30"
+}

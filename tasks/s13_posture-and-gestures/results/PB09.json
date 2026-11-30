@@ -1,0 +1,673 @@
+{
+ "id": "PB09",
+ "stage": "s13_posture-and-gestures",
+ "title": "Wave with one front leg",
+ "split": "heldout",
+ "status": "failed",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "wave_cycles": {
+   "value": 3.0,
+   "rule": "equals 3",
+   "passed": true
+  },
+  "wave_amplitude_error_m": {
+   "value": 0.005235493096061972,
+   "rule": "max 0.008",
+   "passed": true
+  },
+  "wave_frequency_error_hz": {
+   "value": 1.0969003483296547e-13,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "foot_rms_error_m": {
+   "value": 0.004954005456085059,
+   "rule": "max 0.008",
+   "passed": true
+  },
+  "lifted_foot_max_Fz_N": {
+   "value": 1.0820367168027298,
+   "rule": "max 3.0",
+   "passed": true
+  },
+  "min_com_margin_m": {
+   "value": 0.03192243753926125,
+   "rule": "min 0.025",
+   "passed": true
+  },
+  "peak_joint_speed_frac": {
+   "value": 0.06535069711388963,
+   "rule": "max 0.5",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.301596692536846,
+   "rule": "max 0.6",
+   "passed": true
+  },
+  "stance_foot_min_Fz_N": {
+   "value": 22.19641471059459,
+   "rule": "min 12.0",
+   "passed": true
+  },
+  "place_error_m": {
+   "value": 0.00512484321372506,
+   "rule": "max 0.005",
+   "passed": false
+  },
+  "total_s": {
+   "value": 7.003999999999396,
+   "rule": "max 7.5",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "n_seeds": 10,
+  "foot_rms_error_m": 0.004954005456085059,
+  "peak_torque_frac": 0.301596692536846,
+  "wave_amplitude_error_m": 0.005235493096061972,
+  "wave_frequency_error_hz": 1.0969003483296547e-13,
+  "lifted_foot_max_Fz_N": 1.0820367168027298,
+  "peak_joint_speed_frac": 0.06535069711388963,
+  "place_error_m": 0.00512484321372506,
+  "total_s": 7.003999999999396,
+  "stance_foot_min_Fz_N": 22.19641471059459,
+  "min_com_margin_m": 0.03192243753926125,
+  "wave_cycles": 3.0
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "a8b61a2ddc852d82",
+ "outputs": [
+  "figures/PB09_wave.png",
+  "media/PB09_wave.mp4",
+  "media/PB09_wave.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "friction_scale": 0.7606928689875314,
+   "payload_kg": 0.9057627705094944,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 7.003999999999396,
+    "joint_rms_error_rad": 0.010140692314563922,
+    "joint_max_error_rad": 0.04329560760820739,
+    "jerk_rms_rad_s3": 138.3675629645015,
+    "jerk_ref_rms_rad_s3": 16.734356934583996,
+    "max_tilt_deg": 2.3721894912745336,
+    "max_tilt_est_deg": 2.3721894912720747,
+    "attitude_est_error_deg": 4.9331649876194206e-12,
+    "fell": false,
+    "contact_consistency": 0.9967161621930326,
+    "energy_J": 19.664116992367376,
+    "peak_torque_frac": 0.28741220247438426,
+    "base_z_start_m": 0.2718508379914306,
+    "base_z_min_m": 0.2702028748702001,
+    "base_z_end_m": 0.27178603616225977,
+    "max_foot_slip_m": 0.0038813301188224208,
+    "foot_rms_error_m": 0.004954005456085059
+   },
+   "wave": {
+    "wave_cycles": 3.0,
+    "wave_amplitude_error_m": 0.005235493096061972,
+    "wave_frequency_error_hz": 1.0969003483296547e-13,
+    "wave_frequency_hz": 1.0000000000001097,
+    "half_swing_amplitude_m": [
+     0.04810304396819112,
+     0.04476450690393803,
+     0.04501003137894022,
+     0.04481369322963498,
+     0.04497002711805577,
+     0.0448117675632799
+    ],
+    "reversal_times_s": [
+     2.5479999999998855,
+     3.033999999999832,
+     3.5479999999997758,
+     4.033999999999723,
+     4.547999999999666
+    ],
+    "lifted_foot_max_Fz_N": 0.924275932573392,
+    "liftoff_peak_Fz_N": 10.265189434209011,
+    "stance_foot_min_Fz_N": 30.02998141103725,
+    "min_com_margin_m": 0.04199512426340799,
+    "peak_joint_speed_frac": 0.06535069711388963,
+    "place_error_m": 0.00044765067868195814,
+    "total_s": 7.003999999999396
+   }
+  },
+  {
+   "seed": 1001,
+   "friction_scale": 0.8062974642849754,
+   "payload_kg": 0.02355070173049728,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 7.003999999999396,
+    "joint_rms_error_rad": 0.009993605019395271,
+    "joint_max_error_rad": 0.054002951078083505,
+    "jerk_rms_rad_s3": 154.2396993597111,
+    "jerk_ref_rms_rad_s3": 17.139971281924957,
+    "max_tilt_deg": 1.766351950033336,
+    "max_tilt_est_deg": 1.766351950036638,
+    "attitude_est_error_deg": 6.31494856406789e-12,
+    "fell": false,
+    "contact_consistency": 0.9960022844089091,
+    "energy_J": 17.199329186031783,
+    "peak_torque_frac": 0.263745924510728,
+    "base_z_start_m": 0.2743384903151312,
+    "base_z_min_m": 0.2743102316832668,
+    "base_z_end_m": 0.2743979524951597,
+    "max_foot_slip_m": 0.0031456646306312532,
+    "foot_rms_error_m": 0.00485139824803126
+   },
+   "wave": {
+    "wave_cycles": 3.0,
+    "wave_amplitude_error_m": 0.004734405088614599,
+    "wave_frequency_error_hz": 1.0969003483296547e-13,
+    "wave_frequency_hz": 1.0000000000001097,
+    "half_swing_amplitude_m": [
+     0.04593931005499681,
+     0.045265594911385404,
+     0.04547984983428095,
+     0.04528860556602454,
+     0.04544140420291892,
+     0.04528029100780359
+    ],
+    "reversal_times_s": [
+     2.5459999999998857,
+     3.0279999999998326,
+     3.545999999999776,
+     4.027999999999723,
+     4.545999999999666
+    ],
+    "lifted_foot_max_Fz_N": 1.0820367168027298,
+    "liftoff_peak_Fz_N": 10.448484945504138,
+    "stance_foot_min_Fz_N": 23.06825868381649,
+    "min_com_margin_m": 0.03192243753926125,
+    "peak_joint_speed_frac": 0.058035520796193764,
+    "place_error_m": 0.004768626246846265,
+    "total_s": 7.003999999999396
+   }
+  },
+  {
+   "seed": 1002,
+   "friction_scale": 0.690410579741558,
+   "payload_kg": 0.5357840065064204,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 7.003999999999396,
+    "joint_rms_error_rad": 0.009928710835951437,
+    "joint_max_error_rad": 0.0476329648950764,
+    "jerk_rms_rad_s3": 158.58695926557658,
+    "jerk_ref_rms_rad_s3": 17.229645804919286,
+    "max_tilt_deg": 1.525188238293924,
+    "max_tilt_est_deg": 1.5251882382979869,
+    "attitude_est_error_deg": 2.8490099168720917e-11,
+    "fell": false,
+    "contact_consistency": 0.9967875499714449,
+    "energy_J": 16.589011168119526,
+    "peak_torque_frac": 0.28219855805002186,
+    "base_z_start_m": 0.2682108217940125,
+    "base_z_min_m": 0.26738305396137046,
+    "base_z_end_m": 0.26810384640422635,
+    "max_foot_slip_m": 0.002336283731009193,
+    "foot_rms_error_m": 0.004844835083804929
+   },
+   "wave": {
+    "wave_cycles": 3.0,
+    "wave_amplitude_error_m": 0.00491103170176542,
+    "wave_frequency_error_hz": 1.0969003483296547e-13,
+    "wave_frequency_hz": 1.0000000000001097,
+    "half_swing_amplitude_m": [
+     0.046834213608294484,
+     0.04508896829823458,
+     0.045305250271154895,
+     0.04512114420553888,
+     0.04526579241210832,
+     0.04511500666625767
+    ],
+    "reversal_times_s": [
+     2.5459999999998857,
+     3.0299999999998324,
+     3.545999999999776,
+     4.029999999999723,
+     4.545999999999666
+    ],
+    "lifted_foot_max_Fz_N": 0.8984152067141333,
+    "liftoff_peak_Fz_N": 10.852302775339389,
+    "stance_foot_min_Fz_N": 23.330829821618778,
+    "min_com_margin_m": 0.033926642461168464,
+    "peak_joint_speed_frac": 0.061612976099431525,
+    "place_error_m": 0.0021103059103801027,
+    "total_s": 7.003999999999396
+   }
+  },
+  {
+   "seed": 1003,
+   "friction_scale": 0.5938786841343167,
+   "payload_kg": 0.38505871532823316,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 7.003999999999396,
+    "joint_rms_error_rad": 0.010049372103254055,
+    "joint_max_error_rad": 0.0557317995819786,
+    "jerk_rms_rad_s3": 166.16734829242574,
+    "jerk_ref_rms_rad_s3": 16.581372298530233,
+    "max_tilt_deg": 1.8183680520345105,
+    "max_tilt_est_deg": 1.8183680520459373,
+    "attitude_est_error_deg": 1.8012924485333315e-11,
+    "fell": false,
+    "contact_consistency": 0.9976442033123929,
+    "energy_J": 16.55087917766885,
+    "peak_torque_frac": 0.26812612007511316,
+    "base_z_start_m": 0.27960961174347115,
+    "base_z_min_m": 0.2789682861534706,
+    "base_z_end_m": 0.2796142142147801,
+    "max_foot_slip_m": 0.0028441178225079894,
+    "foot_rms_error_m": 0.004837052848641578
+   },
+   "wave": {
+    "wave_cycles": 3.0,
+    "wave_amplitude_error_m": 0.0046519102739985,
+    "wave_frequency_error_hz": 1.0969003483296547e-13,
+    "wave_frequency_hz": 1.0000000000001097,
+    "half_swing_amplitude_m": [
+     0.046005865621015704,
+     0.0453480897260015,
+     0.04557001761941917,
+     0.04537317822761086,
+     0.04552894891576638,
+     0.045366974647608777
+    ],
+    "reversal_times_s": [
+     2.543999999999886,
+     3.0279999999998326,
+     3.543999999999776,
+     4.027999999999723,
+     4.5439999999996665
+    ],
+    "lifted_foot_max_Fz_N": 0.9277132456875865,
+    "liftoff_peak_Fz_N": 11.205211567602406,
+    "stance_foot_min_Fz_N": 22.19641471059459,
+    "min_com_margin_m": 0.032951625018194916,
+    "peak_joint_speed_frac": 0.05528464546174519,
+    "place_error_m": 0.00512484321372506,
+    "total_s": 7.003999999999396
+   }
+  },
+  {
+   "seed": 1004,
+   "friction_scale": 0.5004402263703576,
+   "payload_kg": 0.19522696819144714,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 7.003999999999396,
+    "joint_rms_error_rad": 0.010054974369144338,
+    "joint_max_error_rad": 0.05014290122805254,
+    "jerk_rms_rad_s3": 150.98642515738095,
+    "jerk_ref_rms_rad_s3": 16.46337182251523,
+    "max_tilt_deg": 2.01117096435139,
+    "max_tilt_est_deg": 2.0111709643483087,
+    "attitude_est_error_deg": 2.0555335211724923e-11,
+    "fell": false,
+    "contact_consistency": 0.9980725299828669,
+    "energy_J": 15.902942764951565,
+    "peak_torque_frac": 0.27112969338715454,
+    "base_z_start_m": 0.2755920449358895,
+    "base_z_min_m": 0.27386395316486395,
+    "base_z_end_m": 0.2754982396561929,
+    "max_foot_slip_m": 0.002454221292585163,
+    "foot_rms_error_m": 0.0046071368583147755
+   },
+   "wave": {
+    "wave_cycles": 3.0,
+    "wave_amplitude_error_m": 0.005015497716464756,
+    "wave_frequency_error_hz": 1.0969003483296547e-13,
+    "wave_frequency_hz": 1.0000000000001097,
+    "half_swing_amplitude_m": [
+     0.04590824536156239,
+     0.044984502283535246,
+     0.04522252979188694,
+     0.04501800325169018,
+     0.04518195730525998,
+     0.04501388463804869
+    ],
+    "reversal_times_s": [
+     2.5459999999998857,
+     3.0299999999998324,
+     3.545999999999776,
+     4.029999999999723,
+     4.545999999999666
+    ],
+    "lifted_foot_max_Fz_N": 0.7033735464059596,
+    "liftoff_peak_Fz_N": 11.002246076438187,
+    "stance_foot_min_Fz_N": 26.761114986831675,
+    "min_com_margin_m": 0.04218544047752931,
+    "peak_joint_speed_frac": 0.058395161768791885,
+    "place_error_m": 0.002184328353076108,
+    "total_s": 7.003999999999396
+   }
+  },
+  {
+   "seed": 1005,
+   "friction_scale": 0.5411095865339468,
+   "payload_kg": 1.3958430635829053,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 7.003999999999396,
+    "joint_rms_error_rad": 0.009853502242248981,
+    "joint_max_error_rad": 0.044481456020051935,
+    "jerk_rms_rad_s3": 118.6980356853624,
+    "jerk_ref_rms_rad_s3": 16.100345874664058,
+    "max_tilt_deg": 3.0917514846733725,
+    "max_tilt_est_deg": 3.0917514846730185,
+    "attitude_est_error_deg": 1.560751528018045e-11,
+    "fell": false,
+    "contact_consistency": 0.997430039977156,
+    "energy_J": 19.17206576154456,
+    "peak_torque_frac": 0.301596692536846,
+    "base_z_start_m": 0.27876546734576996,
+    "base_z_min_m": 0.27594367314635443,
+    "base_z_end_m": 0.2786619495446311,
+    "max_foot_slip_m": 0.003732556544217534,
+    "foot_rms_error_m": 0.004639740695117515
+   },
+   "wave": {
+    "wave_cycles": 3.0,
+    "wave_amplitude_error_m": 0.0049979385357952905,
+    "wave_frequency_error_hz": 1.0969003483296547e-13,
+    "wave_frequency_hz": 1.0000000000001097,
+    "half_swing_amplitude_m": [
+     0.046652931365083805,
+     0.04500206146420471,
+     0.045248646732716155,
+     0.045043299504300596,
+     0.045204321807667106,
+     0.045042205996512
+    ],
+    "reversal_times_s": [
+     2.5459999999998857,
+     3.031999999999832,
+     3.545999999999776,
+     4.031999999999723,
+     4.545999999999666
+    ],
+    "lifted_foot_max_Fz_N": 0.5287229066695927,
+    "liftoff_peak_Fz_N": 9.240261245081925,
+    "stance_foot_min_Fz_N": 38.70655255303515,
+    "min_com_margin_m": 0.04718625988065846,
+    "peak_joint_speed_frac": 0.05955745108008146,
+    "place_error_m": 0.0015605364866539558,
+    "total_s": 7.003999999999396
+   }
+  },
+  {
+   "seed": 1006,
+   "friction_scale": 0.6684607167864123,
+   "payload_kg": 0.9012854156994823,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 7.003999999999396,
+    "joint_rms_error_rad": 0.010036367828170389,
+    "joint_max_error_rad": 0.04726736379896823,
+    "jerk_rms_rad_s3": 156.40168574631718,
+    "jerk_ref_rms_rad_s3": 16.83730626627251,
+    "max_tilt_deg": 1.786941900010806,
+    "max_tilt_est_deg": 1.7869419000059104,
+    "attitude_est_error_deg": 1.3802070597535021e-11,
+    "fell": false,
+    "contact_consistency": 0.9961450599657339,
+    "energy_J": 16.725971915842383,
+    "peak_torque_frac": 0.27673746564047763,
+    "base_z_start_m": 0.276516771365782,
+    "base_z_min_m": 0.27597464716370496,
+    "base_z_end_m": 0.2763986842277625,
+    "max_foot_slip_m": 0.002825389429418153,
+    "foot_rms_error_m": 0.004757946406941596
+   },
+   "wave": {
+    "wave_cycles": 3.0,
+    "wave_amplitude_error_m": 0.005146038211225917,
+    "wave_frequency_error_hz": 1.0969003483296547e-13,
+    "wave_frequency_hz": 1.0000000000001097,
+    "half_swing_amplitude_m": [
+     0.046841152815280424,
+     0.044853961788774085,
+     0.045092860211067884,
+     0.0448933649659535,
+     0.045052834618749496,
+     0.04488958302674463
+    ],
+    "reversal_times_s": [
+     2.5479999999998855,
+     3.031999999999832,
+     3.5479999999997758,
+     4.031999999999723,
+     4.547999999999666
+    ],
+    "lifted_foot_max_Fz_N": 1.034252839656847,
+    "liftoff_peak_Fz_N": 11.337089027893217,
+    "stance_foot_min_Fz_N": 25.70888146150981,
+    "min_com_margin_m": 0.03611605228591194,
+    "peak_joint_speed_frac": 0.06157185962694269,
+    "place_error_m": 0.0011174196595017357,
+    "total_s": 7.003999999999396
+   }
+  },
+  {
+   "seed": 1007,
+   "friction_scale": 0.5356124687304429,
+   "payload_kg": 1.223970517766915,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 7.003999999999396,
+    "joint_rms_error_rad": 0.009962403143827703,
+    "joint_max_error_rad": 0.050392440304911634,
+    "jerk_rms_rad_s3": 161.19697266756793,
+    "jerk_ref_rms_rad_s3": 16.626764780144846,
+    "max_tilt_deg": 1.9316192311223717,
+    "max_tilt_est_deg": 1.9316192311121807,
+    "attitude_est_error_deg": 1.676681016249404e-11,
+    "fell": false,
+    "contact_consistency": 0.9976442033123929,
+    "energy_J": 17.60472296978812,
+    "peak_torque_frac": 0.2856358665499065,
+    "base_z_start_m": 0.27979713211650353,
+    "base_z_min_m": 0.27932513173484674,
+    "base_z_end_m": 0.2796872247442075,
+    "max_foot_slip_m": 0.0030375865849509368,
+    "foot_rms_error_m": 0.0047345961860867595
+   },
+   "wave": {
+    "wave_cycles": 3.0,
+    "wave_amplitude_error_m": 0.0049919337337336195,
+    "wave_frequency_error_hz": 1.0969003483296547e-13,
+    "wave_frequency_hz": 1.0000000000001097,
+    "half_swing_amplitude_m": [
+     0.046559107563082305,
+     0.04500806626626638,
+     0.04524866293353594,
+     0.045044700832164664,
+     0.0452074168222764,
+     0.04504133120136142
+    ],
+    "reversal_times_s": [
+     2.5459999999998857,
+     3.0299999999998324,
+     3.545999999999776,
+     4.029999999999723,
+     4.545999999999666
+    ],
+    "lifted_foot_max_Fz_N": 0.8555233230780205,
+    "liftoff_peak_Fz_N": 11.366113788988518,
+    "stance_foot_min_Fz_N": 24.468339233665123,
+    "min_com_margin_m": 0.03219691074487955,
+    "peak_joint_speed_frac": 0.06008337170104656,
+    "place_error_m": 0.0010182749647146294,
+    "total_s": 7.003999999999396
+   }
+  },
+  {
+   "seed": 1008,
+   "friction_scale": 0.5836263745273094,
+   "payload_kg": 1.2195761215931689,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 7.003999999999396,
+    "joint_rms_error_rad": 0.010118263505040772,
+    "joint_max_error_rad": 0.04509425371332454,
+    "jerk_rms_rad_s3": 172.4839073179976,
+    "jerk_ref_rms_rad_s3": 17.51381777112897,
+    "max_tilt_deg": 2.3677408435792398,
+    "max_tilt_est_deg": 2.3677408435804717,
+    "attitude_est_error_deg": 7.485123632022805e-12,
+    "fell": false,
+    "contact_consistency": 0.9975014277555683,
+    "energy_J": 17.365563072887234,
+    "peak_torque_frac": 0.29977827407887037,
+    "base_z_start_m": 0.2655513570298063,
+    "base_z_min_m": 0.2647716908412675,
+    "base_z_end_m": 0.2654154717394598,
+    "max_foot_slip_m": 0.0021288785759267757,
+    "foot_rms_error_m": 0.0048169137215596
+   },
+   "wave": {
+    "wave_cycles": 3.0,
+    "wave_amplitude_error_m": 0.005094682285812016,
+    "wave_frequency_error_hz": 1.0969003483296547e-13,
+    "wave_frequency_hz": 1.0000000000001097,
+    "half_swing_amplitude_m": [
+     0.04710635911143006,
+     0.04490531771418799,
+     0.045122687903711295,
+     0.04494052279975058,
+     0.04508518029595246,
+     0.044934673752035956
+    ],
+    "reversal_times_s": [
+     2.5479999999998855,
+     3.031999999999832,
+     3.5479999999997758,
+     4.031999999999723,
+     4.547999999999666
+    ],
+    "lifted_foot_max_Fz_N": 0.8267859036110933,
+    "liftoff_peak_Fz_N": 11.711149787292912,
+    "stance_foot_min_Fz_N": 22.24884237506867,
+    "min_com_margin_m": 0.03234379412758434,
+    "peak_joint_speed_frac": 0.06333831260359263,
+    "place_error_m": 0.0013148066540615657,
+    "total_s": 7.003999999999396
+   }
+  },
+  {
+   "seed": 1009,
+   "friction_scale": 0.5282502310267196,
+   "payload_kg": 0.49037338150929266,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 7.003999999999396,
+    "joint_rms_error_rad": 0.009931499925173089,
+    "joint_max_error_rad": 0.04769095117372468,
+    "jerk_rms_rad_s3": 149.25004221028334,
+    "jerk_ref_rms_rad_s3": 16.344531973163967,
+    "max_tilt_deg": 1.6176703535894659,
+    "max_tilt_est_deg": 1.6176703535926205,
+    "attitude_est_error_deg": 1.137867577938323e-11,
+    "fell": false,
+    "contact_consistency": 0.9980725299828669,
+    "energy_J": 17.054252279263014,
+    "peak_torque_frac": 0.26072769263579393,
+    "base_z_start_m": 0.28027026856949316,
+    "base_z_min_m": 0.2789818530864563,
+    "base_z_end_m": 0.28012742220011366,
+    "max_foot_slip_m": 0.003050916172292465,
+    "foot_rms_error_m": 0.004753601279032468
+   },
+   "wave": {
+    "wave_cycles": 3.0,
+    "wave_amplitude_error_m": 0.0049651055616935225,
+    "wave_frequency_error_hz": 1.0969003483296547e-13,
+    "wave_frequency_hz": 1.0000000000001097,
+    "half_swing_amplitude_m": [
+     0.046626821466926,
+     0.04503489443830648,
+     0.04528818734786608,
+     0.04507317398166223,
+     0.04524521970949981,
+     0.045070817935579946
+    ],
+    "reversal_times_s": [
+     2.5459999999998857,
+     3.0299999999998324,
+     3.545999999999776,
+     4.029999999999723,
+     4.545999999999666
+    ],
+    "lifted_foot_max_Fz_N": 0.681079654924486,
+    "liftoff_peak_Fz_N": 10.713049049623972,
+    "stance_foot_min_Fz_N": 25.678072646867452,
+    "min_com_margin_m": 0.036589110498083485,
+    "peak_joint_speed_frac": 0.05972734178714468,
+    "place_error_m": 0.0006255160355803833,
+    "total_s": 7.003999999999396
+   }
+  }
+ ],
+ "details": {
+  "feasibility": {
+   "ok": true,
+   "worst": {
+    "joint_limit": -0.4821417946883453,
+    "joint_speed": 0.06731349080722498,
+    "reachable": 0.0,
+    "stance_slip": 4.288330695562572e-07,
+    "touchdown": 1.0976757607555898e-05,
+    "self_collision": 0,
+    "body_ground": 0,
+    "com_margin": 0.04334894189723042,
+    "grf": 0.0009992218653503992,
+    "torque": 0.2870971746065422
+   },
+   "failures": []
+  }
+ },
+ "command": "python s13_posture-and-gestures/run.py PB09 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 185.7,
+ "load_avg_1min": 14.7,
+ "date": "2026-11-30"
+}

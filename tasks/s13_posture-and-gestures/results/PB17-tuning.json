@@ -1,0 +1,347 @@
+{
+ "id": "PB17",
+ "stage": "s13_posture-and-gestures",
+ "title": "Return safely from an interrupted gesture",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "cancelled_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "cancel_ends_standing": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "cancel_latency_s": {
+   "value": 0.003798901678335742,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "recovery_s": {
+   "value": 2.503999999999797,
+   "rule": "max 3.0",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 2.952979323877409,
+   "rule": "max 8.0",
+   "passed": true
+  },
+  "touchdown_speed_m_s": {
+   "value": 0.10506300536341519,
+   "rule": "max 0.3",
+   "passed": true
+  },
+  "min_com_margin_m": {
+   "value": 0.028269748032783305,
+   "rule": "min 0.02",
+   "passed": true
+  },
+  "resume_pose_error_rad": {
+   "value": 0.014484982054979278,
+   "rule": "max 0.02",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "cancelled_rate": 1.0,
+  "cancel_ends_standing": true,
+  "cancel_latency_s": 0.003798901678335742,
+  "recovery_s": 2.503999999999797,
+  "max_tilt_deg": 2.952979323877409,
+  "touchdown_speed_m_s": 0.10506300536341519,
+  "min_com_margin_m": 0.028269748032783305,
+  "resume_pose_error_rad": 0.014484982054979278,
+  "n_seeds": 5
+ },
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/PB17_interrupted_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "gesture": "lift",
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "T_s": 5.0,
+   "t_cancel_planned_s": 3.0478467492858172,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 3.05 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 3.547999999999831,
+   "cancel_latency_s": 0.0021532507140129553,
+   "recovery_s": 2.5039999999997247,
+   "ends_standing": true,
+   "max_tilt_deg": 1.1203027577297602,
+   "touchdown_speed_m_s": 0.1048275347101586,
+   "touchdown_vertical_speed_m_s": 0.10441091654098995,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.3039999999999665
+   },
+   "min_com_margin_m": 0.03535952720034157,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 0,
+    "gesture": "lift",
+    "status": "success",
+    "reason": "",
+    "T_s": 5.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.013835775012876833,
+    "pause_drift_rad": 0.0056820860641189075,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 1.775283348737706,
+    "completion_s": 6.003999999999506
+   }
+  },
+  {
+   "seed": 1,
+   "gesture": "wave",
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "T_s": 7.0,
+   "t_cancel_planned_s": 3.5662010983214376,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 3.57 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 4.067999999999774,
+   "cancel_latency_s": 0.003798901678335742,
+   "recovery_s": 2.5039999999997242,
+   "ends_standing": true,
+   "max_tilt_deg": 1.1371248874318942,
+   "touchdown_speed_m_s": 0.10506300536341519,
+   "touchdown_vertical_speed_m_s": 0.10418842743761435,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.517999999999943
+   },
+   "min_com_margin_m": 0.03729828808493265,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 1,
+    "gesture": "wave",
+    "status": "success",
+    "reason": "",
+    "T_s": 7.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.014024845510124395,
+    "pause_drift_rad": 0.00663011297402627,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 1.1371248874318942,
+    "completion_s": 8.00399999999951
+   }
+  },
+  {
+   "seed": 2,
+   "gesture": "heart",
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "T_s": 8.0,
+   "t_cancel_planned_s": 2.4743176591956253,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 2.48 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 2.975999999999894,
+   "cancel_latency_s": 0.0036823408042678807,
+   "recovery_s": 2.5039999999997247,
+   "ends_standing": true,
+   "max_tilt_deg": 2.8747928116208326,
+   "touchdown_speed_m_s": 0.10325739051580868,
+   "touchdown_vertical_speed_m_s": 0.10217717148482978,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.46999999999994824
+   },
+   "min_com_margin_m": 0.045233296221934824,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 2,
+    "gesture": "heart",
+    "status": "success",
+    "reason": "",
+    "T_s": 8.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.0042227877541832215,
+    "pause_drift_rad": 0.0025932225022679556,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 2.659713454125929,
+    "completion_s": 9.003999999999843
+   }
+  },
+  {
+   "seed": 3,
+   "gesture": "lift",
+   "friction_scale": 0.5428245835718122,
+   "payload_kg": 0.35521575989414955,
+   "T_s": 5.0,
+   "t_cancel_planned_s": 0.8425966685744974,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 0.84 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 1.344000000000001,
+   "cancel_latency_s": 0.0034033314255031977,
+   "recovery_s": 2.503999999999797,
+   "ends_standing": true,
+   "max_tilt_deg": 1.3202933844636802,
+   "touchdown_speed_m_s": 0.0,
+   "touchdown_vertical_speed_m_s": 0.0,
+   "feet_up_at_cancel": [],
+   "touchdown_after_cancel_s": {},
+   "min_com_margin_m": 0.11250225457279034,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 3,
+    "gesture": "lift",
+    "status": "success",
+    "reason": "",
+    "T_s": 5.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.01419484463686324,
+    "pause_drift_rad": 0.0056897741735497664,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 1.3170925833350533,
+    "completion_s": 6.003999999999506
+   }
+  },
+  {
+   "seed": 4,
+   "gesture": "wave",
+   "friction_scale": 0.9715280527861838,
+   "payload_kg": 0.7669913292215425,
+   "T_s": 7.0,
+   "t_cancel_planned_s": 5.981114191205259,
+   "status": [
+    "cancelled",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "cancelled at 5.98 s",
+    ""
+   ],
+   "cancelled": true,
+   "fell": false,
+   "t_cancel_s": 6.481999999999508,
+   "cancel_latency_s": 0.002885808794249378,
+   "recovery_s": 2.5020000000001614,
+   "ends_standing": true,
+   "max_tilt_deg": 2.7888224993804407,
+   "touchdown_speed_m_s": 0.03865454448090604,
+   "touchdown_vertical_speed_m_s": 0.03850329799743737,
+   "feet_up_at_cancel": [
+    "FL"
+   ],
+   "touchdown_after_cancel_s": {
+    "FL": 0.041999999999995374
+   },
+   "min_com_margin_m": 0.028269748032783305,
+   "n_unsupported_samples": 0,
+   "cancel_ok": true,
+   "resume": {
+    "seed": 4,
+    "gesture": "wave",
+    "status": "success",
+    "reason": "",
+    "T_s": 7.0,
+    "pause_clock_motion_s": 0.0,
+    "resume_pose_error_rad": 0.014484982054979278,
+    "pause_drift_rad": 0.0067382144560164114,
+    "resume_ok": true,
+    "fell": false,
+    "max_tilt_deg": 2.952979323877409,
+    "completion_s": 8.00399999999951
+   }
+  }
+ ],
+ "details": {
+  "details": {
+   "video_seed": 1,
+   "gestures": {
+    "0": "lift",
+    "1": "wave",
+    "2": "heart",
+    "3": "lift",
+    "4": "wave"
+   },
+   "abort": "balance_hold, or lowering at 0.15 m/s until contact then pressing 0.006 m over 0.2 s",
+   "return_to_stand_s": 1.5,
+   "settle_s": 0.5,
+   "pause_s": 1.0
+  }
+ },
+ "command": "python s13_posture-and-gestures/run.py PB17 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 197.7,
+ "load_avg_1min": 16.5,
+ "date": "2026-11-30"
+}

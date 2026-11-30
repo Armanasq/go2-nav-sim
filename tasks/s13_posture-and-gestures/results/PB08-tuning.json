@@ -1,0 +1,217 @@
+{
+ "id": "PB08",
+ "stage": "s13_posture-and-gestures",
+ "title": "Lift one front leg",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "lift_height_m": {
+   "value": 0.0498923666087467,
+   "rule": "min 0.045",
+   "passed": true
+  },
+  "lift_height_error_m": {
+   "value": 0.0015573662201913974,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "lifted_foot_max_Fz_N": {
+   "value": 0.0,
+   "rule": "max 3.0",
+   "passed": true
+  },
+  "stance_foot_min_Fz_N": {
+   "value": 31.991961117991558,
+   "rule": "min 12.0",
+   "passed": true
+  },
+  "place_error_m": {
+   "value": 0.001396292963228859,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "min_com_margin_m": {
+   "value": 0.045056210453423055,
+   "rule": "min 0.025",
+   "passed": true
+  },
+  "three_leg_force_error_N": {
+   "value": 0.03405601256782376,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 2.7239453025294256,
+   "rule": "max 4.0",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.0036877192961404536,
+   "rule": "max 0.009",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.30701668554276623,
+   "rule": "max 0.6",
+   "passed": true
+  },
+  "total_s": {
+   "value": 5.039999999999612,
+   "rule": "max 6.0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "n_seeds": 3,
+  "lift_height_m": 0.0498923666087467,
+  "lift_height_error_m": 0.0015573662201913974,
+  "lifted_foot_max_Fz_N": 0.0,
+  "stance_foot_min_Fz_N": 31.991961117991558,
+  "place_error_m": 0.001396292963228859,
+  "min_com_margin_m": 0.045056210453423055,
+  "three_leg_force_error_N": 0.03405601256782376,
+  "max_tilt_deg": 2.7239453025294256,
+  "max_foot_slip_m": 0.0036877192961404536,
+  "peak_torque_frac": 0.30701668554276623,
+  "total_s": 5.039999999999612
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/PB08_lift_front_leg_tuning.png",
+  "media/PB08_lift_front_leg.mp4",
+  "media/PB08_lift_front_leg.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "",
+    "",
+    ""
+   ],
+   "fell": false,
+   "ok": true,
+   "metrics": {
+    "lift_height_m": 0.0498923666087467,
+    "lift_height_max_m": 0.0515573662201914,
+    "lift_height_error_m": 0.0015573662201913974,
+    "lifted_foot_max_Fz_N": 0.0,
+    "stance_foot_min_Fz_N": 31.991961117991558,
+    "place_error_m": 0.001396292963228859,
+    "min_com_margin_m": 0.045056210453423055,
+    "three_leg_force_error_N": 0.03405601256782376,
+    "three_leg_force_error_mean_N": 0.01860000835935118,
+    "max_tilt_deg": 1.3781514467488827,
+    "max_foot_slip_m": 0.0036877192961404536,
+    "peak_torque_frac": 0.2912929809086329,
+    "total_s": 5.037999999999612,
+    "base_z_min_m": 0.27424845574134266
+   },
+   "video": "/home/arman/project/slam_paper/go2-nav-sim/tasks/s13_posture-and-gestures/media/PB08_lift_front_leg.mp4"
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "",
+    "",
+    ""
+   ],
+   "fell": false,
+   "ok": true,
+   "metrics": {
+    "lift_height_m": 0.04997749074516049,
+    "lift_height_max_m": 0.051221334379636954,
+    "lift_height_error_m": 0.0012213343796369514,
+    "lifted_foot_max_Fz_N": 0.0,
+    "stance_foot_min_Fz_N": 35.669100581947816,
+    "place_error_m": 0.0013834093169257974,
+    "min_com_margin_m": 0.04873244075109013,
+    "three_leg_force_error_N": 0.028061213726907397,
+    "three_leg_force_error_mean_N": 0.018361576253427783,
+    "max_tilt_deg": 1.1917213792857368,
+    "max_foot_slip_m": 0.0035161770206462236,
+    "peak_torque_frac": 0.30701668554276623,
+    "total_s": 5.037999999999612,
+    "base_z_min_m": 0.2752055527279544
+   }
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reasons": [
+    "",
+    "",
+    ""
+   ],
+   "fell": false,
+   "ok": true,
+   "metrics": {
+    "lift_height_m": 0.05025421651879525,
+    "lift_height_max_m": 0.05078920415450765,
+    "lift_height_error_m": 0.0007892041545076445,
+    "lifted_foot_max_Fz_N": 0.0,
+    "stance_foot_min_Fz_N": 38.765399850255214,
+    "place_error_m": 0.0013618210604333066,
+    "min_com_margin_m": 0.05578621517103514,
+    "three_leg_force_error_N": 0.022796127489243645,
+    "three_leg_force_error_mean_N": 0.012081486014956653,
+    "max_tilt_deg": 2.7239453025294256,
+    "max_foot_slip_m": 0.003479914658797657,
+    "peak_torque_frac": 0.30058982234644316,
+    "total_s": 5.039999999999612,
+    "base_z_min_m": 0.27516494448168616
+   }
+  }
+ ],
+ "details": {
+  "details": {
+   "pipeline": [
+    "com_shift('FL', 0.05, 1.0)",
+    "lift 0.05 m, hold 1.0, lower, 1.0/1.0 s",
+    "return_to_stand(1.0)"
+   ]
+  }
+ },
+ "command": "python s13_posture-and-gestures/run.py PB08 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 53.0,
+ "load_avg_1min": 14.0,
+ "date": "2026-11-30"
+}

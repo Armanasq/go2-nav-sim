@@ -6,7 +6,7 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+sys.path.append(str(pathlib.Path(__file__).resolve().parents[1]))   # after an installed package: it has the generated interfaces
 from go2_mujoco_bridge.core import CmdFilter, Pacer, odom_twist, quat_ros, rotation, stamp  # noqa: E402
 
 

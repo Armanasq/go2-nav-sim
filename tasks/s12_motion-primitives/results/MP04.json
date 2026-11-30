@@ -1,0 +1,432 @@
+{
+ "id": "MP04",
+ "stage": "s12_motion-primitives",
+ "title": "Change movement duration (time scaling)",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "path_error_rad": {
+   "value": 2.7265510254004255e-06,
+   "rule": "max 0.0001",
+   "passed": true
+  },
+  "speed_scaling_error": {
+   "value": 0.0,
+   "rule": "max 0.001",
+   "passed": true
+  },
+  "accel_scaling_error": {
+   "value": 2.9541150871392752e-05,
+   "rule": "max 0.001",
+   "passed": true
+  },
+  "torque_monotone": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "torque_ratio_at_least_4": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "completion_scaling_error_s": {
+   "value": 0.0019999999997351026,
+   "rule": "max 0.2",
+   "passed": true
+  },
+  "joint_rms_error_rad": {
+   "value": 0.006304012129331484,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.1856899786480019,
+   "rule": "max 0.6",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.0005845473869947727,
+   "rule": "max 0.008",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0.0,
+  "path_error_rad": 2.7265510254004255e-06,
+  "speed_scaling_error": 0.0,
+  "accel_scaling_error": 2.9541150871392752e-05,
+  "torque_monotone": true,
+  "torque_ratio_at_least_4": true,
+  "completion_scaling_error_s": 0.0019999999997351026,
+  "joint_rms_error_rad": 0.006304012129331484,
+  "peak_torque_frac": 0.1856899786480019,
+  "max_foot_slip_m": 0.0005845473869947727,
+  "n_seeds": 10
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "3eafddd2cb106c73",
+ "outputs": [
+  "figures/MP04_time_scaling.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "friction_scale": 0.7606928689875314,
+   "payload_kg": 0.9057627705094944,
+   "path_error_rad": 2.5807739238992156e-06,
+   "speed_scaling_error": 0.0,
+   "accel_scaling_error": 2.9541150871392752e-05,
+   "torque_monotone": true,
+   "torque_ratio_at_least_4": true,
+   "torque_ratio": 5.031181218280598,
+   "torque_frac_by_k": {
+    "0.5": 0.1937049723155412,
+    "1.0": 0.17537537726450045,
+    "2.0": 0.17159608926718373
+   },
+   "torque_static": 0.1708284233920425,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "completion_scaling_error_s": 0.0019999999997351026,
+   "joint_rms_error_rad": 0.005864549258901415,
+   "peak_torque_frac": 0.1856899786480019,
+   "max_foot_slip_m": 0.0005845473869947727,
+   "rms_by_k": {
+    "0.5": 0.005324567532023,
+    "1.0": 0.005777629400680503,
+    "2.0": 0.005864549258901415
+   },
+   "completion_by_k": {
+    "0.5": 0.6020000000000004,
+    "1.0": 1.2039999999998674,
+    "2.0": 2.4039999999997352
+   }
+  },
+  {
+   "seed": 1001,
+   "friction_scale": 0.8062974642849754,
+   "payload_kg": 0.02355070173049728,
+   "path_error_rad": 2.696764487719605e-06,
+   "speed_scaling_error": 0.0,
+   "accel_scaling_error": 2.9541150871392752e-05,
+   "torque_monotone": true,
+   "torque_ratio_at_least_4": true,
+   "torque_ratio": 4.466079210990352,
+   "torque_frac_by_k": {
+    "0.5": 0.17026864854709783,
+    "1.0": 0.1570175680852347,
+    "2.0": 0.15391048040818703
+   },
+   "torque_static": 0.15319449317689268,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "completion_scaling_error_s": 0.0019999999997351026,
+   "joint_rms_error_rad": 0.006304012129331484,
+   "peak_torque_frac": 0.15658914309126876,
+   "max_foot_slip_m": 0.00053064697542191,
+   "rms_by_k": {
+    "0.5": 0.005510397738350716,
+    "1.0": 0.006045461422575721,
+    "2.0": 0.006304012129331484
+   },
+   "completion_by_k": {
+    "0.5": 0.6020000000000004,
+    "1.0": 1.2039999999998674,
+    "2.0": 2.4039999999997352
+   }
+  },
+  {
+   "seed": 1002,
+   "friction_scale": 0.690410579741558,
+   "payload_kg": 0.5357840065064204,
+   "path_error_rad": 2.6805416051267628e-06,
+   "speed_scaling_error": 0.0,
+   "accel_scaling_error": 2.954115087128173e-05,
+   "torque_monotone": true,
+   "torque_ratio_at_least_4": true,
+   "torque_ratio": 4.523687004586347,
+   "torque_frac_by_k": {
+    "0.5": 0.17702202639507694,
+    "1.0": 0.16307849048244594,
+    "2.0": 0.15984830730900954
+   },
+   "torque_static": 0.15912140351800147,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "completion_scaling_error_s": 0.0019999999997351026,
+   "joint_rms_error_rad": 0.006280629300504363,
+   "peak_torque_frac": 0.16157764256064153,
+   "max_foot_slip_m": 0.00045680188157910703,
+   "rms_by_k": {
+    "0.5": 0.006119678597105162,
+    "1.0": 0.006280629300504363,
+    "2.0": 0.006247244598935001
+   },
+   "completion_by_k": {
+    "0.5": 0.6020000000000004,
+    "1.0": 1.2039999999998674,
+    "2.0": 2.4039999999997352
+   }
+  },
+  {
+   "seed": 1003,
+   "friction_scale": 0.5938786841343167,
+   "payload_kg": 0.38505871532823316,
+   "path_error_rad": 2.6798058514465595e-06,
+   "speed_scaling_error": 0.0,
+   "accel_scaling_error": 2.954115087128173e-05,
+   "torque_monotone": true,
+   "torque_ratio_at_least_4": true,
+   "torque_ratio": 4.525628904555524,
+   "torque_frac_by_k": {
+    "0.5": 0.18127518930816575,
+    "1.0": 0.16701425239056614,
+    "2.0": 0.16371172057446948
+   },
+   "torque_static": 0.16296931819480526,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "completion_scaling_error_s": 0.0019999999997351026,
+   "joint_rms_error_rad": 0.006075999509780439,
+   "peak_torque_frac": 0.16606274028380374,
+   "max_foot_slip_m": 0.0005689016575013928,
+   "rms_by_k": {
+    "0.5": 0.005367275140317363,
+    "1.0": 0.005812958500106737,
+    "2.0": 0.006075999509780439
+   },
+   "completion_by_k": {
+    "0.5": 0.6020000000000004,
+    "1.0": 1.2039999999998674,
+    "2.0": 2.4039999999997352
+   }
+  },
+  {
+   "seed": 1004,
+   "friction_scale": 0.5004402263703576,
+   "payload_kg": 0.19522696819144714,
+   "path_error_rad": 2.6493920026737783e-06,
+   "speed_scaling_error": 0.0,
+   "accel_scaling_error": 2.9541150871392752e-05,
+   "torque_monotone": true,
+   "torque_ratio_at_least_4": true,
+   "torque_ratio": 4.54019418040331,
+   "torque_frac_by_k": {
+    "0.5": 0.1751823527047014,
+    "1.0": 0.1613849292452427,
+    "2.0": 0.15819925852873648
+   },
+   "torque_static": 0.1574875657797486,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "completion_scaling_error_s": 0.0019999999997351026,
+   "joint_rms_error_rad": 0.005954272612657308,
+   "peak_torque_frac": 0.15975256506059599,
+   "max_foot_slip_m": 0.0004121288782609145,
+   "rms_by_k": {
+    "0.5": 0.005271502659973233,
+    "1.0": 0.005692814731434283,
+    "2.0": 0.005954272612657308
+   },
+   "completion_by_k": {
+    "0.5": 0.6020000000000004,
+    "1.0": 1.2039999999998674,
+    "2.0": 2.4039999999997352
+   }
+  },
+  {
+   "seed": 1005,
+   "friction_scale": 0.5411095865339468,
+   "payload_kg": 1.3958430635829053,
+   "path_error_rad": 2.7265510254004255e-06,
+   "speed_scaling_error": 0.0,
+   "accel_scaling_error": 2.954115087128173e-05,
+   "torque_monotone": true,
+   "torque_ratio_at_least_4": true,
+   "torque_ratio": 4.611834671053506,
+   "torque_frac_by_k": {
+    "0.5": 0.1794748185835665,
+    "1.0": 0.16485505061334646,
+    "2.0": 0.1615305897228774
+   },
+   "torque_static": 0.16080731053061567,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "completion_scaling_error_s": 0.0019999999997351026,
+   "joint_rms_error_rad": 0.0062440885191579415,
+   "peak_torque_frac": 0.1655004876421368,
+   "max_foot_slip_m": 0.0005332764090203828,
+   "rms_by_k": {
+    "0.5": 0.005936033887666566,
+    "1.0": 0.0062407390385768365,
+    "2.0": 0.0062440885191579415
+   },
+   "completion_by_k": {
+    "0.5": 0.6020000000000004,
+    "1.0": 1.2039999999998674,
+    "2.0": 2.4039999999997352
+   }
+  },
+  {
+   "seed": 1006,
+   "friction_scale": 0.6684607167864123,
+   "payload_kg": 0.9012854156994823,
+   "path_error_rad": 2.6886400221748374e-06,
+   "speed_scaling_error": 0.0,
+   "accel_scaling_error": 2.9541150871392752e-05,
+   "torque_monotone": true,
+   "torque_ratio_at_least_4": true,
+   "torque_ratio": 4.4954920657304935,
+   "torque_frac_by_k": {
+    "0.5": 0.1977160152240505,
+    "1.0": 0.18213198409377906,
+    "2.0": 0.17849994389451687
+   },
+   "torque_static": 0.17767366153511674,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "completion_scaling_error_s": 0.0019999999997351026,
+   "joint_rms_error_rad": 0.006034137693931946,
+   "peak_torque_frac": 0.17946374114203612,
+   "max_foot_slip_m": 0.0005335959452049594,
+   "rms_by_k": {
+    "0.5": 0.005497627842300733,
+    "1.0": 0.005826980722840611,
+    "2.0": 0.006034137693931946
+   },
+   "completion_by_k": {
+    "0.5": 0.6020000000000004,
+    "1.0": 1.2039999999998674,
+    "2.0": 2.4039999999997352
+   }
+  },
+  {
+   "seed": 1007,
+   "friction_scale": 0.5356124687304429,
+   "payload_kg": 1.223970517766915,
+   "path_error_rad": 2.719927466809935e-06,
+   "speed_scaling_error": 0.0,
+   "accel_scaling_error": 2.954115087128173e-05,
+   "torque_monotone": true,
+   "torque_ratio_at_least_4": true,
+   "torque_ratio": 4.602330346746057,
+   "torque_frac_by_k": {
+    "0.5": 0.18279496595532752,
+    "1.0": 0.16780040306860922,
+    "2.0": 0.16438363221586805
+   },
+   "torque_static": 0.16363794114996183,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "completion_scaling_error_s": 0.0019999999997351026,
+   "joint_rms_error_rad": 0.00624417861994338,
+   "peak_torque_frac": 0.16671955299910832,
+   "max_foot_slip_m": 0.0005354628298911948,
+   "rms_by_k": {
+    "0.5": 0.005494781442628475,
+    "1.0": 0.005997854955399316,
+    "2.0": 0.00624417861994338
+   },
+   "completion_by_k": {
+    "0.5": 0.6020000000000004,
+    "1.0": 1.2039999999998674,
+    "2.0": 2.4039999999997352
+   }
+  },
+  {
+   "seed": 1008,
+   "friction_scale": 0.5836263745273094,
+   "payload_kg": 1.2195761215931689,
+   "path_error_rad": 2.6611264618559005e-06,
+   "speed_scaling_error": 0.0,
+   "accel_scaling_error": 2.9541150871170707e-05,
+   "torque_monotone": true,
+   "torque_ratio_at_least_4": true,
+   "torque_ratio": 4.598278073411809,
+   "torque_frac_by_k": {
+    "0.5": 0.1839206829575917,
+    "1.0": 0.1686348731842311,
+    "2.0": 0.16514841312550568
+   },
+   "torque_static": 0.16438678299734152,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "completion_scaling_error_s": 0.0019999999997351026,
+   "joint_rms_error_rad": 0.005867733929898425,
+   "peak_torque_frac": 0.16730040258835233,
+   "max_foot_slip_m": 0.0005152399412308946,
+   "rms_by_k": {
+    "0.5": 0.0057421402538875895,
+    "1.0": 0.005844411062259182,
+    "2.0": 0.005867733929898425
+   },
+   "completion_by_k": {
+    "0.5": 0.6020000000000004,
+    "1.0": 1.2039999999998674,
+    "2.0": 2.4039999999997352
+   }
+  },
+  {
+   "seed": 1009,
+   "friction_scale": 0.5282502310267196,
+   "payload_kg": 0.49037338150929266,
+   "path_error_rad": 2.662576010781237e-06,
+   "speed_scaling_error": 0.0,
+   "accel_scaling_error": 2.9541150871392752e-05,
+   "torque_monotone": true,
+   "torque_ratio_at_least_4": true,
+   "torque_ratio": 4.549337087926457,
+   "torque_frac_by_k": {
+    "0.5": 0.17076424677322202,
+    "1.0": 0.1574973383264648,
+    "2.0": 0.1544389739883167
+   },
+   "torque_static": 0.15375948302613662,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "completion_scaling_error_s": 0.0019999999997351026,
+   "joint_rms_error_rad": 0.006127866293167828,
+   "peak_torque_frac": 0.1581998383482662,
+   "max_foot_slip_m": 0.0005744528841797961,
+   "rms_by_k": {
+    "0.5": 0.005667930733229388,
+    "1.0": 0.005948093044414709,
+    "2.0": 0.006127866293167828
+   },
+   "completion_by_k": {
+    "0.5": 0.6020000000000004,
+    "1.0": 1.2039999999998674,
+    "2.0": 2.4039999999997352
+   }
+  }
+ ],
+ "details": {},
+ "command": "python s12_motion-primitives/run.py MP04 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 206.7,
+ "load_avg_1min": 9.0,
+ "date": "2026-11-30"
+}

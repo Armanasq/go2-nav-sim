@@ -1,0 +1,233 @@
+{
+ "id": "TI01",
+ "stage": "s15_terrain-interaction",
+ "title": "Walk on an inclined surface",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "rms_pitch_error_deg": {
+   "value": 0.2954068465997864,
+   "rule": "max 1.5",
+   "passed": true
+  },
+  "max_pitch_error_deg": {
+   "value": 0.9476373807638923,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "max_roll_error_deg": {
+   "value": 0.6940880295722314,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "max_stance_slip_m": {
+   "value": 0.007656255155920296,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "n_other_contacts_max": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "max_torque_fraction": {
+   "value": 0.494669862237986,
+   "rule": "max 0.8",
+   "passed": true
+  }
+ },
+ "measured": {
+  "rms_pitch_error_deg": 0.2954068465997864,
+  "max_pitch_error_deg": 0.9476373807638923,
+  "max_roll_error_deg": 0.6940880295722314,
+  "max_stance_slip_m": 0.007656255155920296,
+  "n_other_contacts_max": 0.0,
+  "max_torque_fraction": 0.494669862237986,
+  "success_rate": 1.0
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/TI01_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "angle_deg": 15.1,
+   "up": {
+    "completed": true,
+    "outcome": "done",
+    "distance_m": 0.9951599594212519,
+    "ref_distance_m": 0.9597234013840132,
+    "progress_ratio": 1.036923719882349,
+    "duration_s": 52.4980000000233,
+    "speed_m_s": 0.018956149937536863,
+    "n_steps": 32,
+    "lateral_drift_m": 0.00017810575906041775,
+    "max_abs_roll_deg": 0.6828372046783283,
+    "max_abs_pitch_deg": 15.634737725190478,
+    "max_roll_error_deg": 0.6828372046783283,
+    "max_pitch_error_deg": 0.9476373807638923,
+    "rms_roll_error_deg": 0.21977738558450427,
+    "rms_pitch_error_deg": 0.2954068465997864,
+    "max_stance_slip_m": 0.005915695903495775,
+    "median_stance_slip_m": 0.005053913088977731,
+    "min_three_leg_margin_m": 0.02397879842731248,
+    "max_placement_error_m": 0.037277975382529256,
+    "max_torque_fraction": 0.494669862237986,
+    "n_other_contacts_max": 0,
+    "height_gain_m": 0.18893153679179864
+   },
+   "down": {
+    "completed": true,
+    "outcome": "done",
+    "distance_m": 1.0397608574928676,
+    "ref_distance_m": 1.033965771042903,
+    "progress_ratio": 1.0056047178855054,
+    "duration_s": 65.29800000002011,
+    "speed_m_s": 0.01592331859310465,
+    "n_steps": 32,
+    "lateral_drift_m": -0.004039998678919884,
+    "max_abs_roll_deg": 0.6940880295722314,
+    "max_abs_pitch_deg": 15.552494932868989,
+    "max_roll_error_deg": 0.6940880295722314,
+    "max_pitch_error_deg": 0.4769370810512446,
+    "rms_roll_error_deg": 0.2673636712706832,
+    "rms_pitch_error_deg": 0.19339572684394032,
+    "max_stance_slip_m": 0.007656255155920296,
+    "median_stance_slip_m": 0.005763532201251853,
+    "min_three_leg_margin_m": 0.030626883170874985,
+    "max_placement_error_m": 0.00813264814003008,
+    "max_torque_fraction": 0.29031301308171387,
+    "n_other_contacts_max": 0,
+    "height_gain_m": -0.19931226369881178
+   }
+  },
+  {
+   "seed": 1,
+   "angle_deg": 14.1,
+   "up": {
+    "completed": true,
+    "outcome": "done",
+    "distance_m": 0.9973392780623055,
+    "ref_distance_m": 0.9597200744932314,
+    "progress_ratio": 1.039198100121995,
+    "duration_s": 52.4980000000233,
+    "speed_m_s": 0.01899766235022025,
+    "n_steps": 32,
+    "lateral_drift_m": 0.00028232184901977146,
+    "max_abs_roll_deg": 0.6722141907544995,
+    "max_abs_pitch_deg": 14.622392806668104,
+    "max_roll_error_deg": 0.6722141907544995,
+    "max_pitch_error_deg": 0.899512576575657,
+    "rms_roll_error_deg": 0.21442748009932575,
+    "rms_pitch_error_deg": 0.27342755209829966,
+    "max_stance_slip_m": 0.005455170506599155,
+    "median_stance_slip_m": 0.004653753390275011,
+    "min_three_leg_margin_m": 0.024289725307595506,
+    "max_placement_error_m": 0.0394248994765394,
+    "max_torque_fraction": 0.4820987633101744,
+    "n_other_contacts_max": 0,
+    "height_gain_m": 0.17638877175203194
+   },
+   "down": {
+    "completed": true,
+    "outcome": "done",
+    "distance_m": 1.0378890030868484,
+    "ref_distance_m": 1.0323976439068328,
+    "progress_ratio": 1.005319034978843,
+    "duration_s": 65.29800000002011,
+    "speed_m_s": 0.015894652257136953,
+    "n_steps": 32,
+    "lateral_drift_m": -0.00380473049957251,
+    "max_abs_roll_deg": 0.6799621142888246,
+    "max_abs_pitch_deg": 14.5461939555044,
+    "max_roll_error_deg": 0.6799621142888246,
+    "max_pitch_error_deg": 0.44337937196287425,
+    "rms_roll_error_deg": 0.25801648259044613,
+    "rms_pitch_error_deg": 0.18584900668048152,
+    "max_stance_slip_m": 0.007372614975826641,
+    "median_stance_slip_m": 0.005356743757769859,
+    "min_three_leg_margin_m": 0.030897508671648928,
+    "max_placement_error_m": 0.007711996188124941,
+    "max_torque_fraction": 0.2912942183436014,
+    "n_other_contacts_max": 0,
+    "height_gain_m": -0.1851468874033978
+   }
+  },
+  {
+   "seed": 2,
+   "angle_deg": 12.1,
+   "up": {
+    "completed": true,
+    "outcome": "done",
+    "distance_m": 1.0012861479267123,
+    "ref_distance_m": 0.959722420072877,
+    "progress_ratio": 1.0433080721930819,
+    "duration_s": 52.4980000000233,
+    "speed_m_s": 0.019072843687878926,
+    "n_steps": 32,
+    "lateral_drift_m": 0.0005220332271417482,
+    "max_abs_roll_deg": 0.6515150114884941,
+    "max_abs_pitch_deg": 12.597488165924505,
+    "max_roll_error_deg": 0.6515150114884941,
+    "max_pitch_error_deg": 0.8085204125092297,
+    "rms_roll_error_deg": 0.20522484421734372,
+    "rms_pitch_error_deg": 0.23507934657116022,
+    "max_stance_slip_m": 0.004522242477495131,
+    "median_stance_slip_m": 0.0038756915786565087,
+    "min_three_leg_margin_m": 0.024905542243669882,
+    "max_placement_error_m": 0.043272568742397335,
+    "max_torque_fraction": 0.45754346294207043,
+    "n_other_contacts_max": 0,
+    "height_gain_m": 0.1513218367655813
+   },
+   "down": {
+    "completed": true,
+    "outcome": "done",
+    "distance_m": 1.033885440499147,
+    "ref_distance_m": 1.0290051395841056,
+    "progress_ratio": 1.0047427371616569,
+    "duration_s": 65.29800000002011,
+    "speed_m_s": 0.015833340079310677,
+    "n_steps": 32,
+    "lateral_drift_m": -0.0033806294862508573,
+    "max_abs_roll_deg": 0.6516968825865492,
+    "max_abs_pitch_deg": 12.529567937647636,
+    "max_roll_error_deg": 0.6516968825865492,
+    "max_pitch_error_deg": 0.38805939557409325,
+    "rms_roll_error_deg": 0.24165289196407883,
+    "rms_pitch_error_deg": 0.17193912385712906,
+    "max_stance_slip_m": 0.006810795730518622,
+    "median_stance_slip_m": 0.004595296588530895,
+    "min_three_leg_margin_m": 0.03133669467620829,
+    "max_placement_error_m": 0.00691626804565178,
+    "max_torque_fraction": 0.29305251400230925,
+    "n_other_contacts_max": 0,
+    "height_gain_m": -0.15728453995371017
+   }
+  }
+ ],
+ "details": {
+  "reuse": [
+   "s05_terrain",
+   "run.walk",
+   "run.GAIT_502",
+   "fix_5_03.reanchored"
+  ]
+ },
+ "command": "python s15_terrain-interaction/run.py TI01 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 373.6,
+ "load_avg_1min": 9.5,
+ "date": "2026-11-30"
+}

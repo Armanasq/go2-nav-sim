@@ -1,0 +1,75 @@
+{
+ "spec": {
+  "name": "stretch_front_legs",
+  "kind": "body",
+  "interp": "quintic",
+  "moves": [
+   [
+    [
+     -0.14,
+     0.0,
+     0.0
+    ],
+    2.0
+   ],
+   [
+    [
+     -0.14,
+     0.0,
+     0.0
+    ],
+    0.5
+   ],
+   [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    2.0
+   ]
+  ],
+  "controller": {
+   "type": "joint_ct",
+   "wn": 20.0,
+   "zeta": 1.0
+  },
+  "precondition": "standing",
+  "safety": {
+   "max_tilt_deg": 25.0,
+   "min_base_height": 0.1
+  },
+  "timeout": 1.0,
+  "tol": 0.03
+ },
+ "evidence": {
+  "id": "PB06",
+  "stage": "s13_posture-and-gestures",
+  "command": "python s13_posture-and-gestures/run.py PB06 --split heldout",
+  "acceptance_hash": "f3cc0efbe1de2aed",
+  "measured": {
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "n_seeds": 10,
+   "completion_s": 4.503999999999671,
+   "joint_rms_error_rad": 0.004228508752208199,
+   "joint_max_error_rad": 0.012055734538036433,
+   "foot_rms_error_m": 0.0015666526180493213,
+   "jerk_rms_rad_s3": 2.186434359338131,
+   "max_tilt_deg": 2.607887782441488,
+   "max_tilt_est_deg": 2.6078877824420466,
+   "attitude_est_error_deg": 2.1285417872718426e-11,
+   "energy_J": 33.2963823461845,
+   "peak_torque_frac": 0.5422764461512583,
+   "max_foot_slip_m": 0.0065559695718935065,
+   "base_z_min_m": 0.2789402564598825,
+   "contact_consistency": 1.0,
+   "front_extension_reached": 0.7592009109966463,
+   "front_extension_peak": 0.8019169090928537,
+   "min_com_margin_m": 0.049803584354221546,
+   "max_return_error_m": 0.0009815624255105795,
+   "too_far_rejected": true
+  },
+  "date": "2026-11-30"
+ }
+}

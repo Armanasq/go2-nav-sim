@@ -1,0 +1,298 @@
+"""FR04 detect a completed fall: from the IMU and the foot-contact flags alone, say that the body has come to rest in a posture
+that is not standing, and do it soon after it actually stopped.
+
+run(args) -> {'measured', 'per_seed', 'outputs'}; called by run.py (motionlab.stage_main) when acceptance.json has an FR04 entry,
+and by `python task_FR04.py --split tuning|heldout [--video]` (own entry in FR04_acceptance.json) before it has.
+Per seed: one fall (standing Go2, motors switched off, a horizontal push on the base: direction and size drawn from the seed),
+and three non-falls (stand still, crouch and rise, trot in place) that must not raise the alarm. Sensors: module 15's
+Proprioception (module 06 gyro and accelerometer noise, quantised joints, foot-force contact flags with hysteresis)."""
+import json
+import pathlib
+import sys
+
+import numpy as np
+
+ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'skills' / 'motionlab').is_dir())
+sys.path.insert(0, str(ROOT / 'skills'))
+import motionlab as ml  # noqa: E402
+import sim  # noqa: E402
+import mujoco  # noqa: E402
+import figstyle as fs  # noqa: E402
+import matplotlib.pyplot as plt  # noqa: E402
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import scenes as S  # noqa: E402
+import navigation as N  # noqa: E402
+
+G = 9.81
+# detector parameters (derivations in notes/FR04.md)
+W0 = 0.05               # rad/s, rest: filtered angular speed below this (gyro bias sd 5 mrad/s, noise 1.6 mrad/s at 250 Hz)
+A0 = 0.30               # m/s^2, rest: | |f| - g | below this (accelerometer bias sd 0.1 m/s^2)
+T_DWELL = 0.20          # s, the two rest conditions must hold this long (the latency is T_DWELL + filter lag)
+LOAD_FALLEN = 0.6       # fraction of the nominal weight the feet must carry at rest to count as standing
+# truth: the body is at rest from the last time its speed exceeds these
+V_REST, W_REST = 0.02, 0.20
+CUT_DEG = 60.0          # stumble: torques are cut when the true tilt passes this (otherwise an inverted robot under the stand controller never rests)
+T_PUSH, PUSH_S, T_END = 1.0, 0.15, 6.0   # s after the stand settles: motors off and push; push duration; trial length
+
+
+class FallDetector:
+    """Causal detector. update(t, gyro, acc, load) every IMU sample; `fired` holds the time of the first detection.
+    Quiet = |gyro| < W0, | |f| - g | < A0 and |f_k - f_{k-1}| < A0 (the specific-force vector is constant), held for T_DWELL.
+    At the end of a quiet dwell the body is at rest; it is a completed fall when the feet carry less than LOAD_FALLEN of the
+    body weight (load = sum of the vertical foot forces / (m g))."""
+
+    def __init__(self, dt):
+        self.dt = dt
+        self.f_prev = None
+        self.quiet_since = None
+        self.at_rest = False
+        self.fired = None
+
+    def update(self, t, gyro, acc, load):
+        w, f = np.linalg.norm(gyro), np.linalg.norm(acc)
+        df = np.inf if self.f_prev is None else np.linalg.norm(acc - self.f_prev)
+        self.f_prev = np.asarray(acc, float).copy()
+        self.w, self.f, self.load = w, f, load
+        quiet = w < W0 and abs(f - G) < A0 and df < A0
+        self.quiet_since = (t if self.quiet_since is None else self.quiet_since) if quiet else None
+        self.at_rest = self.quiet_since is not None and t - self.quiet_since >= T_DWELL
+        if self.at_rest and self.fired is None and load < LOAD_FALLEN:
+            self.fired = t
+        return self.fired is not None
+
+
+def _stand(seed, conditions=None):
+    """Scene of module 15 (IMU sensors), friction and payload from seed, Go2 standing on module 07 stance computed torque."""
+    m, d, cond = S.scene(seed, conditions)
+    rng = np.random.default_rng(seed + 500)
+    q0 = sim.Q_STAND + rng.normal(0, (conditions or {}).get('joint_offset_sd_rad', 0.03), 12)
+    sim.place_on_ground(m, d, q0)
+    hold = ml.joint_ct()(m, lambda d: (q0, np.zeros(12), np.zeros(12), np.ones(4, bool)))
+    sim.run(m, d, hold, 1.0)
+    return m, d, cond, hold, q0, rng
+
+
+class Probe:
+    """Runs Proprioception on every physics step, reads it every CTRL_DT, feeds the detector and logs the sample."""
+
+    def __init__(self, m, seed, payload=0.0):
+        self.p = N.Proprioception(m, seed)
+        self.rng, self.weight = np.random.default_rng(seed + 1), (m.body_subtreemass[1] - payload) * G
+        self.det = FallDetector(N.CTRL_DT)
+        self.k, self.dec, self.rows = 0, round(N.CTRL_DT / m.opt.timestep), []
+        self.t0 = None
+
+    def __call__(self, m, d):
+        self.p.physics_step(m, d)
+        self.k += 1
+        if self.k % self.dec:
+            return None
+        gy, ac, q, dq, c = self.p.read()
+        v, w = sim.base_velocity(d)
+        t = d.time - self.t0
+        load = (sim.foot_forces(m, d)[:, 2] + N.SIGMA_F * self.rng.standard_normal(4)).sum() / self.weight
+        self.det.update(t, gy, ac, load)
+        self.rows.append([t, np.linalg.norm(gy), np.linalg.norm(ac), load, float(self.det.at_rest), np.linalg.norm(v),
+                          np.linalg.norm(w), S.true_tilt_deg(d), d.qpos[2]])
+        return None
+
+
+COLS = ['t', 'gyro', 'acc', 'load', 'at_rest', 'v', 'w', 'tilt', 'z']
+
+
+def truth_rest(L):
+    """Time (s) after which the true base speed stays below V_REST and angular speed below W_REST to the end; None if never."""
+    moving = np.where((L[:, COLS.index('v')] > V_REST) | (L[:, COLS.index('w')] > W_REST))[0]
+    if len(moving) == 0:
+        return 0.0
+    return float(L[moving[-1] + 1, 0]) if moving[-1] + 1 < len(L) else None
+
+
+def push_trial(seed, kind, conditions=None, rec_factory=None):
+    """kind 'fall': motors switched off at T_PUSH and a push of 100-260 N for PUSH_S; kind 'stumble': the same push, 100-200 N,
+    with the stance controller still holding the posture. Direction and size drawn from the seed (rng seed + 500, after the
+    12 joint offsets). Returns the log, the true rest time, the detection time and the truth label."""
+    m, d, cond, hold, q0, rng = _stand(seed, conditions)
+    ang = rng.uniform(0, 2 * np.pi)
+    mag = rng.uniform(100.0, 260.0) if kind == 'fall' else rng.uniform(100.0, 200.0)
+    push = mag * np.array([np.cos(ang), np.sin(ang), 0.0])
+    probe = Probe(m, seed + 7000, cond['payload_kg']); probe.t0 = t0 = d.time
+    base = sim.index(m).base
+    rec = rec_factory(m, probe) if rec_factory else None
+
+    off = [False]                 # latch: the controller is cut once the true tilt passes CUT_DEG (a stand-in for the FR06 reflex)
+
+    def ctrl(m, d):
+        off[0] = off[0] or (kind == 'stumble' and S.true_tilt_deg(d) > CUT_DEG)
+        return hold(m, d) if (not off[0] and (kind == 'stumble' or d.time - t0 < T_PUSH)) else np.zeros(12)
+
+    def step(m, d):
+        d.xfrc_applied[base, :3] = push if T_PUSH <= d.time - t0 < T_PUSH + PUSH_S else 0.0
+        probe(m, d)
+        return rec(m, d) if rec else None
+    sim.run(m, d, ctrl, T_END, on_step=step)
+    return finish(dict(seed=seed, kind=kind, cond=dict(cond, push_N=float(mag), push_deg=float(np.degrees(ang))), probe=probe,
+                       posture=S.true_posture(d), tilt_end=S.true_tilt_deg(d), t_push=T_PUSH, rec=rec))
+
+
+def finish(r):
+    """Adds the truth label (final posture not standing), the true rest time, detection time and latency to a trial."""
+    L = np.array(r['probe'].rows)
+    r['log'] = L
+    r['t_detect'] = r['probe'].det.fired
+    r['fallen'] = r.get('posture', 'standing') != 'standing'
+    r['t_rest'] = truth_rest(L) if r['fallen'] else None
+    r['latency'] = None if (r['t_detect'] is None or r['t_rest'] is None) else r['t_detect'] - r['t_rest']
+    return r
+
+
+def skill_trial(seed, kind, conditions=None):
+    m, d, cond, hold, q0, rng = _stand(seed, conditions)
+    probe = Probe(m, seed + 7000, cond['payload_kg']); probe.t0 = d.time
+    skill = (ml.build(ml.load_skill('crouch_and_rise')) if kind == 'crouch'
+             else ml.Skill('trot_in_place', None, ml.locomotion('trot', (0.0, 0.0, 0.0)), duration=4.0))
+    if kind == 'stand':
+        sim.run(m, d, hold, 4.0, on_step=probe); status = 'success'
+    else:
+        status = ml.run_skill(m, d, skill, runner=lambda m, d, ctrl, dur, ctrl_dt=None, on_step=None: sim.run(
+            m, d, ctrl, dur, ctrl_dt=ctrl_dt, on_step=lambda m, d: (probe(m, d), on_step(m, d) if on_step else None)[1]))['status']
+    return finish(dict(seed=seed, kind=kind, status=status, probe=probe, posture=S.true_posture(d), tilt_end=S.true_tilt_deg(d)))
+
+
+KINDS = ('fall', 'stumble', 'stand', 'crouch', 'trot')
+
+
+def one(seed, kind, conditions=None, rec_factory=None):
+    return push_trial(seed, kind, conditions, rec_factory) if kind in ('fall', 'stumble') else skill_trial(seed, kind, conditions)
+
+
+def summarise(runs):
+    """Measured values of a split (README, Measurement): worst case over seeds."""
+    fallen = [r for r in runs if r['fallen']]
+    hit = [r for r in fallen if r['t_detect'] is not None]
+    lat = [r['latency'] for r in hit if r['latency'] is not None]
+    false = [r for r in runs if not r['fallen'] and r['t_detect'] is not None]
+    return dict(n_trials=len(runs), n_fallen=len(fallen), detection_rate=len(hit) / max(len(fallen), 1),
+                n_false_alarms=len(false), max_latency_s=max(lat) if lat else None, min_latency_s=min(lat) if lat else None,
+                median_latency_s=float(np.median(lat)) if lat else None,
+                n_premature=int(sum(1 for x in lat if x < 0.0)))
+
+
+# ---- figure and video -----------------------------------------------------------------------------------------------------
+
+def figure(runs, path):
+    falls = [r for r in runs if r['kind'] == 'fall' and r['fallen']]
+    fig, ax = plt.subplots(1, 3, figsize=(12.5, 3.6))
+    r = falls[0]; L = r['log']; c = lambda k: L[:, COLS.index(k)]  # noqa: E731
+    ax[0].semilogy(c('t'), np.maximum(c('gyro'), 1e-3), color=fs.C['est'], lw=0.8, label='|gyro| (rad/s)')
+    ax[0].axhline(W0, color=fs.C['est'], lw=0.7, ls=':')
+    ax[0].plot(c('t'), np.maximum(np.abs(c('acc') - G), 1e-3), color=fs.C['est2'], lw=0.8, label='| |f| - g | (m/s$^2$)')
+    ax[0].axhline(A0, color=fs.C['est2'], lw=0.7, ls=':')
+    ax[0].axvline(r['t_push'], color=fs.C['gt'], lw=0.8, ls='--'); ax[0].axvline(r['t_rest'], color=fs.C['plan'], lw=1.0)
+    ax[0].axvline(r['t_detect'], color=fs.C['bad'], lw=1.0)
+    ax[0].set(xlabel='time (s)', title=f"seed {r['seed']}: sensors (dotted: W0, A0)"); ax[0].legend(loc='upper left', fontsize=7)
+    ax[1].plot(c('t'), c('load'), color=fs.C['good'], lw=0.9)
+    ax[1].axhline(LOAD_FALLEN, color=fs.C['bad'], lw=0.8, ls=':')
+    ax[1].fill_between(c('t'), 0, 1.3, where=c('at_rest') > 0, color=fs.C['plan'], alpha=0.18, lw=0)
+    ax[1].axvline(r['t_rest'], color=fs.C['plan'], lw=1.0, label='true rest'); ax[1].axvline(r['t_detect'], color=fs.C['bad'], lw=1.0, label='detected')
+    ax[1].set(xlabel='time (s)', ylabel='feet load / weight', ylim=(-0.1, 1.3), title='foot load, shaded: quiet for 0.2 s')
+    ax[1].legend(loc='upper right', fontsize=7)
+    lat = [(x['seed'], x['latency']) for x in falls if x['latency'] is not None]
+    ax[2].scatter(range(len(lat)), [v for _, v in lat], color=fs.C['est'], s=16)
+    ax[2].axhline(T_DWELL, color=fs.C['gt'], lw=0.8, ls=':'); ax[2].axhline(0.5, color=fs.C['bad'], lw=0.8, ls='--')
+    ax[2].set_xticks(range(len(lat)), [str(s) for s, _ in lat], rotation=60, fontsize=7)
+    ax[2].set(xlabel='seed', ylabel='detection - true rest (s)', ylim=(0, 0.6), title='latency (dotted T_DWELL, dashed limit)')
+    fs.save(fig, path)
+
+
+def video(seed, conditions, mp4):
+    """Re-run the fall of `seed` with a recorder; a bar at the top shows the detector state (grey moving, amber quiet, red fired)."""
+    from PIL import Image, ImageDraw
+
+    class Banner(sim.Recorder):
+        def __init__(self, m, probe, **kw):
+            super().__init__(m, mp4, **kw); self.probe = probe
+
+        def render(self, d):
+            img = super().render(d)
+            if img is None or not self.probe.rows:
+                return img
+            det = self.probe.det
+            colour, text = ((190, 50, 45), 'FALL DETECTED') if det.fired is not None else \
+                ((201, 132, 16), 'quiet, waiting') if det.quiet_since is not None else ((122, 131, 146), 'moving')
+            im = Image.fromarray(img); dr = ImageDraw.Draw(im); dr.rectangle([0, 0, im.width, 34], fill=colour)
+            dr.text((10, 9), f"t = {d.time - self.probe.t0:4.2f} s   {text}   load {self.probe.rows[-1][3]:4.2f}", fill=(255, 255, 255))
+            return np.asarray(im)
+    holder = {}
+
+    def factory(m, probe):
+        holder['rec'] = Banner(m, probe, width=960, height=540, fps=30, distance=1.6, azimuth=135.0, elevation=-18.0); return holder['rec']
+    r = push_trial(seed, 'fall', conditions, rec_factory=factory)
+    out = holder['rec'].close(); holder['rec'].__exit__()
+    return out, r
+
+
+# ---- stage entry ------------------------------------------------------------------------------------------------------------
+
+MEASURED = ('trials_per_seed', 'falls_per_seed', 'n_trials', 'n_fallen', 'detection_rate', 'n_false_alarms', 'max_latency_s', 'min_latency_s', 'median_latency_s', 'n_premature')   # keys of run(args)["measured"]; tests/test_stage.py checks the acceptance entry against them
+
+
+def run(args):
+    entry = args.entry
+    seeds = entry[f'{args.split}_seeds']
+    runs = []
+    for s in seeds:
+        for k in KINDS:
+            r = one(s, k, entry.get('conditions'))
+            runs.append(r)
+            print(f"  seed {s} {k:8s} final {r['posture']:8s} fallen {r['fallen']!s:5} detected {r['t_detect']} latency {r['latency']}", flush=True)
+    measured = summarise(runs)
+    measured['trials_per_seed'] = measured['n_trials'] / len(seeds)       # scenario size, independent of the split
+    measured['falls_per_seed'] = measured['n_fallen'] / len(seeds)
+    tag = f'FR04_detect_completed_fall' + ('' if args.split == 'heldout' else '_tuning')
+    outputs = []
+    pathlib.Path(args.figures).mkdir(exist_ok=True, parents=True)
+    figure(runs, pathlib.Path(args.figures) / tag)
+    outputs += [f'figures/{tag}.png', f'figures/{tag}.svg']
+    if args.video:
+        out, _ = video(seeds[0], entry.get('conditions'), pathlib.Path(args.media) / f'{tag}.mp4')
+        outputs.append(f'media/{tag}.mp4')
+    per_seed = [dict(seed=r['seed'], kind=r['kind'], posture=r['posture'], tilt_end_deg=r['tilt_end'], fallen=r['fallen'],
+                     t_rest=r['t_rest'], t_detect=r['t_detect'], latency=r['latency'],
+                     cond={k: v for k, v in (r.get('cond') or {}).items() if k != 'rng_state'},
+                     status=r.get('status')) for r in runs]
+    return dict(measured=measured, per_seed=per_seed, outputs=outputs, detector=dict(
+        W0=W0, A0=A0, T_DWELL=T_DWELL, LOAD_FALLEN=LOAD_FALLEN, V_REST=V_REST, W_REST=W_REST))
+
+
+def main(argv=None):
+    """Standalone driver (the stage runner is used once acceptance.json has the entry): reads FR04_acceptance.json."""
+    import argparse
+    import datetime
+    import time
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--split', choices=('tuning', 'heldout'), default='tuning')
+    ap.add_argument('--video', action='store_true')
+    a = ap.parse_args(argv)
+    entry = json.loads((HERE / 'FR04_acceptance.json').read_text())['FR04']
+    ml.protocol._seeds(entry)
+    h = ml.protocol.stage_hash(HERE, 'FR04', entry)
+    t0 = time.time()
+    out = run(argparse.Namespace(id='FR04', split=a.split, video=a.video, entry=entry, stage=HERE, figures=HERE / 'figures',
+                                 media=HERE / 'media'))
+    checks, ok = ml.judge(entry['checks'], out['measured'])
+    st = ('verified' if ok else 'failed') if a.split == 'heldout' else ('tuning-pass' if ok else 'tuning-fail')
+    res = dict(id='FR04', stage=HERE.name, title=entry.get('title'), split=a.split, status=st, checks=checks,
+               measured=out['measured'], seeds=entry[f'{a.split}_seeds'], acceptance_hash=h, outputs=out['outputs'],
+               per_seed=out['per_seed'], details=dict(detector=out['detector']),
+               command=f'python {HERE.name}/task_FR04.py --split {a.split}', mujoco=mujoco.__version__,
+               wall_s=round(time.time() - t0, 1), date=datetime.date.today().isoformat())
+    (HERE / 'results').mkdir(exist_ok=True)
+    (HERE / 'results' / ('FR04.json' if a.split == 'heldout' else 'FR04-tuning.json')).write_text(json.dumps(res, indent=1, default=float) + '\n')
+    print('FR04', st, json.dumps(checks, default=float))
+
+
+if __name__ == '__main__':
+    main()

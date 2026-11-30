@@ -1,0 +1,432 @@
+{
+ "id": "FR05",
+ "stage": "s14_fall-recovery",
+ "title": "Classify prone, side and inverted postures",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "accuracy": {
+   "value": 1.0,
+   "rule": "min 0.98",
+   "passed": true
+  },
+  "fall_confusions": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "fall_called_standing": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "min_class_recall": {
+   "value": 1.0,
+   "rule": "min 0.9",
+   "passed": true
+  },
+  "min_gravity_margin_deg": {
+   "value": 38.99132706829265,
+   "rule": "min 20.0",
+   "passed": true
+  },
+  "max_latency_s": {
+   "value": 0.3,
+   "rule": "max 0.45",
+   "passed": true
+  },
+  "tumble_accuracy": {
+   "value": 1.0,
+   "rule": "min 0.95",
+   "passed": true
+  },
+  "tumble_premature": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "tumble_unrested": {
+   "value": 0,
+   "rule": "max 1",
+   "passed": true
+  },
+  "accel_only_cannot_separate_standing": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  }
+ },
+ "measured": {
+  "accuracy": 1.0,
+  "n_trials": 15,
+  "fall_confusions": 0,
+  "fall_called_standing": 0,
+  "min_class_recall": 1.0,
+  "recall": {
+   "standing": 1.0,
+   "prone": 1.0,
+   "left": 1.0,
+   "right": 1.0,
+   "inverted": 1.0
+  },
+  "min_gravity_margin_deg": 38.99132706829265,
+  "max_latency_s": 0.3,
+  "tumble_accuracy": 1.0,
+  "tumble_premature": 0,
+  "tumble_unrested": 0,
+  "tumble_n": 9,
+  "accel_only_cannot_separate_standing": true,
+  "intended_not_reached": 0
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/FR05_posture_classification_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "truth": "standing",
+   "intended": "standing",
+   "first": "standing",
+   "final": "standing",
+   "t_commit": 0.30000000000000027,
+   "t_rest": 2.7755575615628914e-16,
+   "tilt_deg": 3.0948678894806574,
+   "margin_deg": 41.90513211051934,
+   "height_m": 0.2667788347477624
+  },
+  {
+   "seed": 0,
+   "truth": "prone",
+   "intended": "prone",
+   "first": "prone",
+   "final": "prone",
+   "t_commit": 0.30000000000000027,
+   "t_rest": 2.7755575615628914e-16,
+   "tilt_deg": 5.079651757358298,
+   "margin_deg": 39.9203482426417,
+   "height_m": 0.09349202585748698
+  },
+  {
+   "seed": 0,
+   "truth": "left",
+   "intended": "left",
+   "first": "left",
+   "final": "left",
+   "t_commit": 0.30000000000000027,
+   "t_rest": 2.7755575615628914e-16,
+   "tilt_deg": 89.776937191815,
+   "margin_deg": 44.776937191814994,
+   "height_m": 0.1638904315965758
+  },
+  {
+   "seed": 0,
+   "truth": "right",
+   "intended": "right",
+   "first": "right",
+   "final": "right",
+   "t_commit": 0.30000000000000027,
+   "t_rest": 2.7755575615628914e-16,
+   "tilt_deg": 89.32237692374683,
+   "margin_deg": 44.32237692374683,
+   "height_m": 0.16429001745254568
+  },
+  {
+   "seed": 0,
+   "truth": "inverted",
+   "intended": "inverted",
+   "first": "inverted",
+   "final": "inverted",
+   "t_commit": 0.3000000000000002,
+   "t_rest": 2.220446049250313e-16,
+   "tilt_deg": 179.0019142425144,
+   "margin_deg": 44.0019142425144,
+   "height_m": -0.05319261370918276
+  },
+  {
+   "seed": 1,
+   "truth": "standing",
+   "intended": "standing",
+   "first": "standing",
+   "final": "standing",
+   "t_commit": 0.30000000000000027,
+   "t_rest": 2.7755575615628914e-16,
+   "tilt_deg": 1.9979892053809956,
+   "margin_deg": 43.002010794619004,
+   "height_m": 0.2673182576707514
+  },
+  {
+   "seed": 1,
+   "truth": "prone",
+   "intended": "prone",
+   "first": "prone",
+   "final": "prone",
+   "t_commit": 0.30000000000000016,
+   "t_rest": 1.6653345369377348e-16,
+   "tilt_deg": 5.910136303492672,
+   "margin_deg": 39.08986369650733,
+   "height_m": 0.08972726576113185
+  },
+  {
+   "seed": 1,
+   "truth": "left",
+   "intended": "left",
+   "first": "left",
+   "final": "left",
+   "t_commit": 0.3000000000000002,
+   "t_rest": 2.220446049250313e-16,
+   "tilt_deg": 90.91002982254643,
+   "margin_deg": 44.089970177453566,
+   "height_m": 0.16359659021458406
+  },
+  {
+   "seed": 1,
+   "truth": "right",
+   "intended": "right",
+   "first": "right",
+   "final": "right",
+   "t_commit": 0.30000000000000027,
+   "t_rest": 2.7755575615628914e-16,
+   "tilt_deg": 88.15315074335452,
+   "margin_deg": 43.153150743354516,
+   "height_m": 0.16358965228341862
+  },
+  {
+   "seed": 1,
+   "truth": "inverted",
+   "intended": "inverted",
+   "first": "inverted",
+   "final": "inverted",
+   "t_commit": 0.3000000000000002,
+   "t_rest": 2.220446049250313e-16,
+   "tilt_deg": 179.92632315671116,
+   "margin_deg": 44.92632315671116,
+   "height_m": -0.05526980407050731
+  },
+  {
+   "seed": 2,
+   "truth": "standing",
+   "intended": "standing",
+   "first": "standing",
+   "final": "standing",
+   "t_commit": 0.30000000000000027,
+   "t_rest": 2.7755575615628914e-16,
+   "tilt_deg": 4.888016296352977,
+   "margin_deg": 40.11198370364702,
+   "height_m": 0.2701834142141046
+  },
+  {
+   "seed": 2,
+   "truth": "prone",
+   "intended": "prone",
+   "first": "prone",
+   "final": "prone",
+   "t_commit": 0.30000000000000016,
+   "t_rest": 1.6653345369377348e-16,
+   "tilt_deg": 6.008672931707355,
+   "margin_deg": 38.99132706829265,
+   "height_m": 0.08910499879070288
+  },
+  {
+   "seed": 2,
+   "truth": "left",
+   "intended": "left",
+   "first": "left",
+   "final": "left",
+   "t_commit": 0.30000000000000027,
+   "t_rest": 2.7755575615628914e-16,
+   "tilt_deg": 89.35030511781727,
+   "margin_deg": 44.35030511781727,
+   "height_m": 0.16751010269114755
+  },
+  {
+   "seed": 2,
+   "truth": "right",
+   "intended": "right",
+   "first": "right",
+   "final": "right",
+   "t_commit": 0.3000000000000002,
+   "t_rest": 2.220446049250313e-16,
+   "tilt_deg": 89.13677565292262,
+   "margin_deg": 44.13677565292262,
+   "height_m": 0.16764967954029655
+  },
+  {
+   "seed": 2,
+   "truth": "inverted",
+   "intended": "inverted",
+   "first": "inverted",
+   "final": "inverted",
+   "t_commit": 0.3000000000000002,
+   "t_rest": 2.220446049250313e-16,
+   "tilt_deg": 179.77181226781528,
+   "margin_deg": 44.77181226781528,
+   "height_m": -0.05457425126731528
+  }
+ ],
+ "details": {
+  "confusion": [
+   [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    3,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    3,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    3,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    3
+   ]
+  ],
+  "classes": [
+   "standing",
+   "prone",
+   "left",
+   "right",
+   "inverted"
+  ],
+  "tumble": [
+   {
+    "seed": 0,
+    "truth": "prone",
+    "intended": null,
+    "first": "prone",
+    "final": "prone",
+    "t_commit": 1.6000000000000012,
+    "t_rest": 1.170000000000001,
+    "tilt_deg": 29.111932815167318,
+    "margin_deg": 15.888067184832682,
+    "height_m": 0.14156946112318028
+   },
+   {
+    "seed": 5000,
+    "truth": "prone",
+    "intended": null,
+    "first": "prone",
+    "final": "prone",
+    "t_commit": 0.9840000000000008,
+    "t_rest": 0.6620000000000008,
+    "tilt_deg": 6.206981983537718,
+    "margin_deg": 38.793018016462284,
+    "height_m": 0.08895483614583552
+   },
+   {
+    "seed": 10000,
+    "truth": "prone",
+    "intended": null,
+    "first": "prone",
+    "final": "prone",
+    "t_commit": 1.368000000000001,
+    "t_rest": 1.026000000000001,
+    "tilt_deg": 31.20920410851164,
+    "margin_deg": 13.790795891488361,
+    "height_m": 0.13282471913475233
+   },
+   {
+    "seed": 1,
+    "truth": "prone",
+    "intended": null,
+    "first": "prone",
+    "final": "prone",
+    "t_commit": 1.7640000000000013,
+    "t_rest": 1.3740000000000012,
+    "tilt_deg": 29.93879323087752,
+    "margin_deg": 15.061206769122482,
+    "height_m": 0.14081673302086112
+   },
+   {
+    "seed": 5001,
+    "truth": "inverted",
+    "intended": null,
+    "first": "inverted",
+    "final": "inverted",
+    "t_commit": 0.7640000000000006,
+    "t_rest": 0.44800000000000056,
+    "tilt_deg": 179.451393160695,
+    "margin_deg": 44.451393160695005,
+    "height_m": 0.07108257747620977
+   },
+   {
+    "seed": 10001,
+    "truth": "right",
+    "intended": null,
+    "first": "right",
+    "final": "right",
+    "t_commit": 1.6400000000000012,
+    "t_rest": 1.238000000000001,
+    "tilt_deg": 97.3341563978706,
+    "margin_deg": 37.6658436021294,
+    "height_m": 0.15806265769680775
+   },
+   {
+    "seed": 2,
+    "truth": "prone",
+    "intended": null,
+    "first": "prone",
+    "final": "prone",
+    "t_commit": 1.300000000000001,
+    "t_rest": 0.9700000000000009,
+    "tilt_deg": 14.45735064813895,
+    "margin_deg": 30.54264935186105,
+    "height_m": 0.11263335854467166
+   },
+   {
+    "seed": 5002,
+    "truth": "inverted",
+    "intended": null,
+    "first": "inverted",
+    "final": "inverted",
+    "t_commit": 1.7960000000000014,
+    "t_rest": 1.4680000000000013,
+    "tilt_deg": 165.3196417377228,
+    "margin_deg": 30.319641737722804,
+    "height_m": 0.0802178625549402
+   },
+   {
+    "seed": 10002,
+    "truth": "prone",
+    "intended": null,
+    "first": "prone",
+    "final": "prone",
+    "t_commit": 0.8640000000000007,
+    "t_rest": 0.5200000000000007,
+    "tilt_deg": 41.98984829503745,
+    "margin_deg": 3.010151704962553,
+    "height_m": 0.11409455395458029
+   }
+  ]
+ },
+ "command": "python s14_fall-recovery/task_FR05.py --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 19.4,
+ "date": "2026-11-30"
+}

@@ -1,0 +1,260 @@
+{
+ "started": "2026-11-30 14:48:05",
+ "load_avg": 13.55029296875,
+ "v_before": 0.4048882321214875,
+ "crouch": {
+  "t_fb_stopping": 0.019553459002054296,
+  "t_send": 0.0,
+  "t_accept": 0.050437608999345684,
+  "t_fb_running": 2.7746363260012004,
+  "t_result": 8.305260404002183,
+  "result": {
+   "status": "success",
+   "goal_status": 4,
+   "success": true,
+   "reason": "",
+   "stop_time": 0.5159999999999436,
+   "run_time": 2.703999999999702,
+   "metrics": {
+    "completion_s": 2.703999999999702,
+    "joint_rms_error_rad": 0.006571798290047644,
+    "joint_max_error_rad": 0.018205957818444585,
+    "jerk_rms_rad_s3": 6.631443368676417,
+    "jerk_ref_rms_rad_s3": 5.313545010885047,
+    "max_tilt_deg": 1.1500776778333845,
+    "max_tilt_est_deg": 1.1500776778375046,
+    "attitude_est_error_deg": 1.3476220139807538e-11,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 30.54787011472453,
+    "peak_torque_frac": 0.21637705889515735,
+    "base_z_start_m": 0.30218024457790976,
+    "base_z_min_m": 0.20258893067147102,
+    "base_z_end_m": 0.30070034538531837,
+    "max_foot_slip_m": 0.005080169168441626,
+    "foot_rms_error_m": 0.0016883220009346687,
+    "plan_wall_s": 2.2410859750016243,
+    "plan_sim_s": 0.5319999999999414,
+    "feasibility": {
+     "ok": true,
+     "failures": [],
+     "worst": {
+      "joint_limit": -0.48059433959620623,
+      "joint_speed": 0.0452480637724164,
+      "reachable": 0.0,
+      "stance_slip": 5.0930106533164826e-05,
+      "touchdown": 0.0,
+      "self_collision": 0,
+      "body_ground": 0,
+      "com_margin": 0.13405934386480323,
+      "grf": 0.00027274424851638705,
+      "torque": 0.16809165334408752
+     }
+    },
+    "plan_drift_rad": 0.0021575194342113857,
+    "stop_wall_s": 0.5281667859999288
+   }
+  },
+  "t0": 19839.033766227
+ },
+ "cmd_vel_rejected_during_goal": 163,
+ "cancel": {
+  "t_send": 0.0,
+  "t_accept": 0.017267486000491772,
+  "t_fb_stopping": 0.023437125997588737,
+  "t_fb_running": 2.8400362909997057,
+  "t_cancel": 3.640097027997399,
+  "t_fb_holding": 3.6449245609983336,
+  "t_result": 5.297487001000263,
+  "result": {
+   "status": "cancelled",
+   "goal_status": 5,
+   "success": false,
+   "reason": "cancelled at 0.36 s",
+   "stop_time": 0.12400000000004141,
+   "run_time": 1.3560000000004528,
+   "metrics": {
+    "completion_s": null,
+    "joint_rms_error_rad": 0.0049530930056688694,
+    "joint_max_error_rad": 0.015169395274278408,
+    "jerk_rms_rad_s3": 10.29568803127921,
+    "jerk_ref_rms_rad_s3": 6.428879667079983,
+    "max_tilt_deg": 1.8564287486498416,
+    "max_tilt_est_deg": 1.8564287486494488,
+    "attitude_est_error_deg": 1.1721956738597328e-11,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 1.8537507602150112,
+    "peak_torque_frac": 0.15141748536558916,
+    "base_z_start_m": 0.30095813285095846,
+    "base_z_min_m": 0.28470932789469733,
+    "base_z_end_m": 0.2853403701142171,
+    "max_foot_slip_m": 0.0008233007153921508,
+    "foot_rms_error_m": 0.001187382225206135,
+    "plan_wall_s": 2.690689258997736,
+    "plan_sim_s": 0.572000000000191,
+    "feasibility": {
+     "ok": true,
+     "failures": [],
+     "worst": {
+      "joint_limit": -0.46864997664581987,
+      "joint_speed": 0.04539459287149282,
+      "reachable": 0.0,
+      "stance_slip": 6.385944930531377e-05,
+      "touchdown": 0.0,
+      "self_collision": 0,
+      "body_ground": 0,
+      "com_margin": 0.13523416286934697,
+      "grf": 0.0002596564552320677,
+      "torque": 0.15569031515365014
+     }
+    },
+    "plan_drift_rad": 0.001219818371997805,
+    "stop_wall_s": 0.14034873199852882
+   }
+  },
+  "t0": 19848.3400665,
+  "t_back": 5.300785683000868
+ },
+ "timeout": {
+  "t_send": 0.0,
+  "t_accept": 0.02131082299820264,
+  "t_fb_stopping": 0.026247742996929446,
+  "t_fb_running": 3.1695728929989855,
+  "t_fb_holding": 3.8301623339975777,
+  "t_result": 5.61378791199968,
+  "result": {
+   "status": "timeout",
+   "goal_status": 6,
+   "success": false,
+   "reason": "goal timeout 1 s",
+   "stop_time": 0.08800000000002939,
+   "run_time": 1.3480000000004502,
+   "metrics": {
+    "completion_s": null,
+    "joint_rms_error_rad": 0.0049164032077996635,
+    "joint_max_error_rad": 0.015574273408544226,
+    "jerk_rms_rad_s3": 10.210324658059406,
+    "jerk_ref_rms_rad_s3": 6.393548911650812,
+    "max_tilt_deg": 1.875684699198733,
+    "max_tilt_est_deg": 1.8756846992000935,
+    "attitude_est_error_deg": 3.927524971913954e-12,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 1.792567579578918,
+    "peak_torque_frac": 0.15159662406277036,
+    "base_z_start_m": 0.2955902458820047,
+    "base_z_min_m": 0.2802146894076157,
+    "base_z_end_m": 0.28083836598642353,
+    "max_foot_slip_m": 0.0007782297838431843,
+    "foot_rms_error_m": 0.0012042620567729143,
+    "plan_wall_s": 2.986420539997198,
+    "plan_sim_s": 0.5640000000001884,
+    "feasibility": {
+     "ok": true,
+     "failures": [],
+     "worst": {
+      "joint_limit": -0.448660043944348,
+      "joint_speed": 0.045167828836686,
+      "reachable": 0.0,
+      "stance_slip": 1.251359470988808e-05,
+      "touchdown": 0.0,
+      "self_collision": 0,
+      "body_ground": 0,
+      "com_margin": 0.13408393583415665,
+      "grf": 0.00025944887049010617,
+      "torque": 0.15678099014039465
+     }
+    },
+    "plan_drift_rad": 0.0019176273589476267,
+    "stop_wall_s": 0.17270676699990872
+   }
+  },
+  "t0": 19854.642098044
+ },
+ "drive": {
+  "status": 4,
+  "gt_m": 1.0928740180531076,
+  "est_m": 1.07597525104202
+ },
+ "states": [
+  [
+   -3.5175,
+   0.1,
+   "locomotion",
+   "idle"
+  ],
+  [
+   0.0192,
+   3.632,
+   "skill",
+   "stopping"
+  ],
+  [
+   2.7742,
+   4.68,
+   "skill",
+   "running"
+  ],
+  [
+   8.3033,
+   7.384,
+   "locomotion",
+   "idle"
+  ],
+  [
+   9.32,
+   8.4,
+   "skill",
+   "idle"
+  ],
+  [
+   9.3298,
+   8.408,
+   "skill",
+   "stopping"
+  ],
+  [
+   12.1461,
+   9.104,
+   "skill",
+   "running"
+  ],
+  [
+   12.9513,
+   9.46,
+   "skill",
+   "holding"
+  ],
+  [
+   14.6071,
+   10.46,
+   "locomotion",
+   "idle"
+  ],
+  [
+   15.6342,
+   11.128,
+   "skill",
+   "stopping"
+  ],
+  [
+   18.7777,
+   11.78,
+   "skill",
+   "running"
+  ],
+  [
+   19.4386,
+   12.128,
+   "skill",
+   "holding"
+  ],
+  [
+   21.2187,
+   13.128,
+   "locomotion",
+   "idle"
+  ]
+ ]
+}

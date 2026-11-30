@@ -1,0 +1,158 @@
+{
+ "id": "MP10",
+ "stage": "s12_motion-primitives",
+ "title": "Blend two movements smoothly",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0.0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "blend_endpoint_error_rad": {
+   "value": 0.0,
+   "rule": "max 1e-09",
+   "passed": true
+  },
+  "blend_velocity_jump_ratio": {
+   "value": 1.0000257668103516,
+   "rule": "max 1.5",
+   "passed": true
+  },
+  "linear_blend_jump_ratio": {
+   "value": 36.09006371917888,
+   "rule": "min 10.0",
+   "passed": true
+  },
+  "junction_speed_ratio": {
+   "value": 0.4126727956289193,
+   "rule": "min 0.2",
+   "passed": true
+  },
+  "plan_stance_slip_m": {
+   "value": 5.858874975912756e-06,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "time_saved_s": {
+   "value": 0.5039999999997788,
+   "rule": "min 0.4",
+   "passed": true
+  },
+  "joint_rms_error_rad": {
+   "value": 0.012431937561666974,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.00479776467975254,
+   "rule": "max 0.008",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.25281673347580114,
+   "rule": "max 0.6",
+   "passed": true
+  },
+  "contact_consistency": {
+   "value": 1.0,
+   "rule": "min 0.99",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0.0,
+  "blend_endpoint_error_rad": 0.0,
+  "blend_velocity_jump_ratio": 1.0000257668103516,
+  "linear_blend_jump_ratio": 36.09006371917888,
+  "junction_speed_ratio": 0.4126727956289193,
+  "plan_stance_slip_m": 5.858874975912756e-06,
+  "time_saved_s": 0.5039999999997788,
+  "joint_rms_error_rad": 0.012431937561666974,
+  "max_foot_slip_m": 0.00479776467975254,
+  "peak_torque_frac": 0.25281673347580114,
+  "contact_consistency": 1.0,
+  "n_seeds": 3
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/MP10_blend_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "blend_endpoint_error_rad": 0.0,
+   "blend_velocity_jump_ratio": 0.9999683689996687,
+   "linear_blend_jump_ratio": 36.09006371917888,
+   "junction_speed_ratio": 0.41659340726896277,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "plan_stance_slip_m": 5.858874975912756e-06,
+   "time_saved_s": 0.5039999999997788,
+   "joint_rms_error_rad": 0.012417833739579874,
+   "max_foot_slip_m": 0.00479776467975254,
+   "peak_torque_frac": 0.25281673347580114,
+   "contact_consistency": 1.0,
+   "completion_blend_s": 1.9039999999999564,
+   "completion_stop_and_go_s": 2.4079999999997352
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "blend_endpoint_error_rad": 0.0,
+   "blend_velocity_jump_ratio": 0.9999589970321481,
+   "linear_blend_jump_ratio": 36.14558069276826,
+   "junction_speed_ratio": 0.4153934372862835,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "plan_stance_slip_m": 5.647705992111281e-06,
+   "time_saved_s": 0.5039999999997788,
+   "joint_rms_error_rad": 0.012273172671710589,
+   "max_foot_slip_m": 0.004607827053205568,
+   "peak_torque_frac": 0.2519336026533068,
+   "contact_consistency": 1.0,
+   "completion_blend_s": 1.9039999999999564,
+   "completion_stop_and_go_s": 2.4079999999997352
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "blend_endpoint_error_rad": 0.0,
+   "blend_velocity_jump_ratio": 1.0000257668103516,
+   "linear_blend_jump_ratio": 36.71906752851674,
+   "junction_speed_ratio": 0.4126727956289193,
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "plan_stance_slip_m": 5.634874041754996e-06,
+   "time_saved_s": 0.5039999999997788,
+   "joint_rms_error_rad": 0.012431937561666974,
+   "max_foot_slip_m": 0.004789021652550489,
+   "peak_torque_frac": 0.23986725485147134,
+   "contact_consistency": 1.0,
+   "completion_blend_s": 1.9039999999999564,
+   "completion_stop_and_go_s": 2.4079999999997352
+  }
+ ],
+ "details": {},
+ "command": "python s12_motion-primitives/run.py MP10 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 42.3,
+ "load_avg_1min": 6.0,
+ "date": "2026-11-30"
+}

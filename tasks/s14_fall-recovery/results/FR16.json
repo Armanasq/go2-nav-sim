@@ -1,0 +1,537 @@
+{
+ "id": "FR16",
+ "stage": "s14_fall-recovery",
+ "title": "Reassess localisation after recovery (estimator consistency)",
+ "split": "heldout",
+ "status": "failed",
+ "checks": {
+  "ate_post_m": {
+   "value": 0.1982744561604834,
+   "rule": "max 0.15",
+   "passed": false
+  },
+  "yaw_error_post_deg": {
+   "value": 1.4937120144109202,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "nees_pos_mean": {
+   "value": 3.3271105140532247,
+   "rule": "max 6.0",
+   "passed": true
+  },
+  "nees_over_bound_frac": {
+   "value": 0.0105,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "naive_nees_pos_mean": {
+   "value": 152.98821154156172,
+   "rule": "min 20.0",
+   "passed": true
+  },
+  "relocalised_all": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "reassess_time_max_s": {
+   "value": 3.1908582530008687,
+   "rule": "max 5.0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "ate_post_m": 0.1982744561604834,
+  "yaw_error_post_deg": 1.4937120144109202,
+  "nees_pos_mean": 3.3271105140532247,
+  "nees_over_bound_frac": 0.0105,
+  "naive_nees_pos_mean": 152.98821154156172,
+  "naive_nees_min_seed": 7.883249816898311,
+  "naive_seeds_over_20": 8,
+  "n_seeds_scored": 10,
+  "relocalised_all": true,
+  "reassess_time_max_s": 3.1908582530008687
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "df884e32ac2aabd4",
+ "outputs": [
+  "figures/FR16_nees.png",
+  "media/FR16_reassess.mp4",
+  "media/FR16_reassess.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "status": "ok",
+   "cond": {
+    "friction_scale": 0.7606928689875314,
+    "payload_kg": 0.9057627705094944
+   },
+   "info": {
+    "t_shove": 3.3191200540886547,
+    "az_deg": 298.034604483443,
+    "t_walk0": 2.0000000000000013
+   },
+   "fell": true,
+   "fault": null,
+   "attempts": [
+    {
+     "label": "prone",
+     "true": "prone",
+     "t": 1.22
+    },
+    {
+     "label": "left",
+     "true": "left",
+     "t": 3.49
+    }
+   ],
+   "fix": {
+    "err_before_p": 2.4068986551415854,
+    "err_before_yaw_deg": -7.145146942511077,
+    "tilt_est_deg": 1.6660380990107002,
+    "n_in": 24,
+    "rms": 0.009177363378714224
+   },
+   "metrics": {
+    "ate": 0.1982744561604834,
+    "yaw_end": 1.4937120144109202,
+    "nees": 3.3271105140532247,
+    "over": 0.0,
+    "n": 200,
+    "naive_nees": 383.7128103788013,
+    "naive_ate": 2.6518882172279645,
+    "t_fix": 2.718228928999906,
+    "err_end": 0.1802371578364838,
+    "max_tilt_window": 11.373510865088361
+   }
+  },
+  {
+   "seed": 1001,
+   "status": "ok",
+   "cond": {
+    "friction_scale": 0.8062974642849754,
+    "payload_kg": 0.02355070173049728
+   },
+   "info": {
+    "t_shove": 4.151619862674523,
+    "az_deg": 195.41231898725545,
+    "t_walk0": 2.0000000000000013
+   },
+   "fell": true,
+   "fault": null,
+   "attempts": [
+    {
+     "label": null,
+     "true": "inverted",
+     "t": 2.0
+    },
+    {
+     "label": "inverted",
+     "true": "inverted",
+     "t": 3.5
+    },
+    {
+     "label": "prone",
+     "true": "prone",
+     "t": 7.95
+    }
+   ],
+   "fix": {
+    "err_before_p": 0.5324973543766087,
+    "err_before_yaw_deg": 0.0302427731598043,
+    "tilt_est_deg": 1.4697791134093905,
+    "n_in": 95,
+    "rms": 0.004975969989073341
+   },
+   "metrics": {
+    "ate": 0.04216136022836101,
+    "yaw_end": 0.17247911114117087,
+    "nees": 0.5014783204015555,
+    "over": 0.0,
+    "n": 200,
+    "naive_nees": 9.98187064461668,
+    "naive_ate": 0.3925234204169799,
+    "t_fix": 2.9663779799985583,
+    "err_end": 0.06583248937655257,
+    "max_tilt_window": 4.553549874260968
+   }
+  },
+  {
+   "seed": 1002,
+   "status": "ok",
+   "cond": {
+    "friction_scale": 0.690410579741558,
+    "payload_kg": 0.5357840065064204
+   },
+   "info": {
+    "t_shove": 5.395775395557164,
+    "az_deg": 341.36516891624495,
+    "t_walk0": 2.0000000000000013
+   },
+   "fell": true,
+   "fault": null,
+   "attempts": [
+    {
+     "label": "inverted",
+     "true": "inverted",
+     "t": 1.52
+    },
+    {
+     "label": "prone",
+     "true": "prone",
+     "t": 5.97
+    }
+   ],
+   "fix": {
+    "err_before_p": 0.9325513000198853,
+    "err_before_yaw_deg": 0.5645275276373076,
+    "tilt_est_deg": 0.8698519698533044,
+    "n_in": 74,
+    "rms": 0.006647291514426548
+   },
+   "metrics": {
+    "ate": 0.01126903976832074,
+    "yaw_end": 0.1250017628815064,
+    "nees": 0.032656596918038384,
+    "over": 0.0,
+    "n": 200,
+    "naive_nees": 78.29356680188441,
+    "naive_ate": 1.0190666446443082,
+    "t_fix": 2.908491372998558,
+    "err_end": 0.023861868837966076,
+    "max_tilt_window": 3.6539776288550874
+   }
+  },
+  {
+   "seed": 1003,
+   "status": "ok",
+   "cond": {
+    "friction_scale": 0.5938786841343167,
+    "payload_kg": 0.38505871532823316
+   },
+   "info": {
+    "t_shove": 3.066928233164525,
+    "az_deg": 112.44664313768587,
+    "t_walk0": 2.0000000000000013
+   },
+   "fell": true,
+   "fault": null,
+   "attempts": [
+    {
+     "label": "right",
+     "true": "right",
+     "t": 1.54
+    }
+   ],
+   "fix": {
+    "err_before_p": 1.3596260353594143,
+    "err_before_yaw_deg": 1.5912655918203051,
+    "tilt_est_deg": 0.28921661370455726,
+    "n_in": 95,
+    "rms": 0.005688371211740863
+   },
+   "metrics": {
+    "ate": 0.06334137398672982,
+    "yaw_end": 0.0325387087795455,
+    "nees": 1.1459496928522657,
+    "over": 0.0,
+    "n": 200,
+    "naive_nees": 200.34120392735224,
+    "naive_ate": 1.35213789881505,
+    "t_fix": 3.1908582530008687,
+    "err_end": 0.09571578842495723,
+    "max_tilt_window": 9.475600882949774
+   }
+  },
+  {
+   "seed": 1004,
+   "status": "ok",
+   "cond": {
+    "friction_scale": 0.5004402263703576,
+    "payload_kg": 0.19522696819144714
+   },
+   "info": {
+    "t_shove": 3.2314683800536024,
+    "az_deg": 31.343275045282972,
+    "t_walk0": 2.0000000000000013
+   },
+   "fell": false,
+   "fault": "no feasible start: the joint gravity torques alone exceed the torque limits",
+   "attempts": [
+    {
+     "label": "right",
+     "true": "right",
+     "t": 1.72
+    },
+    {
+     "label": "prone",
+     "true": "prone",
+     "t": 10.24
+    }
+   ],
+   "fix": {
+    "err_before_p": 3.2510713089139496,
+    "err_before_yaw_deg": -2.633726979256034,
+    "tilt_est_deg": 0.8904438000476349,
+    "n_in": 81,
+    "rms": 0.006570610072995973
+   },
+   "metrics": {
+    "ate": 0.08887846972878637,
+    "yaw_end": 0.5824840713949692,
+    "nees": 3.220840554435208,
+    "over": 21.0,
+    "n": 200,
+    "naive_nees": 204.7107431397479,
+    "naive_ate": 2.4522207029590595,
+    "t_fix": 2.900151384998562,
+    "err_end": 0.08475615590550187,
+    "max_tilt_window": 11.234525744178967
+   }
+  },
+  {
+   "seed": 1005,
+   "status": "ok",
+   "cond": {
+    "friction_scale": 0.5411095865339468,
+    "payload_kg": 1.3958430635829053
+   },
+   "info": {
+    "t_shove": 5.00096777190855,
+    "az_deg": 250.85021474599247,
+    "t_walk0": 2.0000000000000013
+   },
+   "fell": true,
+   "fault": null,
+   "attempts": [
+    {
+     "label": "inverted",
+     "true": "inverted",
+     "t": 1.34
+    },
+    {
+     "label": "prone",
+     "true": "prone",
+     "t": 5.76
+    }
+   ],
+   "fix": {
+    "err_before_p": 0.1586824926767574,
+    "err_before_yaw_deg": -1.8154816012680948,
+    "tilt_est_deg": 0.7615833786703136,
+    "n_in": 74,
+    "rms": 0.0083513570057903
+   },
+   "metrics": {
+    "ate": 0.04320921735823684,
+    "yaw_end": 0.09559517974928265,
+    "nees": 0.5352263535011634,
+    "over": 0.0,
+    "n": 200,
+    "naive_nees": 7.883249816898311,
+    "naive_ate": 0.3040601697130558,
+    "t_fix": 2.89126665399883,
+    "err_end": 0.06397251674210895,
+    "max_tilt_window": 9.551725684027488
+   }
+  },
+  {
+   "seed": 1006,
+   "status": "ok",
+   "cond": {
+    "friction_scale": 0.6684607167864123,
+    "payload_kg": 0.9012854156994823
+   },
+   "info": {
+    "t_shove": 4.456180786819642,
+    "az_deg": 1.703181689799531,
+    "t_walk0": 2.0000000000000013
+   },
+   "fell": false,
+   "fault": "no feasible start: the joint gravity torques alone exceed the torque limits",
+   "attempts": [
+    {
+     "label": "left",
+     "true": "left",
+     "t": 1.34
+    }
+   ],
+   "fix": {
+    "err_before_p": 0.6277848437128946,
+    "err_before_yaw_deg": 0.1316104817771888,
+    "tilt_est_deg": 1.6135391299651842,
+    "n_in": 69,
+    "rms": 0.005937442417995225
+   },
+   "metrics": {
+    "ate": 0.03222538907377002,
+    "yaw_end": 0.2141671477993081,
+    "nees": 0.23254824307272073,
+    "over": 0.0,
+    "n": 200,
+    "naive_nees": 30.68702519039385,
+    "naive_ate": 0.584826196673814,
+    "t_fix": 2.868136413000869,
+    "err_end": 0.05038923476443613,
+    "max_tilt_window": 3.929398362450173
+   }
+  },
+  {
+   "seed": 1007,
+   "status": "ok",
+   "cond": {
+    "friction_scale": 0.5356124687304429,
+    "payload_kg": 1.223970517766915
+   },
+   "info": {
+    "t_shove": 4.241924504801222,
+    "az_deg": 11.891223168501721,
+    "t_walk0": 2.0000000000000013
+   },
+   "fell": false,
+   "fault": "no feasible start: the joint gravity torques alone exceed the torque limits",
+   "attempts": [
+    {
+     "label": "prone",
+     "true": "prone",
+     "t": 1.31
+    }
+   ],
+   "fix": {
+    "err_before_p": 1.2172465886391843,
+    "err_before_yaw_deg": 2.875096960605931,
+    "tilt_est_deg": 1.0452535429350975,
+    "n_in": 98,
+    "rms": 0.006132396778966092
+   },
+   "metrics": {
+    "ate": 0.04280156854413948,
+    "yaw_end": 0.15700353971888034,
+    "nees": 0.4561770304734783,
+    "over": 0.0,
+    "n": 200,
+    "naive_nees": 210.33815823721787,
+    "naive_ate": 1.061723940692272,
+    "t_fix": 2.9773611990008675,
+    "err_end": 0.05143901000280574,
+    "max_tilt_window": 8.465477184828364
+   }
+  },
+  {
+   "seed": 1008,
+   "status": "ok",
+   "cond": {
+    "friction_scale": 0.5836263745273094,
+    "payload_kg": 1.2195761215931689
+   },
+   "info": {
+    "t_shove": 3.5034091496660844,
+    "az_deg": 43.89556048764825,
+    "t_walk0": 2.0000000000000013
+   },
+   "fell": true,
+   "fault": null,
+   "attempts": [
+    {
+     "label": "prone",
+     "true": "prone",
+     "t": 1.71
+    },
+    {
+     "label": "right",
+     "true": "right",
+     "t": 4.04
+    },
+    {
+     "label": "prone",
+     "true": "prone",
+     "t": 12.6
+    },
+    {
+     "label": "prone",
+     "true": "prone",
+     "t": 19.65
+    }
+   ],
+   "fix": {
+    "err_before_p": 1.6813228501278334,
+    "err_before_yaw_deg": 0.0918744772572675,
+    "tilt_est_deg": 1.9963943274877802,
+    "n_in": 177,
+    "rms": 0.004934403432019329
+   },
+   "metrics": {
+    "ate": 0.03231193255032176,
+    "yaw_end": 0.3002858170271346,
+    "nees": 0.32788277745995187,
+    "over": 0.0,
+    "n": 200,
+    "naive_nees": 33.221606004995216,
+    "naive_ate": 1.19462850229942,
+    "t_fix": 3.141505676998552,
+    "err_end": 0.050258588729583054,
+    "max_tilt_window": 12.773237943794983
+   }
+  },
+  {
+   "seed": 1009,
+   "status": "ok",
+   "cond": {
+    "friction_scale": 0.5282502310267196,
+    "payload_kg": 0.49037338150929266
+   },
+   "info": {
+    "t_shove": 3.055302773117534,
+    "az_deg": 283.29169348001113,
+    "t_walk0": 2.0000000000000013
+   },
+   "fell": true,
+   "fault": null,
+   "attempts": [
+    {
+     "label": "left",
+     "true": "left",
+     "t": 1.64
+    }
+   ],
+   "fix": {
+    "err_before_p": 1.5398716316288652,
+    "err_before_yaw_deg": 1.257669864649634,
+    "tilt_est_deg": 0.6480318932725568,
+    "n_in": 45,
+    "rms": 0.010318718782171022
+   },
+   "metrics": {
+    "ate": 0.08565898076986206,
+    "yaw_end": 1.3269692457580695,
+    "nees": 1.4419770996140386,
+    "over": 0.0,
+    "n": 200,
+    "naive_nees": 370.7118812737093,
+    "naive_ate": 1.7933973187836212,
+    "t_fix": 2.7643303370008674,
+    "err_end": 0.11040277300884616,
+    "max_tilt_window": 9.654442976269182
+   }
+  }
+ ],
+ "details": {},
+ "command": "python s14_fall-recovery/run.py FR16 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 169.7,
+ "load_avg_1min": 6.2,
+ "date": "2026-11-30"
+}

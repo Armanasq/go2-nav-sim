@@ -1,0 +1,407 @@
+{
+ "id": "FR01",
+ "stage": "s14_fall-recovery",
+ "title": "Detect excessive body tilt",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "sample_accuracy": {
+   "value": 1.0,
+   "rule": "min 0.98",
+   "passed": true
+  },
+  "rms_estimate_error_deg": {
+   "value": 0.9368961167268418,
+   "rule": "max 3.0",
+   "passed": true
+  },
+  "crossing_latency_max_s": {
+   "value": 0.007999999999999119,
+   "rule": "max 0.08",
+   "passed": true
+  },
+  "n_missed": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "n_false_alarms": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "trot_max_tilt_deg": {
+   "value": 6.848612011869576,
+   "rule": "max 12.0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "sample_accuracy": 1.0,
+  "sample_accuracy_mean": 1.0,
+  "rms_estimate_error_deg": 0.9368961167268418,
+  "crossing_latency_max_s": 0.007999999999999119,
+  "crossing_latency_min_s": 0.0,
+  "n_tips": 6,
+  "n_missed": 0,
+  "n_tips_not_crossing": 0,
+  "n_false_alarms": 0,
+  "trot_max_tilt_deg": 6.848612011869576,
+  "quiet_max_est_deg": 6.400208231235946,
+  "trials_per_seed": 5.0
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/FR01_tilt_detection_tuning.png",
+  "figures/FR01_tilt_detection_tuning.svg"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "kind": "slow",
+   "n_scored": 1489,
+   "n_right": 1489,
+   "rms_deg": 0.4865099297811568,
+   "max_true_deg": 179.9996957761172,
+   "max_est_deg": 179.76469331695014,
+   "t_cross": 2.6839999999998705,
+   "t_alarm": 2.68799999999987,
+   "latency": 0.0039999999999995595,
+   "gated_frac": 0.8006666666666666,
+   "cond": {
+    "seed": 0,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "peak_Nm": 45.0
+   }
+  },
+  {
+   "seed": 0,
+   "kind": "fast",
+   "n_scored": 794,
+   "n_right": 794,
+   "rms_deg": 0.4324640850445899,
+   "max_true_deg": 179.99969299268383,
+   "max_est_deg": 179.49560165115403,
+   "t_cross": 1.156000000000001,
+   "t_alarm": 1.160000000000001,
+   "latency": 0.0040000000000000036,
+   "gated_frac": 0.7375,
+   "cond": {
+    "seed": 0,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "peak_Nm": 75.0
+   }
+  },
+  {
+   "seed": 0,
+   "kind": "trot",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.6991647669508835,
+   "max_true_deg": 6.848612011869576,
+   "max_est_deg": 6.400208231235946,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 0.236,
+   "cond": {
+    "seed": 0,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "cmd": [
+     0.3459310892859888,
+     -0.0648688758794882,
+     0.2179073534099319
+    ]
+   }
+  },
+  {
+   "seed": 0,
+   "kind": "stand",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.2880968625274689,
+   "max_true_deg": 1.7343455965543402,
+   "max_est_deg": 1.4565799892742617,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 0,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 0,
+   "kind": "crouch",
+   "n_scored": 676,
+   "n_right": 676,
+   "rms_deg": 0.2841955619349873,
+   "max_true_deg": 1.914836993801171,
+   "max_est_deg": 1.6742082268258918,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 0,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1,
+   "kind": "slow",
+   "n_scored": 1488,
+   "n_right": 1488,
+   "rms_deg": 0.7497689425670995,
+   "max_true_deg": 179.99994931718888,
+   "max_est_deg": 179.92167949757572,
+   "t_cross": 2.743999999999864,
+   "t_alarm": 2.751999999999863,
+   "latency": 0.007999999999999119,
+   "gated_frac": 0.8,
+   "cond": {
+    "seed": 1,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "peak_Nm": 45.0
+   }
+  },
+  {
+   "seed": 1,
+   "kind": "fast",
+   "n_scored": 795,
+   "n_right": 795,
+   "rms_deg": 0.5063598358262761,
+   "max_true_deg": 180.0,
+   "max_est_deg": 179.95694346563852,
+   "t_cross": 1.160000000000001,
+   "t_alarm": 1.164000000000001,
+   "latency": 0.0040000000000000036,
+   "gated_frac": 0.705,
+   "cond": {
+    "seed": 1,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "peak_Nm": 75.0
+   }
+  },
+  {
+   "seed": 1,
+   "kind": "trot",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.535512627859161,
+   "max_true_deg": 2.2138438472573805,
+   "max_est_deg": 2.1003708362340796,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 0.45466666666666666,
+   "cond": {
+    "seed": 1,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "cmd": [
+     0.260638965858329,
+     -0.009300422103869693,
+     -0.21957498165170114
+    ]
+   }
+  },
+  {
+   "seed": 1,
+   "kind": "stand",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.5029261498650345,
+   "max_true_deg": 1.1247945292665578,
+   "max_est_deg": 1.7052839142399192,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1,
+   "kind": "crouch",
+   "n_scored": 676,
+   "n_right": 676,
+   "rms_deg": 0.556477383829677,
+   "max_true_deg": 1.4511666620968107,
+   "max_est_deg": 1.9650354338600833,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 2,
+   "kind": "slow",
+   "n_scored": 1490,
+   "n_right": 1490,
+   "rms_deg": 0.723860020276281,
+   "max_true_deg": 179.9997068608251,
+   "max_est_deg": 179.156770536485,
+   "t_cross": 2.6919999999998696,
+   "t_alarm": 2.695999999999869,
+   "latency": 0.0039999999999995595,
+   "gated_frac": 0.8246666666666667,
+   "cond": {
+    "seed": 2,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "peak_Nm": 75.0
+   }
+  },
+  {
+   "seed": 2,
+   "kind": "fast",
+   "n_scored": 795,
+   "n_right": 795,
+   "rms_deg": 0.6348117266882647,
+   "max_true_deg": 179.9997062249369,
+   "max_est_deg": 179.27969300404436,
+   "t_cross": 1.148000000000001,
+   "t_alarm": 1.148000000000001,
+   "latency": 0.0,
+   "gated_frac": 0.67625,
+   "cond": {
+    "seed": 2,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "peak_Nm": 45.0
+   }
+  },
+  {
+   "seed": 2,
+   "kind": "trot",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.9368961167268418,
+   "max_true_deg": 2.9273749543466243,
+   "max_est_deg": 2.956767785086675,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 0.3586666666666667,
+   "cond": {
+    "seed": 2,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "cmd": [
+     0.2845569346540256,
+     0.02663687985482327,
+     0.28046157149620593
+    ]
+   }
+  },
+  {
+   "seed": 2,
+   "kind": "stand",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.3347003994563812,
+   "max_true_deg": 3.0114885756528738,
+   "max_est_deg": 3.3285641217770827,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 2,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 2,
+   "kind": "crouch",
+   "n_scored": 676,
+   "n_right": 676,
+   "rms_deg": 0.33552699730667157,
+   "max_true_deg": 3.283850984767886,
+   "max_est_deg": 3.5623434402921337,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 2,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "cmd": null
+   }
+  }
+ ],
+ "details": {
+  "detector": {
+   "ALARM_DEG": 30.0,
+   "BAND_DEG": 3.0,
+   "TAU_C": 1.0,
+   "EPS": 0.9810000000000001,
+   "SLOW_GAIN": 1.0,
+   "CUT_DEG": 60.0
+  }
+ },
+ "command": "python s14_fall-recovery/run.py FR01 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 53.2,
+ "load_avg_1min": 15.0,
+ "date": "2026-11-30"
+}

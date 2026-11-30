@@ -1,0 +1,169 @@
+{
+ "id": "TI10",
+ "stage": "s15_terrain-interaction",
+ "title": "Recover from foot slip",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "detection_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "detection_latency_s": {
+   "value": 0.01200000000000001,
+   "rule": "max 0.2",
+   "passed": true
+  },
+  "n_false_alarms": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 4.634525024083774,
+   "rule": "max 20.0",
+   "passed": true
+  },
+  "stop_distance_m": {
+   "value": 0.00884676022737696,
+   "rule": "max 0.3",
+   "passed": true
+  },
+  "final_speed_m_s": {
+   "value": 0.002111261708471016,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "yaw_deviation_deg": {
+   "value": 0.4265462003863421,
+   "rule": "max 30.0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "detection_latency_s": 0.01200000000000001,
+  "max_tilt_deg": 4.634525024083774,
+  "stop_distance_m": 0.00884676022737696,
+  "final_speed_m_s": 0.002111261708471016,
+  "yaw_deviation_deg": 0.4265462003863421,
+  "detection_rate": 1.0,
+  "n_false_alarms": 0,
+  "n_falls": 0
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/TI10_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "mu_ice": 0.164,
+   "ice": {
+    "status": "cancelled",
+    "flagged": true,
+    "t_flag_s": 0.9580000000000007,
+    "t_truth_s": 0.9540000000000007,
+    "mu_hat": 0.06989219713219276,
+    "fell": false,
+    "max_tilt_deg": 4.634525024083774,
+    "final_speed_m_s": 0.001454720461399907,
+    "yaw_deviation_deg": 0.33177891637655393,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "stop_distance_m": 0.007623940328507883
+   },
+   "control": {
+    "status": "success",
+    "flagged": false,
+    "t_flag_s": null,
+    "t_truth_s": null,
+    "mu_hat": 0.57,
+    "fell": false,
+    "max_tilt_deg": 4.634525024083774,
+    "final_speed_m_s": 0.2098502932214885,
+    "yaw_deviation_deg": 0.2735200609261518,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547
+   }
+  },
+  {
+   "seed": 1,
+   "mu_ice": 0.151,
+   "ice": {
+    "status": "cancelled",
+    "flagged": true,
+    "t_flag_s": 0.9580000000000007,
+    "t_truth_s": 0.9540000000000007,
+    "mu_hat": 0.06436032804552379,
+    "fell": false,
+    "max_tilt_deg": 3.335756134911529,
+    "final_speed_m_s": 0.0017028316098260349,
+    "yaw_deviation_deg": 0.3440199877560208,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "stop_distance_m": 0.007732960300360914
+   },
+   "control": {
+    "status": "success",
+    "flagged": false,
+    "t_flag_s": null,
+    "t_truth_s": null,
+    "mu_hat": 0.57,
+    "fell": false,
+    "max_tilt_deg": 3.335756134911529,
+    "final_speed_m_s": 0.2088611994710067,
+    "yaw_deviation_deg": 0.2534564637697527,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903
+   }
+  },
+  {
+   "seed": 2,
+   "mu_ice": 0.126,
+   "ice": {
+    "status": "cancelled",
+    "flagged": true,
+    "t_flag_s": 0.9580000000000007,
+    "t_truth_s": 0.9460000000000007,
+    "mu_hat": 0.068803934051764,
+    "fell": false,
+    "max_tilt_deg": 3.357519005897352,
+    "final_speed_m_s": 0.002111261708471016,
+    "yaw_deviation_deg": 0.4265462003863421,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "stop_distance_m": 0.00884676022737696
+   },
+   "control": {
+    "status": "success",
+    "flagged": false,
+    "t_flag_s": null,
+    "t_truth_s": null,
+    "mu_hat": 0.57,
+    "fell": false,
+    "max_tilt_deg": 3.357519005897352,
+    "final_speed_m_s": 0.20962087363226295,
+    "yaw_deviation_deg": 0.2164971408237793,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496
+   }
+  }
+ ],
+ "details": {},
+ "command": "python s15_terrain-interaction/run.py TI10 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 55.6,
+ "load_avg_1min": 12.7,
+ "date": "2026-11-30"
+}

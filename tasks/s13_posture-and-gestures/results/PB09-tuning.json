@@ -1,0 +1,286 @@
+{
+ "id": "PB09",
+ "stage": "s13_posture-and-gestures",
+ "title": "Wave with one front leg",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "wave_cycles": {
+   "value": 3.0,
+   "rule": "equals 3",
+   "passed": true
+  },
+  "wave_amplitude_error_m": {
+   "value": 0.0049622890267955605,
+   "rule": "max 0.008",
+   "passed": true
+  },
+  "wave_frequency_error_hz": {
+   "value": 1.0969003483296547e-13,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "foot_rms_error_m": {
+   "value": 0.004911258094662742,
+   "rule": "max 0.008",
+   "passed": true
+  },
+  "lifted_foot_max_Fz_N": {
+   "value": 1.028588207943007,
+   "rule": "max 3.0",
+   "passed": true
+  },
+  "min_com_margin_m": {
+   "value": 0.034020628982880906,
+   "rule": "min 0.025",
+   "passed": true
+  },
+  "peak_joint_speed_frac": {
+   "value": 0.06157836741190252,
+   "rule": "max 0.5",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.2979957286592039,
+   "rule": "max 0.6",
+   "passed": true
+  },
+  "stance_foot_min_Fz_N": {
+   "value": 24.320879316637633,
+   "rule": "min 12.0",
+   "passed": true
+  },
+  "place_error_m": {
+   "value": 0.003387779707564368,
+   "rule": "max 0.005",
+   "passed": true
+  },
+  "total_s": {
+   "value": 7.003999999999396,
+   "rule": "max 7.5",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "n_seeds": 3,
+  "foot_rms_error_m": 0.004911258094662742,
+  "peak_torque_frac": 0.2979957286592039,
+  "wave_amplitude_error_m": 0.0049622890267955605,
+  "wave_frequency_error_hz": 1.0969003483296547e-13,
+  "lifted_foot_max_Fz_N": 1.028588207943007,
+  "peak_joint_speed_frac": 0.06157836741190252,
+  "place_error_m": 0.003387779707564368,
+  "total_s": 7.003999999999396,
+  "stance_foot_min_Fz_N": 24.320879316637633,
+  "min_com_margin_m": 0.034020628982880906,
+  "wave_cycles": 3.0
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/PB09_wave_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 7.003999999999396,
+    "joint_rms_error_rad": 0.009933675149317376,
+    "joint_max_error_rad": 0.046565462675574265,
+    "jerk_rms_rad_s3": 150.23904935582812,
+    "jerk_ref_rms_rad_s3": 16.789343440822893,
+    "max_tilt_deg": 1.7827335078569388,
+    "max_tilt_est_deg": 1.782733507847942,
+    "attitude_est_error_deg": 1.3767875728376566e-11,
+    "fell": false,
+    "contact_consistency": 0.9962164477441462,
+    "energy_J": 18.10049566258339,
+    "peak_torque_frac": 0.265898670348885,
+    "base_z_start_m": 0.27452380958027367,
+    "base_z_min_m": 0.2737788681732461,
+    "base_z_end_m": 0.27449895076270686,
+    "max_foot_slip_m": 0.0029841310575290042,
+    "foot_rms_error_m": 0.004911258094662742
+   },
+   "wave": {
+    "wave_cycles": 3.0,
+    "wave_amplitude_error_m": 0.0049622890267955605,
+    "wave_frequency_error_hz": 1.0969003483296547e-13,
+    "wave_frequency_hz": 1.0000000000001097,
+    "half_swing_amplitude_m": [
+     0.04704091517287301,
+     0.04503771097320444,
+     0.04526875384214896,
+     0.04507341084240249,
+     0.04522866627318016,
+     0.045068366483118905
+    ],
+    "reversal_times_s": [
+     2.5459999999998857,
+     3.0299999999998324,
+     3.545999999999776,
+     4.029999999999723,
+     4.545999999999666
+    ],
+    "lifted_foot_max_Fz_N": 1.028588207943007,
+    "liftoff_peak_Fz_N": 10.495572354598941,
+    "stance_foot_min_Fz_N": 24.320879316637633,
+    "min_com_margin_m": 0.034020628982880906,
+    "peak_joint_speed_frac": 0.06157836741190252,
+    "place_error_m": 0.0019874183626126247,
+    "total_s": 7.003999999999396
+   }
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 7.003999999999396,
+    "joint_rms_error_rad": 0.009749793322403307,
+    "joint_max_error_rad": 0.04950235440784101,
+    "jerk_rms_rad_s3": 154.7393888100262,
+    "jerk_ref_rms_rad_s3": 16.44766883508763,
+    "max_tilt_deg": 1.1371248874318942,
+    "max_tilt_est_deg": 1.1371248874334967,
+    "attitude_est_error_deg": 2.8483937430934247e-11,
+    "fell": false,
+    "contact_consistency": 0.9965019988577956,
+    "energy_J": 17.225173158801848,
+    "peak_torque_frac": 0.2979957286592039,
+    "base_z_start_m": 0.27678812544213155,
+    "base_z_min_m": 0.27547929428339785,
+    "base_z_end_m": 0.2767202658562407,
+    "max_foot_slip_m": 0.002825867663668999,
+    "foot_rms_error_m": 0.004758398056436173
+   },
+   "wave": {
+    "wave_cycles": 3.0,
+    "wave_amplitude_error_m": 0.004871205434948414,
+    "wave_frequency_error_hz": 1.0969003483296547e-13,
+    "wave_frequency_hz": 1.0000000000001097,
+    "half_swing_amplitude_m": [
+     0.0465625067910279,
+     0.04512879456505159,
+     0.04536257445682254,
+     0.04516254028907085,
+     0.045322083046811,
+     0.045158177817745684
+    ],
+    "reversal_times_s": [
+     2.5459999999998857,
+     3.0299999999998324,
+     3.545999999999776,
+     4.029999999999723,
+     4.545999999999666
+    ],
+    "lifted_foot_max_Fz_N": 0.9296290130741858,
+    "liftoff_peak_Fz_N": 10.844166117602088,
+    "stance_foot_min_Fz_N": 27.772607193667906,
+    "min_com_margin_m": 0.03770429804736527,
+    "peak_joint_speed_frac": 0.059478780032252876,
+    "place_error_m": 0.0020976723068782043,
+    "total_s": 7.003999999999396
+   }
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "completion_s": 7.003999999999396,
+    "joint_rms_error_rad": 0.00981138907735129,
+    "joint_max_error_rad": 0.05078513668811402,
+    "jerk_rms_rad_s3": 135.38424105953376,
+    "jerk_ref_rms_rad_s3": 15.99586395847414,
+    "max_tilt_deg": 2.659713454125929,
+    "max_tilt_est_deg": 2.6597134541244207,
+    "attitude_est_error_deg": 1.4664491843063843e-11,
+    "fell": false,
+    "contact_consistency": 0.9980725299828669,
+    "energy_J": 16.162741830918545,
+    "peak_torque_frac": 0.2716149534909739,
+    "base_z_start_m": 0.27887637511659885,
+    "base_z_min_m": 0.2767318278600973,
+    "base_z_end_m": 0.27881125875938656,
+    "max_foot_slip_m": 0.002783670400987086,
+    "foot_rms_error_m": 0.004613396646266914
+   },
+   "wave": {
+    "wave_cycles": 3.0,
+    "wave_amplitude_error_m": 0.004782991347628454,
+    "wave_frequency_error_hz": 1.0969003483296547e-13,
+    "wave_frequency_hz": 1.0000000000001097,
+    "half_swing_amplitude_m": [
+     0.045812311387588525,
+     0.04521700865237155,
+     0.04544112655085411,
+     0.045248255142278884,
+     0.045399463588067124,
+     0.045244327633189765
+    ],
+    "reversal_times_s": [
+     2.543999999999886,
+     3.0299999999998324,
+     3.543999999999776,
+     4.029999999999723,
+     4.5439999999996665
+    ],
+    "lifted_foot_max_Fz_N": 0.7000730014714739,
+    "liftoff_peak_Fz_N": 9.947833421539897,
+    "stance_foot_min_Fz_N": 31.381282417492542,
+    "min_com_margin_m": 0.04498116064803326,
+    "peak_joint_speed_frac": 0.056363689726815186,
+    "place_error_m": 0.003387779707564368,
+    "total_s": 7.003999999999396
+   }
+  }
+ ],
+ "details": {
+  "feasibility": {
+   "ok": true,
+   "worst": {
+    "joint_limit": -0.5227702065867741,
+    "joint_speed": 0.06348607469956347,
+    "reachable": 0.0,
+    "stance_slip": 3.389430541120312e-07,
+    "touchdown": 1.747038173372656e-05,
+    "self_collision": 0,
+    "body_ground": 0,
+    "com_margin": 0.03609524929755637,
+    "grf": 0.0012373014816241556,
+    "torque": 0.26525406962337816
+   },
+   "failures": []
+  }
+ },
+ "command": "python s13_posture-and-gestures/run.py PB09 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 64.5,
+ "load_avg_1min": 16.6,
+ "date": "2026-11-30"
+}
