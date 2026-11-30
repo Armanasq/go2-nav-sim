@@ -1,0 +1,208 @@
+{
+ "id": "SW01",
+ "stage": "tutorials",
+ "title": "Side sway (worked skill of chapter 14)",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "joint_rms_error_rad": {
+   "value": 0.007022422029379741,
+   "rule": "max 0.02",
+   "passed": true
+  },
+  "foot_rms_error_m": {
+   "value": 0.0033612979038189807,
+   "rule": "max 0.01",
+   "passed": true
+  },
+  "min_sway_m": {
+   "value": 0.0646783638079142,
+   "rule": "min 0.054",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 2.5547248225429486,
+   "rule": "max 3.0",
+   "passed": true
+  },
+  "contact_consistency": {
+   "value": 1.0,
+   "rule": "min 0.99",
+   "passed": true
+  },
+  "completion_s": {
+   "value": 4.203999999999704,
+   "rule": "max 4.8",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.2539149485975414,
+   "rule": "max 0.6",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.0038391580338647167,
+   "rule": "max 0.008",
+   "passed": true
+  },
+  "too_far_rejected": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "pause_resume_ok": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "n_seeds": 3,
+  "min_sway_m": 0.0646783638079142,
+  "too_far_rejected": true,
+  "pause_resume_ok": true,
+  "joint_rms_error_rad": 0.007022422029379741,
+  "foot_rms_error_m": 0.0033612979038189807,
+  "max_tilt_deg": 2.5547248225429486,
+  "completion_s": 4.203999999999704,
+  "peak_torque_frac": 0.2539149485975414,
+  "max_foot_slip_m": 0.0038391580338647167,
+  "contact_consistency": 1.0
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/SW01_side_sway_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "status": "success",
+   "reason": "",
+   "sway_m": 0.06474125549813298,
+   "metrics": {
+    "completion_s": 4.203999999999704,
+    "joint_rms_error_rad": 0.007022422029379741,
+    "joint_max_error_rad": 0.016580200965497366,
+    "jerk_rms_rad_s3": 5.3372468801317074,
+    "jerk_ref_rms_rad_s3": 3.1530074568930635,
+    "max_tilt_deg": 1.9748550033720436,
+    "max_tilt_est_deg": 1.974855003371674,
+    "attitude_est_error_deg": 1.1463052729254741e-11,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 19.133445902897112,
+    "peak_torque_frac": 0.23549126562239242,
+    "base_z_start_m": 0.27452381012842436,
+    "base_z_min_m": 0.2731395288296505,
+    "base_z_end_m": 0.2745184920629911,
+    "max_foot_slip_m": 0.0038391580338647167,
+    "foot_rms_error_m": 0.003357698246176304
+   }
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "status": "success",
+   "reason": "",
+   "sway_m": 0.06472023894154028,
+   "metrics": {
+    "completion_s": 4.203999999999704,
+    "joint_rms_error_rad": 0.006864787326063431,
+    "joint_max_error_rad": 0.016495153562807285,
+    "jerk_rms_rad_s3": 5.221839189144239,
+    "jerk_ref_rms_rad_s3": 3.141242142483515,
+    "max_tilt_deg": 1.2616538177031469,
+    "max_tilt_est_deg": 1.2616538176944798,
+    "attitude_est_error_deg": 2.1365686997398825e-11,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 20.639217984970614,
+    "peak_torque_frac": 0.24732693226045693,
+    "base_z_start_m": 0.276788126104972,
+    "base_z_min_m": 0.27623655122058005,
+    "base_z_end_m": 0.2767660266870655,
+    "max_foot_slip_m": 0.0037426763238226296,
+    "foot_rms_error_m": 0.003305230384251912
+   }
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "status": "success",
+   "reason": "",
+   "sway_m": 0.0646783638079142,
+   "metrics": {
+    "completion_s": 4.203999999999704,
+    "joint_rms_error_rad": 0.00695370364438544,
+    "joint_max_error_rad": 0.01703063671715699,
+    "jerk_rms_rad_s3": 5.2310965228325,
+    "jerk_ref_rms_rad_s3": 3.106727810751515,
+    "max_tilt_deg": 2.5547248225429486,
+    "max_tilt_est_deg": 2.5547248225403796,
+    "attitude_est_error_deg": 4.282130205979229e-12,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 18.791668669444054,
+    "peak_torque_frac": 0.2539149485975414,
+    "base_z_start_m": 0.27887637593288905,
+    "base_z_min_m": 0.2772860176085408,
+    "base_z_end_m": 0.2788450144168536,
+    "max_foot_slip_m": 0.0037151784310225657,
+    "foot_rms_error_m": 0.0033612979038189807
+   }
+  }
+ ],
+ "details": {
+  "feasibility": {
+   "nominal_worst": {
+    "joint_limit": -0.7852898663600751,
+    "joint_speed": 0.01802889085965417,
+    "reachable": 0.0,
+    "stance_slip": 4.2678194989416395e-08,
+    "touchdown": 0.0,
+    "self_collision": 0,
+    "body_ground": 0,
+    "com_margin": 0.07946157805745155,
+    "grf": 0.0009196147650792275,
+    "torque": 0.2140313909916119
+   },
+   "too_far": [
+    {
+     "check": "com_margin",
+     "value": 0.005632190742268944,
+     "t": 1.0
+    }
+   ]
+  },
+  "pause_resume": {
+   "status": "success",
+   "completion_s": 5.005999999999616
+  }
+ },
+ "command": "python tutorials/run.py SW01 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 30.3,
+ "load_avg_1min": 6.2,
+ "date": "2026-11-30"
+}

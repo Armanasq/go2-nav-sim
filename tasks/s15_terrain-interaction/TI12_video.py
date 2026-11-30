@@ -1,4 +1,4 @@
-"""TI12 demonstration video: held-out seed 1000 (the run is the same as in the task), camera on the left side so the foot meets the pad in
+"""TI12 demonstration video: seed 1000 (a seed of the first, failed held-out run, used here as a demonstration only), camera on the left side so the foot meets the pad in
 profile; a still is saved at the first frame with the pad 8 mm in. Run under the render lock:
 flock /tmp/go2_render.lock .venv-modules/bin/python tasks/s15_terrain-interaction/TI12_video.py  (MUJOCO_GL=glfw, DISPLAY set)."""
 import json

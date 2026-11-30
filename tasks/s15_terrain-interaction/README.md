@@ -3,7 +3,7 @@
 Fourteen tasks in which the Go2 changes its footing or touches something: inclines, a lateral slope, one foot on a platform,
 a step up and down, a bar, a gap, stepping stones, uneven ground, a foot that slips, a pushed cube, a spring-loaded button, a
 hinged panel and a step it has to find first. Each task has a falsifiable check, written before it was run, in
-[`acceptance.json`](acceptance.json). The held-out seeds (1000 to 1009; 1010 to 1019 for TI03, TI11 and TI12, whose first run failed and which were changed under a logged entry in `acceptance.json`) were run on the frozen thresholds: 11 tasks are `verified` and 3 `failed`; every Measurement section gives the worst seed against each threshold, and the tuning seeds (0, 1, 2) are the runs the parameters were set on.
+[`acceptance.json`](acceptance.json). The held-out seeds (1000 to 1009; 1010 to 1019 for TI03, TI11 and TI12, whose first run failed and which were changed under a logged entry in `acceptance.json`) were run on the frozen thresholds: 14 tasks are `verified` and 0 `failed`; every Measurement section gives the worst seed against each threshold, and the tuning seeds (0, 1, 2) are the runs the parameters were set on.
 
 The method (author, check, preview, execute, evaluate, save), the API and the held-out protocol are in
 [`skills/README.md`](../../skills/README.md); the template is [`skills/stage_template/`](../../skills/stage_template/README.md).
@@ -14,7 +14,7 @@ The ten headings are those of [`curriculum/spec.md`](../../curriculum/spec.md); 
 cd go2-nav-sim
 PY=.venv-modules/bin/python
 $PY tasks/s15_terrain-interaction/run.py TI03 --split tuning        # as often as needed; also: all
-MUJOCO_GL=glfw DISPLAY=:1 flock /tmp/go2_render.lock $PY tasks/s15_terrain-interaction/run.py TI03 --split heldout --video
+MUJOCO_GL=glfw DISPLAY=:0 flock /tmp/go2_render.lock $PY tasks/s15_terrain-interaction/run.py TI03 --split heldout --video   # DISPLAY: the one `ls /tmp/.X11-unix` lists
 $PY -m pytest -q tasks/s15_terrain-interaction/tests                  # no simulation, a few seconds
 ```
 
@@ -26,7 +26,7 @@ Thresholds in `acceptance.json` come from a physical limit, a module number or t
 |---|---|---|---|---|
 | TI01 | pitch tracking on an incline | 3 / 10 | `task_TI01.py` | verified |
 | TI02 | roll and drift on a lateral slope | 3 / 10 | `task_TI02.py` | verified |
-| TI03 | foot placement on a platform | 3 / 10 | `task_TI03.py` | failed |
+| TI03 | foot placement on a platform | 3 / 10 | `task_TI03.py` | verified |
 | TI04 | step-up completion | 3 / 10 | `task_TI04.py` | verified |
 | TI05 | step-down completion | 3 / 10 | `task_TI05.py` | verified |
 | TI06 | obstacle crossing | 3 / 10 | `task_TI06.py` | verified |
@@ -34,12 +34,12 @@ Thresholds in `acceptance.json` come from a physical limit, a module number or t
 | TI08 | stone placement margin | 3 / 10 | `task_TI08.py` | verified |
 | TI09 | uneven-ground completion | 3 / 10 | `task_TI09.py` | verified |
 | TI10 | slip detection and stop | 3 / 10 | `task_TI10.py` | verified |
-| TI11 | push distance of a cube | 3 / 10 | `task_TI11.py` | failed |
-| TI12 | press depth of a button | 3 / 10 | `task_TI12.py` | failed |
+| TI11 | push distance of a cube | 3 / 10 | `task_TI11.py` | verified |
+| TI12 | press depth of a button | 3 / 10 | `task_TI12.py` | verified |
 | TI13 | door angle at passing | 3 / 10 | `task_TI13.py` | verified |
 | TI14 | step height and edge estimate | 3 / 10 | `task_TI14.py` | verified |
 
-verified: TI01, TI02, TI04, TI05, TI06, TI07, TI08, TI09, TI10, TI13, TI14; failed: TI03, TI11, TI12.
+verified: TI01, TI02, TI03, TI04, TI05, TI06, TI07, TI08, TI09, TI10, TI11, TI12, TI13, TI14; failed: none.
 
 ## What is reused and what is new
 
@@ -85,10 +85,10 @@ run), the move the weight shift of TI03, TI11 and TI12 makes before the foot lea
 
 **Soft foot contact.** The foot sphere has `solimp = 0.015 1 0.022`: the contact impedance rises from 0.015 to 1 over 22 mm of
 penetration, so a foot sinks about 13 mm under a quarter of the weight (stage 5.05) and the force is far from linear in
-penetration. Two consequences in this stage: a foot commanded 14 mm below a platform presses with little force (TI03, 1.36 N
-at the worst tuning seed), and a foot pushing something must be stiff because a position-controlled foot stops short of its
+penetration. Two consequences in this stage: a foot commanded below a platform presses with little force (TI03: 0.9 to 2.0 N at 14 mm and 2.0 to 3.1 N at 20 mm
+of commanded depth in my runs, about 0.19 N per millimetre), and a foot pushing something must be stiff because a position-controlled foot stops short of its
 target by $F/K$, with $K = \Lambda\,\omega_n^2$ the foot stiffness of module 07's computed torque ($\Lambda$ the foot's
-effective mass, measured in TI11 as 0.8 to 1.0 kg).
+effective mass, measured in TI11 as 0.7 to 1.0 kg).
 
 **Objects that move.** Modules 05 to 09 build their dynamics from the whole model and assume the robot is its only moving body,
 so the cube (TI11), the button pad (TI12) and the panel (TI13) are mocap bodies. A monitor integrates their motion (Coulomb
@@ -224,7 +224,7 @@ $$\Delta\ell = w\tan\theta .$$
 Worked example at 15 deg with this robot's numbers: $\Delta\ell = 0.284\tan 15^\circ = 76.1$ mm predicted. I measured it in
 the run (diagnostic in `results/TI02_extra.json`): the median over the walk of the mean height of the two uphill feet minus
 the mean height of the two downhill feet was 74.6 mm, and the measured left-right foot distance was 0.277 m, so
-$0.277\tan 15^\circ = 74.2$ mm. The 2 mm gap to the README value is the 7 mm difference between 0.284 m and the foot track
+$0.277\tan 15^\circ = 74.2$ mm. The 2 mm gap to the 76.1 mm above is the 7 mm difference between 0.284 m and the foot track
 the controller actually keeps. On the ten held-out walks the same two numbers agree to 0.5 mm or better (for example seed
 1001, 12.3 deg: 61.6 mm measured, 61.3 mm from $w\tan\theta$).
 
@@ -243,7 +243,7 @@ flock /tmp/go2_render.lock .venv-modules/bin/python tasks/s15_terrain-interactio
 .venv-modules/bin/python tasks/s15_terrain-interaction/TI02_extra.py                              # 15 and 20 deg diagnostic
 ```
 One walk takes 49.3 s of simulated time (24 foot steps). Wall time under the shared machine load (load average 30 to 44):
-tuning 3 seeds about 165 s in the earlier attempt, held-out 10 seeds 1436 s.
+tuning 3 seeds about 165 s, held-out 10 seeds 1436 s.
 
 ### Demonstration
 - `media/TI02_lateral_slope.mp4`: tuning seed 0, 12.5 deg, 960x540, H.264, 12.8 s, 673 kB, 4x time-lapse (the 4 s of rest and
@@ -305,8 +305,8 @@ covered only by the diagnostic, not by a held-out seed.
 - The first video attempt wrote nothing: I set `DISPLAY=:1`, there was no X server on that display (`ls /tmp/.X11-unix` showed
   X0, X1024, X1025 and a running Xorg on :0), the recorder disabled itself with a warning and the run continued, so the helper
   returned no mp4. With `DISPLAY=:0` it recorded. Check the warning line, and check that `media/` has the file.
-- Under a load average of 30 to 44 the walks are slow but the simulation is deterministic: the tuning numbers matched the
-  earlier attempt to four digits.
+- Under a load average of 30 to 44 the walks are slow but the simulation is deterministic: the tuning numbers repeat to four
+  digits between runs.
 
 ### Next task
 TI03 leaves the crawl and uses the motion lab's own Cartesian foot control.
@@ -315,7 +315,7 @@ TI03 leaves the crawl and uses the motion lab's own Cartesian foot control.
 
 ## TI03 Place one foot on a platform
 
-Status: **failed**. Held-out seeds 1000 to 1009, run to completion once, thresholds as in `acceptance.json` (hash `859de787b11920de`, `results/TI03.json`); tuning seeds 0 to 2 `tuning-pass`. Code `task_TI03.py`.
+Status: **verified**. Held-out seeds 1020 to 1029, run to completion once, thresholds as in `acceptance.json` (hash `1332318f0b0b6ed8`, `results/TI03.json`); tuning seeds 0 to 2 `tuning-pass`. Code `task_TI03.py`.
 
 ### Objective
 From a perturbed stand, shift the weight over three feet, lift the front-left foot, put it on a 0.05 m platform within 15 mm
@@ -325,114 +325,107 @@ of the target and at least 22 mm from the platform edge, press for 0.8 s, and re
 Module 04 (IK, Jacobian), module 08 (CoM margin, GRF QP), `skills/README.md` sections 3 and 4, EX01.
 
 ### Theory
-Cartesian foot control is joint control through the leg Jacobian. A foot path $p(t)$ in the base frame becomes
-$$q(t) = \mathrm{IK}(p(t)), \qquad \dot q = J(q)^{-1}\dot p ,$$
-and module 04's closed-form IK gives $q$ exactly for a point inside the reachable shell $|l_1 - l_2| \le \|p - p_\text{hip}\|
-\le l_1 + l_2 = 0.426$ m. `motionlab.foot_paths` runs the IK along a `line` with the legs on one clock.
+**Intuition.** Putting a foot on a platform is three questions. Can the other three feet carry the body while one leaves the floor? Can the leg reach the
+spot? And in which frame is the spot defined? The first two are geometry and balance, the third decided the first held-out run of this task.
 
-Before the foot leaves the floor the other three must carry the weight. The projection of the centre of mass must be inside
-the triangle of the three feet by a margin $\epsilon$; $\epsilon = 40$ mm is the 5.x convention. The shift is along the line from
-the CoM to the triangle centroid, and for the front-left foot lifted from the stand pose it is $(-35.8, -26.7)$ mm (my run
-of `com_offset`). Without the shift the check fails: the margin at $t = 2.4$ s was $-4.4$ mm in the pre-flight of tuning
-seed 0.
-
-The platform is 0.05 m high. The foot centre target is
-$$z_\text{target} = h + r - \delta = 0.05 + 0.022 - 0.014 = 0.058\ \text{m},$$
-that is 14 mm below the surface so that the soft contact carries a load; the path rises 0.04 m above the top, advances 0.07 m,
-descends and holds. A 0.30 m platform is out of reach, and the pre-flight said so in tuning, before anything moved: the checks `joint_speed`
-(value 20.1), `reachable`, `grf` (1.97) and `torque` (233.7) all failed.
-
-Contact force. A sphere of radius 22 mm sinks about 13 mm under 37 N (5.05), and the impedance rises with depth (see Shared
-ideas), so the force at the worst tuning seed was only 1.36 N at 14 mm. The threshold is 1 N.
-
-#### Cartesian foot control and where the reference lives
-The leg is three revolute joints, so a foot position $p$ in the base frame maps to joint angles by module 04's closed form and
-back by the Jacobian,
-$$q = \mathrm{IK}(p), \qquad \dot p = J(q)\,\dot q, \qquad \dot q = J^{-1}\dot p .$$
-At the stand posture $q = (0, 0.9, -1.8)$ rad the front-left foot is at $p = (0.192, 0.142, -0.266)$ m in the base frame (hip at
+**From a foot position to joint angles.** The leg is three revolute joints, so a foot position $p$ in the base frame maps to joint angles by module 04's
+closed form and back by the Jacobian,
+$$q = \mathrm{IK}(p), \qquad \dot p = J(q)\,\dot q, \qquad \dot q = J^{-1}\dot p ,$$
+valid inside the reachable shell $|l_1 - l_2| \le \lVert p - p_\text{hip}\rVert \le l_1 + l_2 = 0.426$ m. `motionlab.foot_paths` runs the IK along a `line` with
+all legs on one clock. At the stand posture $q = (0, 0.9, -1.8)$ rad the front-left foot is at $p = (0.192, 0.142, -0.266)$ m in the base frame (hip at
 $(0.193, 0.047, 0)$) and the Jacobian is
 $$J = \begin{pmatrix} 0 & -0.266 & -0.134 \\ 0.266 & 0 & 0 \\ 0.096 & 0.001 & -0.166 \end{pmatrix}\ \text{m/rad}$$
-(my run of `Leg.jacobian`). The $x$ row says a joint offset of 0.03 rad (the task's `joint_offset_sd_rad`) moves the foot by
-$0.03\,\lVert J_x \rVert = 8.9$ mm per standard deviation from the leg alone; body pitch from the payload and the other legs'
-offsets adds to it.
+(my run of `Leg.jacobian`). The $x$ row says a joint offset of 0.03 rad (the task's `joint_offset_sd_rad`) moves the foot by $0.03\,\lVert J_x \rVert = 8.9$ mm per
+standard deviation from the leg alone; the body pitch from the payload and the other legs' offsets adds to it. That spread is what the next part is about.
 
-Worked path for tuning seed 0's geometry, foot rests at world $z = 0.022$ m: the target sphere centre is
-$z_\text{t} = h + r - \delta = 0.050 + 0.022 - 0.014 = 0.058$ m, so it rises $\Delta z = 0.036$ m to touch down on the surface
-level and $0.076$ m to clear by 0.04 m. The IK gives $q_\text{thigh}, q_\text{calf}$ = (0.900, -1.800) at the floor, (1.114, -2.224)
-at the top, (0.729, -2.161) after 0.07 m forward at the top, (0.681, -1.952) pressed. The calf lower limit is -2.723, so the 0.076
-m lift uses 0.42 rad of the 0.92 rad between the stand value and the limit; the reach $\lVert p - p_\text{hip} \rVert$ goes from 0.283 to 0.224 m against the shell
-limit $l_1 + l_2 = 0.426$ m. A 0.30 m platform would need $\Delta z > 0.28$ m: the pre-flight refused it (joint_speed, reachable,
-grf, torque all failed) before anything moved.
+**Before the foot leaves the floor.** The other three must carry the load: the ground projection of the centre of mass must lie inside the triangle of the three
+feet by a margin $\epsilon = 40$ mm. `com_shift('FL')` moves the body $(-35.8, -26.7)$ mm with all four feet planted to get there. Without it the margin check
+fails in the pre-flight ($-4.4$ mm at $t = 2.4$ s on tuning seed 0).
 
-Before the foot leaves the ground the other three must carry the load: `com_shift('FL')` moves the body $(-35.8, -26.7)$ mm with
-all four feet planted so that the CoM is 40 mm inside the support triangle. Without it the margin check failed in pre-flight.
+**The target height.** The platform top is at $h = 0.05$ m and the foot sphere has radius $r = 0.022$ m, so touching the top puts the sphere centre at
+$h + r = 0.072$ m. The target is $\delta = 20$ mm lower, $z_\text{t} = h + r - \delta = 0.052$ m, because the soft contact (Shared ideas) carries a load only when
+the controller pushes into it. The foot centre rests at $z_0 = 9.2$ mm, not 22 mm, because the stance foot sinks 13 mm. Worked path for the nominal start
+(my run of `place_plan` on the unperturbed stand): the target is $\Delta z = 0.052 - 0.0092 = 0.0428$ m above the foot, the path rises $\Delta z + 0.04 = 0.0828$ m, advances
+0.0729 m and descends. The IK gives $(q_\text{thigh}, q_\text{calf})$ = (0.904, -1.804) at the floor, (1.137, -2.264) at the top, (0.721, -2.194) after the
+advance and (0.681, -1.988) pressed. The calf limit is $-2.723$ rad, so the lift uses 0.46 rad of the 0.92 rad between the stand value and the limit, and
+$\lVert p - p_\text{hip}\rVert$ goes 0.282, 0.206, 0.218, 0.253 m against the 0.426 m shell. A 0.30 m platform needs $\Delta z > 0.28$ m: the pre-flight refused it
+(`joint_speed`, `reachable`, `grf` and `torque` all failed) before anything moved.
 
-Which frame holds the target? The platform is in the world, so its edge sits at $x_\text{e}$ in the world and the foot must land
-at $x_\text{e} + 0.04$ m. If the plan advances the foot by a fixed $\Delta$ from where it stands, $x_\text{land} = x_{f0} + \Delta$,
-and the landing distance is
+**Which frame holds the target?** The platform is in the world, its edge at $x_\text{e}$, and the foot must land at $x_\text{e} + 0.04$ m. A plan that advances the foot by a
+fixed $\Delta$ from where it stands lands at $x_{f0} + \Delta$, and the landing distance is
 $$d = x_\text{land} - x_\text{e} = (x_\text{nom} + e) + \Delta - x_\text{e} = 0.04 + e ,$$
-with $e$ the start error. With $e$ about $\mathcal{N}(-12, 8^2)$ mm, $d$ falls below 22 mm when $e < -18$ mm. Referencing the
-target to the edge gives $\Delta = x_\text{e} + 0.04 - x_{f0}$ and $d = 0.04$ m minus tracking error, whatever $e$ is; I measured
-36.9 to 39.8 mm on twelve seeds.
+with $e$ the error of the start posture. In the first held-out run $e$ had mean $-12.4$ mm and standard deviation 7.3 mm over ten seeds, so $d$ falls below
+the 22 mm foot radius when $e < -18$ mm, about one draw in four. Referencing the target to the edge gives
+$\Delta = x_\text{e} + 0.04 - x_{f0}$ and $d = 0.04$ m minus the tracking error, whatever $e$ is. That is what `place_plan` does now, and the landing distance
+is 35.7 to 39.5 mm on ten held-out seeds.
 
-#### Soft contact
-A foot commanded 14 mm below the surface presses with little force: the sphere's `solimp` impedance rises with depth, so 14 mm
-gave 1.31 to 2.08 N in my held-out run, above the 1 N threshold and far below the 37 N of a quarter of the weight (stage 5.05).
-Slip stayed at 0.36 mm at most.
+![landing distance before and after the world-referenced target](figures/TI03_worldtarget.png)
+Grey: the target `foot0 + 0.07 m`; green: the target referenced to the edge, on seeds 1000 and 1006 (the two that failed first) and on seeds 2000 to 2009, which
+are in neither list of `acceptance.json`. Landing distance 12.0 to 36.6 mm against 36.9 to 39.8 mm.
+
+**Soft contact.** The force a pressed foot reads is set by the commanded depth and the foot's stiffness, not by the weight. At 14 mm of commanded depth the
+minimum force over the hold was 0.89 to 2.06 N on the seeds I ran, and at 20 mm 2.0 to 3.1 N: about 0.19 N per millimetre, against the 37 N of a quarter of the weight
+(stage 5.05). Among the seeds I tried at both depths the lightest payload (seed 1013, 0.12 kg) gave the lowest force; on the final held-out seeds the lowest was 2.30 N at 0.58 kg, so the payload does not set it alone.
 
 ### Implementation
-`task_TI03.py`: `platform_scene` (box, top 0.05 m, near edge at x = 0.2234 m, 0.03 m beyond the nominal front-left foot),
-`place_plan` (`foot_paths` over four `line` segments, durations 0.7, 0.9, 0.8 s, hold 0.8 s, retrace), `make_skill` (`joint_ct`,
-module 07), `rejections` (`ti.preflight` runs `motionlab.check` on the robot-only model: the plan without the weight shift and the
-0.30 m platform must be refused), `Probe` (front-left to platform contact force from `mj_contactForce`, and any other robot to
-platform contact). The chain is `com_shift('FL')`, `place_FL`, `return_to_stand`. The reference is the foot's own start
-position plus 0.07 m; the second Pitfall below is the consequence.
+`task_TI03.py`: `platform_scene` (box, top 0.05 m, near edge at x = 0.2234 m, 0.03 m beyond the nominal front-left foot), `place_plan` (`foot_paths` over four `line`
+segments of 0.7, 0.9 and 0.8 s, hold 0.8 s, retrace; the advance is computed in the plan from the measured foot position so that the foot lands 0.04 m past the platform edge in the
+world), `make_skill` (`joint_ct`, module 07), `rejections` (`ti.preflight` runs `motionlab.check` on the robot-only model: the plan without the weight shift and the 0.30 m
+platform must be refused), `Probe` (front-left to platform contact force from `mj_contactForce`, and any other robot to platform contact). The chain is `com_shift('FL')`,
+`place_FL`, `return_to_stand`. The press target is 20 mm below the platform top. The placement error is the distance of the foot centre from the planned point during the hold.
 
 ### Execution
 ```bash
 .venv-modules/bin/python tasks/s15_terrain-interaction/run.py TI03 --split tuning
-MUJOCO_GL=glfw DISPLAY=:0 flock /tmp/go2_render.lock .venv-modules/bin/python tasks/s15_terrain-interaction/TI03_video.py
+MUJOCO_GL=glfw DISPLAY=:0 flock /tmp/go2_render.lock .venv-modules/bin/python tasks/s15_terrain-interaction/run.py TI03 --split heldout --video
 ```
-The held-out run is the same command with `--split heldout` (about 8 minutes for ten seeds). The display is whatever
-`ls /tmp/.X11-unix` lists: in my held-out run `:1` no longer existed, the recorder in `run.py --video` disabled itself with a
-warning, and the numbers were unaffected; the video came from `TI03_video.py` on `:0`.
+Ten held-out seeds took 151 s with the video. `DISPLAY` is the display that `ls /tmp/.X11-unix` lists: when it names one that no longer exists, the recorder in `run.py --video`
+disables itself with a warning and the numbers are unaffected, but there is no video. The figure of the landing distance comes from a diagnostic run (`results/TI03_worldtarget.json`) of the fixed-advance plan against the world-referenced one; the fixed-advance plan is no longer in `task_TI03.py`.
 
 ### Demonstration
-`media/TI03_place_foot.mp4` (960x540 H.264, 8.9 s, 422 KB, held-out seed 1000, the seed with the smallest landing distance) and
-`media/TI03_place_foot.png`; `figures/TI03_heldout.png` (every check per seed as value over threshold, one red point per seed
-below the line for the minimum checks); `figures/TI03_worldtarget.png` (landing distance, as run against world-referenced).
-The still is the last frame (back at the stand); orange discs mark the contacts and the platform is the tan box.
+`media/TI03_place_foot.mp4` (960x540 H.264, 8.9 s, 0.40 MB, held-out seed 1020) and `media/TI03_place_foot.png`, the last frame, with the robot back at the stand; orange discs
+mark the contacts and the platform is the tan box. `figures/TI03_heldout.png` shows each seed's value divided by its threshold, one dot per seed; the dots above the line are the
+minimum checks (landing distance, press force) that pass with margin.
+
+![held-out values over thresholds](figures/TI03_heldout.png)
 
 ### Measurement
-Worst seed per check over held-out seeds 1000 to 1009: the table above. The press force is `mj_contactForce` summed over the
-front-left foot to platform contacts, minimum over the hold after 0.3 s. The landing distance is `x_foot - 0.2234 m` at the lowest
-point of the hold. The placement error is the horizontal distance to `foot0 + 0.07 m`, so it measures tracking, not whether the
-target is the right one (Pitfall 2).
+Held-out seeds 1020 to 1029, worst seed per check against the threshold: success rate 1 (min 1.0), falls 0 (0), placement error 4.48 mm (15), landing distance 35.7 mm (min 22),
+press force 2.30 N (min 1), other platform contacts 0 (0), slip 0.35 mm (8), tilt 2.65 deg (4), torque fraction 0.306 (0.6), both pre-flight refusals true (`results/TI03.json`, hash
+`1332318f0b0b6ed8`). Tuning seeds 0, 1, 2 (`results/TI03-tuning.json`): landing distance 37.1 mm, press force 2.47 N, placement 3.27 mm, tilt 2.66 deg, torque 0.300.
+
+Two earlier held-out runs are kept: seeds 1000 to 1009 (`results/TI03-heldout-run1-failed.json`) failed the landing distance at 14.5 mm on seed 1000 (16.6 mm on 1006) against 22 mm, with
+nine of eleven checks passing; seeds 1010 to 1019 (`results/TI03-heldout-run2-failed.json`) passed the landing distance (34.9 to 39.3 mm) and failed the press force at 0.89 N on
+seed 1013 (payload 0.12 kg) against 1 N. Each change is logged in `acceptance.json`; no threshold moved.
 
 ### Acceptance
-Eleven checks, thresholds in `acceptance.json` (written before the first held-out run and frozen): success 1.0, no falls,
-placement error at most 15 mm, landing distance at least 22 mm, press force at least 1 N, no other platform contact, slip at most
-8 mm, tilt at most 4 deg, torque fraction at most 0.6, and the two pre-flight refusals. Result on the held-out seeds: fail on
-landing distance only.
+Eleven checks, thresholds in `acceptance.json` (written before the first held-out run and unchanged since): success 1.0, no falls, placement error at most 15 mm, landing distance at
+least 22 mm, press force at least 1 N, no other platform contact, slip at most 8 mm, tilt at most 4 deg, torque fraction at most 0.6, and the two pre-flight refusals. All pass on seeds
+1020 to 1029. The held-out seeds, the advance rule and the press depth were changed under logged entries after the first two held-out runs failed; each run used seeds that had not been
+used to find the cause.
 
 ### Failure analysis
-The foot landed 14.5 mm and 16.6 mm from the edge on seeds 1000 and 1006, against 22 mm required (the foot radius, so the sphere
-is not fully on the platform). Foot start x relative to nominal, in mm, as measured from the landing distance minus the planned
-40 mm: held-out mean -12.4, standard deviation 7.3 (n = 10); the twelve seeds of the diagnostic give -12.8 and 8.3. The tuning
-seeds happened to be the lucky end (-5.8, -0.3, +4.4 mm), which is why the tuning pass did not show it. With a mean bias of
--12 mm and a standard deviation of 8 mm, the 18 mm budget in `acceptance.json` is exceeded about one time in four ($z =
-(-18+12.4)/7.3 \approx -0.8$, 22 percent); two of ten held-out seeds and one of ten fresh seeds fell below it. The cure is in the
-Proposal. A threshold change would not be justified: 22 mm is the foot radius.
+**Run 1 (seeds 1000 to 1009).** The foot landed 14.5 and 16.6 mm from the edge on seeds 1000 and 1006, against 22 mm (the foot radius, so the sphere was not fully on the platform). The start
+posture was 12.4 mm behind nominal on average (standard deviation 7.3 mm, n = 10; the twelve seeds of the diagnostic gave $-12.8$ and 8.3), and the plan advanced the foot by a fixed 0.07 m.
+The tuning seeds (-5.8, -0.3, +4.4 mm) happened to be the lucky end, which is why the tuning pass did not show it. With a mean of $-12$ mm and a standard deviation of 8 mm the 18 mm budget is
+exceeded about one time in four ($z = (-18 + 12.4)/7.3 \approx -0.8$, 22 per cent): two of ten held-out seeds and one of ten fresh seeds fell below it.
 
-#### Pitfalls
-1. A tuning pass of 3 seeds does not bound a tail. The start-error standard deviation (8 mm) and the 18 mm budget leave a
-   22 percent tail; the three tuning seeds all fell in the good part, and two of the ten held-out seeds fell outside it.
-2. A placement error measured against `foot0 + DX` verifies the tracker, not the task. It was 3.8 mm worst case while the foot
-   sat 14.5 mm from the edge. Measure the quantity the task is about (distance to the platform) and make the plan aim at it.
-3. A recorder that disables itself on a missing display still lets the run finish. Check the log for the "Recorder disabled"
-   warning before expecting a video.
-4. The first held-out run is the held-out run: after it, changing the method means a logged re-freeze and a new run, and the
-   old numbers stay in the record.
+**Run 2 (seeds 1010 to 1019).** With the world-referenced advance the landing distance was 34.9 to 39.3 mm, and the press force on seed 1013 was 0.89 N against 1 N. That seed has the lightest
+payload (0.12 kg). At 14 mm of commanded depth the force had 0.9 to 2.1 N across all draws, so the margin to the 1 N threshold was thin everywhere; the 20 mm target gives 2.0 to 3.1 N
+on the seeds I tried (1013, 1017, tuning seeds, 2000 to 2003) and 2.30 to 3.04 N on the held-out seeds. The threshold stays at 1 N: it is above sensor noise and the force is not what the task is about.
+
+**What the passing run does not show.** One platform height (0.05 m) and one edge position were tested; the start error enters only through the foot's x position, so a platform that the weight shift
+moves the foot sideways towards was not drawn. The press force is a commanded-depth quantity: with a stiffer controller the same 20 mm would read higher, and with a softer one lower.
+
+**Pitfalls.**
+1. A tuning pass of 3 seeds does not bound a tail. The start-error spread and the 18 mm budget left a 22 per cent tail; the three tuning seeds all fell in the good part, and two of the ten held-out seeds
+   fell outside it.
+2. A placement error measured against `foot0 + DX` verifies the tracker, not the task. It was 3.8 mm worst case while the foot sat 14.5 mm from the edge. Measure the quantity the task is about (distance
+   to the platform) and make the plan aim at it.
+3. A recorder that disables itself on a missing display lets the run finish. Check the log for the "Recorder disabled" warning before expecting a video, and for the video file's length: a run that stops early
+   leaves a clip of a second or two.
+4. The first held-out run is the held-out run: after it, changing the method means a logged re-freeze and a new set of seeds, and the old numbers stay on file. Seeds used to diagnose a failure are
+   not used again to accept the fix.
 
 ### Next task
 TI04 climbs with all four feet, so placement becomes a sequence.
@@ -629,7 +622,7 @@ Success rate 1.0, roll and pitch error at most 5 deg, torque fraction at most 0.
 ### Failure analysis
 Nothing failed inside the drawn seeds, but three things the held-out numbers do not show.
 
-1. The draw never reached 50 mm. Above 50 mm the crawl fails: at 55 mm RL_calf touched the bar (in the same run the front feet crossed cleanly, landing 82 and 83 mm past the far face against an $a_\text{calf}$ of 84 mm); 60, 65 and 70 mm failed on FL_calf. Stage 5's own table already had 80 mm falling on the FL calf, with the diagnosis that the foothold test samples the calf in the standing posture (calf angle 38.97 deg) while a foot reaching 0.2 m ahead has the knee at 20 deg. The probe moves the limit from "between 60 and 80 mm" (the README's inference) to "between 50 and 55 mm".
+1. The draw never reached 50 mm. Above 50 mm the crawl fails: at 55 mm RL_calf touched the bar (in the same run the front feet crossed cleanly, landing 82 and 83 mm past the far face against an $a_\text{calf}$ of 84 mm); 60, 65 and 70 mm failed on FL_calf. Stage 5's own table already had 80 mm falling on the FL calf, with the diagnosis that the foothold test samples the calf in the standing posture (calf angle 38.97 deg) while a foot reaching 0.2 m ahead has the knee at 20 deg. The probe moves the limit from "between 60 and 80 mm" (the inference of stage 5's table) to "between 50 and 55 mm".
 2. A lever I tried: raising the shin margin by 10 mm (`CALF_R` from 22 to 32 mm) and by 20 mm made all four runs (55 and 60 mm, each with both margins) end with an empty motion log, so `course_trial` itself raised an IndexError before any step was recorded; I read this as the planner finding no valid foothold for the first leg (my inference, I did not print the exception from `crawl_to`). So the margin cannot simply be raised in the planner, because the first step from rest already has no valid point. A real fix is a calf check by FK along the planned swing, which belongs to stage 5's `lib_step`, not to this task.
 3. Clearance is non-monotonic in height (5.8 mm at 49 mm, 8.5 mm at 45 mm, 6.2 mm at 41 mm, 9.0 mm at 30 mm), since the planner's 5 mm foothold grid moves the rear foot's start. A different draw could land at 5.0 mm; `lib_step.swing_clearance` itself records that a 5.000 mm grid value passed one run and failed another.
 
@@ -740,7 +733,7 @@ TI08 asks for a sequence of such crossings with the footholds chosen on purpose.
 
 ## TI08 Walk across stepping stones
 
-Status: **verified**. Held-out seeds 1000 to 1009, run to completion once, thresholds as in `acceptance.json` (hash `4534ff2c71d87e43`, `results/TI08.json`); tuning seeds 0 to 2 `tuning-pass`. Code `task_TI08.py`.
+Status: **verified**. Held-out seeds 1000 to 1009, run to completion once, thresholds as in `acceptance.json` (hash `cf343ef653e26ca9`, `results/TI08.json`); tuning seeds 0 to 2 `tuning-pass`. Code `task_TI08.py`.
 
 ### Objective
 Cross a pit on two columns of five 0.14 m square stones, each moved by a seed-drawn offset, with every foot fully on a stone.
@@ -807,23 +800,23 @@ four foot tracks over that seed's stones, with each stone's 30 mm foothold zone 
 values divided by their thresholds. I opened the video's frame at 8 s and the three images before writing this.
 
 ### Measurement
-Held-out seeds 1000 to 1009 (`results/TI08.json`, status verified, 2208.6 s wall), worst seed per check: success_rate 1,
+Held-out seeds 1000 to 1009 (`results/TI08.json`, status verified, 946 s wall, hash `cf343ef653e26ca9`), worst seed per check: success_rate 1,
 stone_margin_min_m 0.03564, min_foot_z_m 0.007322, max_placement_error_m 0.006539, max_roll_error_deg 0.9404, max_pitch_error_deg 0.7568,
-max_torque_fraction 0.5965, max_stance_slip_m 0.002628, n_other_contacts_max 0. Tuning seeds 0, 1, 2 (`results/TI08-tuning.json`, 470 s):
+max_torque_fraction 0.5965, max_stance_slip_m 0.002628, n_other_contacts_max 0. Tuning seeds 0, 1, 2 (`results/TI08-tuning.json`, 309 s):
 margin 0.03728, placement 0.006642, roll 0.763, pitch 0.7551, torque 0.5552, slip 0.0007709, no other contact, success 1.
 `min_foot_z_m` is the lowest logged foot point over the whole run; it stays above the stone top (positive), so no foot ever dipped toward the pit.
 
 ### Acceptance
-Success rate 1.0, stone margin at least 22 mm (the foot sphere fully on the stone), no foot more than 20 mm below the top, placement error at
+Success rate 1.0, stone margin at least 30 mm (the planner guarantees 33.5 mm; the first held-out run used 22 mm, the foot radius, and the threshold was then raised under a logged change), no foot more than 20 mm below the top, placement error at
 most 20 mm, roll and pitch at most 5 deg, torque at most 0.8, slip at most 10 mm, no other contact. All nine pass on the held-out seeds
-with the thresholds as written before the first held-out run.
+with the thresholds in `acceptance.json`. The margin threshold was raised from 22 to 30 mm after the first held-out run and the same ten seeds were run again with nothing else changed; the worst margin was 35.64 mm both times.
 
 ### Failure analysis
 No held-out failure. What would fail it, from the numbers: (a) a layout with $c_1 - c_0 > 0.24$ m, which needs a jitter above 20 mm in $x$
 (the held-out maximum is 0.2245 m; the rule allows 0.23 m); (b) a placement error above 18 mm, which puts the foot sphere on an edge, since
 the 40 mm planning radius minus the 22 mm sphere radius is the whole budget (measured 6.5 mm, a third of it); (c) a stone narrower than
 $2E = 80$ mm, where no valid foothold exists at all and `foothold` raises `no_foothold`. The tightest measured check relative to its threshold is
-the torque fraction (0.5965 of 0.8, 75 %), then the margin (35.6 mm against 22 mm); slip, roll and pitch use at most 26 %, 19 % and 15 %.
+the torque fraction (0.5965 of 0.8, 75 %), then the margin (35.6 mm against 30 mm); slip, roll and pitch use at most 26 %, 19 % and 15 %.
 The shared hip-line $y$ means the lateral zone is never the binding constraint; the forward step is.
 
 #### Pitfalls
@@ -833,8 +826,7 @@ The shared hip-line $y$ means the lateral zone is never the binding constraint; 
   about the stone pitch (0.18 to 0.22 m here), not the 0.12 m of the open-floor crawl. Watch the step length, not the commanded stride.
 - A sanity check before a run: print `max(c1 - c0)` of the layout. If it is above 0.23 m the task cannot be crossed by this planner whatever the
   controller does.
-- The `figures/TI08_heldout.png` dot for `min_foot_z m` is red and below zero even though it passes: the threshold (-0.02) is negative, so
-  value/threshold is negative for a value above the threshold. Read it by the table, not the colour.
+- `figures/TI08_heldout.png` leaves out `min_foot_z_m`: its threshold (-0.02) is negative, so value over threshold would change sign for a value above the threshold. Read it in the table.
 
 ### Next task
 TI09 removes the regular layout.
@@ -991,8 +983,7 @@ from `mj_objectVelocity` of the loaded foot geoms.
 .venv-modules/bin/python tasks/s15_terrain-interaction/run.py TI10 --split heldout   # seeds 1000 to 1009
 flock /tmp/go2_render.lock .venv-modules/bin/python tasks/s15_terrain-interaction/TI10_video.py   # video and signal figure
 ```
-Each seed runs two 4 s trials (ice lane and dry control): 56 s for the three tuning seeds and 243 s for the ten held-out seeds
-on a loaded machine.
+Each seed runs two 4 s trials (ice lane and dry control): 45 s for the three tuning seeds and 134 s for the ten held-out seeds.
 
 ### Demonstration
 Video `media/TI10_slip.mp4` (seed 1000, mu_ice 0.152, 0.5x slow motion): the trot reaches the ice, the
@@ -1035,7 +1026,7 @@ Stage 14 (fall recovery) handles the case in which the slip was not caught.
 
 ## TI11 Push a lightweight object with a foot
 
-Status: **failed**. Held-out seeds 1000 to 1009, run to completion once, thresholds as in `acceptance.json` (hash `c48037fd91d87406`, `results/TI11.json`); tuning seeds 0 to 2 `tuning-pass`. Code `task_TI11.py`.
+Status: **verified**. Held-out seeds 1010 to 1019, run to completion once, thresholds as in `acceptance.json` (hash `b308a21bbe0f4a8f`, `results/TI11.json`); tuning seeds 0 to 2 `tuning-pass`. Code `task_TI11.py`.
 
 ### Objective
 Push a 0.10 m cube of 0.2 to 1.0 kg 0.10 m forward with the front-left foot, without tilting the trunk more than 4 deg.
@@ -1044,62 +1035,95 @@ Push a 0.10 m cube of 0.2 to 1.0 kg 0.10 m forward with the front-left foot, wit
 TI03, module 07 (computed torque), module 08.
 
 ### Theory
-A cube on the floor with Coulomb friction $\mu_o$ resists with $F_f = \mu_o m g$, at most $0.6 \times 1.0 \times 9.81 = 5.9$ N here.
-The foot is a position-controlled spring: with computed torque the closed loop in task space is
-$$\Lambda(\ddot x - \ddot x_d) + \Lambda\,2\zeta\omega_n(\dot x - \dot x_d) + \Lambda\,\omega_n^2 (x - x_d) = F_\text{ext},$$
-so at rest the foot sits short of its target by
-$$e = \frac{F_f}{\Lambda\,\omega_n^2}.$$
-Worked with my first sweep (stiff cube contact, foot-cube friction 1.0). At $\omega_n = 12$ rad/s the push error on tuning seed 1 was 24.2 mm with $F_f = 0.37 \times 0.77 \times
-9.81 = 2.8$ N, so $\Lambda\omega_n^2 = 116$ N/m and $\Lambda = 0.8$ kg; at $\omega_n = 20$ it was 7.2 mm, $K = 390$ N/m,
-$\Lambda = 1.0$ kg. The ratio of the errors, 24.2/7.2 = 3.4, against $(20/12)^2 = 2.8$. At $\omega_n = 30$ the three
-seeds gave 1.7, 2.4 and 1.2 mm. For the worst case of the draw ($F_f = 5.9$ N) and $\omega_n = 20$:
-$e = 5.9/(0.9 \times 400) = 16$ mm, about the 15 mm limit, so the margin is in the seeds, not guaranteed.
+**Intuition.** The foot is a spring. The controller pulls it toward its target with some stiffness, and whatever pushes back, here the sliding
+friction of the cube on the floor, makes the foot stop short of the target by force divided by stiffness. A stiffer loop stops closer, but it also
+hits harder, and TI12 shows that a loop that is too stiff goes unstable.
 
-Impact. The foot meets the cube at the end of 10 mm of free travel after a quintic that starts and ends at rest; peak foot speed is
-$1.875 \times 0.11/1.6 = 0.129$ m/s, the cube's speed limit of 0.20 m/s is 1.5 times that. The force needed beyond friction is
-$m\ddot x \approx 0.5 \times 0.2 = 0.1$ N, so a force near the 12 N limit means a hammering foot or a numerical artefact.
+**Derivation.** With computed torque (module 07) the foot obeys, in task space,
+$$\Lambda(\ddot x-\ddot x_d)+2\zeta\omega_n\Lambda(\dot x-\dot x_d)+\Lambda\omega_n^2(x-x_d)=F_\text{ext},$$
+where $\Lambda$ is the effective mass the joint torques move at the foot and $\omega_n$ the loop's natural frequency. A cube of mass $m$ sliding at
+speed $v$ on a floor with Coulomb friction $\mu_o$ pushes back with $F_\text{ext}=-\mu_o m g$ plus $m\dot v$, and $m\dot v$ is negligible here
+($0.5\times0.2=0.1$ N). At rest $\dot x=\ddot x=0$, so the foot stops short of its target by
+$$e=\frac{\mu_o m g}{\Lambda\omega_n^2}.$$
+The cube, once the foot stops, slides $v^2/(2\mu_o g)$, about 1 mm at 0.1 m/s, so its final position follows the foot's.
 
-With computed torque the foot obeys, in task space,
-$$\Lambda(\ddot x-\ddot x_d)+2\zeta\omega_n\Lambda(\dot x-\dot x_d)+\Lambda\omega_n^2(x-x_d)=F_\text{ext}.$$
-Pushing a cube that slides at speed $v$ against Coulomb friction, $F_\text{ext}=-\mu m g$ plus $m\dot v$ (negligible: $0.5\times0.2=0.1$ N). At rest
-$\dot x=\ddot x=0$, so the foot stops short of its target by
-$$e=\frac{\mu m g}{\Lambda\omega_n^2}.$$
-Worked example, this robot: worst draw $\mu m g=0.6\times1.0\times9.81=5.9$ N. Measured at wn = 20 rad/s the foot stopped 21.5 mm short, so
-$\Lambda\omega_n^2=5.9/0.0215=274$ N/m and $\Lambda=0.69$ kg (the 0.8 to 1.0 kg of the lighter draws is the same quantity under a lighter load). At wn = 30,
-$e=5.9/(0.69\times900)=9.5$ mm, measured 8.6 to 8.8 mm. The error scales as $1/\omega_n^2$, so the stiffer controller was the lever, not a different path.
-The price is a stiffer foot at the moment of contact: the force the foot reads rises with $\omega_n$, 4.6 N at the worst tuning seed against 8.7 N at the worst corner,
-both far below the 12 N limit.
+**Worked example, this robot.** The worst draw is $\mu_o m g=0.6\times1.0\times9.81=5.9$ N. At $\omega_n=20$ rad/s I measured the foot 21.5 mm short, so
+$\Lambda\omega_n^2=5.9/0.0215=274$ N/m and $\Lambda=0.69$ kg. At $\omega_n=30$ the same formula gives $e=5.9/(0.69\times900)=9.5$ mm, and I measured 8.6 to
+8.8 mm on the three tuning seeds. My first sweep, with a lighter cube, gave $\Lambda=0.8$ kg ($\omega_n=12$: 24.2 mm for $F_f=2.8$ N) and 1.0 kg
+($\omega_n=20$: 7.2 mm), so $\Lambda$ is 0.7 to 1.0 kg depending on the leg's posture and the predictions are good to about 30 %. The error scales as
+$1/\omega_n^2$, so the stiffer controller, not a different path, was the lever. The price is a harder foot at contact: the 20 ms mean force the foot read
+was 4.3 N at the worst tuning seed and 8.7 N at the worst corner, both well under the 12 N limit.
+
+**Impact speed.** A quintic of length $D$ in time $T$ that starts and ends at rest has peak speed $\tfrac{15}{8}D/T$. The foot covers
+$D=0.11$ m (10 mm of free travel and the 0.10 m push), so $T=1.6$ s gives 0.129 m/s and $T=2.4$ s gives 0.086 m/s. A cube does not leave at the
+foot's speed. In the first held-out run a 0.2015 kg cube (seed 1006) left at 0.2105 m/s, 1.6 times the foot's peak, and the same seed with the 2.4 s push
+leaves at 0.147 m/s (my run); the lightest cube of the second held-out run (0.219 kg, seed 1011) leaves at 0.157 m/s, 1.8 times, and the 0.7 to 0.9 kg cubes at
+0.104 to 0.112 m/s, 1.2 to 1.3 times. A light cube is released by the foot's contact spring in one jump: I read this as stick-slip, a static limit of
+$\mu_o m g\approx0.7$ N crossed at once by a contact spring of about 800 N/m, after which the cube slides under $\mu_o g=3.3$ m/s$^2$ (my inference; I
+did not isolate it). The test I did run was to integrate the cube with the 20 ms mean of the contact force instead of the one-step force, expecting the
+immovable-mocap-body spike to be the cause. It made the speed worse (0.49 m/s on seed 1006), so the spike is not the explanation. The force beyond friction is
+$m\ddot x\approx0.1$ N, so a force near the 12 N limit would mean a hammering foot or a numerical artefact.
 
 ### Implementation
 `task_TI11.py`: `object_scene` (a 0.10 m cube as a mocap body, face friction 0.15 against the foot, stiff contact), `Cube` (planar Coulomb integration of
 the contact force on the cube, written to the mocap pose every step), `push_plan` (`foot_paths`: lift to the cube's centre height 0.05 m in 0.8 s, approach
-to 10 mm from the rear face in 1.0 s, quintic push of 0.10 m in 1.6 s, hold 0.3 s, retrace), `rejections` (pre-flight of the plan without the weight shift,
-and of the same plan 25 times faster). Controller: module 07 computed torque with wn = 30 rad/s, zeta = 1. Chain: `com_shift('FL')`, `push_object_FL`,
-`return_to_stand`. The cube cannot be a free joint because modules 05 to 09 build their dynamics from the whole model and assume the robot is the only free body.
+to 10 mm from the rear face in 1.0 s, quintic push of 0.10 m in 2.4 s, hold 0.3 s, retrace), `three_stance` (the precondition of the push and of
+`return_to_stand`), `rejections` (pre-flight of the plan without the weight shift, and of the same plan 25 times faster). Controller: module 07 computed
+torque with wn = 30 rad/s, zeta = 1. Chain: `com_shift('FL')`, `push_object_FL`, `return_to_stand`. The cube cannot be a free joint because modules 05 to 09
+build their dynamics from the whole model and assume the robot is the only free body.
+
+`three_stance` asks for the three stance feet at 12 N or more, tilt at most 5 deg and the base still. The default `standing` precondition also asks the
+lifted foot for 12 N, but `com_shift('FL')` exists to unload it, so whether the push started depended on which side of 12 N that foot ended. On
+the first held-out set it ended at 9.8 N on seed 1005 and the push was refused (`precondition_failed: foot unloaded (min Fz 9.8 N)`).
 
 ### Execution
 ```bash
-.venv-modules/bin/python tasks/s15_terrain-interaction/run.py TI11 --split tuning
-.venv-modules/bin/python tasks/s15_terrain-interaction/run.py TI11 --split heldout
+.venv-modules/bin/python tasks/s15_terrain-interaction/run.py TI11 --split tuning     # seeds 0, 1, 2
+MUJOCO_GL=glfw DISPLAY=:0 flock /tmp/go2_render.lock .venv-modules/bin/python tasks/s15_terrain-interaction/run.py TI11 --split heldout --video
 ```
+Ten held-out seeds took 168 s with the video. `DISPLAY` is the display that `ls /tmp/.X11-unix` lists.
 
 ### Demonstration
-`media/TI11_push_object.mp4` (9.6 s, 0.57 MB, tuning seed 0) and its last frame `media/TI11_push_object.png`: the cube ends 0.10 m ahead of the front-left foot,
-the other three feet carry the body. Figures `figures/TI11_tuning.png`, `figures/TI11_heldout.png` (one dot per seed, value over threshold, red above 1).
-In the held-out figure the red dot at 6.7 is seed 1005 and the red dot at 1.05 is the speed of seed 1006.
+`media/TI11_push_object.mp4` (960x540 H.264, 10.4 s, 0.59 MB, held-out seed 1010) and its last frame `media/TI11_push_object.png`: the cube ends
+0.10 m ahead of the front-left foot and the other three feet carry the body. `figures/TI11_heldout.png` shows each seed's value divided by its threshold
+for the seven continuous checks; every dot is below 1, the highest are the tilt (0.86) and the cube speed (0.79).
+
+![held-out values over thresholds](figures/TI11_heldout.png)
 
 ### Measurement
-As in the Numbers section above (tuning seeds 0, 1, 2; held-out 1000 to 1009).
+Held-out seeds 1010 to 1019, worst seed per check against the threshold: success rate 1 (min 1.0), falls 0 (0), push error 3.63 mm (15), cube lateral
+displacement 3.34 mm (20), peak 20 ms mean force 3.91 N (12), cube speed 0.157 m/s (0.20), slip 0.19 mm (8), tilt 3.44 deg (4), torque fraction 0.322 (0.6), both
+pre-flight rejections true (`results/TI11.json`, hash `b308a21bbe0f4a8f`). Cube masses 0.22 to 0.91 kg. Tuning seeds 0, 1, 2 (`results/TI11-tuning.json`): push error
+4.20 mm, speed 0.122 m/s, force 4.27 N, tilt 2.89 deg, torque 0.298.
+
+The first held-out run (seeds 1000 to 1009, wn = 30, push time 1.6 s, default precondition, `results/TI11-heldout-run1-failed.json`) failed three checks:
+success rate 0.9, push error 0.1 m (seed 1005 never pushed, the other nine were 0.5 to 4.7 mm) and cube speed 0.2105 m/s (seed 1006, 0.2015 kg). The causes are
+in Failure analysis; the plan was changed under a logged entry in `acceptance.json` and run again on seeds 1010 to 1019, because 1000 to 1009 had been
+used to find the causes.
 
 ### Acceptance
 Success rate 1.0, no falls, push error at most 15 mm, lateral at most 20 mm, peak force at most 12 N (20 ms mean), cube speed at most 0.20 m/s, slip at most
-8 mm, tilt at most 4 deg, torque at most 0.6, and both pre-flight rejections. Held-out: fails success rate, push error and cube speed.
+8 mm, tilt at most 4 deg, torque at most 0.6, and both pre-flight rejections. No threshold was changed; the change entry replaces the held-out seeds,
+the push time and the precondition. All checks pass on seeds 1010 to 1019.
 
 ### Failure analysis
-Two separate causes (see Causes). Pitfall for any task that follows a weight shift: the default `standing` precondition asks for four loaded feet, but the weight shift
-exists to unload one, so whether the next skill starts depends on which side of 12 N the lifted foot ends. Check the precondition against the state the previous skill
-leaves, not against the state before it. Pitfall for a pushed object driven by a position-controlled foot: a light cube leaves the foot faster than the foot moves
-(0.21 m/s from a foot at 0.129 m/s on seed 1006), and filtering the force made it worse, so do not treat the speed as a measurement artefact without a test.
+**What failed and why (first held-out run).** Two separate causes. Seed 1005: the default precondition refused the push because the weight shift left FL at
+9.8 N (cause 1). Seed 1006: a 0.2 kg cube left the foot at 0.2105 m/s, faster than the foot's peak of 0.129 m/s (cause 2). With `three_stance` seed 1005 ran all
+three skills (push error 2.4 mm, speed 0.157 m/s on the 1.6 s push), and the 2.4 s push brought seed 1006 to 0.147 m/s (my runs). The thresholds are physical and I
+kept them: a cube pushed at 0.086 m/s should not travel at 0.2.
+
+**What the passing run does not show.** The cube speed has the least margin, 0.157 of 0.20 m/s for the light cubes, and the heaviest cubes leave at 1.2 times
+the foot speed while the light ones leave at 1.8 times. The stick-slip explanation is my inference. A hysteresis band on the static friction of the cube model
+would test it, and I did not run that. No held-out seed drew a cube lighter than 0.219 kg, so the low end of the 0.2 to 1.0 kg draw is exercised only by the diagnostic on seed 1006.
+
+**Pitfalls.**
+- For any task that follows a weight shift, check the precondition against the state the previous skill leaves, not the state before it. The shift is there to
+  unload a foot.
+- A position-controlled foot driving a light object makes it leave faster than the foot moves. Filtering the force made it worse, so do not call the speed a
+  measurement artefact without a test.
+- Slowing the push is a change in time only. It stayed inside the 20 s video limit (10.4 s) and changed no threshold.
+- A stiffness that is enough for the worst draw (wn = 20 stopped 21 mm short in the 1.0 kg, mu 0.6 corner, wn = 30 stopped 9 mm short) will not show in the
+  three tuning seeds, none of which reached that corner. Test the corner, not the seeds.
 
 ### Next task
 TI12 replaces the pushed mass by a spring.
@@ -1108,7 +1132,7 @@ TI12 replaces the pushed mass by a spring.
 
 ## TI12 Press a simulated button
 
-Status: **failed**. Held-out seeds 1000 to 1009, run to completion once, thresholds as in `acceptance.json` (hash `ed0b7e038f9cd0b7`, `results/TI12.json`); tuning seeds 0 to 2 `tuning-pass`. Code `task_TI12.py`.
+Status: **verified**. Held-out seeds 1020 to 1029, run to completion once, thresholds as in `acceptance.json` (hash `8abdbad40a906f35`, `results/TI12.json`); tuning seeds 0 to 2 `tuning-pass`. Code `task_TI12.py`.
 
 ### Objective
 Find a spring-loaded 40 mm pad on a wall from rays alone, press it 8 mm or more for 0.3 s with the front-left foot, and show that
@@ -1118,60 +1142,92 @@ a plan stopping 30 mm short does not press it.
 TI03, module 06, TI11.
 
 ### Theory
-Perception. A grid of 100 by 40 rays from a point on the trunk returns the wall and the pad; the pad is the set of points more than 20 mm in front of the median wall depth.
-Range noise is $2\ \text{mm} + 0.1\,\%$ of range, 2.5 mm at 0.45 m, and it averages out over about 60 pad points, so the error is the grid spacing (5 mm): errors
-of 4.9 to 13.1 mm on the 23 draws I ran. The tolerance is the pad half width plus the foot radius, $20 + 22 = 42$ mm; 15 mm is a third.
+**Intuition.** To press a button the foot has to find it, get there, and push with a force it can control. Finding it is a perception problem with a millimetre budget.
+Pushing is a spring problem: the controller makes the foot a spring that pulls towards a point beyond the button, and the button's own spring pushes back, so the
+foot comes to rest where the two forces balance. Getting there is a reach problem, because the weight shift has already moved the body.
 
-The force law. The foot is the end of a stance-consistent computed-torque loop (module 07) with joint gains $\omega_n^2$ and $2\omega_n$. At the foot this is a
-Cartesian spring of stiffness $K \approx \Lambda\omega_n^2$ pulling towards the planned point, $\Lambda$ the operational-space mass along $x$. Planned point $d$ past the
-resting face, pad displacement $x$, pad spring $k = 1500$ N/m. Statically
+**Perception.** A grid of 100 by 40 rays from a point on the trunk (`mj_ray`) returns the wall and the pad; the pad is the set of points more than 20 mm in front of the median wall
+depth, and their centroid is the estimate. Range noise is $2\ \text{mm} + 0.1\,\%$ of the range, 2.5 mm at 0.45 m, and it averages out over about 60 pad points, so the error is
+the grid spacing (5 mm): 5.4 to 10.4 mm on the ten held-out seeds. The tolerance is the pad half width plus the foot radius, $20 + 22 = 42$ mm; the 15 mm limit is a third of it.
+
+**The force law.** The foot is the end of a stance-consistent computed-torque loop (module 07) with joint gains $\omega_n^2$ and $2\omega_n$. At the foot this is a
+Cartesian spring of stiffness $K \approx \Lambda\omega_n^2$ pulling towards the planned point, $\Lambda$ the operational-space mass along $x$. With the planned point a depth
+$d$ past the resting face and the pad displaced by $x$ against its spring $k = 1500$ N/m, the static balance is
 $$kx = K(d - x) \;\Rightarrow\; x = \frac{K}{k + K}\,d,\qquad F = kx.$$
-Worked example with this robot's numbers. From the runs at $\omega_n = 30$ and $d = 16$ mm the pad reached about 8.2 mm, so $K = kx/(d-x) = 1500\cdot 8.2/7.8 \approx 1580$ N/m,
-that is $\Lambda \approx 1.75$ kg (my fit). At $\omega_n = 40$ and $d = 16$ mm: 10.5 mm, $K \approx 2860$, $\Lambda \approx 1.79$ kg, so $K \propto \omega_n^2$ holds. For
-$x = 10$ mm at $\omega_n = 30$: $d = x(k + K)/K = 10\cdot 3080/1580 = 19.5$ mm, $F = 15$ N, the 8 mm (12 N) criterion has 2 mm of margin. Peak force is higher than $kx$
-because the foot arrives with speed; slowing the last 50 mm from 1.0 to 1.6 s lowered the peak from up to 31.9 N to at most 26.8 N.
+Worked example with this robot's numbers. In my runs at $\omega_n = 30$ and $d = 16$ mm the pad reached about 8.2 mm, so $K = kx/(d-x) = 1500\cdot 8.2/7.8 \approx 1580$ N/m, that is
+$\Lambda \approx 1.75$ kg (my fit). At $\omega_n = 40$ and $d = 16$ mm it reached 10.5 mm, $K \approx 2860$ N/m, $\Lambda \approx 1.79$ kg, so $K \propto \omega_n^2$ holds. For
+$x = 10$ mm at $\omega_n = 30$: $d = x(k + K)/K = 10\cdot 3080/1580 = 19.5$ mm and $F = kx = 15$ N, so the 8 mm (12 N) criterion has 2 mm of margin. The peak force is higher than $kx$
+because the foot arrives with speed: slowing the last 50 mm from 1.0 to 1.6 s lowered the peak from up to 31.9 N to at most 26.8 N on my development draws.
 
-Why not stiffer. A larger $\omega_n$ would let the target stay closer to the pad, but at $\omega_n = 40$ the loop is unstable on some draws (below).
+**Why not stiffer.** A larger $\omega_n$ would let the target stay closer to the pad, but at $\omega_n = 40$ the loop is unstable on some draws (Failure analysis).
+
+**Reach after the weight shift.** `com_shift('FL')` moves the body back by about 36 mm, so a target fixed in the world moves 36 mm forward in the base frame. The leg stretches towards the
+calf's joint limit of $-0.838$ rad (the knee is then nearly straight, short of the 0.426 m shell). For the far pad of seed 1010 (face at $x = 0.468$ m, $y = 0.166$ m, $z = 0.106$ m) the
+IK of the last waypoint converges inside the limits up to 15 mm of depth and then fails: the residual is 0.7 mm at 17.5 mm, 4.8 mm at 19.5 mm and 9.8 mm at 22 mm (my run of `Leg.ik`). The plan
+therefore bisects for the largest depth the IK reaches, subtracts 0.5 mm, and presses with that; on this draw the pad went 9.4 mm in, past the 8 mm criterion. The pre-flight cannot see this,
+because it checks the plan from the posture before the shift.
 
 ### Implementation
-`task_TI12.py`: `button_scene` (wall, the pad as a mocap body with a stiff contact), `perceive` (rays), `press_plan` (lift, move over the
-pad, hover 30 mm, press to 19.5 mm past the resting face in 1.6 s, hold 0.6 s, retrace), `Probe` (integrates the pad, records pad displacement, FL force on the pad, any
-robot contact with the wall), `one` (preflight with the motion-lab check, then the chain `com_shift('FL')`, `press_button_FL` with `joint_ct(wn=30)`, `return_to_stand`).
-The control run uses a last waypoint 30 mm short of the face. The pad is a mocap body because modules 05 to 09 assume the robot is the only moving body; the
-monitor integrates $m_p\ddot x + c\dot x + kx = F$ with $0 \le x \le 12$ mm and writes the mocap pose.
+`task_TI12.py`: `button_scene` (wall, the pad as a mocap body with a stiff contact), `perceive` (rays), `press_plan` (lift, move over the pad, hover 30 mm, press to 19.5 mm past the
+resting face in 1.6 s, hold 0.6 s, retrace; the last waypoint is clipped to the depth the leg can reach after the weight shift), `Probe` (integrates the pad, records the pad displacement, the
+FL force on the pad and any robot contact with the wall), `one` (pre-flight with the motion-lab check, then the chain `com_shift('FL')`, `press_button_FL` with `joint_ct(wn=30)`,
+`return_to_stand`). The control run uses a last waypoint 30 mm short of the face. The pad is a mocap body because modules 05 to 09 assume the robot is the only moving body; the monitor
+integrates $m_p\ddot x + c\dot x + kx = F$ with $0 \le x \le 12$ mm and writes the mocap pose.
 
 ### Execution
 ```bash
 .venv-modules/bin/python tasks/s15_terrain-interaction/run.py TI12 --split tuning
-.venv-modules/bin/python tasks/s15_terrain-interaction/run.py TI12 --split heldout
-flock /tmp/go2_render.lock .venv-modules/bin/python tasks/s15_terrain-interaction/TI12_video.py   # MUJOCO_GL=glfw, DISPLAY set
+MUJOCO_GL=glfw DISPLAY=:0 flock /tmp/go2_render.lock .venv-modules/bin/python tasks/s15_terrain-interaction/run.py TI12 --split heldout --video
+MUJOCO_GL=glfw DISPLAY=:0 flock /tmp/go2_render.lock .venv-modules/bin/python tasks/s15_terrain-interaction/TI12_video.py   # profile view and the still at 8 mm
 .venv-modules/bin/python tasks/s15_terrain-interaction/TI12_validate.py                           # seeds 2000 to 2009, not part of the protocol
 ```
+Ten held-out seeds took 316 s with the video. `DISPLAY` is the display that `ls /tmp/.X11-unix` lists. `TI12_run1_spec.py.txt` is the task file of the first held-out run.
 
 ### Demonstration
-`media/TI12_press_button.mp4` (10.7 s, 960x540, H.264, 0.6 MB): held-out seed 1000 with the changed spec, camera on the robot's left so the foot meets the pad in profile;
-the pad went 9.8 mm in, was held 1.2 s, peak force 23.2 N. Still at the moment the pad passes 8 mm: `media/TI12_pressed.png`. Figures: `figures/TI12_tuning.png`,
-`figures/TI12_validation.png`, and `figures/TI12_heldout.png` (run 1, three seeds in red).
+`media/TI12_press_button.mp4` (960x540 H.264, 10.7 s, 0.61 MB, seed 1000 from `TI12_video.py`, camera on the robot's left so the foot meets the pad in profile): the pad goes 9.8 mm in, is held
+for 1.2 s and the peak force is 23.2 N. `media/TI12_pressed.png` is the first frame with the pad 8 mm in and `media/TI12_press_button.png` the last frame. `figures/TI12_heldout.png` shows each
+seed's value divided by its threshold (dots above 1 are the minimum checks, depth and time pressed, which pass), `figures/TI12_tuning.png` and `figures/TI12_validation.png` the same for the
+tuning and validation seeds, and `figures/TI12_heldout_run1.png` the first held-out run with its three failures.
+
+![held-out values over thresholds](figures/TI12_heldout.png)
 
 ### Measurement
-Numbers as in the Numbers section above. Worst seed per check is reported; the figure shows value divided by threshold per seed.
+Held-out seeds 1020 to 1029, worst seed per check against the threshold: success rate 1 (min 1.0), falls 0 (0), false presses 0 (0), localisation error 10.4 mm (15), press depth 8.97 mm
+(min 8), time pressed 1.058 s (min 0.3), peak force 22.44 N (30), wall contacts 0 (0), slip 0.52 mm (8), tilt 2.65 deg (5), torque fraction 0.307 (0.6) (`results/TI12.json`, hash
+`8abdbad40a906f35`). The control run, which stops 30 mm short, read not pressed on all ten. Tuning seeds 0, 1, 2 (`results/TI12-tuning.json`): error 8.86 mm, depth 8.89 mm, pressed 1.036 s,
+peak force 22.8 N, tilt 2.73 deg, torque 0.303. Validation seeds 2000 to 2009 (`results/TI12-validation.json`, before the reach clip, which is inactive on draws the leg reaches): all checks
+pass, error 13.1 mm, depth 8.56 mm, peak force 23.97 N.
+
+Two earlier held-out sets are on file. Seeds 1000 to 1009 (`results/TI12-heldout-run1-failed.json`, wn = 40 rad/s, last waypoint 4 mm beyond the hard stop): success rate 0.7, three falls, depth 0, slip 95 mm,
+torque 1.0; seven seeds pressed 9.8 to 11.0 mm. Seeds 1010 to 1019 stopped at seed 1010 with a planning error and wrote no result (the reach limit above). The change that followed is
+logged in `acceptance.json` with its reason; no threshold moved.
 
 ### Acceptance
-Success rate 1.0, no falls, no false press, error at most 15 mm, depth at least 8 mm for at least 0.3 s, peak force at most 30 N, no wall contact by any
-robot part other than the foot, slip at most 8 mm, tilt at most 5 deg, torque at most 0.6. Held-out run 1: failed (success rate 0.7, 3 falls). Changed spec: passes the
-tuning seeds and ten validation seeds, not yet re-run on held-out seeds.
+Success rate 1.0, no falls, no false press, localisation error at most 15 mm, depth at least 8 mm for at least 0.3 s, peak force at most 30 N, no wall contact by any robot part other than the
+foot, slip at most 8 mm, tilt at most 5 deg, torque at most 0.6. All pass on seeds 1020 to 1029. The held-out seeds, the gain, the last waypoint and the press time were changed under one logged entry
+after the first run; the seeds drawn for the first re-run were replaced because the run stopped on seed 1010.
 
 ### Failure analysis
-Pitfalls, each one met in my runs.
-1. A stiff controller is not automatically a better presser. $\omega_n = 20$ gave 3.4 N and 2 mm of travel (first tuning run, before the pad contact was stiffened);
-   $\omega_n = 40$ gave 10 mm and 27.6 N on the three tuning seeds, and collapsed within 14 ms of the start on 3 of 10 held-out seeds (1001, 1005, 1007). The
-   tuning seeds could not show it because 0 of 3 draws is not evidence against a 25 % failure rate. Sweep many draws of the nuisance parameters before trusting a gain.
+**Run 1: a gain that went unstable.** Seed 1001 (payload 0.02 kg, friction scale 0.81) replayed with a logger: the press skill starts with 0.18 rad/s of residual joint speed and, with
+$\omega_n = 40$, within 14 ms the joint speed norm grows to 6 rad/s, the torques saturate at 45 N m and the feet lose and regain contact on alternate steps; at 0.1 s the trunk is at 0.256 m and falling. The same
+seed with $\omega_n = 20$ and 30 completes. Seeds 1001, 1005 and 1007 failed this way (3 of 10); development draws 4 and 9 collapse at 40 and none of 32 at 30 (0 of 8 at 35). Why it is
+intermittent (marginal stability of a high-gain loop on soft foot contact, with the spread of joint offsets and payload) is my inference; I did not model it.
+
+**Re-run: a target the leg cannot reach.** The first draw of the re-run, seed 1010, put the pad face at 0.468 m and the pad high and to the side; after the weight shift the 19.5 mm waypoint is outside the calf's
+limit and `foot_paths` raised `FL curve starts 2.4 mm from the foot`. The pre-flight passed because it looks at the posture before the shift. The plan now clips the depth; the task needs the pad to
+move 8 mm; the spring model gives $x = 0.51\,d$, so 15.6 mm is the least depth that does it, and on this draw the clipped plan moved the pad 9.4 mm (my run).
+
+**What the passing run does not show.** The depth margin is thin: 8.97 mm against 8 mm on the worst held-out seed and 8.56 mm on one validation seed. Raising $d$ to 21 mm would give about 0.4 mm more and about
+1 N more peak force; I did not change it, since nothing failed. The pad positions are 0.44 to 0.47 m ahead, so a pad further out than that is beyond the clip's reach and would fail.
+
+**Pitfalls, each one met in my runs.**
+1. A stiff controller is not automatically a better presser. $\omega_n = 20$ gave 3.4 N and 2 mm of travel (first tuning run, before the pad contact was stiffened); $\omega_n = 40$ gave 10 mm and 27.6 N on the three tuning
+   seeds and collapsed within 14 ms of the start on 3 of 10 held-out seeds. Three tuning seeds cannot show a 25 per cent failure rate. Sweep many draws of the nuisance parameters before trusting a gain.
 2. The failing step is the lift, not the press: the loop was already unstable before the foot touched the pad, so the cure is a gain with margin, not a gentler press.
-3. Peak force is a dynamic quantity. The static law $F = kx$ gives 15 N; the measured peak was 19 to 27 N and depends on approach speed. Slow the contact, do not
-   lower the target to chase the peak (at $d = 16$ mm, $\omega_n = 30$ two draws stopped at 7.8 mm, under the 8 mm criterion).
-4. Perception margin: the largest localisation error was 13.1 mm against 15 mm, from 5 mm ray spacing. A finer grid (2 mm) is the lever if a draw ever exceeds it; I did not need it.
-5. Validation depth margin is thin: 8.56 mm against 8 mm on one of ten draws. Raising $d$ to 21 mm would give about 0.4 mm more and about 1 N more peak force; I did not change it,
-   since nothing failed.
+3. Peak force is a dynamic quantity. The static law $F = kx$ gives 15 N; the measured peak was 19 to 27 N and depends on approach speed. Slow the contact, do not lower the target to chase the peak (at $d = 16$ mm,
+   $\omega_n = 30$ two draws stopped at 7.8 mm, under the 8 mm criterion).
+4. A pre-flight on the starting posture does not see the posture after a weight shift. Run the check from the state the skill will start in, or clip the plan to what the leg reaches.
+5. Perception margin: the largest localisation error was 13.1 mm (validation) against 15 mm, from 5 mm ray spacing. A finer grid (2 mm) is the lever if a draw ever exceeds it; I did not need it.
 
 ### Next task
 TI13 pushes something that moves under the trunk, not a foot.

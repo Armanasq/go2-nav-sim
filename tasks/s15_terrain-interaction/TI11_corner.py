@@ -1,3 +1,4 @@
+"""TI11 worst corner of the draw (1.0 kg cube, floor friction 0.6, seed friction scale 1.0) on the tuning seeds, at a given wn: python TI11_corner.py <wn>."""
 import sys, json, copy, pathlib
 ROOT=pathlib.Path('/home/arman/project/slam_paper/go2-nav-sim'); ST=ROOT/'tasks/s15_terrain-interaction'
 sys.path.insert(0,str(ROOT/'skills')); sys.path.insert(0,str(ST))

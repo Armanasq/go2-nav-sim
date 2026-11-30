@@ -3,17 +3,17 @@
  "stage": "s15_terrain-interaction",
  "title": "Press a simulated button",
  "split": "heldout",
- "status": "failed",
+ "status": "verified",
  "checks": {
   "success_rate": {
-   "value": 0.7,
+   "value": 1.0,
    "rule": "min 1.0",
-   "passed": false
+   "passed": true
   },
   "n_falls": {
-   "value": 3,
+   "value": 0,
    "rule": "equals 0",
-   "passed": false
+   "passed": true
   },
   "n_false_presses": {
    "value": 0,
@@ -21,22 +21,22 @@
    "passed": true
   },
   "button_error_m": {
-   "value": 0.011657731326765633,
+   "value": 0.010401758347084124,
    "rule": "max 0.015",
    "passed": true
   },
   "press_depth_m": {
-   "value": 0.0,
+   "value": 0.00896898911130366,
    "rule": "min 0.008",
-   "passed": false
+   "passed": true
   },
   "pressed_s": {
-   "value": 0.0,
+   "value": 1.058,
    "rule": "min 0.3",
-   "passed": false
+   "passed": true
   },
   "peak_press_force_N": {
-   "value": 27.849374994553123,
+   "value": 22.441114786090544,
    "rule": "max 30.0",
    "passed": true
   },
@@ -46,62 +46,64 @@
    "passed": true
   },
   "max_foot_slip_m": {
-   "value": 0.09543949175802643,
+   "value": 0.0005239200096922997,
    "rule": "max 0.008",
-   "passed": false
+   "passed": true
   },
   "max_tilt_deg": {
-   "value": 4.8462368782165335,
+   "value": 2.6496013300939985,
    "rule": "max 5.0",
    "passed": true
   },
   "peak_torque_frac": {
-   "value": 1.0,
+   "value": 0.3072140270762302,
    "rule": "max 0.6",
-   "passed": false
+   "passed": true
   }
  },
  "measured": {
-  "button_error_m": 0.011657731326765633,
-  "peak_press_force_N": 27.849374994553123,
+  "button_error_m": 0.010401758347084124,
+  "peak_press_force_N": 22.441114786090544,
   "n_wall_contacts": 0.0,
-  "max_foot_slip_m": 0.09543949175802643,
-  "max_tilt_deg": 4.8462368782165335,
-  "peak_torque_frac": 1.0,
-  "pressed_s": 0.0,
-  "press_depth_m": 0.0,
-  "success_rate": 0.7,
+  "max_foot_slip_m": 0.0005239200096922997,
+  "max_tilt_deg": 2.6496013300939985,
+  "peak_torque_frac": 0.3072140270762302,
+  "pressed_s": 1.058,
+  "press_depth_m": 0.00896898911130366,
+  "success_rate": 1.0,
   "n_false_presses": 0,
-  "n_falls": 3
+  "n_falls": 0
  },
  "seeds": [
-  1000,
-  1001,
-  1002,
-  1003,
-  1004,
-  1005,
-  1006,
-  1007,
-  1008,
-  1009
+  1020,
+  1021,
+  1022,
+  1023,
+  1024,
+  1025,
+  1026,
+  1027,
+  1028,
+  1029
  ],
- "acceptance_hash": "ed0b7e038f9cd0b7",
+ "acceptance_hash": "8abdbad40a906f35",
  "outputs": [
-  "figures/TI12_heldout.png"
+  "figures/TI12_heldout.png",
+  "media/TI12_press_button.mp4",
+  "media/TI12_press_button.png"
  ],
  "per_seed": [
   {
-   "seed": 1000,
+   "seed": 1020,
    "truth": [
-    0.4543259004172188,
-    0.1620030143491759,
-    0.10067456404347984
+    0.4505599935019689,
+    0.15013235493195176,
+    0.08301707620266473
    ],
    "perceived": [
-    0.45552647106249794,
-    0.15786337226146396,
-    0.10556114782419024
+    0.4529100894768977,
+    0.14558576023170414,
+    0.09207257741747542
    ],
    "press": {
     "status": [
@@ -115,15 +117,17 @@
      ""
     ],
     "skills_ok": true,
-    "press_depth_m": 0.010967392386186858,
-    "pressed_s": 1.064,
-    "peak_press_force_N": 26.48361575178193,
+    "press_depth_m": 0.009915025743386504,
+    "pressed_s": 1.226,
+    "peak_press_force_N": 22.40808146250119,
     "n_wall_contacts": 0,
     "fell": false,
-    "friction_scale": 0.7606928689875314,
-    "max_foot_slip_m": 0.000461601109201635,
-    "max_tilt_deg": 2.381626613834059,
-    "peak_torque_frac": 0.3235627419482834
+    "friction_scale": 0.7893501214979304,
+    "max_foot_slip_m": 0.0005239200096922997,
+    "max_tilt_deg": 1.6396590298605669,
+    "peak_torque_frac": 0.2868543481704364,
+    "video": "/home/arman/project/slam_paper/go2-nav-sim/tasks/s15_terrain-interaction/media/TI12_press_button.mp4",
+    "still": "/home/arman/project/slam_paper/go2-nav-sim/tasks/s15_terrain-interaction/media/TI12_press_button.png"
    },
    "control": {
     "status": [
@@ -142,76 +146,80 @@
     "peak_press_force_N": 0.0,
     "n_wall_contacts": 0,
     "fell": false,
-    "friction_scale": 0.7606928689875314,
-    "max_foot_slip_m": 0.0002082621808346904,
-    "max_tilt_deg": 2.381626613834059,
-    "peak_torque_frac": 0.3235627419482834
+    "friction_scale": 0.7893501214979304,
+    "max_foot_slip_m": 0.0003938514327367527,
+    "max_tilt_deg": 1.6233113985753937,
+    "peak_torque_frac": 0.2868543481704364
    }
   },
   {
-   "seed": 1001,
+   "seed": 1021,
    "truth": [
-    0.4551701262532432,
-    0.1449709625240625,
-    0.11743478925704234
+    0.46872312032154506,
+    0.1421397992926706,
+    0.09213201600598249
    ],
    "perceived": [
-    0.4560705982498545,
-    0.14069104244090705,
-    0.12141147502238633
+    0.47003859386763824,
+    0.1387636170765093,
+    0.0960688302845974
    ],
    "press": {
     "status": [
      "success",
-     "aborted"
+     "success",
+     "success"
     ],
     "reason": [
      "",
-     "body touched the floor"
+     "",
+     ""
     ],
-    "skills_ok": false,
-    "press_depth_m": 0.0,
-    "pressed_s": 0.0,
-    "peak_press_force_N": 0.0,
+    "skills_ok": true,
+    "press_depth_m": 0.009376402479195018,
+    "pressed_s": 1.178,
+    "peak_press_force_N": 21.140280965494796,
     "n_wall_contacts": 0,
-    "fell": true,
-    "friction_scale": 0.8062974642849754,
-    "max_foot_slip_m": 0.09423716097015307,
-    "max_tilt_deg": 3.9843579955601918,
-    "peak_torque_frac": 1.0
+    "fell": false,
+    "friction_scale": 0.6871940712645614,
+    "max_foot_slip_m": 0.0004812279838993319,
+    "max_tilt_deg": 1.2857048202279664,
+    "peak_torque_frac": 0.2755658048265967
    },
    "control": {
     "status": [
      "success",
-     "aborted"
+     "success",
+     "success"
     ],
     "reason": [
      "",
-     "body touched the floor"
+     "",
+     ""
     ],
-    "skills_ok": false,
+    "skills_ok": true,
     "press_depth_m": 0.0,
     "pressed_s": 0.0,
     "peak_press_force_N": 0.0,
     "n_wall_contacts": 0,
-    "fell": true,
-    "friction_scale": 0.8062974642849754,
-    "max_foot_slip_m": 0.09423716097015307,
-    "max_tilt_deg": 3.9843579955601918,
-    "peak_torque_frac": 1.0
+    "fell": false,
+    "friction_scale": 0.6871940712645614,
+    "max_foot_slip_m": 0.0002696577506415308,
+    "max_tilt_deg": 1.2857048202279664,
+    "peak_torque_frac": 0.2732149446335691
    }
   },
   {
-   "seed": 1002,
+   "seed": 1022,
    "truth": [
-    0.4458224025106063,
-    0.13930662638394112,
-    0.10294906947097468
+    0.46793042954535435,
+    0.12195499746758659,
+    0.09851636297231095
    ],
    "perceived": [
-    0.44693674102408143,
-    0.13452707016745274,
-    0.1080044797343359
+    0.46957096704457085,
+    0.11826902089261024,
+    0.10381601459375771
    ],
    "press": {
     "status": [
@@ -225,15 +233,15 @@
      ""
     ],
     "skills_ok": true,
-    "press_depth_m": 0.00982696035088168,
-    "pressed_s": 1.028,
-    "peak_press_force_N": 23.78216770647358,
+    "press_depth_m": 0.009612080141742444,
+    "pressed_s": 1.204,
+    "peak_press_force_N": 21.597433859101876,
     "n_wall_contacts": 0,
     "fell": false,
-    "friction_scale": 0.690410579741558,
-    "max_foot_slip_m": 0.00043701389586787596,
-    "max_tilt_deg": 0.5576919909553473,
-    "peak_torque_frac": 0.3243770439979961
+    "friction_scale": 0.500263322712158,
+    "max_foot_slip_m": 0.0004550338003362207,
+    "max_tilt_deg": 0.913383290728618,
+    "peak_torque_frac": 0.2984401010582184
    },
    "control": {
     "status": [
@@ -252,23 +260,23 @@
     "peak_press_force_N": 0.0,
     "n_wall_contacts": 0,
     "fell": false,
-    "friction_scale": 0.690410579741558,
-    "max_foot_slip_m": 0.0005227826699269137,
-    "max_tilt_deg": 0.5576919909553473,
-    "peak_torque_frac": 0.3243770439979961
+    "friction_scale": 0.500263322712158,
+    "max_foot_slip_m": 0.0003163085350967209,
+    "max_tilt_deg": 0.9094514952958059,
+    "peak_torque_frac": 0.29265823578800754
    }
   },
   {
-   "seed": 1003,
+   "seed": 1023,
    "truth": [
-    0.45634745818726535,
-    0.1293900759473059,
-    0.08376398243742819
+    0.46354948578929545,
+    0.13319178507726886,
+    0.08207464697585043
    ],
    "perceived": [
-    0.4575710240846784,
-    0.12559375006942441,
-    0.09022107237037927
+    0.46485662552479434,
+    0.12981325690058856,
+    0.0876853757682572
    ],
    "press": {
     "status": [
@@ -282,15 +290,15 @@
      ""
     ],
     "skills_ok": true,
-    "press_depth_m": 0.01056213593287163,
-    "pressed_s": 1.054,
-    "peak_press_force_N": 27.849374994553123,
+    "press_depth_m": 0.009695070899917993,
+    "pressed_s": 1.202,
+    "peak_press_force_N": 22.441114786090544,
     "n_wall_contacts": 0,
     "fell": false,
-    "friction_scale": 0.5938786841343167,
-    "max_foot_slip_m": 0.0004588812952316461,
-    "max_tilt_deg": 0.7697642442994931,
-    "peak_torque_frac": 0.34306169001018033
+    "friction_scale": 0.6694345400042632,
+    "max_foot_slip_m": 0.0004625739599129597,
+    "max_tilt_deg": 2.038175505293126,
+    "peak_torque_frac": 0.28907160801260395
    },
    "control": {
     "status": [
@@ -309,23 +317,23 @@
     "peak_press_force_N": 0.0,
     "n_wall_contacts": 0,
     "fell": false,
-    "friction_scale": 0.5938786841343167,
-    "max_foot_slip_m": 0.0006646001335903842,
-    "max_tilt_deg": 0.7672196029552021,
-    "peak_torque_frac": 0.34273039081773243
+    "friction_scale": 0.6694345400042632,
+    "max_foot_slip_m": 0.0002616572331979231,
+    "max_tilt_deg": 2.0326517684979013,
+    "peak_torque_frac": 0.28907160801260395
    }
   },
   {
-   "seed": 1004,
+   "seed": 1024,
    "truth": [
-    0.447126075830632,
-    0.1667496017930688,
-    0.1087392459630867
+    0.4506881938246391,
+    0.13383389002302923,
+    0.09099962806331277
    ],
    "perceived": [
-    0.44833665030827974,
-    0.16127037944635916,
-    0.11352431776258062
+    0.45209775718110684,
+    0.12915026627835535,
+    0.09700125106458544
    ],
    "press": {
     "status": [
@@ -339,15 +347,15 @@
      ""
     ],
     "skills_ok": true,
-    "press_depth_m": 0.010013246097079107,
-    "pressed_s": 1.036,
-    "peak_press_force_N": 25.29064879564614,
+    "press_depth_m": 0.009088518207378686,
+    "pressed_s": 1.166,
+    "peak_press_force_N": 19.85152434047885,
     "n_wall_contacts": 0,
     "fell": false,
-    "friction_scale": 0.5004402263703576,
-    "max_foot_slip_m": 0.00045995117543731545,
-    "max_tilt_deg": 2.0173290468973226,
-    "peak_torque_frac": 0.28910331332555195
+    "friction_scale": 0.6612309845582849,
+    "max_foot_slip_m": 0.00045427551682976564,
+    "max_tilt_deg": 0.5482290383327428,
+    "peak_torque_frac": 0.2730806009263993
    },
    "control": {
     "status": [
@@ -366,76 +374,80 @@
     "peak_press_force_N": 0.0,
     "n_wall_contacts": 0,
     "fell": false,
-    "friction_scale": 0.5004402263703576,
-    "max_foot_slip_m": 0.0003499604325021497,
-    "max_tilt_deg": 2.0173290468973226,
-    "peak_torque_frac": 0.28910331332555195
+    "friction_scale": 0.6612309845582849,
+    "max_foot_slip_m": 0.0002871768799724434,
+    "max_tilt_deg": 0.5454979360408702,
+    "peak_torque_frac": 0.26805995171672015
    }
   },
   {
-   "seed": 1005,
+   "seed": 1025,
    "truth": [
-    0.46368576407543854,
-    0.16221070992149428,
-    0.10690363910086845
+    0.4543059475296593,
+    0.14114648467510196,
+    0.11404710549862983
    ],
    "perceived": [
-    0.46517276298617305,
-    0.1577451978845096,
-    0.11126977131287494
+    0.45546975476170376,
+    0.13668288216853014,
+    0.11786654378604633
    ],
    "press": {
     "status": [
      "success",
-     "aborted"
+     "success",
+     "success"
     ],
     "reason": [
      "",
-     "body touched the floor"
+     "",
+     ""
     ],
-    "skills_ok": false,
-    "press_depth_m": 0.0,
-    "pressed_s": 0.0,
-    "peak_press_force_N": 0.0,
+    "skills_ok": true,
+    "press_depth_m": 0.009208279510193759,
+    "pressed_s": 1.166,
+    "peak_press_force_N": 20.371307625791506,
     "n_wall_contacts": 0,
-    "fell": true,
-    "friction_scale": 0.5411095865339468,
-    "max_foot_slip_m": 0.06603782909298259,
-    "max_tilt_deg": 4.8254154640180005,
-    "peak_torque_frac": 1.0
+    "fell": false,
+    "friction_scale": 0.9105586833013577,
+    "max_foot_slip_m": 0.00046515358228515444,
+    "max_tilt_deg": 1.6963307624633763,
+    "peak_torque_frac": 0.287854895555048
    },
    "control": {
     "status": [
      "success",
-     "aborted"
+     "success",
+     "success"
     ],
     "reason": [
      "",
-     "body touched the floor"
+     "",
+     ""
     ],
-    "skills_ok": false,
+    "skills_ok": true,
     "press_depth_m": 0.0,
     "pressed_s": 0.0,
     "peak_press_force_N": 0.0,
     "n_wall_contacts": 0,
-    "fell": true,
-    "friction_scale": 0.5411095865339468,
-    "max_foot_slip_m": 0.06603782909298259,
-    "max_tilt_deg": 4.8254154640180005,
-    "peak_torque_frac": 1.0
+    "fell": false,
+    "friction_scale": 0.9105586833013577,
+    "max_foot_slip_m": 0.00023340974127088068,
+    "max_tilt_deg": 1.6963307624633763,
+    "peak_torque_frac": 0.287854895555048
    }
   },
   {
-   "seed": 1006,
+   "seed": 1026,
    "truth": [
-    0.469128425668476,
-    0.14745325894307929,
-    0.11359383912518715
+    0.4653224603183069,
+    0.15966188230076206,
+    0.1062979123456501
    ],
    "perceived": [
-    0.4702795817654718,
-    0.14285339201605332,
-    0.11798252301644006
+    0.466808597749349,
+    0.1549587430622895,
+    0.11040335516931417
    ],
    "press": {
     "status": [
@@ -449,15 +461,15 @@
      ""
     ],
     "skills_ok": true,
-    "press_depth_m": 0.010540543500027418,
-    "pressed_s": 1.054,
-    "peak_press_force_N": 27.803585109660645,
+    "press_depth_m": 0.009585976085890551,
+    "pressed_s": 1.2,
+    "peak_press_force_N": 21.659474795185133,
     "n_wall_contacts": 0,
     "fell": false,
-    "friction_scale": 0.6684607167864123,
-    "max_foot_slip_m": 0.00045469868674364813,
-    "max_tilt_deg": 1.7972153484807465,
-    "peak_torque_frac": 0.3304917725931354
+    "friction_scale": 0.5853685979521943,
+    "max_foot_slip_m": 0.00048133471453234457,
+    "max_tilt_deg": 0.9544039667399907,
+    "peak_torque_frac": 0.3072140270762302
    },
    "control": {
     "status": [
@@ -476,76 +488,80 @@
     "peak_press_force_N": 0.0,
     "n_wall_contacts": 0,
     "fell": false,
-    "friction_scale": 0.6684607167864123,
-    "max_foot_slip_m": 0.00046771552972718963,
-    "max_tilt_deg": 1.7972153484807465,
-    "peak_torque_frac": 0.3305099146574109
+    "friction_scale": 0.5853685979521943,
+    "max_foot_slip_m": 0.0003058922138332414,
+    "max_tilt_deg": 0.9544039667399907,
+    "peak_torque_frac": 0.3056145262467014
    }
   },
   {
-   "seed": 1007,
+   "seed": 1027,
    "truth": [
-    0.4498414096589666,
-    0.1656259833026779,
-    0.08128612249529579
+    0.46829173793621337,
+    0.13354249226575282,
+    0.1196133895965761
    ],
    "perceived": [
-    0.4525569719265049,
-    0.1600669686597395,
-    0.09116669826079506
+    0.46921980921312195,
+    0.12933197957290554,
+    0.12395369840737397
    ],
    "press": {
     "status": [
      "success",
-     "aborted"
+     "success",
+     "success"
     ],
     "reason": [
      "",
-     "body touched the floor"
+     "",
+     ""
     ],
-    "skills_ok": false,
-    "press_depth_m": 0.0,
-    "pressed_s": 0.0,
-    "peak_press_force_N": 0.0,
+    "skills_ok": true,
+    "press_depth_m": 0.00951058154306181,
+    "pressed_s": 1.188,
+    "peak_press_force_N": 22.07957999876892,
     "n_wall_contacts": 0,
-    "fell": true,
-    "friction_scale": 0.5356124687304429,
-    "max_foot_slip_m": 0.09543949175802643,
-    "max_tilt_deg": 4.8462368782165335,
-    "peak_torque_frac": 1.0
+    "fell": false,
+    "friction_scale": 0.5139872780555599,
+    "max_foot_slip_m": 0.0004765733561190606,
+    "max_tilt_deg": 1.975734101475929,
+    "peak_torque_frac": 0.2886227091414265
    },
    "control": {
     "status": [
      "success",
-     "aborted"
+     "success",
+     "success"
     ],
     "reason": [
      "",
-     "body touched the floor"
+     "",
+     ""
     ],
-    "skills_ok": false,
+    "skills_ok": true,
     "press_depth_m": 0.0,
     "pressed_s": 0.0,
     "peak_press_force_N": 0.0,
     "n_wall_contacts": 0,
-    "fell": true,
-    "friction_scale": 0.5356124687304429,
-    "max_foot_slip_m": 0.09543949175802643,
-    "max_tilt_deg": 4.8462368782165335,
-    "peak_torque_frac": 1.0
+    "fell": false,
+    "friction_scale": 0.5139872780555599,
+    "max_foot_slip_m": 0.0002380739344572054,
+    "max_tilt_deg": 1.975734101475929,
+    "peak_torque_frac": 0.2886227091414265
    }
   },
   {
-   "seed": 1008,
+   "seed": 1028,
    "truth": [
-    0.4691797136512511,
-    0.15588489176677947,
-    0.11380345632620542
+    0.44067566103423583,
+    0.1388641583619718,
+    0.10466635773038077
    ],
    "perceived": [
-    0.47015816796247945,
-    0.15109813460282892,
-    0.11806224152806467
+    0.44196511465427685,
+    0.13509622045528646,
+    0.10995630104585885
    ],
    "press": {
     "status": [
@@ -559,15 +575,15 @@
      ""
     ],
     "skills_ok": true,
-    "press_depth_m": 0.010153620320805625,
-    "pressed_s": 1.042,
-    "peak_press_force_N": 25.86795232468488,
+    "press_depth_m": 0.00896898911130366,
+    "pressed_s": 1.058,
+    "peak_press_force_N": 19.266958242127494,
     "n_wall_contacts": 0,
     "fell": false,
-    "friction_scale": 0.5836263745273094,
-    "max_foot_slip_m": 0.00044497964322487345,
-    "max_tilt_deg": 1.4268557062110954,
-    "peak_torque_frac": 0.3283451607228199
+    "friction_scale": 0.9080855393063445,
+    "max_foot_slip_m": 0.00047546755868893526,
+    "max_tilt_deg": 2.6496013300939985,
+    "peak_torque_frac": 0.2855610630703512
    },
    "control": {
     "status": [
@@ -586,23 +602,23 @@
     "peak_press_force_N": 0.0,
     "n_wall_contacts": 0,
     "fell": false,
-    "friction_scale": 0.5836263745273094,
-    "max_foot_slip_m": 0.0005604579459720112,
-    "max_tilt_deg": 1.4285253388879329,
-    "peak_torque_frac": 0.3283451607228199
+    "friction_scale": 0.9080855393063445,
+    "max_foot_slip_m": 0.0002721037332769842,
+    "max_tilt_deg": 2.6496013300939985,
+    "peak_torque_frac": 0.2855610630703512
    }
   },
   {
-   "seed": 1009,
+   "seed": 1029,
    "truth": [
-    0.46586863147607943,
-    0.1348561010249952,
-    0.09872612397206504
+    0.45561538032281945,
+    0.1353745424513228,
+    0.08305039643870046
    ],
    "perceived": [
-    0.46700635090410947,
-    0.1311914875360009,
-    0.1026369939916355
+    0.457526353798538,
+    0.1312164023245407,
+    0.09004254616869531
    ],
    "press": {
     "status": [
@@ -616,15 +632,15 @@
      ""
     ],
     "skills_ok": true,
-    "press_depth_m": 0.010986755621165632,
-    "pressed_s": 1.066,
-    "peak_press_force_N": 26.599837641126935,
+    "press_depth_m": 0.009361503219973878,
+    "pressed_s": 1.18,
+    "peak_press_force_N": 20.385970452799317,
     "n_wall_contacts": 0,
     "fell": false,
-    "friction_scale": 0.5282502310267196,
-    "max_foot_slip_m": 0.00046391232762756307,
-    "max_tilt_deg": 1.2242650903649728,
-    "peak_torque_frac": 0.3591488108697819
+    "friction_scale": 0.9183886681632418,
+    "max_foot_slip_m": 0.00046270713986509057,
+    "max_tilt_deg": 0.7383145901277052,
+    "peak_torque_frac": 0.3035252393608173
    },
    "control": {
     "status": [
@@ -643,17 +659,17 @@
     "peak_press_force_N": 0.0,
     "n_wall_contacts": 0,
     "fell": false,
-    "friction_scale": 0.5282502310267196,
-    "max_foot_slip_m": 0.0006242684640650303,
-    "max_tilt_deg": 1.223809242243986,
-    "peak_torque_frac": 0.359076138482538
+    "friction_scale": 0.9183886681632418,
+    "max_foot_slip_m": 0.00029671020402813336,
+    "max_tilt_deg": 0.7333838290458521,
+    "peak_torque_frac": 0.298010504535562
    }
   }
  ],
  "details": {},
  "command": "python s15_terrain-interaction/run.py TI12 --split heldout",
  "mujoco": "3.17.0",
- "wall_s": 272.5,
- "load_avg_1min": 5.0,
+ "wall_s": 315.9,
+ "load_avg_1min": 1.7,
  "date": "2026-11-30"
 }

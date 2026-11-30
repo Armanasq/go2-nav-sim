@@ -135,7 +135,7 @@ def threshold_figure(rows, entry, path, title, keys=None):
     import figstyle as fs
     import matplotlib.pyplot as plt
     ks = [(k, list(v.items())[0]) for k, v in entry['checks'].items() if k in (keys or entry['checks'])
-          and list(v.items())[0][0] in ('max', 'min') and list(v.items())[0][1] != 0]
+          and list(v.items())[0][0] in ('max', 'min') and list(v.items())[0][1] > 0]
     ks = [(k, op, x) for k, (op, x) in ks if all(isinstance(r.get(k), (int, float)) and not isinstance(r.get(k), bool) for r in rows)]
     fig, ax = plt.subplots(figsize=(max(5.0, 0.9 * len(ks) + 1.5), 3.2))
     for i, (k, op, x) in enumerate(ks):
