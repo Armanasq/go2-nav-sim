@@ -1,0 +1,1177 @@
+{
+ "id": "FR01",
+ "stage": "s14_fall-recovery",
+ "title": "Detect excessive body tilt",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "sample_accuracy": {
+   "value": 1.0,
+   "rule": "min 0.98",
+   "passed": true
+  },
+  "rms_estimate_error_deg": {
+   "value": 1.385193439319643,
+   "rule": "max 3.0",
+   "passed": true
+  },
+  "crossing_latency_max_s": {
+   "value": 0.019999999999997797,
+   "rule": "max 0.08",
+   "passed": true
+  },
+  "n_missed": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "n_false_alarms": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "trot_max_tilt_deg": {
+   "value": 7.708536575452664,
+   "rule": "max 12.0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "sample_accuracy": 1.0,
+  "sample_accuracy_mean": 1.0,
+  "rms_estimate_error_deg": 1.385193439319643,
+  "crossing_latency_max_s": 0.019999999999997797,
+  "crossing_latency_min_s": -0.0040000000000000036,
+  "n_tips": 20,
+  "n_missed": 0,
+  "n_tips_not_crossing": 0,
+  "n_false_alarms": 0,
+  "trot_max_tilt_deg": 7.708536575452664,
+  "quiet_max_est_deg": 6.353443841956823,
+  "trials_per_seed": 5.0
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "10d553d626fd96c8",
+ "outputs": [
+  "figures/FR01_tilt_detection.png",
+  "figures/FR01_tilt_detection.svg"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "kind": "slow",
+   "n_scored": 1488,
+   "n_right": 1488,
+   "rms_deg": 0.9982486160130496,
+   "max_true_deg": 179.9998245957419,
+   "max_est_deg": 179.59641262508063,
+   "t_cross": 2.715999999999867,
+   "t_alarm": 2.7199999999998665,
+   "latency": 0.0039999999999995595,
+   "gated_frac": 0.8126666666666666,
+   "cond": {
+    "seed": 1000,
+    "friction_scale": 0.7606928689875314,
+    "payload_kg": 0.9057627705094944,
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "peak_Nm": 45.0
+   }
+  },
+  {
+   "seed": 1000,
+   "kind": "fast",
+   "n_scored": 795,
+   "n_right": 795,
+   "rms_deg": 0.6333700647707841,
+   "max_true_deg": 179.99982170229757,
+   "max_est_deg": 179.460604173244,
+   "t_cross": 1.160000000000001,
+   "t_alarm": 1.160000000000001,
+   "latency": 0.0,
+   "gated_frac": 0.72875,
+   "cond": {
+    "seed": 1000,
+    "friction_scale": 0.7606928689875314,
+    "payload_kg": 0.9057627705094944,
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "peak_Nm": 75.0
+   }
+  },
+  {
+   "seed": 1000,
+   "kind": "trot",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.27313223166878586,
+   "max_true_deg": 3.6930797454235047,
+   "max_est_deg": 4.037499009872468,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 0.296,
+   "cond": {
+    "seed": 1000,
+    "friction_scale": 0.7606928689875314,
+    "payload_kg": 0.9057627705094944,
+    "cmd": [
+     0.3339994331892464,
+     -0.043923434004242326,
+     -0.17765205943547924
+    ]
+   }
+  },
+  {
+   "seed": 1000,
+   "kind": "stand",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.31636525252134845,
+   "max_true_deg": 2.4047905644854732,
+   "max_est_deg": 2.8858195093221646,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1000,
+    "friction_scale": 0.7606928689875314,
+    "payload_kg": 0.9057627705094944,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1000,
+   "kind": "crouch",
+   "n_scored": 676,
+   "n_right": 676,
+   "rms_deg": 0.3308336692232347,
+   "max_true_deg": 2.7771807330974294,
+   "max_est_deg": 2.984078246204871,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1000,
+    "friction_scale": 0.7606928689875314,
+    "payload_kg": 0.9057627705094944,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1001,
+   "kind": "slow",
+   "n_scored": 1488,
+   "n_right": 1488,
+   "rms_deg": 1.0042609947317362,
+   "max_true_deg": 179.99959174618914,
+   "max_est_deg": 179.92844720961935,
+   "t_cross": 2.659999999999873,
+   "t_alarm": 2.671999999999872,
+   "latency": 0.011999999999998678,
+   "gated_frac": 0.7946666666666666,
+   "cond": {
+    "seed": 1001,
+    "friction_scale": 0.8062974642849754,
+    "payload_kg": 0.02355070173049728,
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "peak_Nm": 45.0
+   }
+  },
+  {
+   "seed": 1001,
+   "kind": "fast",
+   "n_scored": 797,
+   "n_right": 797,
+   "rms_deg": 0.949564460817078,
+   "max_true_deg": 180.0,
+   "max_est_deg": 178.79054206891138,
+   "t_cross": 1.156000000000001,
+   "t_alarm": 1.160000000000001,
+   "latency": 0.0040000000000000036,
+   "gated_frac": 0.73875,
+   "cond": {
+    "seed": 1001,
+    "friction_scale": 0.8062974642849754,
+    "payload_kg": 0.02355070173049728,
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "peak_Nm": 75.0
+   }
+  },
+  {
+   "seed": 1001,
+   "kind": "trot",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.8283464477307628,
+   "max_true_deg": 4.826077551490176,
+   "max_est_deg": 3.728631260062949,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 0.3333333333333333,
+   "cond": {
+    "seed": 1001,
+    "friction_scale": 0.8062974642849754,
+    "payload_kg": 0.02355070173049728,
+    "cmd": [
+     0.2981241967578998,
+     -0.05778345302775465,
+     -0.08370872904332927
+    ]
+   }
+  },
+  {
+   "seed": 1001,
+   "kind": "stand",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.4617527273321942,
+   "max_true_deg": 2.0648560408723124,
+   "max_est_deg": 1.651893730193734,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1001,
+    "friction_scale": 0.8062974642849754,
+    "payload_kg": 0.02355070173049728,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1001,
+   "kind": "crouch",
+   "n_scored": 676,
+   "n_right": 676,
+   "rms_deg": 0.5074830157055465,
+   "max_true_deg": 2.362271543043794,
+   "max_est_deg": 1.9093276274800601,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1001,
+    "friction_scale": 0.8062974642849754,
+    "payload_kg": 0.02355070173049728,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1002,
+   "kind": "slow",
+   "n_scored": 1489,
+   "n_right": 1489,
+   "rms_deg": 0.7325277697125451,
+   "max_true_deg": 179.9997300211669,
+   "max_est_deg": 179.9618969009384,
+   "t_cross": 2.695999999999869,
+   "t_alarm": 2.7039999999998683,
+   "latency": 0.007999999999999119,
+   "gated_frac": 0.826,
+   "cond": {
+    "seed": 1002,
+    "friction_scale": 0.690410579741558,
+    "payload_kg": 0.5357840065064204,
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "peak_Nm": 75.0
+   }
+  },
+  {
+   "seed": 1002,
+   "kind": "fast",
+   "n_scored": 795,
+   "n_right": 795,
+   "rms_deg": 0.44270673686671114,
+   "max_true_deg": 179.99972997797116,
+   "max_est_deg": 179.72469581882095,
+   "t_cross": 1.156000000000001,
+   "t_alarm": 1.156000000000001,
+   "latency": 0.0,
+   "gated_frac": 0.68125,
+   "cond": {
+    "seed": 1002,
+    "friction_scale": 0.690410579741558,
+    "payload_kg": 0.5357840065064204,
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "peak_Nm": 45.0
+   }
+  },
+  {
+   "seed": 1002,
+   "kind": "trot",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.73969298458794,
+   "max_true_deg": 5.645240536697951,
+   "max_est_deg": 5.42885746080147,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 0.32666666666666666,
+   "cond": {
+    "seed": 1002,
+    "friction_scale": 0.690410579741558,
+    "payload_kg": 0.5357840065064204,
+    "cmd": [
+     0.25661531209287103,
+     -0.09358583364280762,
+     -0.2983046695480823
+    ]
+   }
+  },
+  {
+   "seed": 1002,
+   "kind": "stand",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.1301924934311578,
+   "max_true_deg": 1.3665275016480978,
+   "max_est_deg": 1.505911952893264,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1002,
+    "friction_scale": 0.690410579741558,
+    "payload_kg": 0.5357840065064204,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1002,
+   "kind": "crouch",
+   "n_scored": 676,
+   "n_right": 676,
+   "rms_deg": 0.16244745655938142,
+   "max_true_deg": 2.0934621674080396,
+   "max_est_deg": 2.2799322597935743,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1002,
+    "friction_scale": 0.690410579741558,
+    "payload_kg": 0.5357840065064204,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1003,
+   "kind": "slow",
+   "n_scored": 1484,
+   "n_right": 1484,
+   "rms_deg": 0.9530809518338037,
+   "max_true_deg": 179.99999088419196,
+   "max_est_deg": 179.92104171941432,
+   "t_cross": 2.32399999999991,
+   "t_alarm": 2.3399999999999084,
+   "latency": 0.015999999999998238,
+   "gated_frac": 0.7793333333333333,
+   "cond": {
+    "seed": 1003,
+    "friction_scale": 0.5938786841343167,
+    "payload_kg": 0.38505871532823316,
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "peak_Nm": 75.0
+   }
+  },
+  {
+   "seed": 1003,
+   "kind": "fast",
+   "n_scored": 795,
+   "n_right": 795,
+   "rms_deg": 0.5180002187517985,
+   "max_true_deg": 179.99969020602364,
+   "max_est_deg": 179.87183155859466,
+   "t_cross": 1.148000000000001,
+   "t_alarm": 1.148000000000001,
+   "latency": 0.0,
+   "gated_frac": 0.7075,
+   "cond": {
+    "seed": 1003,
+    "friction_scale": 0.5938786841343167,
+    "payload_kg": 0.38505871532823316,
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "peak_Nm": 45.0
+   }
+  },
+  {
+   "seed": 1003,
+   "kind": "trot",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.6509257674849385,
+   "max_true_deg": 6.6527414115886945,
+   "max_est_deg": 6.353443841956823,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 0.308,
+   "cond": {
+    "seed": 1003,
+    "friction_scale": 0.5938786841343167,
+    "payload_kg": 0.38505871532823316,
+    "cmd": [
+     0.2779051437022821,
+     -0.07704788437111354,
+     0.021350070358427675
+    ]
+   }
+  },
+  {
+   "seed": 1003,
+   "kind": "stand",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.22735290493333724,
+   "max_true_deg": 1.818699579768671,
+   "max_est_deg": 1.6618722043003995,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1003,
+    "friction_scale": 0.5938786841343167,
+    "payload_kg": 0.38505871532823316,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1003,
+   "kind": "crouch",
+   "n_scored": 676,
+   "n_right": 676,
+   "rms_deg": 0.23151459053775397,
+   "max_true_deg": 1.8606440076308735,
+   "max_est_deg": 1.6943740681120876,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1003,
+    "friction_scale": 0.5938786841343167,
+    "payload_kg": 0.38505871532823316,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1004,
+   "kind": "slow",
+   "n_scored": 1489,
+   "n_right": 1489,
+   "rms_deg": 1.0480233546462459,
+   "max_true_deg": 179.99963934757855,
+   "max_est_deg": 179.802407839584,
+   "t_cross": 2.6759999999998714,
+   "t_alarm": 2.68799999999987,
+   "latency": 0.011999999999998678,
+   "gated_frac": 0.8466666666666667,
+   "cond": {
+    "seed": 1004,
+    "friction_scale": 0.5004402263703576,
+    "payload_kg": 0.19522696819144714,
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "peak_Nm": 45.0
+   }
+  },
+  {
+   "seed": 1004,
+   "kind": "fast",
+   "n_scored": 795,
+   "n_right": 795,
+   "rms_deg": 0.672677072021683,
+   "max_true_deg": 179.99963728986364,
+   "max_est_deg": 179.45285301182489,
+   "t_cross": 1.144000000000001,
+   "t_alarm": 1.148000000000001,
+   "latency": 0.0040000000000000036,
+   "gated_frac": 0.79125,
+   "cond": {
+    "seed": 1004,
+    "friction_scale": 0.5004402263703576,
+    "payload_kg": 0.19522696819144714,
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "peak_Nm": 75.0
+   }
+  },
+  {
+   "seed": 1004,
+   "kind": "trot",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.9483288761612326,
+   "max_true_deg": 5.085940772023273,
+   "max_est_deg": 4.228180074135844,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 0.172,
+   "cond": {
+    "seed": 1004,
+    "friction_scale": 0.5004402263703576,
+    "payload_kg": 0.19522696819144714,
+    "cmd": [
+     0.39305598625481286,
+     0.055915193895888726,
+     0.1541040552337059
+    ]
+   }
+  },
+  {
+   "seed": 1004,
+   "kind": "stand",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.1758461409615678,
+   "max_true_deg": 2.0622391820535624,
+   "max_est_deg": 2.008415266165404,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1004,
+    "friction_scale": 0.5004402263703576,
+    "payload_kg": 0.19522696819144714,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1004,
+   "kind": "crouch",
+   "n_scored": 676,
+   "n_right": 676,
+   "rms_deg": 0.2111487339877633,
+   "max_true_deg": 2.3270105126159972,
+   "max_est_deg": 2.18770250586986,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1004,
+    "friction_scale": 0.5004402263703576,
+    "payload_kg": 0.19522696819144714,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1005,
+   "kind": "slow",
+   "n_scored": 1489,
+   "n_right": 1489,
+   "rms_deg": 0.9057551922731546,
+   "max_true_deg": 179.99994263810075,
+   "max_est_deg": 178.79484258596287,
+   "t_cross": 2.743999999999864,
+   "t_alarm": 2.7479999999998634,
+   "latency": 0.0039999999999995595,
+   "gated_frac": 0.8353333333333334,
+   "cond": {
+    "seed": 1005,
+    "friction_scale": 0.5411095865339468,
+    "payload_kg": 1.3958430635829053,
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "peak_Nm": 45.0
+   }
+  },
+  {
+   "seed": 1005,
+   "kind": "fast",
+   "n_scored": 795,
+   "n_right": 795,
+   "rms_deg": 0.9076174788793333,
+   "max_true_deg": 180.0,
+   "max_est_deg": 179.55290733551016,
+   "t_cross": 1.140000000000001,
+   "t_alarm": 1.144000000000001,
+   "latency": 0.0040000000000000036,
+   "gated_frac": 0.71125,
+   "cond": {
+    "seed": 1005,
+    "friction_scale": 0.5411095865339468,
+    "payload_kg": 1.3958430635829053,
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "peak_Nm": 75.0
+   }
+  },
+  {
+   "seed": 1005,
+   "kind": "trot",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.3665506260116643,
+   "max_true_deg": 6.768868978959806,
+   "max_est_deg": 6.208851201732174,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 0.32,
+   "cond": {
+    "seed": 1005,
+    "friction_scale": 0.5411095865339468,
+    "payload_kg": 1.3958430635829053,
+    "cmd": [
+     0.2894125471355136,
+     0.09076491071754589,
+     0.14651253025053546
+    ]
+   }
+  },
+  {
+   "seed": 1005,
+   "kind": "stand",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.616843715774817,
+   "max_true_deg": 3.5416814250088278,
+   "max_est_deg": 2.94397009736927,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1005,
+    "friction_scale": 0.5411095865339468,
+    "payload_kg": 1.3958430635829053,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1005,
+   "kind": "crouch",
+   "n_scored": 676,
+   "n_right": 676,
+   "rms_deg": 0.6455484522538699,
+   "max_true_deg": 4.157567617106108,
+   "max_est_deg": 3.5706066352510657,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1005,
+    "friction_scale": 0.5411095865339468,
+    "payload_kg": 1.3958430635829053,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1006,
+   "kind": "slow",
+   "n_scored": 1489,
+   "n_right": 1489,
+   "rms_deg": 0.9275559107588552,
+   "max_true_deg": 179.99982313485944,
+   "max_est_deg": 178.9435316656112,
+   "t_cross": 2.723999999999866,
+   "t_alarm": 2.7199999999998665,
+   "latency": -0.0039999999999995595,
+   "gated_frac": 0.8246666666666667,
+   "cond": {
+    "seed": 1006,
+    "friction_scale": 0.6684607167864123,
+    "payload_kg": 0.9012854156994823,
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "peak_Nm": 75.0
+   }
+  },
+  {
+   "seed": 1006,
+   "kind": "fast",
+   "n_scored": 794,
+   "n_right": 794,
+   "rms_deg": 0.7857548205190426,
+   "max_true_deg": 179.99982223456738,
+   "max_est_deg": 179.0327549948904,
+   "t_cross": 1.156000000000001,
+   "t_alarm": 1.152000000000001,
+   "latency": -0.0040000000000000036,
+   "gated_frac": 0.65125,
+   "cond": {
+    "seed": 1006,
+    "friction_scale": 0.6684607167864123,
+    "payload_kg": 0.9012854156994823,
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "peak_Nm": 45.0
+   }
+  },
+  {
+   "seed": 1006,
+   "kind": "trot",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 1.307883336665474,
+   "max_true_deg": 7.708536575452664,
+   "max_est_deg": 6.157612382693039,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 0.25466666666666665,
+   "cond": {
+    "seed": 1006,
+    "friction_scale": 0.6684607167864123,
+    "payload_kg": 0.9012854156994823,
+    "cmd": [
+     0.3589877723583023,
+     -0.09600707825318999,
+     -0.06068909058313163
+    ]
+   }
+  },
+  {
+   "seed": 1006,
+   "kind": "stand",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 1.385193439319643,
+   "max_true_deg": 2.3575079986214216,
+   "max_est_deg": 3.767417435302826,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1006,
+    "friction_scale": 0.6684607167864123,
+    "payload_kg": 0.9012854156994823,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1006,
+   "kind": "crouch",
+   "n_scored": 676,
+   "n_right": 676,
+   "rms_deg": 1.3705539406059624,
+   "max_true_deg": 2.5621051051772192,
+   "max_est_deg": 3.982227857426637,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1006,
+    "friction_scale": 0.6684607167864123,
+    "payload_kg": 0.9012854156994823,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1007,
+   "kind": "slow",
+   "n_scored": 1482,
+   "n_right": 1482,
+   "rms_deg": 1.049000309579603,
+   "max_true_deg": 180.0,
+   "max_est_deg": 179.75819579045213,
+   "t_cross": 2.3559999999999066,
+   "t_alarm": 2.3759999999999044,
+   "latency": 0.019999999999997797,
+   "gated_frac": 0.7666666666666667,
+   "cond": {
+    "seed": 1007,
+    "friction_scale": 0.5356124687304429,
+    "payload_kg": 1.223970517766915,
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "peak_Nm": 75.0
+   }
+  },
+  {
+   "seed": 1007,
+   "kind": "fast",
+   "n_scored": 795,
+   "n_right": 795,
+   "rms_deg": 0.4426564211343096,
+   "max_true_deg": 179.99990122757666,
+   "max_est_deg": 179.8989312213643,
+   "t_cross": 1.148000000000001,
+   "t_alarm": 1.148000000000001,
+   "latency": 0.0,
+   "gated_frac": 0.715,
+   "cond": {
+    "seed": 1007,
+    "friction_scale": 0.5356124687304429,
+    "payload_kg": 1.223970517766915,
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "peak_Nm": 45.0
+   }
+  },
+  {
+   "seed": 1007,
+   "kind": "trot",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.657252952611537,
+   "max_true_deg": 6.502180876574261,
+   "max_est_deg": 6.044553703288387,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 0.208,
+   "cond": {
+    "seed": 1007,
+    "friction_scale": 0.5356124687304429,
+    "payload_kg": 1.223970517766915,
+    "cmd": [
+     0.39451854154995325,
+     0.0665328875257741,
+     0.06342514877899835
+    ]
+   }
+  },
+  {
+   "seed": 1007,
+   "kind": "stand",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.3578080981251398,
+   "max_true_deg": 2.0830240946706438,
+   "max_est_deg": 2.450535711106716,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1007,
+    "friction_scale": 0.5356124687304429,
+    "payload_kg": 1.223970517766915,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1007,
+   "kind": "crouch",
+   "n_scored": 676,
+   "n_right": 676,
+   "rms_deg": 0.35283931525912043,
+   "max_true_deg": 2.2278637794948644,
+   "max_est_deg": 2.5798731607914065,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1007,
+    "friction_scale": 0.5356124687304429,
+    "payload_kg": 1.223970517766915,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1008,
+   "kind": "slow",
+   "n_scored": 1488,
+   "n_right": 1488,
+   "rms_deg": 0.8073089318474937,
+   "max_true_deg": 179.9999010211555,
+   "max_est_deg": 179.26307368297145,
+   "t_cross": 2.7359999999998648,
+   "t_alarm": 2.743999999999864,
+   "latency": 0.007999999999999119,
+   "gated_frac": 0.8313333333333334,
+   "cond": {
+    "seed": 1008,
+    "friction_scale": 0.5836263745273094,
+    "payload_kg": 1.2195761215931689,
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "peak_Nm": 45.0
+   }
+  },
+  {
+   "seed": 1008,
+   "kind": "fast",
+   "n_scored": 795,
+   "n_right": 795,
+   "rms_deg": 0.8125943906303776,
+   "max_true_deg": 179.9998981823469,
+   "max_est_deg": 179.7289491834313,
+   "t_cross": 1.152000000000001,
+   "t_alarm": 1.152000000000001,
+   "latency": 0.0,
+   "gated_frac": 0.73875,
+   "cond": {
+    "seed": 1008,
+    "friction_scale": 0.5836263745273094,
+    "payload_kg": 1.2195761215931689,
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "peak_Nm": 75.0
+   }
+  },
+  {
+   "seed": 1008,
+   "kind": "trot",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.6609412063156395,
+   "max_true_deg": 6.84233350321223,
+   "max_est_deg": 5.685041794222546,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 0.336,
+   "cond": {
+    "seed": 1008,
+    "friction_scale": 0.5836263745273094,
+    "payload_kg": 1.2195761215931689,
+    "cmd": [
+     0.2903226557046266,
+     0.07700357815849843,
+     -0.051654584684365845
+    ]
+   }
+  },
+  {
+   "seed": 1008,
+   "kind": "stand",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.1087236541065728,
+   "max_true_deg": 2.8500088006975064,
+   "max_est_deg": 2.8218481031448217,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1008,
+    "friction_scale": 0.5836263745273094,
+    "payload_kg": 1.2195761215931689,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1008,
+   "kind": "crouch",
+   "n_scored": 676,
+   "n_right": 676,
+   "rms_deg": 0.1311485028347157,
+   "max_true_deg": 3.1885724874826353,
+   "max_est_deg": 3.0577656544338416,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1008,
+    "friction_scale": 0.5836263745273094,
+    "payload_kg": 1.2195761215931689,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1009,
+   "kind": "slow",
+   "n_scored": 1489,
+   "n_right": 1489,
+   "rms_deg": 1.0074939273551342,
+   "max_true_deg": 179.99971849540853,
+   "max_est_deg": 179.35470909131405,
+   "t_cross": 2.6919999999998696,
+   "t_alarm": 2.695999999999869,
+   "latency": 0.0039999999999995595,
+   "gated_frac": 0.8406666666666667,
+   "cond": {
+    "seed": 1009,
+    "friction_scale": 0.5282502310267196,
+    "payload_kg": 0.49037338150929266,
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "peak_Nm": 45.0
+   }
+  },
+  {
+   "seed": 1009,
+   "kind": "fast",
+   "n_scored": 795,
+   "n_right": 795,
+   "rms_deg": 1.137234326935593,
+   "max_true_deg": 179.9999958173804,
+   "max_est_deg": 179.0814088523044,
+   "t_cross": 1.132000000000001,
+   "t_alarm": 1.136000000000001,
+   "latency": 0.0040000000000000036,
+   "gated_frac": 0.7475,
+   "cond": {
+    "seed": 1009,
+    "friction_scale": 0.5282502310267196,
+    "payload_kg": 0.49037338150929266,
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "peak_Nm": 75.0
+   }
+  },
+  {
+   "seed": 1009,
+   "kind": "trot",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.7018630238143987,
+   "max_true_deg": 2.3738590480096122,
+   "max_est_deg": 2.0490030828747687,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 0.4493333333333333,
+   "cond": {
+    "seed": 1009,
+    "friction_scale": 0.5282502310267196,
+    "payload_kg": 0.49037338150929266,
+    "cmd": [
+     0.2556574325167683,
+     0.02629577703489011,
+     0.15704755339116216
+    ]
+   }
+  },
+  {
+   "seed": 1009,
+   "kind": "stand",
+   "n_scored": 750,
+   "n_right": 750,
+   "rms_deg": 0.43096380725722344,
+   "max_true_deg": 1.8167193780123947,
+   "max_est_deg": 2.445704232662945,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1009,
+    "friction_scale": 0.5282502310267196,
+    "payload_kg": 0.49037338150929266,
+    "cmd": null
+   }
+  },
+  {
+   "seed": 1009,
+   "kind": "crouch",
+   "n_scored": 676,
+   "n_right": 676,
+   "rms_deg": 0.4037290443901609,
+   "max_true_deg": 2.2199594044190674,
+   "max_est_deg": 2.541908664790869,
+   "t_cross": null,
+   "t_alarm": null,
+   "latency": null,
+   "gated_frac": 1.0,
+   "cond": {
+    "seed": 1009,
+    "friction_scale": 0.5282502310267196,
+    "payload_kg": 0.49037338150929266,
+    "cmd": null
+   }
+  }
+ ],
+ "details": {
+  "detector": {
+   "ALARM_DEG": 30.0,
+   "BAND_DEG": 3.0,
+   "TAU_C": 1.0,
+   "EPS": 0.9810000000000001,
+   "SLOW_GAIN": 1.0,
+   "CUT_DEG": 60.0
+  }
+ },
+ "command": "python s14_fall-recovery/run.py FR01 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 135.9,
+ "load_avg_1min": 4.7,
+ "date": "2026-11-30"
+}

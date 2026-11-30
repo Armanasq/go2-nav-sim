@@ -1,0 +1,1765 @@
+{
+ "id": "FR14",
+ "stage": "s14_fall-recovery",
+ "title": "Recover after an external disturbance (repeatability)",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "min_success_rate_per_start": {
+   "value": 1.0,
+   "rule": "min 0.9",
+   "passed": true
+  },
+  "recovery_time_sd_s": {
+   "value": 0.44007494311254874,
+   "rule": "max 1.0",
+   "passed": true
+  },
+  "min_impulse_Ns": {
+   "value": 11.999999999999977,
+   "rule": "min 10.0",
+   "passed": true
+  },
+  "n_unsafe": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "max_peak_torque_frac": {
+   "value": 0.8999999999999999,
+   "rule": "max 0.95",
+   "passed": true
+  },
+  "n_starts": {
+   "value": 5,
+   "rule": "min 5",
+   "passed": true
+  }
+ },
+ "measured": {
+  "min_success_rate_per_start": 1.0,
+  "recovery_time_sd_s": 0.44007494311254874,
+  "min_impulse_Ns": 11.999999999999977,
+  "n_unsafe": 0,
+  "max_peak_torque_frac": 0.8999999999999999,
+  "n_starts": 5
+ },
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/FR14_push_recovery_tuning.png"
+ ],
+ "per_seed": [],
+ "details": {
+  "per_start": [
+   {
+    "seed": 0,
+    "posture": "prone",
+    "n": 10,
+    "n_success": 10,
+    "success_rate": 1.0,
+    "t_mean_s": 3.04159999999974,
+    "t_sd_s": 0.4331525776854088,
+    "t_min_s": 2.785999999999768,
+    "t_max_s": 4.063999999999627,
+    "n_retries": 0,
+    "n_unsafe": 0
+   },
+   {
+    "seed": 1,
+    "posture": "left",
+    "n": 10,
+    "n_success": 10,
+    "success_rate": 1.0,
+    "t_mean_s": 4.5731999999996695,
+    "t_sd_s": 0.14668545334223665,
+    "t_min_s": 4.469999999999681,
+    "t_max_s": 4.9819999999996245,
+    "n_retries": 0,
+    "n_unsafe": 0
+   },
+   {
+    "seed": 2,
+    "posture": "right",
+    "n": 10,
+    "n_success": 10,
+    "success_rate": 1.0,
+    "t_mean_s": 4.72419999999965,
+    "t_sd_s": 0.27590731132832935,
+    "t_min_s": 4.463999999999679,
+    "t_max_s": 5.095999999999609,
+    "n_retries": 0,
+    "n_unsafe": 0
+   },
+   {
+    "seed": 3,
+    "posture": "inverted",
+    "n": 10,
+    "n_success": 10,
+    "success_rate": 1.0,
+    "t_mean_s": 5.681999999999554,
+    "t_sd_s": 0.13926473590490304,
+    "t_min_s": 5.553999999999568,
+    "t_max_s": 6.063999999999512,
+    "n_retries": 0,
+    "n_unsafe": 0
+   },
+   {
+    "seed": 4,
+    "posture": "prone",
+    "n": 10,
+    "n_success": 10,
+    "success_rate": 1.0,
+    "t_mean_s": 2.9567999999998413,
+    "t_sd_s": 0.44007494311254874,
+    "t_min_s": 2.663999999999873,
+    "t_max_s": 3.7639999999997524,
+    "n_retries": 0,
+    "n_unsafe": 0
+   }
+  ],
+  "per_repeat": [
+   {
+    "success": true,
+    "t_push": 2.5478467492858172,
+    "az_deg": 97.12321695499331,
+    "impulse_Ns": 12.000000000000014,
+    "recovery_s": 4.063999999999627,
+    "peak_tau": 0.45125912444817834,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0025742563740362295,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.46567092978033975,
+    "end_height_m": 0.2880406051804565,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.747999999999552
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 0,
+    "repeat": 0,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "t_total": 4.747999999999552,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 3.558955165112537,
+    "az_deg": 200.56969807424147,
+    "impulse_Ns": 11.999999999999982,
+    "recovery_s": 2.785999999999768,
+    "peak_tau": 0.45125912444817834,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.003393315258994553,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.92713222352777,
+    "end_height_m": 0.2888854521730471,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.75999999999944
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 0,
+    "repeat": 1,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "t_total": 5.75999999999944,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 0.3232961566927499,
+    "az_deg": 144.87760511769142,
+    "impulse_Ns": 12.000000000000005,
+    "recovery_s": 2.785999999999768,
+    "peak_tau": 0.44995165115648694,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0036831342743886388,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3493180297002548,
+    "end_height_m": 0.2850591446721763,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 2.785999999999768
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 0,
+    "repeat": 2,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "t_total": 2.785999999999768,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 3.5798909631593547,
+    "az_deg": 309.74919723897756,
+    "impulse_Ns": 12.0,
+    "recovery_s": 2.785999999999768,
+    "peak_tau": 0.45125912444817834,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0033068092375961177,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 1.0406827211552077,
+    "end_height_m": 0.28893350934767953,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.779999999999438
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 0,
+    "repeat": 3,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "t_total": 5.779999999999438,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 3.532287742430917,
+    "az_deg": 82.29336184604932,
+    "impulse_Ns": 12.000000000000002,
+    "recovery_s": 2.785999999999768,
+    "peak_tau": 0.45125912444817834,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0025132318875467495,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3759297395799504,
+    "end_height_m": 0.28810714227874124,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.733999999999444
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 0,
+    "repeat": 4,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "t_total": 5.733999999999444,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.5285444051925126,
+    "az_deg": 197.1896616600899,
+    "impulse_Ns": 12.000000000000014,
+    "recovery_s": 2.9919999999997455,
+    "peak_tau": 0.45125912444817834,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0014453540810756757,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3512334075850416,
+    "end_height_m": 0.28638884852040414,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 3.7299999999996643
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 0,
+    "repeat": 5,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "t_total": 3.7299999999996643,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.648369390006223,
+    "az_deg": 76.7862504688734,
+    "impulse_Ns": 12.000000000000005,
+    "recovery_s": 3.1079999999997328,
+    "peak_tau": 0.48254654840956795,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0014927304227134496,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.2821243008285495,
+    "end_height_m": 0.2863667677739632,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 3.849999999999651
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 0,
+    "repeat": 6,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "t_total": 3.849999999999651,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 0.1554442483900642,
+    "az_deg": 279.7658917776288,
+    "impulse_Ns": 12.00000000000002,
+    "recovery_s": 2.785999999999768,
+    "peak_tau": 0.4512335410864161,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.003682808356441955,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3491833358049577,
+    "end_height_m": 0.2850592910466551,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 2.785999999999768
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 0,
+    "repeat": 7,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "t_total": 2.785999999999768,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 3.0387470082534773,
+    "az_deg": 279.3231654119427,
+    "impulse_Ns": 11.999999999999988,
+    "recovery_s": 2.785999999999768,
+    "peak_tau": 0.45125912444817834,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0025313780375355614,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.5562282001010825,
+    "end_height_m": 0.2887769149655302,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.2399999999994975
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 0,
+    "repeat": 8,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "t_total": 5.2399999999994975,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 2.2683679715342913,
+    "az_deg": 354.62439742884055,
+    "impulse_Ns": 11.999999999999984,
+    "recovery_s": 3.5359999999996856,
+    "peak_tau": 0.45125912444817834,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0036900640622321954,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.7491626701540626,
+    "end_height_m": 0.288335925469206,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.469999999999583
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 0,
+    "repeat": 9,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "t_total": 4.469999999999583,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 2.047286498801027,
+    "az_deg": 342.16693067733667,
+    "impulse_Ns": 11.999999999999988,
+    "recovery_s": 4.519999999999675,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.00200346125167495,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.2798653885901435,
+    "end_height_m": 0.2754766400227581,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "left",
+      "t": 0.0,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.521999999999675
+     }
+    ],
+    "posture": "left",
+    "start_seed": 1,
+    "repeat": 0,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "t_total": 4.521999999999675,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.3274895674724019,
+    "az_deg": 220.28255051243715,
+    "impulse_Ns": 11.999999999999991,
+    "recovery_s": 4.469999999999681,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.002025043661011133,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.33601781743085063,
+    "end_height_m": 0.2753955140622586,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "left",
+      "t": 0.0,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.471999999999681
+     }
+    ],
+    "posture": "left",
+    "start_seed": 1,
+    "repeat": 1,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "t_total": 4.471999999999681,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.7936605733290878,
+    "az_deg": 155.11751551596154,
+    "impulse_Ns": 12.000000000000014,
+    "recovery_s": 4.5279999999996745,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0020734922249437803,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.2994808399144845,
+    "end_height_m": 0.27516447189134385,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "left",
+      "t": 0.0,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.529999999999674
+     }
+    ],
+    "posture": "left",
+    "start_seed": 1,
+    "repeat": 2,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "t_total": 4.529999999999674,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 0.05627455510786472,
+    "az_deg": 49.178952205823386,
+    "impulse_Ns": 11.999999999999991,
+    "recovery_s": 4.9819999999996245,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0020245155168592483,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3380048292153134,
+    "end_height_m": 0.2753985774111175,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "left",
+      "t": 0.0,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.983999999999624
+     }
+    ],
+    "posture": "left",
+    "start_seed": 1,
+    "repeat": 3,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "t_total": 4.983999999999624,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.5793006174298658,
+    "az_deg": 306.09991360904405,
+    "impulse_Ns": 11.999999999999998,
+    "recovery_s": 4.521999999999675,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.002024970896983499,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3362605292992614,
+    "end_height_m": 0.27539589204929876,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "left",
+      "t": 0.0,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.523999999999675
+     }
+    ],
+    "posture": "left",
+    "start_seed": 1,
+    "repeat": 4,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "t_total": 4.523999999999675,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.5410191927343204,
+    "az_deg": 330.48069021977045,
+    "impulse_Ns": 11.999999999999998,
+    "recovery_s": 4.521999999999675,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0020249560190089815,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.33686338769427937,
+    "end_height_m": 0.27539621252370994,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "left",
+      "t": 0.0,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.523999999999675
+     }
+    ],
+    "posture": "left",
+    "start_seed": 1,
+    "repeat": 5,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "t_total": 4.523999999999675,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 0.5765027000793821,
+    "az_deg": 329.2627378483699,
+    "impulse_Ns": 12.000000000000016,
+    "recovery_s": 4.577999999999669,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0020247438216316016,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3371964963452879,
+    "end_height_m": 0.27539727029661076,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "left",
+      "t": 0.0,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.579999999999669
+     }
+    ],
+    "posture": "left",
+    "start_seed": 1,
+    "repeat": 6,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "t_total": 4.579999999999669,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.4387070636989905,
+    "az_deg": 221.95669168274338,
+    "impulse_Ns": 12.00000000000001,
+    "recovery_s": 4.56999999999967,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.002024744392256499,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3364774737671967,
+    "end_height_m": 0.2753969527253336,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "left",
+      "t": 0.0,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.57199999999967
+     }
+    ],
+    "posture": "left",
+    "start_seed": 1,
+    "repeat": 7,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "t_total": 4.57199999999967,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 2.153194356755643,
+    "az_deg": 336.38254158092946,
+    "impulse_Ns": 12.000000000000012,
+    "recovery_s": 4.525999999999675,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0020336516179263993,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.04355620562333027,
+    "end_height_m": 0.27523401957008253,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "left",
+      "t": 0.0,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.5279999999996745
+     }
+    ],
+    "posture": "left",
+    "start_seed": 1,
+    "repeat": 8,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "t_total": 4.5279999999996745,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 2.719207396988551,
+    "az_deg": 181.97622402151597,
+    "impulse_Ns": 11.999999999999991,
+    "recovery_s": 4.513999999999676,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0074294477612372395,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.4448159474367119,
+    "end_height_m": 0.2838937691155513,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "left",
+      "t": 0.0,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.919999999999631
+     }
+    ],
+    "posture": "left",
+    "start_seed": 1,
+    "repeat": 9,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "t_total": 4.919999999999631,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.0464485369972656,
+    "az_deg": 107.45681162908438,
+    "impulse_Ns": 11.999999999999977,
+    "recovery_s": 4.4679999999996785,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0019813383379834815,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.36514260169434193,
+    "end_height_m": 0.2754259854306152,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "right",
+      "t": 0.0,
+      "true": "right",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.469999999999678
+     }
+    ],
+    "posture": "right",
+    "start_seed": 2,
+    "repeat": 0,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "t_total": 4.469999999999678,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 3.578550034481053,
+    "az_deg": 307.79478102688347,
+    "impulse_Ns": 11.999999999999995,
+    "recovery_s": 5.095999999999609,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0039277280536308455,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.37279127225163844,
+    "end_height_m": 0.2845971299789985,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "right",
+      "t": 0.0,
+      "true": "right",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.779999999999534
+     }
+    ],
+    "posture": "right",
+    "start_seed": 2,
+    "repeat": 1,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "t_total": 5.779999999999534,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 3.4025387489315286,
+    "az_deg": 303.39140669626806,
+    "impulse_Ns": 12.000000000000016,
+    "recovery_s": 4.919999999999629,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.003938159581495256,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3686419283583983,
+    "end_height_m": 0.2845944281141663,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "right",
+      "t": 0.0,
+      "true": "right",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.603999999999553
+     }
+    ],
+    "posture": "right",
+    "start_seed": 2,
+    "repeat": 2,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "t_total": 5.603999999999553,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.4057876811820993,
+    "az_deg": 182.54924397321588,
+    "impulse_Ns": 11.999999999999977,
+    "recovery_s": 4.4679999999996785,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0019812653273126005,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3653561322378576,
+    "end_height_m": 0.2754266328128613,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "right",
+      "t": 0.0,
+      "true": "right",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.469999999999678
+     }
+    ],
+    "posture": "right",
+    "start_seed": 2,
+    "repeat": 3,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "t_total": 4.469999999999678,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 2.067485772849423,
+    "az_deg": 234.77042515265495,
+    "impulse_Ns": 11.999999999999996,
+    "recovery_s": 4.463999999999679,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.001937182454545937,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3070126285402101,
+    "end_height_m": 0.2755976988734427,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "right",
+      "t": 0.0,
+      "true": "right",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.465999999999679
+     }
+    ],
+    "posture": "right",
+    "start_seed": 2,
+    "repeat": 4,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "t_total": 4.465999999999679,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 3.282339499108603,
+    "az_deg": 243.91084106813898,
+    "impulse_Ns": 12.000000000000005,
+    "recovery_s": 4.777999999999644,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0033377204195184505,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3781925215522735,
+    "end_height_m": 0.2847827788984421,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "right",
+      "t": 0.0,
+      "true": "right",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.4839999999995666
+     }
+    ],
+    "posture": "right",
+    "start_seed": 2,
+    "repeat": 5,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "t_total": 5.4839999999995666,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 3.540886446096128,
+    "az_deg": 119.87825087528728,
+    "impulse_Ns": 12.000000000000004,
+    "recovery_s": 5.077999999999611,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.004156237710628421,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.4064134670049794,
+    "end_height_m": 0.284499052788143,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "right",
+      "t": 0.0,
+      "true": "right",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.741999999999538
+     }
+    ],
+    "posture": "right",
+    "start_seed": 2,
+    "repeat": 6,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "t_total": 5.741999999999538,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 0.4821928382491354,
+    "az_deg": 272.5442612337811,
+    "impulse_Ns": 11.999999999999986,
+    "recovery_s": 4.989999999999621,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.001981596257578668,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3676638516986854,
+    "end_height_m": 0.2754283299612345,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "right",
+      "t": 0.0,
+      "true": "right",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.991999999999621
+     }
+    ],
+    "posture": "right",
+    "start_seed": 2,
+    "repeat": 7,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "t_total": 4.991999999999621,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 0.6702806339775829,
+    "az_deg": 34.73794071956096,
+    "impulse_Ns": 12.000000000000023,
+    "recovery_s": 4.513999999999673,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.001980981988084045,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3662346035323539,
+    "end_height_m": 0.27542907667832073,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "right",
+      "t": 0.0,
+      "true": "right",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.515999999999673
+     }
+    ],
+    "posture": "right",
+    "start_seed": 2,
+    "repeat": 8,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "t_total": 4.515999999999673,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 2.0420481180279775,
+    "az_deg": 145.8417256248613,
+    "impulse_Ns": 12.000000000000027,
+    "recovery_s": 4.465999999999679,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.002007423165517001,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.5041240231380483,
+    "end_height_m": 0.2755001783667579,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "right",
+      "t": 0.0,
+      "true": "right",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.4679999999996785
+     }
+    ],
+    "posture": "right",
+    "start_seed": 2,
+    "repeat": 9,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "t_total": 4.4679999999996785,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 0.34259666857449744,
+    "az_deg": 85.25178237459589,
+    "impulse_Ns": 11.999999999999991,
+    "recovery_s": 5.651999999999557,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0021037332619891595,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3551632428736502,
+    "end_height_m": 0.27537363436506485,
+    "n_attempts": 2,
+    "attempts": [
+     {
+      "label": "inverted",
+      "t": 0.0,
+      "true": "inverted",
+      "status": "success",
+      "reason": "",
+      "t_end": 0.7980000000000005
+     },
+     {
+      "label": "left",
+      "t": 0.7980000000000005,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.653999999999557
+     }
+    ],
+    "posture": "inverted",
+    "start_seed": 3,
+    "repeat": 0,
+    "friction_scale": 0.5428245835718122,
+    "payload_kg": 0.35521575989414955,
+    "t_total": 5.653999999999557,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.0130123114010585,
+    "az_deg": 146.59098886151816,
+    "impulse_Ns": 12.000000000000002,
+    "recovery_s": 5.645999999999558,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.002103687325333125,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.35517390174865665,
+    "end_height_m": 0.27537384741409293,
+    "n_attempts": 2,
+    "attempts": [
+     {
+      "label": "inverted",
+      "t": 0.0,
+      "true": "inverted",
+      "status": "success",
+      "reason": "",
+      "t_end": 0.7540000000000004
+     },
+     {
+      "label": "left",
+      "t": 0.7540000000000004,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.647999999999557
+     }
+    ],
+    "posture": "inverted",
+    "start_seed": 3,
+    "repeat": 1,
+    "friction_scale": 0.5428245835718122,
+    "payload_kg": 0.35521575989414955,
+    "t_total": 5.647999999999557,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 0.10216060266304705,
+    "az_deg": 267.5906691709028,
+    "impulse_Ns": 12.000000000000002,
+    "recovery_s": 5.665999999999555,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0021042480635492106,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3535152234153478,
+    "end_height_m": 0.2753696213679563,
+    "n_attempts": 2,
+    "attempts": [
+     {
+      "label": "inverted",
+      "t": 0.0,
+      "true": "inverted",
+      "status": "success",
+      "reason": "",
+      "t_end": 0.7320000000000004
+     },
+     {
+      "label": "left",
+      "t": 0.7320000000000004,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.667999999999555
+     }
+    ],
+    "posture": "inverted",
+    "start_seed": 3,
+    "repeat": 2,
+    "friction_scale": 0.5428245835718122,
+    "payload_kg": 0.35521575989414955,
+    "t_total": 5.667999999999555,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 0.41119845985927217,
+    "az_deg": 115.1807831105104,
+    "impulse_Ns": 11.999999999999991,
+    "recovery_s": 5.699999999999552,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.00210366320636842,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3551404937079718,
+    "end_height_m": 0.27537393857439174,
+    "n_attempts": 2,
+    "attempts": [
+     {
+      "label": "inverted",
+      "t": 0.0,
+      "true": "inverted",
+      "status": "success",
+      "reason": "",
+      "t_end": 0.7860000000000005
+     },
+     {
+      "label": "left",
+      "t": 0.7860000000000005,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.701999999999551
+     }
+    ],
+    "posture": "inverted",
+    "start_seed": 3,
+    "repeat": 3,
+    "friction_scale": 0.5428245835718122,
+    "payload_kg": 0.35521575989414955,
+    "t_total": 5.701999999999551,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 3.5935497591354473,
+    "az_deg": 164.07906456159998,
+    "impulse_Ns": 11.999999999999998,
+    "recovery_s": 5.629999999999559,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.026879184578164007,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.45815181220737716,
+    "end_height_m": 0.280070443438314,
+    "n_attempts": 2,
+    "attempts": [
+     {
+      "label": "inverted",
+      "t": 0.0,
+      "true": "inverted",
+      "status": "success",
+      "reason": "",
+      "t_end": 0.7520000000000004
+     },
+     {
+      "label": "left",
+      "t": 0.7520000000000004,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.793999999999541
+     }
+    ],
+    "posture": "inverted",
+    "start_seed": 3,
+    "repeat": 4,
+    "friction_scale": 0.5428245835718122,
+    "payload_kg": 0.35521575989414955,
+    "t_total": 5.793999999999541,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 0.5466936631351276,
+    "az_deg": 318.1500399998378,
+    "impulse_Ns": 12.000000000000005,
+    "recovery_s": 5.647999999999557,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0021042290199107783,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3537438706489889,
+    "end_height_m": 0.27536991486263873,
+    "n_attempts": 2,
+    "attempts": [
+     {
+      "label": "inverted",
+      "t": 0.0,
+      "true": "inverted",
+      "status": "success",
+      "reason": "",
+      "t_end": 0.7120000000000004
+     },
+     {
+      "label": "left",
+      "t": 0.7120000000000004,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.649999999999557
+     }
+    ],
+    "posture": "inverted",
+    "start_seed": 3,
+    "repeat": 5,
+    "friction_scale": 0.5428245835718122,
+    "payload_kg": 0.35521575989414955,
+    "t_total": 5.649999999999557,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.827971030418976,
+    "az_deg": 299.7613282962443,
+    "impulse_Ns": 11.999999999999988,
+    "recovery_s": 6.063999999999512,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.002104235825348759,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.353341814822456,
+    "end_height_m": 0.27536955551871434,
+    "n_attempts": 2,
+    "attempts": [
+     {
+      "label": "inverted",
+      "t": 0.0,
+      "true": "inverted",
+      "status": "success",
+      "reason": "",
+      "t_end": 0.7560000000000004
+     },
+     {
+      "label": "left",
+      "t": 0.7560000000000004,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 6.065999999999511
+     }
+    ],
+    "posture": "inverted",
+    "start_seed": 3,
+    "repeat": 6,
+    "friction_scale": 0.5428245835718122,
+    "payload_kg": 0.35521575989414955,
+    "t_total": 6.065999999999511,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 2.728919630433329,
+    "az_deg": 216.0496146111659,
+    "impulse_Ns": 12.000000000000016,
+    "recovery_s": 5.6199999999995605,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.002105929391875506,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.3534531078696978,
+    "end_height_m": 0.2753623727965153,
+    "n_attempts": 2,
+    "attempts": [
+     {
+      "label": "inverted",
+      "t": 0.0,
+      "true": "inverted",
+      "status": "success",
+      "reason": "",
+      "t_end": 0.7560000000000004
+     },
+     {
+      "label": "left",
+      "t": 0.7560000000000004,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.62199999999956
+     }
+    ],
+    "posture": "inverted",
+    "start_seed": 3,
+    "repeat": 7,
+    "friction_scale": 0.5428245835718122,
+    "payload_kg": 0.35521575989414955,
+    "t_total": 5.62199999999956,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.4030778697921003,
+    "az_deg": 338.49029633011224,
+    "impulse_Ns": 12.000000000000014,
+    "recovery_s": 5.553999999999568,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0021036977918505065,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.35512753808472436,
+    "end_height_m": 0.27537376034368577,
+    "n_attempts": 2,
+    "attempts": [
+     {
+      "label": "inverted",
+      "t": 0.0,
+      "true": "inverted",
+      "status": "success",
+      "reason": "",
+      "t_end": 0.7560000000000004
+     },
+     {
+      "label": "left",
+      "t": 0.7560000000000004,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.5559999999995675
+     }
+    ],
+    "posture": "inverted",
+    "start_seed": 3,
+    "repeat": 8,
+    "friction_scale": 0.5428245835718122,
+    "payload_kg": 0.35521575989414955,
+    "t_total": 5.5559999999995675,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 3.9107730457377508,
+    "az_deg": 143.73522280412016,
+    "impulse_Ns": 11.999999999999991,
+    "recovery_s": 5.639999999999558,
+    "peak_tau": 0.8999999999999999,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.005100300722724543,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.4694930678019582,
+    "end_height_m": 0.2836879087179623,
+    "n_attempts": 2,
+    "attempts": [
+     {
+      "label": "inverted",
+      "t": 0.0,
+      "true": "inverted",
+      "status": "success",
+      "reason": "",
+      "t_end": 0.7540000000000004
+     },
+     {
+      "label": "left",
+      "t": 0.7540000000000004,
+      "true": "left",
+      "status": "success",
+      "reason": "",
+      "t_end": 6.111999999999506
+     }
+    ],
+    "posture": "inverted",
+    "start_seed": 3,
+    "repeat": 9,
+    "friction_scale": 0.5428245835718122,
+    "payload_kg": 0.35521575989414955,
+    "t_total": 6.111999999999506,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 3.7722244222894705,
+    "az_deg": 184.07791901317017,
+    "impulse_Ns": 11.999999999999995,
+    "recovery_s": 2.663999999999873,
+    "peak_tau": 0.28548959140139923,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.002350792213389524,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.37079359639346887,
+    "end_height_m": 0.2880679990808079,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 5.973999999999509
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 4,
+    "repeat": 0,
+    "friction_scale": 0.9715280527861838,
+    "payload_kg": 0.7669913292215425,
+    "t_total": 5.973999999999509,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 3.9192724259920353,
+    "az_deg": 156.22283852014195,
+    "impulse_Ns": 11.999999999999988,
+    "recovery_s": 2.663999999999873,
+    "peak_tau": 0.2688405220800401,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.002379761127666475,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.5462792451789532,
+    "end_height_m": 0.28807250858241323,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 6.119999999999493
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 4,
+    "repeat": 1,
+    "friction_scale": 0.9715280527861838,
+    "payload_kg": 0.7669913292215425,
+    "t_total": 6.119999999999493,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 2.4472186772966884,
+    "az_deg": 259.77037633135603,
+    "impulse_Ns": 11.999999999999988,
+    "recovery_s": 3.7259999999997566,
+    "peak_tau": 0.25025073842861933,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.003094105499833017,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.81493349578759,
+    "end_height_m": 0.2883216872966938,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.647999999999655
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 4,
+    "repeat": 2,
+    "friction_scale": 0.9715280527861838,
+    "payload_kg": 0.7669913292215425,
+    "t_total": 4.647999999999655,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 2.655689080449084,
+    "az_deg": 93.78287883042934,
+    "impulse_Ns": 12.000000000000009,
+    "recovery_s": 2.663999999999873,
+    "peak_tau": 0.2575173821794028,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.002973389627136099,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.8396890879470571,
+    "end_height_m": 0.28817391380523927,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.855999999999632
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 4,
+    "repeat": 3,
+    "friction_scale": 0.9715280527861838,
+    "payload_kg": 0.7669913292215425,
+    "t_total": 4.855999999999632,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.0989676186616886,
+    "az_deg": 101.6052193285827,
+    "impulse_Ns": 11.999999999999988,
+    "recovery_s": 2.7039999999998687,
+    "peak_tau": 0.31623693598833685,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0014684604564418147,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.2771742742019622,
+    "end_height_m": 0.2863810493768025,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 3.299999999999803
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 4,
+    "repeat": 4,
+    "friction_scale": 0.9715280527861838,
+    "payload_kg": 0.7669913292215425,
+    "t_total": 3.299999999999803,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.1070962530759356,
+    "az_deg": 145.38281159316927,
+    "impulse_Ns": 12.000000000000016,
+    "recovery_s": 2.7319999999998656,
+    "peak_tau": 0.29815440403801563,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0015320372826039094,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.2750339776152256,
+    "end_height_m": 0.2863452683458423,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 3.307999999999802
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 4,
+    "repeat": 5,
+    "friction_scale": 0.9715280527861838,
+    "payload_kg": 0.7669913292215425,
+    "t_total": 3.307999999999802,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.4089329134361765,
+    "az_deg": 73.91481276644964,
+    "impulse_Ns": 11.999999999999988,
+    "recovery_s": 2.8519999999998524,
+    "peak_tau": 0.2994868540405579,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0012199268830110756,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.32766571373350156,
+    "end_height_m": 0.2865843362060859,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 3.6099999999997694
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 4,
+    "repeat": 6,
+    "friction_scale": 0.9715280527861838,
+    "payload_kg": 0.7669913292215425,
+    "t_total": 3.6099999999997694,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 3.888658683606845,
+    "az_deg": 125.0546007136276,
+    "impulse_Ns": 11.999999999999986,
+    "recovery_s": 2.663999999999873,
+    "peak_tau": 0.260627809752651,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0026932141278410704,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 1.0579945119266132,
+    "end_height_m": 0.2877449873234864,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 6.089999999999496
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 4,
+    "repeat": 7,
+    "friction_scale": 0.9715280527861838,
+    "payload_kg": 0.7669913292215425,
+    "t_total": 6.089999999999496,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 2.5016929806785733,
+    "az_deg": 334.1397961126044,
+    "impulse_Ns": 11.99999999999998,
+    "recovery_s": 3.7639999999997524,
+    "peak_tau": 0.3484655793902908,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.0022529540844397535,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.6683592254650793,
+    "end_height_m": 0.2888247411293677,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 4.701999999999649
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 4,
+    "repeat": 8,
+    "friction_scale": 0.9715280527861838,
+    "payload_kg": 0.7669913292215425,
+    "t_total": 4.701999999999649,
+    "unsafe": false
+   },
+   {
+    "success": true,
+    "t_push": 1.5720876706811624,
+    "az_deg": 117.18060118158357,
+    "impulse_Ns": 12.000000000000005,
+    "recovery_s": 3.1339999999998214,
+    "peak_tau": 0.2930430007245522,
+    "t_tau_limit_s": 0.0,
+    "end_speed": 0.001408331218441475,
+    "end_joint_at_limit": false,
+    "end_tilt_deg": 0.2804565236495684,
+    "end_height_m": 0.28642894115127154,
+    "n_attempts": 1,
+    "attempts": [
+     {
+      "label": "prone",
+      "t": 0.0,
+      "true": "prone",
+      "status": "success",
+      "reason": "",
+      "t_end": 3.7739999999997513
+     }
+    ],
+    "posture": "prone",
+    "start_seed": 4,
+    "repeat": 9,
+    "friction_scale": 0.9715280527861838,
+    "payload_kg": 0.7669913292215425,
+    "t_total": 3.7739999999997513,
+    "unsafe": false
+   }
+  ]
+ },
+ "command": "python s14_fall-recovery/run.py FR14 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 131.5,
+ "load_avg_1min": 45.6,
+ "date": "2026-11-30"
+}

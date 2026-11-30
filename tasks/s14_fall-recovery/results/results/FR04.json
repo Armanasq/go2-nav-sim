@@ -1,0 +1,805 @@
+{
+ "id": "FR04",
+ "stage": "s14_fall-recovery",
+ "title": "Detect a completed fall",
+ "split": "heldout",
+ "status": "failed",
+ "checks": {
+  "trials_per_seed": {
+   "value": 5.0,
+   "rule": "min 5.0",
+   "passed": true
+  },
+  "falls_per_seed": {
+   "value": 1.8,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "detection_rate": {
+   "value": 0.7777777777777778,
+   "rule": "equals 1.0",
+   "passed": false
+  },
+  "n_false_alarms": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "n_premature": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "max_latency_s": {
+   "value": 2.1199999999997665,
+   "rule": "max 0.4",
+   "passed": false
+  }
+ },
+ "measured": {
+  "n_trials": 50,
+  "n_fallen": 18,
+  "detection_rate": 0.7777777777777778,
+  "n_false_alarms": 0,
+  "max_latency_s": 2.1199999999997665,
+  "min_latency_s": 0.21999999999997577,
+  "median_latency_s": 0.26199999999997114,
+  "n_premature": 0,
+  "trials_per_seed": 5.0,
+  "falls_per_seed": 1.8
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "f8cfb9eed9c48cf5",
+ "outputs": [
+  "figures/FR04_detect_completed_fall.png",
+  "figures/FR04_detect_completed_fall.svg"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "kind": "fall",
+   "posture": "inverted",
+   "tilt_end_deg": 179.9923467215021,
+   "fallen": true,
+   "t_rest": 2.715999999999812,
+   "t_detect": 2.9399999999997872,
+   "latency": 0.22399999999997533,
+   "cond": {
+    "seed": 1000,
+    "friction_scale": 0.7606928689875314,
+    "payload_kg": 0.9057627705094944,
+    "push_N": 187.47953809430982,
+    "push_deg": 253.76238727503753
+   },
+   "status": null
+  },
+  {
+   "seed": 1000,
+   "kind": "stumble",
+   "posture": "prone",
+   "tilt_end_deg": 30.02421861574829,
+   "fallen": true,
+   "t_rest": 2.271999999999861,
+   "t_detect": 2.4999999999998357,
+   "latency": 0.2279999999999749,
+   "cond": {
+    "seed": 1000,
+    "friction_scale": 0.7606928689875314,
+    "payload_kg": 0.9057627705094944,
+    "push_N": 154.67471130894364,
+    "push_deg": 253.76238727503753
+   },
+   "status": null
+  },
+  {
+   "seed": 1000,
+   "kind": "stand",
+   "posture": "standing",
+   "tilt_end_deg": 3.1158453161230963,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1000,
+   "kind": "crouch",
+   "posture": "standing",
+   "tilt_end_deg": 3.2354881914706835,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "infeasible"
+  },
+  {
+   "seed": 1000,
+   "kind": "trot",
+   "posture": "standing",
+   "tilt_end_deg": 1.502217108550764,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1001,
+   "kind": "fall",
+   "posture": "prone",
+   "tilt_end_deg": 5.850670077380046,
+   "fallen": true,
+   "t_rest": 3.1279999999997665,
+   "t_detect": 3.403999999999736,
+   "latency": 0.2759999999999696,
+   "cond": {
+    "seed": 1001,
+    "friction_scale": 0.8062974642849754,
+    "payload_kg": 0.02355070173049728,
+    "push_N": 171.25291562111158,
+    "push_deg": 21.900542599040723
+   },
+   "status": null
+  },
+  {
+   "seed": 1001,
+   "kind": "stumble",
+   "posture": "prone",
+   "tilt_end_deg": 29.991364078428372,
+   "fallen": true,
+   "t_rest": 3.4719999999997286,
+   "t_detect": 5.591999999999495,
+   "latency": 2.1199999999997665,
+   "cond": {
+    "seed": 1001,
+    "friction_scale": 0.8062974642849754,
+    "payload_kg": 0.02355070173049728,
+    "push_N": 144.53307226319475,
+    "push_deg": 21.900542599040723
+   },
+   "status": null
+  },
+  {
+   "seed": 1001,
+   "kind": "stand",
+   "posture": "standing",
+   "tilt_end_deg": 1.0424194940058218,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1001,
+   "kind": "crouch",
+   "posture": "standing",
+   "tilt_end_deg": 1.0534660936436013,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1001,
+   "kind": "trot",
+   "posture": "standing",
+   "tilt_end_deg": 1.3264501087698957,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1002,
+   "kind": "fall",
+   "posture": "prone",
+   "tilt_end_deg": 29.029126733680155,
+   "fallen": true,
+   "t_rest": 2.079999999999882,
+   "t_detect": 2.395999999999847,
+   "latency": 0.3159999999999652,
+   "cond": {
+    "seed": 1002,
+    "friction_scale": 0.690410579741558,
+    "payload_kg": 0.5357840065064204,
+    "push_N": 143.51911377111827,
+    "push_deg": 62.774701397923636
+   },
+   "status": null
+  },
+  {
+   "seed": 1002,
+   "kind": "stumble",
+   "posture": "inverted",
+   "tilt_end_deg": 179.9974946798272,
+   "fallen": true,
+   "t_rest": 2.8239999999998,
+   "t_detect": 3.079999999999772,
+   "latency": 0.2559999999999718,
+   "cond": {
+    "seed": 1002,
+    "friction_scale": 0.690410579741558,
+    "payload_kg": 0.5357840065064204,
+    "push_N": 127.19944610694891,
+    "push_deg": 62.774701397923636
+   },
+   "status": null
+  },
+  {
+   "seed": 1002,
+   "kind": "stand",
+   "posture": "standing",
+   "tilt_end_deg": 2.474219078873751,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1002,
+   "kind": "crouch",
+   "posture": "standing",
+   "tilt_end_deg": 2.646695509498628,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1002,
+   "kind": "trot",
+   "posture": "standing",
+   "tilt_end_deg": 1.4089728363516931,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1003,
+   "kind": "fall",
+   "posture": "prone",
+   "tilt_end_deg": 17.54772215918266,
+   "fallen": true,
+   "t_rest": 4.82399999999958,
+   "t_detect": null,
+   "latency": null,
+   "cond": {
+    "seed": 1003,
+    "friction_scale": 0.5938786841343167,
+    "payload_kg": 0.38505871532823316,
+    "push_N": 123.95953561769187,
+    "push_deg": 133.2101486174188
+   },
+   "status": null
+  },
+  {
+   "seed": 1003,
+   "kind": "stumble",
+   "posture": "standing",
+   "tilt_end_deg": 2.8956088479679813,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {
+    "seed": 1003,
+    "friction_scale": 0.5938786841343167,
+    "payload_kg": 0.38505871532823316,
+    "push_N": 114.97470976105741,
+    "push_deg": 133.2101486174188
+   },
+   "status": null
+  },
+  {
+   "seed": 1003,
+   "kind": "stand",
+   "posture": "standing",
+   "tilt_end_deg": 3.818103978086479,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1003,
+   "kind": "crouch",
+   "posture": "standing",
+   "tilt_end_deg": 3.5332434602634337,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1003,
+   "kind": "trot",
+   "posture": "standing",
+   "tilt_end_deg": 1.2939629878951664,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1004,
+   "kind": "fall",
+   "posture": "inverted",
+   "tilt_end_deg": 179.99327167363228,
+   "fallen": true,
+   "t_rest": 2.3559999999998515,
+   "t_detect": 2.6199999999998225,
+   "latency": 0.2639999999999709,
+   "cond": {
+    "seed": 1004,
+    "friction_scale": 0.5004402263703576,
+    "payload_kg": 0.19522696819144714,
+    "push_N": 228.45018001845983,
+    "push_deg": 103.76028337533502
+   },
+   "status": null
+  },
+  {
+   "seed": 1004,
+   "kind": "stumble",
+   "posture": "inverted",
+   "tilt_end_deg": 179.9990368252592,
+   "fallen": true,
+   "t_rest": 2.543999999999831,
+   "t_detect": 2.803999999999802,
+   "latency": 0.25999999999997137,
+   "cond": {
+    "seed": 1004,
+    "friction_scale": 0.5004402263703576,
+    "payload_kg": 0.19522696819144714,
+    "push_N": 180.2813625115374,
+    "push_deg": 103.76028337533502
+   },
+   "status": null
+  },
+  {
+   "seed": 1004,
+   "kind": "stand",
+   "posture": "standing",
+   "tilt_end_deg": 2.143769878925974,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1004,
+   "kind": "crouch",
+   "posture": "standing",
+   "tilt_end_deg": 1.8794500832003505,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1004,
+   "kind": "trot",
+   "posture": "standing",
+   "tilt_end_deg": 1.2057422199762031,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1005,
+   "kind": "fall",
+   "posture": "inverted",
+   "tilt_end_deg": 179.99425254660576,
+   "fallen": true,
+   "t_rest": 2.407999999999846,
+   "t_detect": 2.6759999999998163,
+   "latency": 0.2679999999999705,
+   "cond": {
+    "seed": 1005,
+    "friction_scale": 0.5411095865339468,
+    "payload_kg": 1.3958430635829053,
+    "push_N": 196.0342316401419,
+    "push_deg": 275.9452210746369
+   },
+   "status": null
+  },
+  {
+   "seed": 1005,
+   "kind": "stumble",
+   "posture": "inverted",
+   "tilt_end_deg": 179.99630596857492,
+   "fallen": true,
+   "t_rest": 2.451999999999841,
+   "t_detect": 2.7279999999998106,
+   "latency": 0.2759999999999696,
+   "cond": {
+    "seed": 1005,
+    "friction_scale": 0.5411095865339468,
+    "payload_kg": 1.3958430635829053,
+    "push_N": 160.02139477508868,
+    "push_deg": 275.9452210746369
+   },
+   "status": null
+  },
+  {
+   "seed": 1005,
+   "kind": "stand",
+   "posture": "standing",
+   "tilt_end_deg": 1.2754325108684088,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1005,
+   "kind": "crouch",
+   "posture": "standing",
+   "tilt_end_deg": 1.4813133717099713,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1005,
+   "kind": "trot",
+   "posture": "standing",
+   "tilt_end_deg": 1.408195159752858,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1006,
+   "kind": "fall",
+   "posture": "prone",
+   "tilt_end_deg": 32.55298036860892,
+   "fallen": true,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {
+    "seed": 1006,
+    "friction_scale": 0.6684607167864123,
+    "payload_kg": 0.9012854156994823,
+    "push_N": 113.04712662063213,
+    "push_deg": 303.6660038658535
+   },
+   "status": null
+  },
+  {
+   "seed": 1006,
+   "kind": "stumble",
+   "posture": "standing",
+   "tilt_end_deg": 1.9404948677631433,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {
+    "seed": 1006,
+    "friction_scale": 0.6684607167864123,
+    "payload_kg": 0.9012854156994823,
+    "push_N": 108.15445413789509,
+    "push_deg": 303.6660038658535
+   },
+   "status": null
+  },
+  {
+   "seed": 1006,
+   "kind": "stand",
+   "posture": "standing",
+   "tilt_end_deg": 2.17413634820054,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1006,
+   "kind": "crouch",
+   "posture": "standing",
+   "tilt_end_deg": 1.8173523080319158,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1006,
+   "kind": "trot",
+   "posture": "standing",
+   "tilt_end_deg": 1.3739927163218504,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1007,
+   "kind": "fall",
+   "posture": "prone",
+   "tilt_end_deg": 6.5890262422104104,
+   "fallen": true,
+   "t_rest": 2.023999999999888,
+   "t_detect": 2.307999999999857,
+   "latency": 0.2839999999999687,
+   "cond": {
+    "seed": 1007,
+    "friction_scale": 0.5356124687304429,
+    "payload_kg": 1.223970517766915,
+    "push_N": 154.06697408971115,
+    "push_deg": 128.34720246722745
+   },
+   "status": null
+  },
+  {
+   "seed": 1007,
+   "kind": "stumble",
+   "posture": "prone",
+   "tilt_end_deg": 30.92592085173777,
+   "fallen": true,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {
+    "seed": 1007,
+    "friction_scale": 0.5356124687304429,
+    "payload_kg": 1.223970517766915,
+    "push_N": 133.79185880606946,
+    "push_deg": 128.34720246722745
+   },
+   "status": null
+  },
+  {
+   "seed": 1007,
+   "kind": "stand",
+   "posture": "standing",
+   "tilt_end_deg": 0.4603800489172587,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1007,
+   "kind": "crouch",
+   "posture": "standing",
+   "tilt_end_deg": 0.7079191434813762,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1007,
+   "kind": "trot",
+   "posture": "standing",
+   "tilt_end_deg": 1.3791543293005477,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1008,
+   "kind": "fall",
+   "posture": "prone",
+   "tilt_end_deg": 5.957742815387366,
+   "fallen": true,
+   "t_rest": 2.0479999999998855,
+   "t_detect": 2.307999999999857,
+   "latency": 0.25999999999997137,
+   "cond": {
+    "seed": 1008,
+    "friction_scale": 0.5836263745273094,
+    "payload_kg": 1.2195761215931689,
+    "push_N": 140.38664496910005,
+    "push_deg": 5.007993103133077
+   },
+   "status": null
+  },
+  {
+   "seed": 1008,
+   "kind": "stumble",
+   "posture": "prone",
+   "tilt_end_deg": 29.926609746662187,
+   "fallen": true,
+   "t_rest": 4.111999999999658,
+   "t_detect": 4.331999999999634,
+   "latency": 0.21999999999997577,
+   "cond": {
+    "seed": 1008,
+    "friction_scale": 0.5836263745273094,
+    "payload_kg": 1.2195761215931689,
+    "push_N": 125.24165310568753,
+    "push_deg": 5.007993103133077
+   },
+   "status": null
+  },
+  {
+   "seed": 1008,
+   "kind": "stand",
+   "posture": "standing",
+   "tilt_end_deg": 1.088464230914739,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1008,
+   "kind": "crouch",
+   "posture": "standing",
+   "tilt_end_deg": 1.4326139615123141,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1008,
+   "kind": "trot",
+   "posture": "standing",
+   "tilt_end_deg": 1.3981840649535975,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1009,
+   "kind": "fall",
+   "posture": "prone",
+   "tilt_end_deg": 29.90865944663172,
+   "fallen": true,
+   "t_rest": 1.82399999999991,
+   "t_detect": 2.0559999999998846,
+   "latency": 0.23199999999997467,
+   "cond": {
+    "seed": 1009,
+    "friction_scale": 0.5282502310267196,
+    "payload_kg": 0.49037338150929266,
+    "push_N": 143.6974460087209,
+    "push_deg": 116.31581708480195
+   },
+   "status": null
+  },
+  {
+   "seed": 1009,
+   "kind": "stumble",
+   "posture": "prone",
+   "tilt_end_deg": 30.927670450862394,
+   "fallen": true,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {
+    "seed": 1009,
+    "friction_scale": 0.5282502310267196,
+    "payload_kg": 0.49037338150929266,
+    "push_N": 127.31090375545057,
+    "push_deg": 116.31581708480195
+   },
+   "status": null
+  },
+  {
+   "seed": 1009,
+   "kind": "stand",
+   "posture": "standing",
+   "tilt_end_deg": 4.457304341628388,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1009,
+   "kind": "crouch",
+   "posture": "standing",
+   "tilt_end_deg": 4.817500945452387,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1009,
+   "kind": "trot",
+   "posture": "standing",
+   "tilt_end_deg": 1.3045629282159188,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  }
+ ],
+ "details": {
+  "detector": {
+   "W0": 0.05,
+   "A0": 0.3,
+   "T_DWELL": 0.2,
+   "LOAD_FALLEN": 0.6,
+   "V_REST": 0.02,
+   "W_REST": 0.2
+  }
+ },
+ "command": "python s14_fall-recovery/run.py FR04 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 195.8,
+ "load_avg_1min": 2.3,
+ "date": "2026-11-30"
+}

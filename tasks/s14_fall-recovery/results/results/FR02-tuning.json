@@ -1,0 +1,275 @@
+{
+ "id": "FR02",
+ "stage": "s14_fall-recovery",
+ "title": "Detect loss of normal foot contact",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "accuracy_min": {
+   "value": 0.9718333333333333,
+   "rule": "min 0.92",
+   "passed": true
+  },
+  "accuracy_mean": {
+   "value": 0.9846296296296296,
+   "rule": "min 0.96",
+   "passed": true
+  },
+  "events_missed": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "false_alarms": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "latency_max_s": {
+   "value": 0.04600000000000004,
+   "rule": "max 0.1",
+   "passed": true
+  },
+  "latency_min_s": {
+   "value": 0.02200000000000002,
+   "rule": "min -0.1",
+   "passed": true
+  },
+  "tip_min_peak_tilt_deg": {
+   "value": 179.9996944516001,
+   "rule": "min 30.0",
+   "passed": true
+  },
+  "tip_events_min": {
+   "value": 1,
+   "rule": "min 1",
+   "passed": true
+  },
+  "drop_events_min": {
+   "value": 1,
+   "rule": "min 1",
+   "passed": true
+  },
+  "trot_min_base_z_m": {
+   "value": 0.2833800387723387,
+   "rule": "min 0.2",
+   "passed": true
+  },
+  "schedule_free_alarms_min": {
+   "value": 15,
+   "rule": "min 1",
+   "passed": true
+  }
+ },
+ "measured": {
+  "accuracy_min": 0.9718333333333333,
+  "accuracy_mean": 0.9846296296296296,
+  "events_missed": 0,
+  "events_total": 6,
+  "false_alarms": 0,
+  "latency_max_s": 0.04600000000000004,
+  "latency_min_s": 0.02200000000000002,
+  "latency_mean_s": 0.03533333333333336,
+  "tip_min_peak_tilt_deg": 179.9996944516001,
+  "drop_events_min": 1,
+  "tip_events_min": 1,
+  "trot_min_base_z_m": 0.2833800387723387,
+  "schedule_free_alarms_min": 15,
+  "plain_accuracy_mean": 0.9598333333333332
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/FR02_loss_of_contact_tuning.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "trot": {
+    "accuracy": 0.9721666666666666,
+    "n_events": 0,
+    "latencies_s": [],
+    "n_missed": 0,
+    "n_false": 0,
+    "alarm_edges_s": [],
+    "event_starts_s": [],
+    "plain_accuracy": 0.9051666666666667,
+    "schedule_free_alarms": 15,
+    "peak_tilt_deg": 5.700236924751175,
+    "min_base_z_m": 0.2835436465666682
+   },
+   "tip": {
+    "accuracy": 0.9891666666666666,
+    "n_events": 1,
+    "latencies_s": [
+     0.026000000000000023
+    ],
+    "n_missed": 0,
+    "n_false": 0,
+    "alarm_edges_s": [
+     1.072
+    ],
+    "event_starts_s": [
+     1.046
+    ],
+    "plain_accuracy": 0.9676666666666667,
+    "schedule_free_alarms": 1,
+    "peak_tilt_deg": 179.9996944516001,
+    "min_base_z_m": 0.05352443542545727
+   },
+   "drop": {
+    "accuracy": 0.9871666666666666,
+    "n_events": 1,
+    "latencies_s": [
+     0.04600000000000004
+    ],
+    "n_missed": 0,
+    "n_false": 0,
+    "alarm_edges_s": [
+     1.046
+    ],
+    "event_starts_s": [
+     1.0
+    ],
+    "plain_accuracy": 0.9981666666666666,
+    "schedule_free_alarms": 1,
+    "peak_tilt_deg": 0.9141932201670006,
+    "min_base_z_m": 0.24877027566935928
+   },
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547
+  },
+  {
+   "seed": 1,
+   "trot": {
+    "accuracy": 0.9723333333333334,
+    "n_events": 0,
+    "latencies_s": [],
+    "n_missed": 0,
+    "n_false": 0,
+    "alarm_edges_s": [],
+    "event_starts_s": [],
+    "plain_accuracy": 0.9046666666666666,
+    "schedule_free_alarms": 15,
+    "peak_tilt_deg": 5.885376399204722,
+    "min_base_z_m": 0.28377182011716845
+   },
+   "tip": {
+    "accuracy": 0.9971666666666666,
+    "n_events": 1,
+    "latencies_s": [
+     0.028000000000000025
+    ],
+    "n_missed": 0,
+    "n_false": 0,
+    "alarm_edges_s": [
+     1.076
+    ],
+    "event_starts_s": [
+     1.048
+    ],
+    "plain_accuracy": 0.9771666666666666,
+    "schedule_free_alarms": 1,
+    "peak_tilt_deg": 179.99993518064113,
+    "min_base_z_m": 0.05290047074574149
+   },
+   "drop": {
+    "accuracy": 0.9886666666666667,
+    "n_events": 1,
+    "latencies_s": [
+     0.04400000000000004
+    ],
+    "n_missed": 0,
+    "n_false": 0,
+    "alarm_edges_s": [
+     1.044
+    ],
+    "event_starts_s": [
+     1.0
+    ],
+    "plain_accuracy": 0.9983333333333333,
+    "schedule_free_alarms": 1,
+    "peak_tilt_deg": 1.4146877788837873,
+    "min_base_z_m": 0.24218577336279964
+   },
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903
+  },
+  {
+   "seed": 2,
+   "trot": {
+    "accuracy": 0.9718333333333333,
+    "n_events": 0,
+    "latencies_s": [],
+    "n_missed": 0,
+    "n_false": 0,
+    "alarm_edges_s": [],
+    "event_starts_s": [],
+    "plain_accuracy": 0.9056666666666666,
+    "schedule_free_alarms": 15,
+    "peak_tilt_deg": 5.801948114761333,
+    "min_base_z_m": 0.2833800387723387
+   },
+   "tip": {
+    "accuracy": 0.9945,
+    "n_events": 1,
+    "latencies_s": [
+     0.02200000000000002
+    ],
+    "n_missed": 0,
+    "n_false": 0,
+    "alarm_edges_s": [
+     1.07
+    ],
+    "event_starts_s": [
+     1.048
+    ],
+    "plain_accuracy": 0.983,
+    "schedule_free_alarms": 1,
+    "peak_tilt_deg": 179.99970357942956,
+    "min_base_z_m": 0.045064281224949265
+   },
+   "drop": {
+    "accuracy": 0.9886666666666667,
+    "n_events": 1,
+    "latencies_s": [
+     0.04600000000000004
+    ],
+    "n_missed": 0,
+    "n_false": 0,
+    "alarm_edges_s": [
+     1.046
+    ],
+    "event_starts_s": [
+     1.0
+    ],
+    "plain_accuracy": 0.9986666666666667,
+    "schedule_free_alarms": 1,
+    "peak_tilt_deg": 1.6646199541927824,
+    "min_base_z_m": 0.23952216205408206
+   },
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496
+  }
+ ],
+ "details": {
+  "detector": {
+   "window": 15,
+   "on_N": 3.5,
+   "off_N": 1.0,
+   "sigma_N": 3.0,
+   "confirm": 10,
+   "tol_td_s": 0.06,
+   "tol_lo_s": 0.03
+  }
+ },
+ "command": "python s14_fall-recovery/run.py FR02 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 8.8,
+ "load_avg_1min": 6.4,
+ "date": "2026-11-30"
+}

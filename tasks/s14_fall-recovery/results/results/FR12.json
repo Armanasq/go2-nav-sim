@@ -1,0 +1,567 @@
+{
+ "id": "FR12",
+ "stage": "s14_fall-recovery",
+ "title": "Detect an obstructed recovery (safe failure)",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "detection_rate": {
+   "value": 1.0,
+   "rule": "equals 1.0",
+   "passed": true
+  },
+  "n_false_aborts": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "detect_latency_max_s": {
+   "value": 5.503999999999568,
+   "rule": "max 6.0",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.85,
+   "rule": "max 0.9",
+   "passed": true
+  },
+  "n_joint_limit_violations": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "final_joint_speed_max_radps": {
+   "value": 0.007114885642643135,
+   "rule": "max 0.1",
+   "passed": true
+  },
+  "reports_failure": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "retries_max": {
+   "value": 1,
+   "rule": "max 1",
+   "passed": true
+  }
+ },
+ "measured": {
+  "detection_rate": 1.0,
+  "n_false_aborts": 0,
+  "detect_latency_max_s": 5.503999999999568,
+  "peak_torque_frac": 0.85,
+  "n_joint_limit_violations": 0,
+  "final_joint_speed_max_radps": 0.007114885642643135,
+  "reports_failure": true,
+  "retries_max": 1
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "4c152aaa9a733a68",
+ "outputs": [
+  "figures/FR12_obstructed.png",
+  "figures/FR12_obstructed.svg"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "friction_scale": 0.7606928689875314,
+   "payload_kg": 0.9057627705094944,
+   "attempts": 2,
+   "obstructed": {
+    "status": "aborted",
+    "reason": "obstructed",
+    "events": [
+     [
+      3.0019999999998426,
+      "attempt 1 stalled: tilt change 27.5 deg, retry"
+     ],
+     [
+      5.503999999999567,
+      "attempt 2 stalled: tilt change 3.2 deg, stop"
+     ]
+    ],
+    "metrics": {
+     "peak_torque_frac": 0.85,
+     "n_limit_samples": 0,
+     "final_speed": 0.0031258255128243802,
+     "speed_after_1s": 0.005923274182550799,
+     "max_tilt_deg": 115.82376395666638,
+     "tilt_end_deg": 57.222366090388576,
+     "height_end": 0.14727777334100875,
+     "retries": 1,
+     "stop_t": 5.503999999999567,
+     "torque_after_stop": 0.08582399855200736,
+     "torque_before_stop": 0.85,
+     "recovery_s": null
+    },
+    "change_3s": 27.477813942604534
+   },
+   "free": {
+    "status": "success",
+    "recovery_s": 4.493999999999678,
+    "change_3s": 89.77271892481443,
+    "peak_torque_frac": 0.85,
+    "limit_samples": 59
+   },
+   "back_box": {
+    "status": "success",
+    "recovery_s": 4.493999999999678,
+    "change_3s": 89.77392416504915
+   }
+  },
+  {
+   "seed": 1001,
+   "friction_scale": 0.8062974642849754,
+   "payload_kg": 0.02355070173049728,
+   "attempts": 1,
+   "obstructed": {
+    "status": "aborted",
+    "reason": "obstructed",
+    "events": [
+     [
+      3.0019999999998412,
+      "attempt 1 stalled: tilt change 32.7 deg, retry"
+     ],
+     [
+      5.503999999999566,
+      "attempt 2 stalled: tilt change 5.8 deg, stop"
+     ]
+    ],
+    "metrics": {
+     "peak_torque_frac": 0.85,
+     "n_limit_samples": 0,
+     "final_speed": 0.0030566973010006356,
+     "speed_after_1s": 0.004958052773605171,
+     "max_tilt_deg": 117.99185866848492,
+     "tilt_end_deg": 48.96040135517827,
+     "height_end": 0.14242084535385308,
+     "retries": 1,
+     "stop_t": 5.503999999999566,
+     "torque_after_stop": 0.12115955427151769,
+     "torque_before_stop": 0.85,
+     "recovery_s": null
+    },
+    "change_3s": 32.68982188891612
+   },
+   "free": {
+    "status": "success",
+    "recovery_s": 4.493999999999677,
+    "change_3s": 89.28053064561608,
+    "peak_torque_frac": 0.85,
+    "limit_samples": 57
+   },
+   "back_box": {
+    "status": "success",
+    "recovery_s": 4.493999999999677,
+    "change_3s": 89.28063507449811
+   }
+  },
+  {
+   "seed": 1002,
+   "friction_scale": 0.690410579741558,
+   "payload_kg": 0.5357840065064204,
+   "attempts": 2,
+   "obstructed": {
+    "status": "aborted",
+    "reason": "obstructed",
+    "events": [
+     [
+      3.0019999999998426,
+      "attempt 1 stalled: tilt change 23.6 deg, retry"
+     ],
+     [
+      5.503999999999568,
+      "attempt 2 stalled: tilt change 2.8 deg, stop"
+     ]
+    ],
+    "metrics": {
+     "peak_torque_frac": 0.85,
+     "n_limit_samples": 0,
+     "final_speed": 0.0023310971180211496,
+     "speed_after_1s": 0.004934103954239978,
+     "max_tilt_deg": 119.09417097242292,
+     "tilt_end_deg": 64.73864988525726,
+     "height_end": 0.15058214222563038,
+     "retries": 1,
+     "stop_t": 5.503999999999568,
+     "torque_after_stop": 0.06228783273846781,
+     "torque_before_stop": 0.85,
+     "recovery_s": null
+    },
+    "change_3s": 23.554431186209232
+   },
+   "free": {
+    "status": "success",
+    "recovery_s": 4.493999999999679,
+    "change_3s": 90.70685133919152,
+    "peak_torque_frac": 0.85,
+    "limit_samples": 59
+   },
+   "back_box": {
+    "status": "success",
+    "recovery_s": 4.493999999999679,
+    "change_3s": 90.7127067811347
+   }
+  },
+  {
+   "seed": 1003,
+   "friction_scale": 0.5938786841343167,
+   "payload_kg": 0.38505871532823316,
+   "attempts": 1,
+   "obstructed": {
+    "status": "aborted",
+    "reason": "obstructed",
+    "events": [
+     [
+      3.0019999999998355,
+      "attempt 1 stalled: tilt change 26.8 deg, retry"
+     ],
+     [
+      5.50399999999956,
+      "attempt 2 stalled: tilt change 4.5 deg, stop"
+     ]
+    ],
+    "metrics": {
+     "peak_torque_frac": 0.85,
+     "n_limit_samples": 0,
+     "final_speed": 0.003194243175018301,
+     "speed_after_1s": 0.005996737480355298,
+     "max_tilt_deg": 115.37412486166892,
+     "tilt_end_deg": 57.2948319543097,
+     "height_end": 0.14730375086818215,
+     "retries": 1,
+     "stop_t": 5.50399999999956,
+     "torque_after_stop": 0.0903758025532173,
+     "torque_before_stop": 0.85,
+     "recovery_s": null
+    },
+    "change_3s": 26.806221914669113
+   },
+   "free": {
+    "status": "success",
+    "recovery_s": 4.543999999999666,
+    "change_3s": 90.63667677903372,
+    "peak_torque_frac": 0.85,
+    "limit_samples": 61
+   },
+   "back_box": {
+    "status": "success",
+    "recovery_s": 4.543999999999666,
+    "change_3s": 90.6403203588245
+   }
+  },
+  {
+   "seed": 1004,
+   "friction_scale": 0.5004402263703576,
+   "payload_kg": 0.19522696819144714,
+   "attempts": 1,
+   "obstructed": {
+    "status": "aborted",
+    "reason": "obstructed",
+    "events": [
+     [
+      3.001999999999841,
+      "attempt 1 stalled: tilt change 27.7 deg, retry"
+     ],
+     [
+      5.503999999999565,
+      "attempt 2 stalled: tilt change 3.3 deg, stop"
+     ]
+    ],
+    "metrics": {
+     "peak_torque_frac": 0.85,
+     "n_limit_samples": 0,
+     "final_speed": 0.0023330979456345456,
+     "speed_after_1s": 0.004938195652322282,
+     "max_tilt_deg": 120.6879664740821,
+     "tilt_end_deg": 62.26855480585223,
+     "height_end": 0.1496698769118158,
+     "retries": 1,
+     "stop_t": 5.503999999999565,
+     "torque_after_stop": 0.062258173081867076,
+     "torque_before_stop": 0.85,
+     "recovery_s": null
+    },
+    "change_3s": 27.706290722485267
+   },
+   "free": {
+    "status": "success",
+    "recovery_s": 4.4939999999996765,
+    "change_3s": 94.01348789189278,
+    "peak_torque_frac": 0.85,
+    "limit_samples": 62
+   },
+   "back_box": {
+    "status": "success",
+    "recovery_s": 4.4939999999996765,
+    "change_3s": 94.03371439496472
+   }
+  },
+  {
+   "seed": 1005,
+   "friction_scale": 0.5411095865339468,
+   "payload_kg": 1.3958430635829053,
+   "attempts": 1,
+   "obstructed": {
+    "status": "aborted",
+    "reason": "obstructed",
+    "events": [
+     [
+      3.001999999999832,
+      "attempt 1 stalled: tilt change 23.4 deg, retry"
+     ],
+     [
+      5.503999999999556,
+      "attempt 2 stalled: tilt change 5.2 deg, stop"
+     ]
+    ],
+    "metrics": {
+     "peak_torque_frac": 0.85,
+     "n_limit_samples": 0,
+     "final_speed": 0.00359143035414415,
+     "speed_after_1s": 0.007114885642643135,
+     "max_tilt_deg": 113.53236606598607,
+     "tilt_end_deg": 56.702093436505095,
+     "height_end": 0.14694913514784277,
+     "retries": 1,
+     "stop_t": 5.503999999999556,
+     "torque_after_stop": 0.09888913486639422,
+     "torque_before_stop": 0.85,
+     "recovery_s": null
+    },
+    "change_3s": 23.444103273578087
+   },
+   "free": {
+    "status": "success",
+    "recovery_s": 4.889999999999624,
+    "change_3s": 87.65889279484558,
+    "peak_torque_frac": 0.85,
+    "limit_samples": 65
+   },
+   "back_box": {
+    "status": "success",
+    "recovery_s": 4.889999999999624,
+    "change_3s": 87.65993009329421
+   }
+  },
+  {
+   "seed": 1006,
+   "friction_scale": 0.6684607167864123,
+   "payload_kg": 0.9012854156994823,
+   "attempts": 1,
+   "obstructed": {
+    "status": "aborted",
+    "reason": "obstructed",
+    "events": [
+     [
+      3.0019999999998404,
+      "attempt 1 stalled: tilt change 29.7 deg, retry"
+     ],
+     [
+      5.503999999999565,
+      "attempt 2 stalled: tilt change 3.9 deg, stop"
+     ]
+    ],
+    "metrics": {
+     "peak_torque_frac": 0.85,
+     "n_limit_samples": 0,
+     "final_speed": 0.003310639411784222,
+     "speed_after_1s": 0.006156238224529387,
+     "max_tilt_deg": 119.77516124126856,
+     "tilt_end_deg": 57.034493411732946,
+     "height_end": 0.14715833926682856,
+     "retries": 1,
+     "stop_t": 5.503999999999565,
+     "torque_after_stop": 0.09082780730390916,
+     "torque_before_stop": 0.85,
+     "recovery_s": null
+    },
+    "change_3s": 29.652153725537318
+   },
+   "free": {
+    "status": "success",
+    "recovery_s": 4.567999999999668,
+    "change_3s": 92.56902752956552,
+    "peak_torque_frac": 0.85,
+    "limit_samples": 60
+   },
+   "back_box": {
+    "status": "success",
+    "recovery_s": 4.567999999999668,
+    "change_3s": 92.57968234698409
+   }
+  },
+  {
+   "seed": 1007,
+   "friction_scale": 0.5356124687304429,
+   "payload_kg": 1.223970517766915,
+   "attempts": 1,
+   "obstructed": {
+    "status": "aborted",
+    "reason": "obstructed",
+    "events": [
+     [
+      3.0019999999998292,
+      "attempt 1 stalled: tilt change 24.6 deg, retry"
+     ],
+     [
+      5.503999999999555,
+      "attempt 2 stalled: tilt change 4.7 deg, stop"
+     ]
+    ],
+    "metrics": {
+     "peak_torque_frac": 0.85,
+     "n_limit_samples": 0,
+     "final_speed": 0.0033581046152495087,
+     "speed_after_1s": 0.006493403033654395,
+     "max_tilt_deg": 112.93634795625215,
+     "tilt_end_deg": 57.30889057214677,
+     "height_end": 0.14730167077399714,
+     "retries": 1,
+     "stop_t": 5.503999999999555,
+     "torque_after_stop": 0.0959954181666779,
+     "torque_before_stop": 0.85,
+     "recovery_s": null
+    },
+    "change_3s": 24.618469894874213
+   },
+   "free": {
+    "status": "success",
+    "recovery_s": 4.943999999999616,
+    "change_3s": 88.79834925189166,
+    "peak_torque_frac": 0.85,
+    "limit_samples": 64
+   },
+   "back_box": {
+    "status": "success",
+    "recovery_s": 4.943999999999616,
+    "change_3s": 88.79845257242799
+   }
+  },
+  {
+   "seed": 1008,
+   "friction_scale": 0.5836263745273094,
+   "payload_kg": 1.2195761215931689,
+   "attempts": 4,
+   "obstructed": {
+    "status": "aborted",
+    "reason": "obstructed",
+    "events": [
+     [
+      3.0019999999998364,
+      "attempt 1 stalled: tilt change 28.0 deg, retry"
+     ],
+     [
+      5.503999999999562,
+      "attempt 2 stalled: tilt change 4.6 deg, stop"
+     ]
+    ],
+    "metrics": {
+     "peak_torque_frac": 0.85,
+     "n_limit_samples": 0,
+     "final_speed": 0.0032925521288210105,
+     "speed_after_1s": 0.006312271901748897,
+     "max_tilt_deg": 118.56395661066318,
+     "tilt_end_deg": 57.40033321618472,
+     "height_end": 0.1473534148043819,
+     "retries": 1,
+     "stop_t": 5.503999999999562,
+     "torque_after_stop": 0.09128383750723303,
+     "torque_before_stop": 0.85,
+     "recovery_s": null
+    },
+    "change_3s": 27.951989702643644
+   },
+   "free": {
+    "status": "success",
+    "recovery_s": 4.493999999999673,
+    "change_3s": 92.09419790145537,
+    "peak_torque_frac": 0.85,
+    "limit_samples": 62
+   },
+   "back_box": {
+    "status": "success",
+    "recovery_s": 4.493999999999673,
+    "change_3s": 92.10748208296597
+   }
+  },
+  {
+   "seed": 1009,
+   "friction_scale": 0.5282502310267196,
+   "payload_kg": 0.49037338150929266,
+   "attempts": 1,
+   "obstructed": {
+    "status": "aborted",
+    "reason": "obstructed",
+    "events": [
+     [
+      3.0019999999998404,
+      "attempt 1 stalled: tilt change 27.9 deg, retry"
+     ],
+     [
+      5.503999999999565,
+      "attempt 2 stalled: tilt change 3.9 deg, stop"
+     ]
+    ],
+    "metrics": {
+     "peak_torque_frac": 0.85,
+     "n_limit_samples": 0,
+     "final_speed": 0.0023378840371220803,
+     "speed_after_1s": 0.004941991440670147,
+     "max_tilt_deg": 118.44028724671222,
+     "tilt_end_deg": 59.527327121389284,
+     "height_end": 0.1484971084737537,
+     "retries": 1,
+     "stop_t": 5.503999999999565,
+     "torque_after_stop": 0.06276674577739824,
+     "torque_before_stop": 0.85,
+     "recovery_s": null
+    },
+    "change_3s": 27.885650834936968
+   },
+   "free": {
+    "status": "success",
+    "recovery_s": 4.4939999999996765,
+    "change_3s": 92.33811687115984,
+    "peak_torque_frac": 0.85,
+    "limit_samples": 64
+   },
+   "back_box": {
+    "status": "success",
+    "recovery_s": 4.4939999999996765,
+    "change_3s": 92.34805845711112
+   }
+  }
+ ],
+ "details": {
+  "free_limit_samples": [
+   59,
+   57,
+   59,
+   61,
+   62,
+   65,
+   60,
+   64,
+   62,
+   64
+  ]
+ },
+ "command": "python s14_fall-recovery/run.py FR12 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 81.9,
+ "load_avg_1min": 4.0,
+ "date": "2026-11-30"
+}

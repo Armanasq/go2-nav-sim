@@ -1,0 +1,390 @@
+{
+ "id": "TI03",
+ "stage": "s15_terrain-interaction",
+ "title": "Place one foot on a platform",
+ "split": "heldout",
+ "status": "failed",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "placement_error_m": {
+   "value": 0.00513568575071785,
+   "rule": "max 0.015",
+   "passed": true
+  },
+  "landing_edge_distance_m": {
+   "value": 0.03488187810689408,
+   "rule": "min 0.022",
+   "passed": true
+  },
+  "press_force_min_N": {
+   "value": 0.8875132735082547,
+   "rule": "min 1.0",
+   "passed": false
+  },
+  "n_other_platform_contacts": {
+   "value": 0.0,
+   "rule": "max 0",
+   "passed": true
+  },
+  "max_foot_slip_m": {
+   "value": 0.0003730697701339188,
+   "rule": "max 0.008",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 3.3062639341565108,
+   "rule": "max 4.0",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.3221945668046927,
+   "rule": "max 0.6",
+   "passed": true
+  },
+  "no_shift_rejected": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "too_high_rejected": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  }
+ },
+ "measured": {
+  "placement_error_m": 0.00513568575071785,
+  "max_foot_slip_m": 0.0003730697701339188,
+  "max_tilt_deg": 3.3062639341565108,
+  "peak_torque_frac": 0.3221945668046927,
+  "n_other_platform_contacts": 0.0,
+  "landing_edge_distance_m": 0.03488187810689408,
+  "press_force_min_N": 0.8875132735082547,
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "no_shift_rejected": true,
+  "too_high_rejected": true
+ },
+ "seeds": [
+  1010,
+  1011,
+  1012,
+  1013,
+  1014,
+  1015,
+  1016,
+  1017,
+  1018,
+  1019
+ ],
+ "acceptance_hash": "d2a0f0b4aa3c0c8c",
+ "outputs": [
+  "figures/TI03_heldout.png",
+  "media/TI03_place_foot.mp4",
+  "media/TI03_place_foot.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1010,
+   "friction_scale": 0.5474961414807862,
+   "payload_kg": 0.8037085968552654,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "press_force_min_N": 1.2974992595213033,
+   "placement_error_m": 0.0031512336897330144,
+   "landing_edge_distance_m": 0.03685085275568667,
+   "n_other_platform_contacts": 0,
+   "max_foot_slip_m": 0.00021572642374763788,
+   "max_tilt_deg": 2.8761689302959406,
+   "peak_torque_frac": 0.2862073258197336,
+   "fell": false,
+   "video": "/home/arman/project/slam_paper/go2-nav-sim/tasks/s15_terrain-interaction/media/TI03_place_foot.mp4",
+   "still": "/home/arman/project/slam_paper/go2-nav-sim/tasks/s15_terrain-interaction/media/TI03_place_foot.png"
+  },
+  {
+   "seed": 1011,
+   "friction_scale": 0.6420624201752183,
+   "payload_kg": 0.8449853032640933,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "press_force_min_N": 1.287343612014479,
+   "placement_error_m": 0.004024784858742195,
+   "landing_edge_distance_m": 0.03616948592491476,
+   "n_other_platform_contacts": 0,
+   "max_foot_slip_m": 0.0002941976380993609,
+   "max_tilt_deg": 2.363894401285046,
+   "peak_torque_frac": 0.27924249958125996,
+   "fell": false
+  },
+  {
+   "seed": 1012,
+   "friction_scale": 0.6531602416353195,
+   "payload_kg": 1.1709700265669885,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "press_force_min_N": 1.983643667719407,
+   "placement_error_m": 0.0014131783057820034,
+   "landing_edge_distance_m": 0.03928960815554544,
+   "n_other_platform_contacts": 0,
+   "max_foot_slip_m": 0.00035797003845471103,
+   "max_tilt_deg": 1.3530908595132292,
+   "peak_torque_frac": 0.3221945668046927,
+   "fell": false
+  },
+  {
+   "seed": 1013,
+   "friction_scale": 0.8972464576530939,
+   "payload_kg": 0.11846920736138417,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "press_force_min_N": 0.8875132735082547,
+   "placement_error_m": 0.00513568575071785,
+   "landing_edge_distance_m": 0.03488187810689408,
+   "n_other_platform_contacts": 0,
+   "max_foot_slip_m": 0.0002452330162450187,
+   "max_tilt_deg": 3.3062639341565108,
+   "peak_torque_frac": 0.26725325691682966,
+   "fell": false
+  },
+  {
+   "seed": 1014,
+   "friction_scale": 0.7177620008114,
+   "payload_kg": 0.8785534579506218,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "press_force_min_N": 1.741954666937079,
+   "placement_error_m": 0.0022405738261193414,
+   "landing_edge_distance_m": 0.03802437659162616,
+   "n_other_platform_contacts": 0,
+   "max_foot_slip_m": 0.00029945337661314007,
+   "max_tilt_deg": 0.7856554975874498,
+   "peak_torque_frac": 0.30917178708192494,
+   "fell": false
+  },
+  {
+   "seed": 1015,
+   "friction_scale": 0.6799514676170291,
+   "payload_kg": 0.910601742911048,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "press_force_min_N": 1.8832207547693858,
+   "placement_error_m": 0.0011790625396853854,
+   "landing_edge_distance_m": 0.03893437392135518,
+   "n_other_platform_contacts": 0,
+   "max_foot_slip_m": 0.00025691226375216045,
+   "max_tilt_deg": 2.368891071623068,
+   "peak_torque_frac": 0.26845250309947427,
+   "fell": false
+  },
+  {
+   "seed": 1016,
+   "friction_scale": 0.6139957983560926,
+   "payload_kg": 0.6640409866414672,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "press_force_min_N": 1.5044050779797253,
+   "placement_error_m": 0.004443228693623418,
+   "landing_edge_distance_m": 0.037293619271078826,
+   "n_other_platform_contacts": 0,
+   "max_foot_slip_m": 0.0003564043135422668,
+   "max_tilt_deg": 1.832352626091505,
+   "peak_torque_frac": 0.290908728843204,
+   "fell": false
+  },
+  {
+   "seed": 1017,
+   "friction_scale": 0.9591758771551381,
+   "payload_kg": 1.2319978104507219,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "press_force_min_N": 1.5477576952246852,
+   "placement_error_m": 0.003062510159505454,
+   "landing_edge_distance_m": 0.03694648108858084,
+   "n_other_platform_contacts": 0,
+   "max_foot_slip_m": 0.00028132916715527256,
+   "max_tilt_deg": 1.2790115626540863,
+   "peak_torque_frac": 0.27719027270689156,
+   "fell": false
+  },
+  {
+   "seed": 1018,
+   "friction_scale": 0.7969877245943446,
+   "payload_kg": 0.6824386135426631,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "press_force_min_N": 1.9436507360355364,
+   "placement_error_m": 0.0021226949240717957,
+   "landing_edge_distance_m": 0.0389750304019848,
+   "n_other_platform_contacts": 0,
+   "max_foot_slip_m": 0.00034425521636479274,
+   "max_tilt_deg": 1.102286098420453,
+   "peak_torque_frac": 0.31635144247697267,
+   "fell": false
+  },
+  {
+   "seed": 1019,
+   "friction_scale": 0.6084634293032958,
+   "payload_kg": 0.5939925718405845,
+   "status": [
+    "success",
+    "success",
+    "success"
+   ],
+   "reason": [
+    "",
+    "",
+    ""
+   ],
+   "success": true,
+   "press_force_min_N": 1.8427442891099834,
+   "placement_error_m": 0.0020691628401811957,
+   "landing_edge_distance_m": 0.038433048626095645,
+   "n_other_platform_contacts": 0,
+   "max_foot_slip_m": 0.0003730697701339188,
+   "max_tilt_deg": 1.576865071904208,
+   "peak_torque_frac": 0.2666624860569896,
+   "fell": false
+  }
+ ],
+ "details": {
+  "feasibility": {
+   "nominal_worst": {
+    "joint_limit": -0.5319020805147048,
+    "joint_speed": 0.06248814120760661,
+    "reachable": 0.0,
+    "stance_slip": 4.267819495806752e-08,
+    "touchdown": 1.7467422076707095e-05,
+    "self_collision": 0,
+    "body_ground": 0,
+    "com_margin": 0.03705319638118122,
+    "grf": 0.0011918274435464575,
+    "torque": 0.2627424762177282
+   },
+   "nominal_ok": true,
+   "no_shift": [
+    {
+     "check": "com_margin",
+     "value": -0.004445519144489739,
+     "t": 2.4000000000000004
+    }
+   ],
+   "too_high": [
+    {
+     "check": "joint_speed",
+     "value": 20.068285080203434,
+     "t": 1.52
+    },
+    {
+     "check": "reachable",
+     "value": 0.00019385654095394056,
+     "t": 1.452
+    },
+    {
+     "check": "grf",
+     "value": 1.9706597637646173,
+     "t": 1.51
+    },
+    {
+     "check": "torque",
+     "value": 233.7347030435668,
+     "t": 1.52
+    }
+   ]
+  }
+ },
+ "command": "python s15_terrain-interaction/run.py TI03 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 141.7,
+ "load_avg_1min": 3.2,
+ "date": "2026-11-30"
+}

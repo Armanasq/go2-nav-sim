@@ -16,17 +16,17 @@
    "passed": true
   },
   "placement_error_m": {
-   "value": 0.0035637276756670423,
+   "value": 0.0032650853618277358,
    "rule": "max 0.015",
    "passed": true
   },
   "landing_edge_distance_m": {
-   "value": 0.03668880458014445,
+   "value": 0.037102586667259685,
    "rule": "min 0.022",
    "passed": true
   },
   "press_force_min_N": {
-   "value": 1.4052389485745738,
+   "value": 2.4715739140919215,
    "rule": "min 1.0",
    "passed": true
   },
@@ -36,17 +36,17 @@
    "passed": true
   },
   "max_foot_slip_m": {
-   "value": 0.0003213133713044489,
+   "value": 0.0002947297431160562,
    "rule": "max 0.008",
    "passed": true
   },
   "max_tilt_deg": {
-   "value": 2.6642254852106166,
+   "value": 2.6642264160512865,
    "rule": "max 4.0",
    "passed": true
   },
   "peak_torque_frac": {
-   "value": 0.30000361260120545,
+   "value": 0.29967399024365143,
    "rule": "max 0.6",
    "passed": true
   },
@@ -62,13 +62,13 @@
   }
  },
  "measured": {
-  "placement_error_m": 0.0035637276756670423,
-  "max_foot_slip_m": 0.0003213133713044489,
-  "max_tilt_deg": 2.6642254852106166,
-  "peak_torque_frac": 0.30000361260120545,
+  "placement_error_m": 0.0032650853618277358,
+  "max_foot_slip_m": 0.0002947297431160562,
+  "max_tilt_deg": 2.6642264160512865,
+  "peak_torque_frac": 0.29967399024365143,
   "n_other_platform_contacts": 0.0,
-  "landing_edge_distance_m": 0.03668880458014445,
-  "press_force_min_N": 1.4052389485745738,
+  "landing_edge_distance_m": 0.037102586667259685,
+  "press_force_min_N": 2.4715739140919215,
   "success_rate": 1.0,
   "n_falls": 0,
   "no_shift_rejected": true,
@@ -99,13 +99,13 @@
     ""
    ],
    "success": true,
-   "press_force_min_N": 1.669196489468676,
-   "placement_error_m": 0.003378268394901487,
-   "landing_edge_distance_m": 0.037642460256947397,
+   "press_force_min_N": 2.752363528564528,
+   "placement_error_m": 0.00287794779524136,
+   "landing_edge_distance_m": 0.037855039450399586,
    "n_other_platform_contacts": 0,
-   "max_foot_slip_m": 0.0003213133713044489,
-   "max_tilt_deg": 0.7466324064951618,
-   "peak_torque_frac": 0.26740267607795126,
+   "max_foot_slip_m": 0.0002947297431160562,
+   "max_tilt_deg": 0.7400964694996582,
+   "peak_torque_frac": 0.2670785235702488,
    "fell": false
   },
   {
@@ -123,13 +123,13 @@
     ""
    ],
    "success": true,
-   "press_force_min_N": 1.6142625118110403,
-   "placement_error_m": 0.0029040788673368487,
-   "landing_edge_distance_m": 0.03730842818484431,
+   "press_force_min_N": 2.71831771796984,
+   "placement_error_m": 0.002541279529165778,
+   "landing_edge_distance_m": 0.03753563102282542,
    "n_other_platform_contacts": 0,
-   "max_foot_slip_m": 0.0002839169331891161,
-   "max_tilt_deg": 1.1386405955463903,
-   "peak_torque_frac": 0.30000361260120545,
+   "max_foot_slip_m": 0.0002593219670450823,
+   "max_tilt_deg": 1.1386410967019898,
+   "peak_torque_frac": 0.29967399024365143,
    "fell": false
   },
   {
@@ -147,65 +147,65 @@
     ""
    ],
    "success": true,
-   "press_force_min_N": 1.4052389485745738,
-   "placement_error_m": 0.0035637276756670423,
-   "landing_edge_distance_m": 0.03668880458014445,
+   "press_force_min_N": 2.4715739140919215,
+   "placement_error_m": 0.0032650853618277358,
+   "landing_edge_distance_m": 0.037102586667259685,
    "n_other_platform_contacts": 0,
-   "max_foot_slip_m": 0.00021967601472335866,
-   "max_tilt_deg": 2.6642254852106166,
-   "peak_torque_frac": 0.27235424092124627,
+   "max_foot_slip_m": 0.0002006753899507186,
+   "max_tilt_deg": 2.6642264160512865,
+   "peak_torque_frac": 0.2721207972687049,
    "fell": false
   }
  ],
  "details": {
   "feasibility": {
    "nominal_worst": {
-    "joint_limit": -0.5319020805147048,
-    "joint_speed": 0.06248814120760661,
+    "joint_limit": -0.5603283552556904,
+    "joint_speed": 0.05866884531484771,
     "reachable": 0.0,
     "stance_slip": 4.267819495806752e-08,
     "touchdown": 1.7467422076707095e-05,
     "self_collision": 0,
     "body_ground": 0,
-    "com_margin": 0.03705319638118122,
-    "grf": 0.0011918274435464575,
-    "torque": 0.2627424762177282
+    "com_margin": 0.037041566183730446,
+    "grf": 0.0011918392773288967,
+    "torque": 0.2626506641609857
    },
    "nominal_ok": true,
    "no_shift": [
     {
      "check": "com_margin",
-     "value": -0.004445519144489739,
+     "value": -0.004457960734522892,
      "t": 2.4000000000000004
     }
    ],
    "too_high": [
     {
      "check": "joint_speed",
-     "value": 20.068285080203434,
-     "t": 1.52
+     "value": 20.058896207292353,
+     "t": 1.53
     },
     {
      "check": "reachable",
-     "value": 0.00019385654095394056,
-     "t": 1.452
+     "value": 0.00019515006984274774,
+     "t": 1.458
     },
     {
      "check": "grf",
-     "value": 1.9706597637646173,
-     "t": 1.51
+     "value": 1.9676670657186515,
+     "t": 1.52
     },
     {
      "check": "torque",
-     "value": 233.7347030435668,
-     "t": 1.52
+     "value": 233.42722203205398,
+     "t": 1.53
     }
    ]
   }
  },
  "command": "python s15_terrain-interaction/run.py TI03 --split tuning",
  "mujoco": "3.17.0",
- "wall_s": 58.8,
- "load_avg_1min": 8.1,
+ "wall_s": 51.3,
+ "load_avg_1min": 5.3,
  "date": "2026-11-30"
 }

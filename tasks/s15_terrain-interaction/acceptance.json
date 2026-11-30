@@ -152,16 +152,16 @@
    2
   ],
   "heldout_seeds": [
-   1010,
-   1011,
-   1012,
-   1013,
-   1014,
-   1015,
-   1016,
-   1017,
-   1018,
-   1019
+   1020,
+   1021,
+   1022,
+   1023,
+   1024,
+   1025,
+   1026,
+   1027,
+   1028,
+   1029
   ],
   "conditions": {
    "joint_offset_sd_rad": 0.03,
@@ -175,7 +175,7 @@
    ],
    "settle_s": 0.5
   },
-  "basis": "Weight shift (com_shift FL, margin 40 mm), then FL rises 0.04 m above a 0.05 m platform, advances to a point 0.04 m past the platform edge (0.07 m from a nominal start, referenced to the edge in the world, not to where the foot stood), lowers to 14 mm below the surface, holds 0.8 s, retraces. Platform 0.05 m is the first height of 5.05 (half the highest step a level-body swing clears, rounded down to 10 mm). Placement error 15 mm: the foot-sphere tracking error in the worked example of skills/README.md section 4 is 5 mm RMS and the stage 5 placement budget is 18 mm (5.05). Landing edge distance 0.022 m is the foot radius: the whole sphere on the platform; the plan puts the centre 0.04 m from the edge, leaving 18 mm for the start-posture error. Contact force 1 N: the 14 mm target below the surface is a soft-contact penetration (a foot sinks about 13 mm under a quarter of the weight, 37 N, 5.05 README, so about 2850 N/m), and 1 N is far below it, above sensor noise; module 06's detector is not used here, MuJoCo's contact force is. Slip 8 mm, peak torque 0.6 as EX01, tilt 4 deg (EX01 3 deg plus the 1 deg a lifted leg adds, skills/README.md section 4). The two rejection checks are the method's pre-flight: the plan without the weight shift must fail the CoM margin and a 0.30 m platform must fail reach, both before anything moves."
+  "basis": "Weight shift (com_shift FL, margin 40 mm), then FL rises 0.04 m above a 0.05 m platform, advances to a point 0.04 m past the platform edge (0.07 m from a nominal start, referenced to the edge in the world, not to where the foot stood), lowers to 20 mm below the surface, holds 0.8 s, retraces. Platform 0.05 m is the first height of 5.05 (half the highest step a level-body swing clears, rounded down to 10 mm). Placement error 15 mm: the foot-sphere tracking error in the worked example of skills/README.md section 4 is 5 mm RMS and the stage 5 placement budget is 18 mm (5.05). Landing edge distance 0.022 m is the foot radius: the whole sphere on the platform; the plan puts the centre 0.04 m from the edge, leaving 18 mm for the start-posture error. Contact force 1 N: the target below the surface is a soft-contact penetration and the force it gives is set by the foot stiffness and the contact impedance, about 0.19 N per mm in my runs (0.9 to 2.0 N at 14 mm, 2.0 to 3.1 N at 20 mm); 1 N is above sensor noise and far below the 37 N of a quarter of the weight; module 06's detector is not used here, MuJoCo's contact force is. Slip 8 mm, peak torque 0.6 as EX01, tilt 4 deg (EX01 3 deg plus the 1 deg a lifted leg adds, skills/README.md section 4). The two rejection checks are the method's pre-flight: the plan without the weight shift must fail the CoM margin and a 0.30 m platform must fail reach, both before anything moves."
  },
  "TI04": {
   "title": "Climb a single step",
@@ -698,16 +698,16 @@
    2
   ],
   "heldout_seeds": [
-   1010,
-   1011,
-   1012,
-   1013,
-   1014,
-   1015,
-   1016,
-   1017,
-   1018,
-   1019
+   1020,
+   1021,
+   1022,
+   1023,
+   1024,
+   1025,
+   1026,
+   1027,
+   1028,
+   1029
   ],
   "conditions": {
    "joint_offset_sd_rad": 0.03,
@@ -868,11 +868,11 @@
    "old_hash": "859de787b11920de",
    "date": "2026-11-30",
    "change": {
-    "heldout_seeds": "1000-1009 -> 1010-1019",
-    "task": "foot target = platform edge + 0.04 m in the world instead of foot0 + 0.07 m",
+    "heldout_seeds": "1000-1009 -> 1020-1029",
+    "task": "foot target = platform edge + 0.04 m in the world instead of foot0 + 0.07 m; PRESS (target depth below the platform top) 14 mm -> 20 mm",
     "thresholds": "unchanged (landing_edge_distance_m min 0.022 kept)"
    },
-   "reason": "Held-out run 1 failed landing_edge_distance_m (14.5 mm on seed 1000, 16.6 mm on 1006, min 0.022) because the start posture is 12 mm behind nominal on average (sd 7 mm) and the edge is fixed in the world; the platform is a world-frame constraint, the start is a nuisance. Seeds 1000-1009 were used to find the cause, so the re-run draws 1010-1019. Run-1 result kept in results/TI03-heldout-run1-failed.json."
+   "reason": "Held-out run 1 failed landing_edge_distance_m (14.5 mm on seed 1000, 16.6 mm on 1006, min 0.022) because the start posture is 12 mm behind nominal on average (sd 7 mm) and the edge is fixed in the world; the platform is a world-frame constraint, the start is a nuisance. Seeds 1000-1009 were used to find the cause, so the re-run draws 1010-1019. Run-1 result kept in results/TI03-heldout-run1-failed.json. A first re-run on 1010-1019 passed the landing distance (34.9 to 39.3 mm, placement at most 5.1 mm) and failed press_force_min_N on seed 1013 (0.89 N against min 1.0, payload 0.12 kg): 14 mm of target depth gives 0.9 to 2.0 N and the force grows by about 0.19 N per mm, so the depth is raised to 20 mm (2.0 N or more on the diagnostic seeds) and the re-run draws 1020-1029. That run is kept in results/TI03-heldout-run2-failed.json."
   },
   {
    "id": "TI11",
@@ -890,11 +890,11 @@
    "old_hash": "ed0b7e038f9cd0b7",
    "date": "2026-11-30",
    "change": {
-    "heldout_seeds": "1000-1009 -> 1010-1019",
-    "task": "WN_PRESS 40 -> 30 rad/s; last waypoint 4 mm -> 19.5 mm past the resting face; press time 1.0 s -> 1.6 s",
+    "heldout_seeds": "1000-1009 -> 1020-1029",
+    "task": "WN_PRESS 40 -> 30 rad/s; last waypoint 4 mm -> 19.5 mm past the resting face; press time 1.0 s -> 1.6 s; the last waypoint is clipped to the foot workspace (IK inside the joint limits, 0.5 mm margin) when the pad is far",
     "thresholds": "unchanged"
    },
-   "reason": "Held-out run 1 failed: wn = 40 rad/s went unstable within 14 ms on seeds 1001, 1005 and 1007 (3 falls, torque 1.0), and 2 of 8 development draws; wn = 30 completed 32 of 32 development draws and 10 of 10 validation draws (seeds 2000-2009). The old text assumed the controller holds a stiffness it cannot hold stably. Seeds 1001, 1005 and 1007 were inspected, so the re-run draws 1010-1019. Run-1 result kept in results/TI12-heldout-run1-failed.json."
+   "reason": "Held-out run 1 failed: wn = 40 rad/s went unstable within 14 ms on seeds 1001, 1005 and 1007 (3 falls, torque 1.0), and 2 of 8 development draws; wn = 30 completed 32 of 32 development draws and 10 of 10 validation draws (seeds 2000-2009). The old text assumed the controller holds a stiffness it cannot hold stably. Seeds 1001, 1005 and 1007 were inspected, so the re-run drew 1010-1019; that run stopped at seed 1010 with a planning error and wrote no result: for the far pad (x 0.468 m, y 0.166 m, z 0.106 m) the weight shift moves the body back 36 mm and the calf reaches its joint limit (-0.838 rad) at 16.5 mm of the 19.5 mm planned depth. The plan now clips the depth to the reachable one (9.4 mm of pad travel on that draw), and the re-run draws 1020-1029. Run-1 result kept in results/TI12-heldout-run1-failed.json."
   },
   {
    "id": "TI10",

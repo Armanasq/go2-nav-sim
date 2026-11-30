@@ -1,0 +1,195 @@
+{
+ "id": "FR08",
+ "stage": "s14_fall-recovery",
+ "title": "Recover from the left side",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "equals 1.0",
+   "passed": true
+  },
+  "final_height_m": {
+   "value": 0.2750982267495835,
+   "rule": "min 0.27",
+   "passed": true
+  },
+  "final_tilt_deg": {
+   "value": 0.17429927706089815,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "final_min_foot_force_N": {
+   "value": 37.96997765989908,
+   "rule": "min 12.0",
+   "passed": true
+  },
+  "final_speed_ms": {
+   "value": 0.0006858628389358459,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "recovery_s": {
+   "value": 4.493999999999678,
+   "rule": "max 8.0",
+   "passed": true
+  },
+  "max_joint_speed_frac": {
+   "value": 0.23825898526546208,
+   "rule": "max 0.8",
+   "passed": true
+  },
+  "drift_m": {
+   "value": 0.5667090161773907,
+   "rule": "max 0.8",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "recovery_s": 4.493999999999678,
+  "final_height_m": 0.2750982267495835,
+  "final_tilt_deg": 0.17429927706089815,
+  "final_min_foot_force_N": 37.96997765989908,
+  "final_speed_ms": 0.0006858628389358459,
+  "max_joint_speed_frac": 0.23825898526546208,
+  "peak_torque_frac": 1.0,
+  "drift_m": 0.5667090161773907
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/FR08_recover_left_tuning.png",
+  "figures/FR08_recover_left_tuning.svg"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "recovery_s": 4.493999999999676,
+    "roll_s": 1.402000000000001,
+    "final_height_m": 0.275269059800652,
+    "final_tilt_deg": 0.17230841969596072,
+    "final_min_foot_force_N": 37.96997765989908,
+    "final_speed_ms": 0.00037962558247315334,
+    "max_joint_speed_frac": 0.23825898526546208,
+    "peak_torque_frac": 1.0,
+    "drift_m": 0.5667090161773907,
+    "energy_J": 227.03073424956895,
+    "max_tilt_deg": 126.01602978688712
+   },
+   "phases": [
+    [
+     0.0,
+     "ROLL"
+    ],
+    [
+     1.400000000000001,
+     "WAIT"
+    ],
+    [
+     1.402000000000001,
+     "LIE"
+    ],
+    [
+     2.203999999999927,
+     "STAND"
+    ]
+   ],
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "attempts": 1
+  },
+  {
+   "seed": 1,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "recovery_s": 4.493999999999678,
+    "roll_s": 1.402000000000001,
+    "final_height_m": 0.2750982267495835,
+    "final_tilt_deg": 0.17429927706089815,
+    "final_min_foot_force_N": 40.707418765818,
+    "final_speed_ms": 0.0005234217297783128,
+    "max_joint_speed_frac": 0.23749693287299892,
+    "peak_torque_frac": 1.0,
+    "drift_m": 0.5468810460890791,
+    "energy_J": 230.18610260829337,
+    "max_tilt_deg": 121.82477677392858
+   },
+   "phases": [
+    [
+     0.0,
+     "ROLL"
+    ],
+    [
+     1.400000000000001,
+     "WAIT"
+    ],
+    [
+     1.402000000000001,
+     "LIE"
+    ],
+    [
+     2.20399999999993,
+     "STAND"
+    ]
+   ],
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "attempts": 1
+  },
+  {
+   "seed": 2,
+   "status": "success",
+   "reason": "",
+   "metrics": {
+    "recovery_s": 4.493999999999678,
+    "roll_s": 1.402000000000001,
+    "final_height_m": 0.275241643084226,
+    "final_tilt_deg": 0.15637188912286762,
+    "final_min_foot_force_N": 38.05911484848107,
+    "final_speed_ms": 0.0006858628389358459,
+    "max_joint_speed_frac": 0.2213060165320034,
+    "peak_torque_frac": 1.0,
+    "drift_m": 0.5423265362806,
+    "energy_J": 227.07846903751079,
+    "max_tilt_deg": 119.53949590848349
+   },
+   "phases": [
+    [
+     0.0,
+     "ROLL"
+    ],
+    [
+     1.400000000000001,
+     "WAIT"
+    ],
+    [
+     1.402000000000001,
+     "LIE"
+    ],
+    [
+     2.20399999999993,
+     "STAND"
+    ]
+   ],
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "attempts": 1
+  }
+ ],
+ "details": {},
+ "command": "python s14_fall-recovery/run.py FR08 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 13.3,
+ "load_avg_1min": 11.4,
+ "date": "2026-11-30"
+}

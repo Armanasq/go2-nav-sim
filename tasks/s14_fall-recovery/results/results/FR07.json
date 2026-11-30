@@ -1,0 +1,319 @@
+{
+ "id": "FR07",
+ "stage": "s14_fall-recovery",
+ "title": "Recover from a belly-down posture",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "equals 1.0",
+   "passed": true
+  },
+  "final_height_m": {
+   "value": 0.2876429939155445,
+   "rule": "min 0.27",
+   "passed": true
+  },
+  "final_tilt_deg": {
+   "value": 0.21306999962477238,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "final_min_foot_force_N": {
+   "value": 36.93390965417653,
+   "rule": "min 12.0",
+   "passed": true
+  },
+  "final_speed_ms": {
+   "value": 0.0003707372203019895,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "hold_max_tilt_deg": {
+   "value": 0.3978688505220824,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "recovery_s": {
+   "value": 3.1159999999997807,
+   "rule": "max 6.0",
+   "passed": true
+  },
+  "peak_torque_frac": {
+   "value": 0.44640872706118917,
+   "rule": "max 0.8",
+   "passed": true
+  },
+  "n_refalls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "final_height_m": 0.2876429939155445,
+  "final_tilt_deg": 0.21306999962477238,
+  "final_min_foot_force_N": 36.93390965417653,
+  "final_speed_ms": 0.0003707372203019895,
+  "hold_max_tilt_deg": 0.3978688505220824,
+  "recovery_s": 3.1159999999997807,
+  "peak_torque_frac": 0.44640872706118917,
+  "n_refalls": 0
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "acceptance_hash": "3b53fce75128d5ff",
+ "outputs": [
+  "figures/FR07_belly_down_getup.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "friction_scale": 0.7606928689875314,
+   "payload_kg": 0.9057627705094944,
+   "yaw": 1.0681236953355349,
+   "attempts": 1,
+   "metrics": {
+    "status": "success",
+    "reason": "",
+    "getup_status": "success",
+    "standing_at_end": true,
+    "final_height_m": 0.287875247802641,
+    "final_tilt_deg": 0.15449934548048935,
+    "final_min_foot_force_N": 39.24105094593787,
+    "final_speed_ms": 0.0002702715022131486,
+    "hold_max_tilt_deg": 0.30763265011339086,
+    "recovery_s": 3.1159999999997807,
+    "handover_s": 2.003999999999903,
+    "t_first_stand_s": 1.805999999999925,
+    "peak_torque_frac": 0.44640872706118917,
+    "refall": false
+   }
+  },
+  {
+   "seed": 1001,
+   "friction_scale": 0.8062974642849754,
+   "payload_kg": 0.02355070173049728,
+   "yaw": -0.058930096849619584,
+   "attempts": 1,
+   "metrics": {
+    "status": "success",
+    "reason": "",
+    "getup_status": "success",
+    "standing_at_end": true,
+    "final_height_m": 0.2876781585904423,
+    "final_tilt_deg": 0.21306999962477238,
+    "final_min_foot_force_N": 36.93390965417653,
+    "final_speed_ms": 0.00037029931118066363,
+    "hold_max_tilt_deg": 0.3978688505220824,
+    "recovery_s": 2.6819999999998716,
+    "handover_s": 2.0039999999999463,
+    "t_first_stand_s": 1.679999999999982,
+    "peak_torque_frac": 0.22554569154397122,
+    "refall": false
+   }
+  },
+  {
+   "seed": 1002,
+   "friction_scale": 0.690410579741558,
+   "payload_kg": 0.5357840065064204,
+   "yaw": -1.3629701680732231,
+   "attempts": 1,
+   "metrics": {
+    "status": "success",
+    "reason": "",
+    "getup_status": "success",
+    "standing_at_end": true,
+    "final_height_m": 0.2877673884013107,
+    "final_tilt_deg": 0.16383226768356338,
+    "final_min_foot_force_N": 38.09589207761129,
+    "final_speed_ms": 0.0002917115180062675,
+    "hold_max_tilt_deg": 0.35919519050733645,
+    "recovery_s": 2.775999999999819,
+    "handover_s": 2.003999999999904,
+    "t_first_stand_s": 1.7739999999999294,
+    "peak_torque_frac": 0.41878184500348753,
+    "refall": false
+   }
+  },
+  {
+   "seed": 1003,
+   "friction_scale": 0.5938786841343167,
+   "payload_kg": 0.38505871532823316,
+   "yaw": -0.6941303822703282,
+   "attempts": 1,
+   "metrics": {
+    "status": "success",
+    "reason": "",
+    "getup_status": "success",
+    "standing_at_end": true,
+    "final_height_m": 0.28772918667763553,
+    "final_tilt_deg": 0.15835285451261888,
+    "final_min_foot_force_N": 37.78508404549119,
+    "final_speed_ms": 0.00030171511985548446,
+    "hold_max_tilt_deg": 0.36976812966607703,
+    "recovery_s": 2.7659999999998286,
+    "handover_s": 2.0039999999999125,
+    "t_first_stand_s": 1.763999999999939,
+    "peak_torque_frac": 0.38256972138385426,
+    "refall": false
+   }
+  },
+  {
+   "seed": 1004,
+   "friction_scale": 0.5004402263703576,
+   "payload_kg": 0.19522696819144714,
+   "yaw": 2.923440027906728,
+   "attempts": 1,
+   "metrics": {
+    "status": "success",
+    "reason": "",
+    "getup_status": "success",
+    "standing_at_end": true,
+    "final_height_m": 0.2876429939155445,
+    "final_tilt_deg": 0.1589034646548081,
+    "final_min_foot_force_N": 37.27261317205505,
+    "final_speed_ms": 0.0003707372203019895,
+    "hold_max_tilt_deg": 0.3840590746381749,
+    "recovery_s": 2.7579999999998437,
+    "handover_s": 2.0039999999999267,
+    "t_first_stand_s": 1.755999999999954,
+    "peak_torque_frac": 0.34917198688007395,
+    "refall": false
+   }
+  },
+  {
+   "seed": 1005,
+   "friction_scale": 0.5411095865339468,
+   "payload_kg": 1.3958430635829053,
+   "yaw": -0.33261464139298713,
+   "attempts": 1,
+   "metrics": {
+    "status": "success",
+    "reason": "",
+    "getup_status": "success",
+    "standing_at_end": true,
+    "final_height_m": 0.28778219476694467,
+    "final_tilt_deg": 0.1535172289746591,
+    "final_min_foot_force_N": 40.44817851744984,
+    "final_speed_ms": 0.0002986066509262639,
+    "hold_max_tilt_deg": 0.38412070434609563,
+    "recovery_s": 2.7699999999998304,
+    "handover_s": 2.0039999999999147,
+    "t_first_stand_s": 1.7679999999999407,
+    "peak_torque_frac": 0.38915847849351,
+    "refall": false
+   }
+  },
+  {
+   "seed": 1006,
+   "friction_scale": 0.6684607167864123,
+   "payload_kg": 0.9012854156994823,
+   "yaw": 1.8531555229246948,
+   "attempts": 1,
+   "metrics": {
+    "status": "success",
+    "reason": "",
+    "getup_status": "success",
+    "standing_at_end": true,
+    "final_height_m": 0.28779655098087376,
+    "final_tilt_deg": 0.1603058708593447,
+    "final_min_foot_force_N": 39.09188496944892,
+    "final_speed_ms": 0.00027540037435178517,
+    "hold_max_tilt_deg": 0.3617092228319664,
+    "recovery_s": 2.779999999999823,
+    "handover_s": 2.0039999999999085,
+    "t_first_stand_s": 1.7779999999999334,
+    "peak_torque_frac": 0.4171445509252219,
+    "refall": false
+   }
+  },
+  {
+   "seed": 1007,
+   "friction_scale": 0.5356124687304429,
+   "payload_kg": 1.223970517766915,
+   "yaw": 2.9693875576135476,
+   "attempts": 1,
+   "metrics": {
+    "status": "success",
+    "reason": "",
+    "getup_status": "success",
+    "standing_at_end": true,
+    "final_height_m": 0.28776483495323923,
+    "final_tilt_deg": 0.1544523471066642,
+    "final_min_foot_force_N": 39.99200609824719,
+    "final_speed_ms": 0.0003076926895960405,
+    "hold_max_tilt_deg": 0.3846979622985216,
+    "recovery_s": 2.7679999999998124,
+    "handover_s": 2.0039999999998965,
+    "t_first_stand_s": 1.7659999999999227,
+    "peak_torque_frac": 0.3817031503788385,
+    "refall": false
+   }
+  },
+  {
+   "seed": 1008,
+   "friction_scale": 0.5836263745273094,
+   "payload_kg": 1.2195761215931689,
+   "yaw": -0.30402273744604136,
+   "attempts": 1,
+   "metrics": {
+    "status": "success",
+    "reason": "",
+    "getup_status": "success",
+    "standing_at_end": true,
+    "final_height_m": 0.2877931665660162,
+    "final_tilt_deg": 0.15463809174574444,
+    "final_min_foot_force_N": 39.94111489167443,
+    "final_speed_ms": 0.0002794169158694905,
+    "hold_max_tilt_deg": 0.3767745315205634,
+    "recovery_s": 2.7739999999998384,
+    "handover_s": 2.003999999999923,
+    "t_first_stand_s": 1.7719999999999487,
+    "peak_torque_frac": 0.39569088177417816,
+    "refall": false
+   }
+  },
+  {
+   "seed": 1009,
+   "friction_scale": 0.5282502310267196,
+   "payload_kg": 0.49037338150929266,
+   "yaw": -1.3930628424663039,
+   "attempts": 1,
+   "metrics": {
+    "status": "success",
+    "reason": "",
+    "getup_status": "success",
+    "standing_at_end": true,
+    "final_height_m": 0.2876965776033189,
+    "final_tilt_deg": 0.15738950548216324,
+    "final_min_foot_force_N": 38.02702423424049,
+    "final_speed_ms": 0.00033516430102218146,
+    "hold_max_tilt_deg": 0.3833723830150667,
+    "recovery_s": 2.7639999999998324,
+    "handover_s": 2.003999999999916,
+    "t_first_stand_s": 1.7619999999999427,
+    "peak_torque_frac": 0.3633069785489303,
+    "refall": false
+   }
+  }
+ ],
+ "details": {},
+ "command": "python s14_fall-recovery/run.py FR07 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 66.1,
+ "load_avg_1min": 4.2,
+ "date": "2026-11-30"
+}

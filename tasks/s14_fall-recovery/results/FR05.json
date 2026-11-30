@@ -92,7 +92,8 @@
  ],
  "acceptance_hash": "3c8a95ffce4c0a6b",
  "outputs": [
-  "figures/FR05_posture_classification.png"
+  "figures/FR05_posture_classification.png",
+  "media/FR05_posture_classification.mp4"
  ],
  "per_seed": [
   {
@@ -1104,9 +1105,8 @@
    }
   ]
  },
- "command": "python s14_fall-recovery/run.py FR05 --split heldout",
+ "command": "python s14_fall-recovery/task_FR05.py --split heldout",
  "mujoco": "3.17.0",
- "wall_s": 26.5,
- "load_avg_1min": 2.1,
+ "wall_s": 66.5,
  "date": "2026-11-30"
 }

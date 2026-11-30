@@ -126,10 +126,12 @@ def test_changes_are_complete():
 
 
 def test_heldout_seeds_after_a_failed_run_are_new():
-    """A task whose first held-out run failed was re-run on seeds that were not used to find the cause."""
-    for tid in ('TI03', 'TI11', 'TI12'):
-        old = json.loads((STAGE / 'results' / f'{tid}-heldout-run1-failed.json').read_text())
-        assert old['status'] == 'failed' and not set(old['seeds']) & set(ACC[tid]['heldout_seeds'])
+    """A task whose held-out run failed was re-run on seeds that were not used to find the cause; the failed runs stay on file."""
+    files = sorted((STAGE / 'results').glob('TI*-heldout-run*-failed.json'))
+    assert {f.name[:4] for f in files} >= {'TI03', 'TI11', 'TI12'}
+    for f in files:
+        old = json.loads(f.read_text())
+        assert old['status'] == 'failed' and not set(old['seeds']) & set(ACC[old['id']]['heldout_seeds']), f.name
 
 
 def test_worst_aggregates_and_fails_on_missing():

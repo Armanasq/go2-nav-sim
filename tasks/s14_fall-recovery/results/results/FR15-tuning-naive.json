@@ -1,0 +1,238 @@
+{
+ "id": "FR15",
+ "stage": "s14_fall-recovery",
+ "title": "Reinitialise locomotion after recovery (walking capability)",
+ "split": "tuning",
+ "status": "tuning-fail",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "equals 1.0",
+   "passed": true
+  },
+  "n_falls": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "gate_refused_while_down": {
+   "value": true,
+   "rule": "equals True",
+   "passed": true
+  },
+  "handover_tilt_deg": {
+   "value": 3.7363236089164613,
+   "rule": "max 5.0",
+   "passed": true
+  },
+  "handover_height_m": {
+   "value": 0.24179213411950207,
+   "rule": "min 0.26",
+   "passed": false
+  },
+  "handover_speed_mps": {
+   "value": 0.0098446925212304,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "time_to_engage_s": {
+   "value": 2.0039999999999094,
+   "rule": "max 6.0",
+   "passed": true
+  },
+  "fwd_speed_err_mps": {
+   "value": 0.0007174971574029354,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "fwd_cross_speed_mps": {
+   "value": 0.005176730964035175,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "arc_yaw_rate_err_radps": {
+   "value": 0.009808761579115699,
+   "rule": "max 0.1",
+   "passed": true
+  },
+  "arc_speed_err_mps": {
+   "value": 0.004929749037060421,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "lat_speed_err_mps": {
+   "value": 0.02327841858343338,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "fwd_yaw_drift_deg": {
+   "value": 0.3869753952266078,
+   "rule": "max 10.0",
+   "passed": true
+  },
+  "fwd_lateral_drift_m": {
+   "value": 0.02158481799188805,
+   "rule": "max 0.25",
+   "passed": true
+  },
+  "max_tilt_deg": {
+   "value": 19.125590762956264,
+   "rule": "max 15.0",
+   "passed": false
+  },
+  "min_base_height_m": {
+   "value": 0.24179213411950207,
+   "rule": "min 0.22",
+   "passed": true
+  },
+  "stop_speed_mps": {
+   "value": 0.01797847949205931,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "torque_saturation_frac": {
+   "value": 0.0,
+   "rule": "max 0.05",
+   "passed": true
+  },
+  "contact_agreement": {
+   "value": 0.916,
+   "rule": "min 0.85",
+   "passed": true
+  },
+  "min_steps_per_foot": {
+   "value": 29.0,
+   "rule": "min 5",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "n_falls": 0,
+  "n_seeds": 3,
+  "gate_refused_while_down": true,
+  "handover_tilt_deg": 3.7363236089164613,
+  "handover_height_m": 0.24179213411950207,
+  "handover_speed_mps": 0.0098446925212304,
+  "time_to_engage_s": 2.0039999999999094,
+  "fwd_speed_err_mps": 0.0007174971574029354,
+  "fwd_cross_speed_mps": 0.005176730964035175,
+  "arc_yaw_rate_err_radps": 0.009808761579115699,
+  "arc_speed_err_mps": 0.004929749037060421,
+  "lat_speed_err_mps": 0.02327841858343338,
+  "fwd_yaw_drift_deg": 0.3869753952266078,
+  "fwd_lateral_drift_m": 0.02158481799188805,
+  "max_tilt_deg": 19.125590762956264,
+  "stop_speed_mps": 0.01797847949205931,
+  "torque_saturation_frac": 0.0,
+  "min_base_height_m": 0.24179213411950207,
+  "contact_agreement": 0.916,
+  "min_steps_per_foot": 29.0
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": "f56d3fc46257e84e",
+ "outputs": [
+  "figures/FR15_recovery_to_walk_tuning_naive.png"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "friction_scale": 0.8184808436607272,
+   "payload_kg": 0.40468007064580547,
+   "yaw": 1.4429677267223928,
+   "attempts": 1,
+   "metrics": {
+    "handed_over": true,
+    "fell": false,
+    "gate_refused_while_down": true,
+    "time_to_engage_s": 2.003999999999854,
+    "handover": {
+     "tilt": 3.7363236089164613,
+     "z": 0.24353306027503177,
+     "speed": 0.0098446925212304
+    },
+    "fwd_speed_err_mps": 0.000374122835259838,
+    "fwd_cross_speed_mps": 0.004675113146715915,
+    "arc_yaw_rate_err_radps": 0.009808761579115699,
+    "arc_speed_err_mps": 0.004661496942646365,
+    "lat_speed_err_mps": 0.02327841858343338,
+    "fwd_yaw_drift_deg": 0.3518440924277256,
+    "fwd_lateral_drift_m": 0.0015098395001105214,
+    "max_tilt_deg": 11.190300478076093,
+    "min_base_height_m": 0.24353306027503177,
+    "contact_agreement": 0.916,
+    "min_steps_per_foot": 29,
+    "stop_speed_mps": 0.016874430181374023,
+    "torque_saturation_frac": 0.0
+   }
+  },
+  {
+   "seed": 1,
+   "friction_scale": 0.7559108123501284,
+   "payload_kg": 1.425695544488903,
+   "yaw": -1.2365633569717065,
+   "attempts": 1,
+   "metrics": {
+    "handed_over": true,
+    "fell": false,
+    "gate_refused_while_down": true,
+    "time_to_engage_s": 2.003999999999901,
+    "handover": {
+     "tilt": 3.303378602100466,
+     "z": 0.24179213411950207,
+     "speed": 0.00934795262293896
+    },
+    "fwd_speed_err_mps": 0.00010738723975523001,
+    "fwd_cross_speed_mps": 0.005176730964035175,
+    "arc_yaw_rate_err_radps": 0.006802718428592369,
+    "arc_speed_err_mps": 0.004322689975023747,
+    "lat_speed_err_mps": 0.012355117206606758,
+    "fwd_yaw_drift_deg": 0.3713956865910431,
+    "fwd_lateral_drift_m": 0.0017909001984733885,
+    "max_tilt_deg": 13.490969881293491,
+    "min_base_height_m": 0.24179213411950207,
+    "contact_agreement": 0.91775,
+    "min_steps_per_foot": 30,
+    "stop_speed_mps": 0.01797847949205931,
+    "torque_saturation_frac": 0.0
+   }
+  },
+  {
+   "seed": 2,
+   "friction_scale": 0.6308060671246583,
+   "payload_kg": 0.44773671512118496,
+   "yaw": -0.48515820639820406,
+   "attempts": 1,
+   "metrics": {
+    "handed_over": true,
+    "fell": false,
+    "gate_refused_while_down": true,
+    "time_to_engage_s": 2.0039999999999094,
+    "handover": {
+     "tilt": 3.1727832524338218,
+     "z": 0.24360380444803237,
+     "speed": 0.006749761992949713
+    },
+    "fwd_speed_err_mps": 0.0007174971574029354,
+    "fwd_cross_speed_mps": 0.003217686485055313,
+    "arc_yaw_rate_err_radps": 2.0397616910750038e-05,
+    "arc_speed_err_mps": 0.004929749037060421,
+    "lat_speed_err_mps": 0.018430883508123247,
+    "fwd_yaw_drift_deg": 0.3869753952266078,
+    "fwd_lateral_drift_m": 0.02158481799188805,
+    "max_tilt_deg": 19.125590762956264,
+    "min_base_height_m": 0.24360380444803237,
+    "contact_agreement": 0.9239166666666667,
+    "min_steps_per_foot": 30,
+    "stop_speed_mps": 0.01729822798835979,
+    "torque_saturation_frac": 0.0
+   }
+  }
+ ],
+ "command": "python tasks/s14_fall-recovery/task_FR15.py --split tuning --naive",
+ "date": "2026-11-30"
+}

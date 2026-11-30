@@ -1,0 +1,295 @@
+{
+ "id": "FR04",
+ "stage": "s14_fall-recovery",
+ "title": "Detect a completed fall",
+ "split": "tuning",
+ "status": "tuning-pass",
+ "checks": {
+  "trials_per_seed": {
+   "value": 5.0,
+   "rule": "min 5.0",
+   "passed": true
+  },
+  "falls_per_seed": {
+   "value": 1.3333333333333333,
+   "rule": "min 1.0",
+   "passed": true
+  },
+  "detection_rate": {
+   "value": 1.0,
+   "rule": "equals 1.0",
+   "passed": true
+  },
+  "n_false_alarms": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "n_premature": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "max_latency_s": {
+   "value": 0.3439999999999621,
+   "rule": "max 0.4",
+   "passed": true
+  }
+ },
+ "measured": {
+  "n_trials": 15,
+  "n_fallen": 4,
+  "detection_rate": 1.0,
+  "n_false_alarms": 0,
+  "max_latency_s": 0.3439999999999621,
+  "min_latency_s": 0.22399999999997533,
+  "median_latency_s": 0.24399999999997313,
+  "n_premature": 0,
+  "trials_per_seed": 5.0,
+  "falls_per_seed": 1.3333333333333333
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "acceptance_hash": null,
+ "outputs": [
+  "figures/FR04_detect_completed_fall_tuning.png",
+  "figures/FR04_detect_completed_fall_tuning.svg",
+  "media/FR04_detect_completed_fall_tuning.mp4"
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "kind": "fall",
+   "posture": "prone",
+   "tilt_end_deg": 5.972947185649131,
+   "fallen": true,
+   "t_rest": 2.2639999999998617,
+   "t_detect": 2.4919999999998366,
+   "latency": 0.2279999999999749,
+   "cond": {
+    "seed": 0,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "push_N": 184.58307581211687,
+    "push_deg": 200.52871368182232
+   },
+   "status": null
+  },
+  {
+   "seed": 0,
+   "kind": "stumble",
+   "posture": "standing",
+   "tilt_end_deg": 0.7194984979083221,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {
+    "seed": 0,
+    "friction_scale": 0.8184808436607272,
+    "payload_kg": 0.40468007064580547,
+    "push_N": 152.86442238257303,
+    "push_deg": 200.52871368182232
+   },
+   "status": null
+  },
+  {
+   "seed": 0,
+   "kind": "stand",
+   "posture": "standing",
+   "tilt_end_deg": 0.5016285604317516,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 0,
+   "kind": "crouch",
+   "posture": "standing",
+   "tilt_end_deg": 0.3900283857322564,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 0,
+   "kind": "trot",
+   "posture": "standing",
+   "tilt_end_deg": 1.3694179907558173,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1,
+   "kind": "fall",
+   "posture": "prone",
+   "tilt_end_deg": 29.93386996417081,
+   "fallen": true,
+   "t_rest": 2.0199999999998886,
+   "t_detect": 2.243999999999864,
+   "latency": 0.22399999999997533,
+   "cond": {
+    "seed": 1,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "push_N": 162.08904458054988,
+    "push_deg": 112.77175869925763
+   },
+   "status": null
+  },
+  {
+   "seed": 1,
+   "kind": "stumble",
+   "posture": "inverted",
+   "tilt_end_deg": 179.93041399544128,
+   "fallen": true,
+   "t_rest": 4.375999999999629,
+   "t_detect": 4.6359999999996,
+   "latency": 0.25999999999997137,
+   "cond": {
+    "seed": 1,
+    "friction_scale": 0.7559108123501284,
+    "payload_kg": 1.425695544488903,
+    "push_N": 138.80565286284366,
+    "push_deg": 112.77175869925763
+   },
+   "status": null
+  },
+  {
+   "seed": 1,
+   "kind": "stand",
+   "posture": "standing",
+   "tilt_end_deg": 1.9724421472660911,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1,
+   "kind": "crouch",
+   "posture": "standing",
+   "tilt_end_deg": 2.3226431669079184,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 1,
+   "kind": "trot",
+   "posture": "standing",
+   "tilt_end_deg": 1.507605660030917,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 2,
+   "kind": "fall",
+   "posture": "prone",
+   "tilt_end_deg": 12.783361377673295,
+   "fallen": true,
+   "t_rest": 2.0759999999998824,
+   "t_detect": 2.4199999999998445,
+   "latency": 0.3439999999999621,
+   "cond": {
+    "seed": 2,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "push_N": 112.36047838610729,
+    "push_deg": 51.59524878529848
+   },
+   "status": null
+  },
+  {
+   "seed": 2,
+   "kind": "stumble",
+   "posture": "standing",
+   "tilt_end_deg": 3.054705796583472,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {
+    "seed": 2,
+    "friction_scale": 0.6308060671246583,
+    "payload_kg": 0.44773671512118496,
+    "push_N": 107.72529899131706,
+    "push_deg": 51.59524878529848
+   },
+   "status": null
+  },
+  {
+   "seed": 2,
+   "kind": "stand",
+   "posture": "standing",
+   "tilt_end_deg": 2.257078453454995,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 2,
+   "kind": "crouch",
+   "posture": "standing",
+   "tilt_end_deg": 2.125688865612306,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  },
+  {
+   "seed": 2,
+   "kind": "trot",
+   "posture": "standing",
+   "tilt_end_deg": 1.35777194704534,
+   "fallen": false,
+   "t_rest": null,
+   "t_detect": null,
+   "latency": null,
+   "cond": {},
+   "status": "success"
+  }
+ ],
+ "details": {
+  "detector": {
+   "W0": 0.05,
+   "A0": 0.3,
+   "T_DWELL": 0.2,
+   "LOAD_FALLEN": 0.6,
+   "V_REST": 0.02,
+   "W_REST": 0.2
+  }
+ },
+ "command": "python s14_fall-recovery/run.py FR04 --split tuning",
+ "mujoco": "3.17.0",
+ "wall_s": 140.4,
+ "load_avg_1min": 20.2,
+ "date": "2026-11-30"
+}

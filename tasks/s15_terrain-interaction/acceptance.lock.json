@@ -41,18 +41,18 @@
   "frozen": "2026-11-30T19:24:13"
  },
  "TI03": {
-  "hash": "d2a0f0b4aa3c0c8c",
-  "frozen": "2026-11-30T21:36:41",
+  "hash": "1332318f0b0b6ed8",
+  "frozen": "2026-11-30T21:46:20",
   "change": {
    "id": "TI03",
    "old_hash": "859de787b11920de",
    "date": "2026-11-30",
    "change": {
-    "heldout_seeds": "1000-1009 -> 1010-1019",
-    "task": "foot target = platform edge + 0.04 m in the world instead of foot0 + 0.07 m",
+    "heldout_seeds": "1000-1009 -> 1020-1029",
+    "task": "foot target = platform edge + 0.04 m in the world instead of foot0 + 0.07 m; PRESS (target depth below the platform top) 14 mm -> 20 mm",
     "thresholds": "unchanged (landing_edge_distance_m min 0.022 kept)"
    },
-   "reason": "Held-out run 1 failed landing_edge_distance_m (14.5 mm on seed 1000, 16.6 mm on 1006, min 0.022) because the start posture is 12 mm behind nominal on average (sd 7 mm) and the edge is fixed in the world; the platform is a world-frame constraint, the start is a nuisance. Seeds 1000-1009 were used to find the cause, so the re-run draws 1010-1019. Run-1 result kept in results/TI03-heldout-run1-failed.json."
+   "reason": "Held-out run 1 failed landing_edge_distance_m (14.5 mm on seed 1000, 16.6 mm on 1006, min 0.022) because the start posture is 12 mm behind nominal on average (sd 7 mm) and the edge is fixed in the world; the platform is a world-frame constraint, the start is a nuisance. Seeds 1000-1009 were used to find the cause, so the re-run draws 1010-1019. Run-1 result kept in results/TI03-heldout-run1-failed.json. A first re-run on 1010-1019 passed the landing distance (34.9 to 39.3 mm, placement at most 5.1 mm) and failed press_force_min_N on seed 1013 (0.89 N against min 1.0, payload 0.12 kg): 14 mm of target depth gives 0.9 to 2.0 N and the force grows by about 0.19 N per mm, so the depth is raised to 20 mm (2.0 N or more on the diagnostic seeds) and the re-run draws 1020-1029. That run is kept in results/TI03-heldout-run2-failed.json."
   },
   "previous": {
    "hash": "859de787b11920de",
@@ -85,18 +85,18 @@
   "frozen": "2026-11-30T19:58:39"
  },
  "TI12": {
-  "hash": "2acd38f4351d974c",
-  "frozen": "2026-11-30T21:39:03",
+  "hash": "8abdbad40a906f35",
+  "frozen": "2026-11-30T21:48:52",
   "change": {
    "id": "TI12",
    "old_hash": "ed0b7e038f9cd0b7",
    "date": "2026-11-30",
    "change": {
-    "heldout_seeds": "1000-1009 -> 1010-1019",
-    "task": "WN_PRESS 40 -> 30 rad/s; last waypoint 4 mm -> 19.5 mm past the resting face; press time 1.0 s -> 1.6 s",
+    "heldout_seeds": "1000-1009 -> 1020-1029",
+    "task": "WN_PRESS 40 -> 30 rad/s; last waypoint 4 mm -> 19.5 mm past the resting face; press time 1.0 s -> 1.6 s; the last waypoint is clipped to the foot workspace (IK inside the joint limits, 0.5 mm margin) when the pad is far",
     "thresholds": "unchanged"
    },
-   "reason": "Held-out run 1 failed: wn = 40 rad/s went unstable within 14 ms on seeds 1001, 1005 and 1007 (3 falls, torque 1.0), and 2 of 8 development draws; wn = 30 completed 32 of 32 development draws and 10 of 10 validation draws (seeds 2000-2009). The old text assumed the controller holds a stiffness it cannot hold stably. Seeds 1001, 1005 and 1007 were inspected, so the re-run draws 1010-1019. Run-1 result kept in results/TI12-heldout-run1-failed.json."
+   "reason": "Held-out run 1 failed: wn = 40 rad/s went unstable within 14 ms on seeds 1001, 1005 and 1007 (3 falls, torque 1.0), and 2 of 8 development draws; wn = 30 completed 32 of 32 development draws and 10 of 10 validation draws (seeds 2000-2009). The old text assumed the controller holds a stiffness it cannot hold stably. Seeds 1001, 1005 and 1007 were inspected, so the re-run drew 1010-1019; that run stopped at seed 1010 with a planning error and wrote no result: for the far pad (x 0.468 m, y 0.166 m, z 0.106 m) the weight shift moves the body back 36 mm and the calf reaches its joint limit (-0.838 rad) at 16.5 mm of the 19.5 mm planned depth. The plan now clips the depth to the reachable one (9.4 mm of pad travel on that draw), and the re-run draws 1020-1029. Run-1 result kept in results/TI12-heldout-run1-failed.json."
   },
   "previous": {
    "hash": "ed0b7e038f9cd0b7",

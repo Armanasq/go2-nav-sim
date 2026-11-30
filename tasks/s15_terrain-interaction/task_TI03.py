@@ -18,7 +18,7 @@ import mujoco  # noqa: E402
 REUSES = ('motionlab.foot_paths', 'motionlab.com_shift', 'motionlab.check', 'motionlab.return_to_stand')
 H_PLAT = 0.05                    # m, platform height (stage 5.05's first height, from the reachable workspace)
 X_EDGE = 0.2234                  # m, platform edge x in the world: nominal FL foot x (hip 0.1934, Q_STAND foot under the hip) + 0.03
-EDGE_OFF, CLEAR, PRESS = 0.04, 0.04, 0.014   # m: platform edge to foot centre at the hold, clearance above the platform top, depth the target lies below the surface
+EDGE_OFF, CLEAR, PRESS = 0.04, 0.04, 0.020   # m: platform edge to foot centre at the hold, clearance above the platform top, depth the target lies below the surface
 T_UP, T_FWD, T_DOWN, T_HOLD = 0.7, 0.9, 0.8, 0.8   # s
 FL_UP = (False, True, True, True)
 HOLD_SKIP_S = 0.3               # s of the hold before the contact force is judged
