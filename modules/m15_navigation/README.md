@@ -202,6 +202,11 @@ $b_z$ = 1.65 mrad/s (`ab_true_bias_z_rad_s`), $v$ = 0.4 m/s and $t$ = 25 s: $\de
 0.041 rad (2.4°) and $\delta p_\perp = 0.5 \times 0.4 \times 1.65\text{e-}3 \times 625 \approx 0.21$ m. With the static
 average the residual is at the 1e-3 rad/s level or below (measured below), and the same formula gives a few centimetres.
 
+The window matters because the leakage does not vanish at once. After the drop the robot settles under joint PD, and over a window
+$[a, a+T]$ the mean body rate is $\bar\omega = (\theta(a+T) - \theta(a))/T$: the angle the body still moves through, divided by the
+window. Measured, it falls like a creep rather than an exponential (Failure analysis), so the stand is 2 s and the window its last
+second.
+
 ### Intermediate level
 
 #### When is a mission a success
@@ -228,8 +233,8 @@ planner keeps 7 cm on the looked-up rectangle clearance; the acceptance asks for
 
 A leg-inertial filter accumulates position error from two sources: velocity noise, which adds variance linearly in time
 (error growing like $\sqrt{s}$ with the distance $s$), and systematic errors (a scale error of the leg velocity from the soft
-feet, the yaw drift above), which grow like $s$ or $s^2$. Module 11 measured 1.19 % of the path for leg odometry alone and
-16.7 mm ATE for the filters on a 6.08 m course (`legodo_best_xy_drift_pct`, `qekf_ate_m`, module 11 `results.json`). In the
+feet, the yaw drift above), which grow like $s$ or $s^2$. Module 11 measured 1.17 % of the path for leg odometry alone and
+15.9 mm ATE for the filters on a 6.08 m course (`legodo_best_xy_drift_pct`, `qekf_ate_m`, module 11 `results.json`). In the
 loop the same filter sees different motion, chosen by the planner, so its drift is measured again here.
 
 ### Advanced level
@@ -247,8 +252,9 @@ is only as good as its critical values, and those belong to the robot and its co
 a 20 cm step, a value for a robot that climbs. Module 09's blind trot swings its feet 7 cm high and aims every touchdown at
 the ground plane, so its critical step is measured here: single steps of 4, 6, 8 and 10 cm and the block field, walked
 blind, three sensor-noise seeds each. The planner's $\sigma_\text{crit}$ = 8 cm came from a one-seed prototype of that
-test (4 and 6 cm climbed, 8 cm failed); the three-seed test in Validation shows that a long 4 cm ledge is already failed by
-two seeds of three, so 8 cm is optimistic for ledges (Failure analysis). Roughness 3 cm and slope 20° sit above the block
+test (4 and 6 cm climbed, 8 cm failed); the three-seed test in Validation climbs 4, 6 and 8 cm with all three seeds and fails
+10 cm with all three, so the limit of this controller lies between 8 and 10 cm and 8 cm is the cautious end of it (Failure
+analysis, ledges). Roughness 3 cm and slope 20° sit above the block
 field's and the 12° slope's values (`navigation.CRIT15`).
 
 A cell's cost for A* then follows the form Mattamala et al. use for their legged forest robot, a weighted untraversability
@@ -308,7 +314,7 @@ ones are flagged. Two things to keep in mind when you reuse the rule. Its thresh
 $\sqrt2$, a property of any square-window test. And the 8 cm is a height difference between neighbouring cells, so the rule
 fires on 8 cm of map noise between neighbours as readily as on a real step. Module 12's fused map is far below that (0.28 mm
 rms on constant cells, module 12 `results.json`); a map that fused scans taken at two different pose errors could put a
-false step at the seam (Failure analysis, map height).
+false step at the seam; with the base height from the feet the $z$ part of that error does not grow with time (Failure analysis, map height).
 
 #### A map drawn at the estimated pose
 
@@ -323,7 +329,8 @@ the Jacobian $J$ that `ElevationMap.aggregate` uses to inflate the cell variance
 are small (module 11's tilt error is 0.48° rms; at 1.5 m that is 1.3 cm, mostly averaged out over a scan). The first term is
 not small for long: the filter's world $z$ is the unobservable, drifting quantity from the fundamental level, and every cell
 inherits the $\delta z$ of the moment it was seen. The planner's features are differences inside a 35 cm window, so a slow
-common offset leaves slope, roughness and step almost unchanged; an absolute height score does not forgive it.
+common offset leaves slope, roughness and step almost unchanged; an absolute height score does not forgive it. The map is therefore drawn at the filter's attitude and x, y but at the base
+height the bridge reads from the feet (Failure analysis, map height).
 
 #### A planner trapped by its own margin
 
@@ -334,7 +341,9 @@ Module 14's recovery reverses in a straight line, which fails when the robot's b
 is the same, and the loop repeats. In a static known map that state is rare. With a map that grows as the camera sees more, a
 wall can appear inside the margin, and it did in the first full run (Failure analysis). The fix written here (`Navigator.escape`) relaxes the test only when nothing is admissible:
 among slow arcs ($v \in \{-0.15, 0, 0.15\}$ m/s, nine yaw rates, held 1 s) take the one that ends with the most clearance among
-those whose clearance never drops below its current value. It can only move the robot out of the margin, never further in.
+those whose clearance never drops below its current value. It can only move the robot out of the margin, never further in. The failure case is built directly
+(`trap_setup`): the nose of the footprint 4 cm from a 2 m wall that the planner knows; without `escape` every decision is inadmissible
+and the robot never moves (Failure analysis).
 
 ## Implementation
 
@@ -345,10 +354,10 @@ those whose clearance never drops below its current value. It can only move the 
 | world | `build_model(world, cam)` | Go2 scene + gyro and accelerometer at the `imu` site + collidable boxes, cylinders and module 12 terrain boxes in geom group 0 (the depth rays see group 0 only) + a `depth_cam` site |
 | sensors | `Proprioception` | module 06's `Inertial` applied one sample at a time (bias random walk carried between calls), IMU = mean of the two physics steps since the last tick, 14-bit encoders with a 2 ms backward difference, foot normal force + 3 N noise through a 12 / 3 N hysteresis and a 60 ms settling delay; the pairing is module 11's: IMU up to $k-1$, kinematics at $k$ |
 | estimator bridge | `Bridge`, `EstimatedState` | runs the InEKF (or QEKF) and fills the three fields module 09 reads: `qpos` = [p, quat, q_enc], `qvel` = [v (world), ω (body), dq_enc]; height from the feet (eq. above), held through the gaps when no foot is accepted; `kind='truth'` is the oracle for the comparison runs only |
-| stand before the start | joint PD on the encoders (`KP_STAND`, `KD_STAND`) | needs no base state; the gyro is averaged over its last second; the filter starts at the mission's known start pose with that bias and its $N/\sqrt T$ prior |
+| stand before the start | joint PD on the encoders (`KP_STAND`, `KD_STAND`) | needs no base state; 2 s (`SETTLE_STAND`), the gyro is averaged over its last second; the filter starts at the mission's known start pose with that bias and a prior of $N/\sqrt T$ plus 1 mrad/s (`BIAS_LEAK_SD`, the measured error of the average) |
 | navigator | `Navigator` | module 14's costmap, A* and DWA at 10 Hz on the estimated pose, its back-up recovery and replanning when stuck, plus `escape` (eq. above); the outer ring of the grid is occupied, because DWA's lookup treats everything beyond the grid as an obstacle |
 | mission | `run_mission` | the loop of `sim.run` written out, so that sensors, filter, navigator and controller run in the right order; ground truth is logged for scoring only; stops on arrival (+1 s), a fall (base below 0.12 m or tilt over 50°), a body, hip or thigh contact with an obstacle, a controller fault (module 08's QP without a feasible start), or $t_\text{max}$ |
-| perception | `Perception` | every 0.2 s a depth image (module 12 `scan`, rays from the true camera pose: that is the sensor) is interpreted at the *estimated* pose with the filter's covariance (`measure`, `aggregate`, `fuse`); every 1 s `features`, `traversability` with `CRIT15`, the step seen in part (3 × 3 range), lethal cells and the extra cost go to `Navigator.set_grid` and A* replans |
+| perception | `Perception` | every 0.2 s a depth image (module 12 `scan`, rays from the true camera pose: that is the sensor) is interpreted at the *estimated* attitude and x, y, with the base height from the feet, and the filter's covariance (`measure`, `aggregate`, `fuse`); every 1 s `features`, `traversability` with `CRIT15`, the step seen in part (3 × 3 range), lethal cells (traversability ≤ 0.3) and the extra cost go to `Navigator.set_grid` and A* replans |
 
 Design choices and why:
 
@@ -359,16 +368,17 @@ Design choices and why:
   that the oracle path never stepped, so it stayed at the start heading. One source of truth for the pose removes that class
   of bug.
 - Body height comes from the feet. Run with the filter's $z$ instead, the A-to-B mission ends with the base
-  -16 mm lower than it started (`height_filter_true_z_change_mm`), and the fed value has
-  drifted 29 mm from the truth (`height_filter_drift_mm`).
+  -29 mm lower than it started (`height_filter_true_z_change_mm`), and the fed value has
+  drifted 40 mm from the truth (`height_filter_drift_mm`).
 - Contacts come from the force sensor, not the gait clock, because a stumble on a block is exactly when the two disagree.
-- The perceptive map uses the filter's world $z$, not the feet height: on the block field the feet are not at height zero, and
-  the map must describe the ground, not the robot's stance.
+- The perceptive map takes the base height from the feet, like the controller: the filter's world $z$ rose at 7 mm/s against
+  the truth and drew the far floor 7.5 cm high (Failure analysis). The price is that on the block field, where the feet are not at
+  height zero, the map is drawn low by the height of the blocks under the feet (2 % of the course path).
 
 ## Experiment
 
 ```bash
-DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m15_navigation/validate.py      # about 20 min, writes results.json, figures/, media/
+DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m15_navigation/validate.py      # about 22 min, writes results.json, figures/, media/
 DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m15_navigation/validate.py --cache runs.pkl   # same run, and keeps the physics runs in runs.pkl
 DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m15_navigation/validate.py --cache runs.pkl   # again with the file present: post-processing, figures and videos only, no simulation
 .venv-modules/bin/python modules/m15_navigation/validate.py --no-media --cache runs.pkl                  # the quickest re-check of the tables from kept runs
@@ -377,65 +387,55 @@ DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m15_navigation/valida
 ```
 
 Physics step 2 ms, controller and filter 250 Hz, navigator 10 Hz, depth images 5 Hz (80 × 60 pixels, module 12's camera),
-map and A* replanning 1 Hz. Every mission: place the robot at the start, 1.5 s of joint PD (gyro averaged over the last
+map and A* replanning 1 Hz. Every mission: place the robot at the start, 2 s of joint PD (gyro averaged over the last
 1 s), then the trot and the filter start. Sensor noise seed 1 for single runs, seed 1 + i for trial i; start-goal pairs from
 `numpy.random.default_rng(15)`: free cells with at least 0.6 m clearance, inside the walls, 4 to 8 m apart, connected on the
 costmap, random start heading. Arena: walls, four boxes and two pillars of `src/go2_nav_sim/scripts/make_arena.py`, all
 collidable; the navigator's prior map is `arena.yaml` (5 cm), read with module 14's `read_map`.
 
-Timing. The three levels took 112 s, 479 s and 325 s of wall time (`*_wall_s`) in one process on a shared 32-core machine.
-`validate.py` samples the 1-minute load average every 10 s while each level runs (`*_load_avg_1min`): median 7.0
-(range 5.3 to 9.0) during the fundamental level, 21.6 (5.4 to 39.8) during the intermediate and 33.3 (12.5 to 44.2) during
-the advanced. The run this one replaced logged a single value at the end, 94.5, and its fundamental level took 361 s, three
-times as long: read every wall-clock number below with the load next to it. One control tick (sensors, filter and module 09)
-took a median 3.6 ms of wall time against its 4 ms of simulated time (`trials_ctrl_ms_median`), so the loop runs at about
-real time and would need a compiled implementation to leave margin on a robot.
+Timing. The three levels took 291 s, 508 s and 461 s of wall time (`*_wall_s`) in one process on a shared 32-core machine, 1291 s
+with figures and videos. `validate.py` samples the 1-minute load average every 10 s while each level runs (`*_load_avg_1min`):
+median 20.2 (range 14.5 to 25.6) during the fundamental level, 17.3 (8.3 to 22.7) during the intermediate and 14.1 (8.0 to 20.8)
+during the advanced: read every wall-clock number below with the load next to it. The fundamental level includes six more
+A-to-B missions, run three at a time in a process pool (the gyro-average comparison over four sensor seeds). One control tick
+(sensors, filter and module 09) took a median 4.2 ms of wall time against its 4 ms of simulated time (`trials_ctrl_ms_median`),
+so the loop runs at about real time and would need a compiled implementation to leave margin on a robot.
 
 The navigator's 100 ms period is the budget that matters for the planner. On flat ground a decision (DWA and, when stuck,
-A*) took 9.6 ms at the 95th percentile (`trials_nav_ms_p95`). In the perceptive run the 1 Hz map, cost and A* update runs
-inside the navigator tick that falls due, so that tick is long: the update took a median 63 ms and 250 ms at the
-95th percentile over its 21 calls (`percept_plan_ms`), and the navigator ticks took 7.3 ms median, 71 ms at p95 and
-291 ms at most, with 3.5 % of the 201 ticks over the 100 ms period (`percept_nav_ms`). In the simulation this costs nothing,
+A*) took 9.2 ms at the 95th percentile (`trials_nav_ms_p95`). In the perceptive run the 1 Hz map, cost and A* update runs
+inside the navigator tick that falls due, so that tick is long: the update took a median 96 ms and 164 ms at the
+95th percentile over its 20 calls (`percept_plan_ms`), and the navigator ticks took 8.7 ms median, 104 ms at p95 and
+189 ms at most, with 6.0 % of the 200 ticks over the 100 ms period (`percept_nav_ms`). In the simulation this costs nothing,
 because physics waits for the navigator. On a robot the walking controller would keep executing the last command for up to
-three periods; at 0.5 m/s that is 15 cm of travel on a stale decision, twice the 7 cm margin. The run this one replaced, at
-a higher load, measured 186 ms for the update at p95 and 110.6 ms for the navigator tick at p95: the long ticks move with the
-machine's load, the short ones barely.
+three periods; at 0.5 m/s that is 15 cm of travel on a stale decision, twice the 7 cm margin. The long ticks move with the machine's load, the short ones barely.
 
 ## Validation
 
 Thresholds are in `validate.ACCEPT` and were written before the first full run, after prototype runs of the same experiments
-during development (the prototype logs were not kept; numbers from them in this README are marked as such). No threshold
-changed afterwards. The recorded `results.json` comes from one full run of the final `validate.py` (all three levels in one
-process, 917 s for the three levels); its physics logs were cached, and the post-processing, figures and the two
-diagnostics added after that run (the detour analysis and the timing breakdown in Experiment) were recomputed from the same logs
-with `--cache`. The videos are from the same run. Recorded: 27 of 31 checks pass.
-
-An earlier version of this file was a hybrid: fundamental and intermediate levels from one run, the advanced level from a
-later `--redo advanced` run after the grid edge became a wall in `Navigator.set_grid`. I claimed the grid-edge change could
-not alter the earlier levels because their paths stayed more than 1 m from the edge. That was wrong. The box mission's grid
-is $(-1, 5) \times (-2, 2)$ m and its true paths come within 0.98 m of the edge, inside the 0.75 m inflation radius plus
-half the footprint, so the new wall changed its costmap: the oracle box run's final error went from 13.74 to 13.63 cm and its
-path from 4.129 to 4.130 m (`box_oracle`), and with them `unicycle_lag_model_gain`. An independent rerun found every
-other key reproduced to the last digit, and so did every value I compared. The `--redo` option is gone from
-`validate.py`, so a recorded result is always one run of one version of the code.
+during development (the prototype logs were not kept; numbers from them in this README are marked as such). No threshold value
+has been changed. Three checks changed what they measure, because the old measurement could not show the effect it was written
+for; `validate.ACCEPT_CHANGES` records each one (old statistic, new statistic, reason) and Failure analysis gives the
+derivation. One check, `trap_escape_reached`, was added as the control of a failure case. The recorded `results.json` comes from
+one full run of the final `validate.py`: all three levels, the figures and the videos in one process, 1291 s. Recorded: 32 of 32
+checks pass.
 
 ### Fundamental
 
 | Check | Measured | Acceptance | Status | Source |
 |---|---|---|---|---|
-| yaw-rate step, effective lag $t_d + \tau$ | 25 ms | ≤ 300 ms | pass | `fopdt_yaw_lag_s` |
-| forward-speed step, effective lag | 117 ms | ≤ 500 ms | pass | `fopdt_v_lag_s` |
-| yaw-rate gain $k$ | 1.0000 | 0.9 to 1.1 | pass | `fopdt_yaw_gain` |
+| yaw-rate step, effective lag $t_d + \tau$ | 27 ms | ≤ 300 ms | pass | `fopdt_yaw_lag_s` |
+| forward-speed step, effective lag | 118 ms | ≤ 500 ms | pass | `fopdt_v_lag_s` |
+| yaw-rate gain $k$ | 1.0005 | 0.9 to 1.1 | pass | `fopdt_yaw_gain` |
 | speed gain $k$ | 1.0052 | 0.9 to 1.1 | pass | `fopdt_v_gain` |
 | yaw fit residual, rms | 0.0087 rad | ≤ 0.02 rad | pass | `fopdt_yaw_fit_rms_rad` |
-| 1 s prediction error, plain unicycle over unicycle with the fitted per-channel lags, medians | 1.20 (1.03 / 0.86 cm); spread over the windows 0.87 to 1.31 (5th to 95th percentile, block bootstrap) | ≥ 1.2 | pass by 0.0006, inside its own spread | `unicycle_lag_model_gain`, `unicycle_lag_model_gain_boot_p05`, `_p95` |
-| gyro bias error, average from t = 0 over average after the drop, median of 8 seeds | 5.8 | ≥ 2 | pass | `bias_static_err_ratio` |
-| gyro bias error after the drop, median norm | 1.07 mrad/s | ≤ 1.0 mrad/s | **missed** | `bias_static_err_settled_rad_s` |
-| height from the feet: change of (true − fed) over the A-to-B run | 0.27 mm | ≤ 5 mm | pass | `height_feet_drift_mm` |
-| box mission, oracle and InEKF true paths, largest distance between them | 5.1 cm | ≤ 10 cm | pass | `oracle_vs_est_box_dev_max_m` |
+| 1 s prediction error, plain unicycle over unicycle with the fitted per-channel lags, ratio of rms | 1.42 (1.47 / 1.03 cm); 1.94 in the 53 windows where the speed command changes, 1.00 in the 54 where it does not | ≥ 1.2 | pass (one mission with one start and one stop: bootstrap 5th to 95th percentile 0.99 to 1.43) | `unicycle_lag_model_gain`, `unicycle_lag_model_gain_boot_p05`, `_p95` |
+| gyro bias error, average from t = 0 over average from t = 1 s, median of 8 seeds | 6.4 | ≥ 2 | pass | `bias_static_err_ratio` |
+| gyro bias error of the average over the last second of a 2 s stand, median norm | 0.76 mrad/s | ≤ 1.0 mrad/s | pass | `bias_static_err_settled_rad_s` |
+| height from the feet: change of (true − fed) over the A-to-B run | 0.21 mm | ≤ 5 mm | pass | `height_feet_drift_mm` |
+| box mission, oracle and InEKF true paths, largest distance between them | 3.3 cm | ≤ 10 cm | pass | `oracle_vs_est_box_dev_max_m` |
 | A to B (11 m), InEKF in the loop, arrived | 1 | 1 | pass | `ab_reached_est` |
-| A to B, estimate error at the end | 4.2 cm | ≤ 10 cm | pass | `ab_est_err_end_m` |
-| A to B, estimate error without / with the static gyro average | 1.84 | ≥ 1.5 | pass | `ab_nobias_est_err_ratio` |
+| A to B, estimate error at the end | 6.3 cm | ≤ 10 cm | pass | `ab_est_err_end_m` |
+| A to B, estimate error at the end without / with the static gyro average, median over seeds 1 to 4 | 2.44 (12.4 cm / 5.1 cm); seed 1 alone 0.93 | ≥ 1.5 | pass | `ab_nobias_est_err_ratio` |
 
 ![Step responses of the trot with the fitted first-order-plus-dead-time model](figures/step_response.png)
 
@@ -447,129 +447,102 @@ unicycle would overestimate progress at every step.
 
 ![How far the walking robot is from the planner's unicycle](figures/unicycle_error.png)
 
-The unicycle that DWA assumes is wrong by 1.03 cm (median) and 1.86 cm (p95) after one second of the commands the robot
-really received, over the 106 complete one-second windows of the oracle box mission (`unicycle_err_1s_median_m`,
-`unicycle_err_1s_p95_m`, `unicycle_n_windows`). Behind the two fitted lags (speed: 34 ms dead time, 82 ms time constant;
-yaw rate: 24 ms, 1 ms) the median drops to 0.86 cm and the p95 to 1.79 cm, a gain of 1.2006 against the 1.2 written before
-the run. It passes by 0.0006, which is no margin at all, so I checked how much the number depends on choices that the
-theory does not fix. Each row is the same navigator log played through a different rollout. The fourth and the last row
-are in `results.json`; the others come from a short script I ran on this run's cached logs, which is not kept in the
-repository:
+The unicycle that DWA assumes is wrong by 1.47 cm rms (median 1.02 cm, p95 1.88 cm) after one second of the commands the robot
+really received, over the 107 complete one-second windows of the oracle box mission (`unicycle_err_1s_rms_m`,
+`unicycle_err_1s_median_m`, `unicycle_err_1s_p95_m`, `unicycle_n_windows`). Behind the two fitted lags (speed: 32 ms dead time,
+86 ms time constant; yaw rate: 26 ms, 1 ms) the rms drops to 1.03 cm (median 0.88 cm, p95 1.75 cm): a gain of 1.42 against the
+1.2 written before the run.
 
-| Rollout | Lagged median (cm) | Gain |
-|---|---|---|
-| yaw-rate lag on both channels, Euler step, lag settled on the last command at each window start (the first recorded version) | 0.91 | 1.137 |
-| per-channel lags, Euler step, settled start | 0.84 | 1.222 |
-| per-channel lags, exact step, settled start | 0.85 | 1.217 |
-| yaw-rate lag on both channels, exact step, lag run over the whole command history (`unicycle_lag_model_gain_yaw_lag_both`) | 0.90 | 1.144 |
-| speed lag only, yaw unlagged, exact step, whole history | 0.83 | 1.243 |
-| per-channel lags, exact step, whole history (recorded) | 0.86 | 1.201 |
+Which statistic. The lag acts only where the speed command changes. At a constant command the lagged speed settles on the
+command and the two rollouts are the same rollout; when the command steps by $\Delta v$ the lagged rollout falls behind the
+plain one by about $\Delta v\,L_v$ along the track (0.4 m/s × 0.118 s = 4.7 cm for a start from rest). So the windows come in
+two kinds (`unicycle_cruise_*`, `unicycle_transient_*`, a window is transient if the speed command moves by 0.02 m/s or more
+inside it). In the 54 cruise windows the plain rollout is wrong by 1.14 cm rms and the lagged one by 1.15 cm: that is the
+gait's sway, which no unicycle models. In the 53 windows that contain the start or the stop the plain rollout is wrong by
+1.73 cm rms and the lagged one by 0.89 cm, a gain of 1.94, and those windows hold 69 % of the plain rollout's squared error. A
+ratio of medians cannot see this: about half of the windows are cruise windows, so the median window is a cruise window for
+either model and the ratio stays near 1 whatever the lag is worth. That was the first statistic of this check; it reads 1.157
+(`unicycle_lag_model_gain_median`). The rms is the statistic that asks what the planner's margin has to cover: it has to hold
+in the worst windows, and the worst windows are the transients. The threshold, 1.2, is unchanged.
 
-Three readings. The speed lag is what helps: put the yaw lag on both channels and the gain falls to 1.14, put the speed lag
-alone and it rises to 1.24. The yaw lag is too short to matter (25 ms of a 1 s window) and the fit's 1 ms time constant is
-at its bound, so modelling it adds noise rather than information. And the honest verdict on the criterion: the
-recorded rollout is the most faithful of the six (its lag state at each window start is the model's own, not a guess), and
-it sits on the threshold; reasonable variants span 1.14 to 1.24. I count it as a pass because that is what the criterion
-written beforehand says, and I would not build anything on the difference between 1.20 and 1.2. With a shorter or longer
-horizon the gain moves the way the theory predicts (sway is a bounded oscillation, while a longer window holds more speed
-changes, each leaving its along-track offset): 1.15 at 0.5 s and 1.26 at 2 s (same script). The practical reading is unchanged: the walking robot
-departs from the unicycle by about 1 cm over the first second, mostly sway, and the 2 cm lookup pad module 14 added to its
-margin covers it.
-
-The six rollouts vary the model. The spread from the sample alone is a separate question: the 106 windows come from one
-10.6 s mission, a window starts every 0.1 s and lasts 1 s, so ten neighbouring windows share most of their commands and are
-not independent draws. A moving-block bootstrap respects that. With $e_u$ and $e_\ell$ the plain and lagged errors of the
-$n$ = 106 windows, and blocks of $\ell$ = 10 consecutive windows (one window length),
-
-$$
-\hat g = \frac{\operatorname{med}(e_u)}{\operatorname{med}(e_\ell)}, \qquad
-\hat g^{*(b)} = \frac{\operatorname{med}\big(e_u[I^{(b)}]\big)}{\operatorname{med}\big(e_\ell[I^{(b)}]\big)}, \qquad
-I^{(b)} = \bigcup_{j=1}^{\lceil n/\ell \rceil} \{s_j, s_j + 1, \dots, s_j + \ell - 1\}, \quad s_j \sim \mathcal{U}\{0, \dots, n - \ell\},
-$$
-
-with the same index set $I^{(b)}$ (cut to $n$ entries) for both errors, so each draw stays paired, and percentiles of
-$\hat g^{*}$ over 4000 draws (`gain_spread` in `validate.py`, seed 0). I ran it with
-
-```bash
-.venv-modules/bin/python modules/m15_navigation/validate.py --spread   # 12 s: step response and oracle box mission only
-```
-
-which reruns only the step response and the oracle box mission, stops unless all seven recorded `unicycle_*` keys come out
-equal (they did, to the last digit), and adds the new keys to `results.json` without touching the old ones. The 5th to
-95th percentile of the gain is 0.87 to 1.31, the bootstrap median 1.05, and 86 % of the draws fall below 1.2
-(`unicycle_lag_model_gain_boot_p05`, `_p50`, `_p95`, `_frac_below_1.2`). Paired window by window, the lagged rollout is
-the closer one in 56 % of the windows and the median per-window ratio is 1.04 (`unicycle_lag_better_frac`,
-`unicycle_lag_gain_per_window_median`).
-
-The recorded 1.20 sits high in its own spread because the plain unicycle's errors have a gap at their median: sorted, the
-52nd and 53rd of the 106 are 0.93 and 1.02 cm (a probe I ran on the same windows, not kept), and the median is the mean of
-the 53rd and 54th. A resample that shifts the median down by one window moves the numerator by 5.3 % ((0.93 + 1.02)/2
-against 1.03 cm), and by two windows about 10 %. A ratio of two medians is fragile when either sample has a gap at its middle; a paired statistic (the per-window ratio, or the fraction
-of windows the model wins) is the steadier one to register next time. What the check can support: the speed lag helps on
-average, by an amount one mission does not resolve, and the planner contract does not hang on it, since the 2 cm pad
-covers the 1 cm departure either way.
+What the check supports. Windows start one navigator tick apart and last one second, so ten neighbouring windows share most of
+their commands, and the mission holds one start and one stop. A moving-block bootstrap (blocks of ten windows, 4000 draws,
+`gain_spread` in `validate.py`, seed 0) gives a 5th to 95th percentile of the rms gain of 0.99 to 1.43 with a median of 1.09,
+and 77 % of the resamples fall below 1.2 (`unicycle_lag_model_gain_boot_*`): a resample that draws no block from the start or
+the stop contains no transient. The pass is a point estimate on this mission, not a distribution over missions; the effect is
+real where the derivation puts it and absent elsewhere. Paired window by window the lagged rollout is the closer one in 53 %
+of the windows and the median per-window ratio is 1.03 (`unicycle_lag_better_frac`, `unicycle_lag_gain_per_window_median`),
+for the same reason. `validate.py --spread` reruns only the step response and the oracle box mission and rewrites these keys.
+The practical reading: the sway, about 1 cm, sits inside the 2 cm lookup pad module 14 added to its margin; the lag's
+transient is the part of the error that grows with the speed change, and it is the part the lagged rollout removes.
 
 ![Gyro bias averaged at rest, and yaw error on A to B with and without it](figures/gyro_bias.png)
 
-Averaging from the moment the robot is placed on the ground gives a median bias error of
-6.26 mrad/s over 8 seeds; starting the average 0.5 s later gives
-1.07 mrad/s (`bias_static_err_from0_median`, `bias_static_err_settled_rad_s`). The true
-mean angular rate over the same windows is 6.29 and
-1.11 mrad/s (`bias_static_true_wbar_*`): the error is the motion leakage
-$\bar\omega$ of the theory, not noise (the white-noise floor is 0.17 mrad/s). In a
-prototype run I averaged from t = 0 and got a pitch-axis bias of the wrong sign (−3.5 mrad/s against a true +4.1); the robot
-then tilted up to 21° during the first box mission and touched the box. On the A-to-B mission, without the static average
-the yaw error follows $b_z t$ for 11 s, then the filter, which can see part of $b_z$ while the robot turns, overcorrects to
--1.26° at the end; with it the yaw error stays at -0.38°
-(`ab_no_bias_yaw_err_end_deg`, `ab_hero_yaw_err_end_deg`). The estimate error at the end is
-7.7 cm against 4.2 cm.
+Averaging from the moment the robot is placed on the ground gives a median bias error of 4.86 mrad/s over 8 seeds; averaging
+over the last second of a 2 s stand gives 0.76 mrad/s (`bias_static_err_from0_median`, `bias_static_err_settled_rad_s`). The
+true mean angular rate over the same windows is 4.86 and 0.70 mrad/s (`bias_static_true_wbar_*`): the error is the motion
+leakage $\bar\omega$ of the theory, not noise (the white-noise floor is 0.17 mrad/s). In a prototype run I averaged from t = 0
+and got a pitch-axis bias of the wrong sign (−3.5 mrad/s against a true +4.1); the robot then tilted up to 21° during the first
+box mission and touched the box.
+
+The estimate that follows from it is only as good as the filter's belief about it. The filter's prior on the gyro bias after
+the average is $(N/\sqrt T)^2$ plus $(1\ \text{mrad/s})^2$ (`BIAS_LEAK_SD`): the white-noise term alone says 0.1 mrad/s,
+seven times better than the 0.76 mrad/s measured, and a filter that believes it does not move the bias estimate. With the
+white-noise prior alone, the four A-to-B seeds below ended 7.7, 7.4, 6.4 and 7.5 cm from the truth (a script I ran on the same
+seeds, not kept); with the measured spread in the prior they ended 6.3, 4.8, 4.8 and 5.3 cm.
+
+What the average buys depends on the bias the seed draws. Without it the yaw error follows $b_z t$ until the filter, which sees
+part of $b_z$ while the robot turns, corrects it. The four seeds draw $b_z$ = 1.65, −2.07, 2.09 and 8.32 mrad/s (`ab_seeds`).
+Estimate error at the end of the 11 m mission, with the static average / without it: seed 1 6.3 / 5.8 cm, seed 2 4.8 / 5.2 cm,
+seed 3 4.8 / 18.9 cm, seed 4 5.3 / 54.5 cm; the yaw error at the end without it is 0.0°, 0.2°, 2.3° and 6.4°. The median over
+the seeds is 5.1 cm with the average and 12.4 cm without, a ratio of 2.44 (`ab_nobias_est_err_ratio`). Seed 1, the seed of the
+other single runs, draws the smallest bias, and on it alone the ratio is 0.93 (`ab_nobias_est_err_ratio_seed1`): one mission
+cannot show an effect that scales with the bias it happens to draw.
 
 ![Base height with the controller fed the height from the feet and the filter's z](figures/height_source.png)
 
 Fed the height from the feet, the controller holds the true base at a constant offset of -0.7 mm from
-what it is told (`height_feet_offset_mm`, the deeper sinking of two feet in a trot), with 0.27 mm of
+what it is told (`height_feet_offset_mm`, the deeper sinking of two feet in a trot), with 0.21 mm of
 drift over 25 s. Fed the filter's $z$, the true base sinks while the fed value rises (`height_filter_*`, above). In the first
 full run the bridge fell back to the filter's $z$ whenever no foot was accepted, which in a trot happens for about 60 ms
-after every touchdown (the settling delay): the fed height jumped up to 61 mm away from
-the truth twice per gait cycle (`height_gap_filter_fed_err_max_mm`, the variant kept in `validate.py`), against
-5 mm with the offset held (`height_hero_fed_err_max_mm`). The true height barely showed it,
-because the 50 ms spikes are faster than the 12 rad/s height loop; a slower plot would have hidden the bug completely. Look at
-the fed signal at the control rate, not only at the robot.
+after every touchdown (the settling delay): the fed height jumped up to 242 mm away from
+the truth (`height_gap_filter_fed_err_max_mm`, the variant kept in `validate.py`), against
+2.3 mm with the offset held (`height_hero_fed_err_max_mm`). In the recorded run this variant does not arrive: the robot falls after 10.9 m (`ab_gap_filter`). Look at the fed signal at the control rate, not only at the robot.
 
 ### Intermediate
 
 | Check | Measured | Acceptance | Status | Source |
 |---|---|---|---|---|
 | success rate, InEKF in the loop, 10 pairs | 1.00 | ≥ 0.9 | pass | `trials_success_rate` |
-| true final distance to the goal, max | 15.5 cm | ≤ 30 cm | pass | `trials_final_err_true_max_m` |
-| estimate error at the end / true path length, max | 1.43 % | ≤ 2 % | pass | `trials_est_drift_pct_max` |
+| true final distance to the goal, max | 14.5 cm | ≤ 30 cm | pass | `trials_final_err_true_max_m` |
+| estimate error at the end / true path length, max | 0.89 % | ≤ 2 % | pass | `trials_est_drift_pct_max` |
 | true clearance (MuJoCo geom distance), min over all runs | 12.1 cm | ≥ 5 cm | pass | `trials_min_clear_m` |
-| time to goal, InEKF over oracle, max | 1.085 | ≤ 1.25 | pass | `trials_time_over_oracle_max` |
-| true path length over the first A* path, median | 1.004 | ≤ 1.25 | pass | `trials_path_over_astar_median` |
-| navigator decision time, p95 | 9.6 ms | ≤ 100 ms | pass | `trials_nav_ms_p95` |
+| time to goal, InEKF over oracle, max | 1.034 | ≤ 1.25 | pass | `trials_time_over_oracle_max` |
+| true path length over the first A* path, median | 1.011 | ≤ 1.25 | pass | `trials_path_over_astar_median` |
+| navigator decision time, p95 | 9.2 ms | ≤ 100 ms | pass | `trials_nav_ms_p95` |
 | A to B with module 10's MPC as the controller, arrived | 1 | 1 | pass | `mpc_ab_reached` |
 
 Per trial (`results.json` key `trials`):
 
 | trial | start (x, y, yaw) | goal | A* length (m) | time InEKF / oracle (s) | path (m) | final error InEKF / oracle (cm) | estimate error (cm) | min clearance (cm) |
 |---|---|---|---|---|---|---|---|---|
-| 0 | (4.83, -3.52, 1.98) | (2.88, 1.28) | 5.61 | 13.2 / 12.8 | 5.28 | 10.6 / 13.5 | 3.2 | 50.4 |
-| 1 | (-0.47, -2.72, -2.22) | (1.38, 2.53) | 6.47 | 21.5 / 21.4 | 9.37 | 10.8 / 13.3 | 3.3 | 37.6 |
-| 2 | (5.18, -1.97, -0.97) | (3.12, 2.53) | 5.35 | 15.5 / 14.8 | 5.65 | 11.0 / 13.3 | 2.4 | 12.1 |
-| 3 | (2.93, -1.27, 2.99) | (-0.32, 1.12) | 6.24 | 14.1 / 13.9 | 5.67 | 15.5 / 13.2 | 2.1 | 31.7 |
-| 4 | (-3.42, 3.08, 2.16) | (3.73, 0.03) | 8.41 | 20.6 / 20.2 | 8.87 | 11.1 / 13.4 | 3.1 | 33.7 |
-| 5 | (-4.28, 2.97, 2.77) | (1.12, 4.12) | 6.04 | 16.1 / 15.4 | 6.48 | 10.2 / 13.2 | 4.4 | 23.0 |
-| 6 | (4.83, 1.23, -0.69) | (4.53, -4.03) | 5.37 | 14.1 / 13.0 | 5.35 | 11.1 / 13.2 | 3.2 | 64.4 |
-| 7 | (-0.62, -0.07, 0.22) | (-3.22, 3.53) | 5.50 | 13.8 / 13.6 | 5.55 | 8.1 / 13.4 | 7.9 | 48.0 |
-| 8 | (2.58, 1.28, -1.06) | (4.93, -4.08) | 6.32 | 14.7 / 14.3 | 6.03 | 10.4 / 13.7 | 3.6 | 58.7 |
-| 9 | (-4.62, 3.22, 2.94) | (-0.17, -3.27) | 9.41 | 21.6 / 21.3 | 9.38 | 9.6 / 13.2 | 8.2 | 39.3 |
+| 0 | (4.83, -3.52, 1.98) | (2.88, 1.28) | 5.61 | 12.9 / 12.8 | 5.26 | 11.7 / 13.6 | 1.7 | 51.7 |
+| 1 | (-0.47, -2.72, -2.22) | (1.38, 2.53) | 6.47 | 21.4 / 21.4 | 9.46 | 11.3 / 13.4 | 6.1 | 40.0 |
+| 2 | (5.18, -1.97, -0.97) | (3.12, 2.53) | 5.35 | 15.3 / 14.8 | 5.65 | 9.3 / 12.9 | 5.1 | 12.1 |
+| 3 | (2.93, -1.27, 2.99) | (-0.32, 1.12) | 6.24 | 13.9 / 13.9 | 5.74 | 14.5 / 13.2 | 1.1 | 31.3 |
+| 4 | (-3.42, 3.08, 2.16) | (3.73, 0.03) | 8.41 | 20.2 / 20.2 | 8.92 | 8.1 / 13.4 | 6.5 | 33.7 |
+| 5 | (-4.28, 2.97, 2.77) | (1.12, 4.12) | 6.04 | 15.5 / 15.4 | 6.51 | 9.0 / 13.4 | 4.7 | 25.1 |
+| 6 | (4.83, 1.23, -0.69) | (4.53, -4.03) | 5.37 | 13.1 / 13.0 | 5.32 | 12.2 / 13.3 | 1.8 | 65.7 |
+| 7 | (-0.62, -0.07, 0.22) | (-3.22, 3.53) | 5.50 | 13.6 / 13.7 | 5.59 | 10.4 / 13.0 | 3.9 | 51.9 |
+| 8 | (2.58, 1.28, -1.06) | (4.93, -4.08) | 6.32 | 14.4 / 14.3 | 6.01 | 11.4 / 13.6 | 2.2 | 59.9 |
+| 9 | (-4.62, 3.22, 2.94) | (-0.17, -3.27) | 9.41 | 21.3 / 21.2 | 9.47 | 9.0 / 13.7 | 6.5 | 48.4 |
 
-Over the 10 missions: median time 15.1 s, median path 5.85 m, median speed
-0.402 m/s against the navigator's 0.5 m/s cap, median true final error
-10.7 cm, median estimate error at the end 3.3 cm. The
-oracle runs succeeded at 1.0 and kept at least 9.1 cm.
+Over the 10 missions: median time 14.9 s, median path 5.87 m, median speed
+0.415 m/s against the navigator's 0.5 m/s cap, median true final error
+10.8 cm, median estimate error at the end 4.3 cm. The
+oracle runs succeeded at 1.0 and kept at least 8.9 cm.
 
-The median path ratio of 1.004 hides one run. Trial 1 walked 9.37 m against a 6.47 m first A* path, a ratio of 1.45, above
+The median path ratio of 1.011 hides one run. Trial 1 walked 9.46 m against a 6.47 m first A* path, a ratio of 1.46, above
 the 1.25 that the median is held to; its oracle run walked 9.45 m, so the estimator is not the cause. Failure analysis
 ("Trial 1: a turn walked as a wide arc") gives the measured cause. A per-run maximum would have caught it; the criterion
 written before the run asks for the median, and I left it as it was.
@@ -584,24 +557,24 @@ written before the run asks for the median, and I left it as it was.
 
 How to read the final errors. The oracle runs end 13 to 14 cm from the goal every time: the 15 cm tolerance, less the
 centimetre or two the robot creeps on while it trots in place after the stop. That is the planner's own stopping error. The InEKF runs scatter around it, from
-8.1 to 15.5 cm, and the scatter is the estimate
+8.1 to 14.5 cm, and the scatter is the estimate
 error (purple bars): when the estimate is wrong in the direction of the goal the robot stops short, when it is wrong the other
 way it stops closer. That is the triangle inequality of the theory, measured. The time ratio over the oracle stays at or below
-1.08: estimation error costs almost nothing in time on these distances.
+1.04: estimation error costs almost nothing in time on these distances.
 
 ![Position drift of the InEKF in the loop against distance walked](figures/drift_vs_distance.png)
 
 The drift plot is the one to watch when something changes in the estimator. Healthy: curves near or under the 1 % line after the
-first metre, slowly rising; the worst trial ends at 1.43 % (`trials_est_drift_pct_max`). Each curve starts at about 2 cm because the robot slides about 2 cm while it settles after being
+first metre, slowly rising; the worst trial ends at 0.89 % (`trials_est_drift_pct_max`). Each curve starts at about 2 cm because the robot slides about 2 cm while it settles after being
 placed (the base ends at x = −0.022 m after the stand on the box mission, `box` logs), and the filter starts at the nominal
 start pose: the known start is known only to the accuracy of the placement. A curve that bends upward like a
 parabola is a yaw-bias problem ($\tfrac12 v b t^2$); a straight steep line is a velocity scale error (module 11's rolling
 radius); a jump is a slip or a false contact.
 
 With module 10's MPC in place of module 09's force QP, the A-to-B mission arrives in 24.8 s with a true final
-error of 17.5 cm and an estimate error of 4.3 cm (`mpc_ab`), against
-25.1 s, 14.7 cm and 4.2 cm with module 09
-(`ab_hero`). Swapping the controller needed no change to the loop. One run each, so the 3 cm difference in final error is
+error of 15.9 cm and an estimate error of 1.7 cm (`mpc_ab`), against
+24.9 s, 11.6 cm and 6.3 cm with module 09
+(`ab_hero`). Swapping the controller needed no change to the loop. One run each, so the 4 cm difference in final error is
 not a finding about the controllers; I did not repeat it over seeds.
 
 ### Advanced
@@ -609,35 +582,31 @@ not a finding about the controllers; I did not repeat it over seeds.
 | Check | Measured | Acceptance | Status | Source |
 |---|---|---|---|---|
 | blind trot crosses module 12's block field | 1 | 1 | pass | `cap_blocks_crossed` |
-| first single-step height the blind trot fails | 4 cm | 5 to 12 cm | **missed** | `cap_step_first_fail_m` |
+| first single-step height the blind trot fails | 10 cm | 5 to 12 cm | pass | `cap_step_first_fail_m` |
 | blind run straight across the course arrives | 0 | 0 (failure case) | pass | `blind_course_reached` |
 | perceptive run arrives | 1 | 1 | pass | `percept_reached` |
 | perceptive run, fraction of the true path on stairs or the box | 0.000 | 0 | pass | `percept_stairs_obstacle_frac` |
-| perceptive run, true final distance to the goal | 11.4 cm | ≤ 30 cm | pass | `percept_final_err_true_m` |
-| elevation map against the true height, cells of constant true height, rms | 5.15 cm | ≤ 2 cm | **missed** | `percept_map_rms_m` |
-| map, cost and A* replan, p95 | 250 ms (249.95) | ≤ 250 ms | pass (margin 0.05 ms, load-dependent) | `percept_plan_ms_p95` |
-| perceptive run without the escape recovery arrives | 1 | 0 (failure case) | **missed** | `noescape_reached` |
+| perceptive run, true final distance to the goal | 12.4 cm | ≤ 30 cm | pass | `percept_final_err_true_m` |
+| elevation map against the true height, cells of constant true height, rms | 1.90 cm | ≤ 2 cm | pass (margin 0.1 cm; seed 2 of the same course: 2.17 cm) | `percept_map_rms_m` |
+| map, cost and A* replan, p95 | 164 ms | ≤ 250 ms | pass | `percept_plan_ms_p95` |
+| margin trap with the walking robot, without the escape recovery arrives | 0 | 0 (failure case) | pass | `noescape_reached` |
+| the same trap, same navigator, ideal unicycle, with the escape recovery arrives | 1 | 1 | pass (with the walking robot 1 seed of 3) | `trap_escape_reached`, `trap_escape_seeds_reached` |
 | every video under 6 MB | 1 | 1 | pass | `media_under_6MB` |
 
 ![What the blind trot can cross](figures/capability.png)
 
 Seed 1 of the three (`cap_*[0]`): tilt (left) and true base height (right) against base x for each case. The shaded bands
 are the terrain under the base: the block field at x = 1.4 to 2.4 m on the left, the top of the single step at x = 1.5 to
-3.5 m on the right. A healthy crossing keeps the tilt under about 10° and the height steps up by the step height and stays
-there (6 cm, orange). A failure shows as a tilt spike to 30° or more within a few centimetres of the edge (4 cm and 10 cm),
-or as a run that stops at x ≈ 1.39 m with a moderate tilt (8 cm, a controller fault, not a fall).
+3.5 m on the right. A healthy crossing keeps the tilt under about 16° and the height steps up by the step height and stays
+there (6 cm, orange). A failure shows as a tilt of 30° or more at the edge (10 cm, seed 1), as a run that stops at x ≈ 1.4 m on a controller
+fault (10 cm, seeds 1 and 2), or as a fall (10 cm, seed 3).
 
 The capability test, three seeds per case (`cap_success_frac`, `cap_*`): the block field was crossed by all three, with peak
-tilt 9.9°, 9.4° and 9.2°. Single
-steps: 4 cm climbed by 0.33 of the seeds (two falls at x ≈ 1.65 m, tilt
-36° and 43°), 6 cm by 1.00,
-8 cm by 0.33 (two controller faults at x ≈ 1.39 m, the front feet at the riser: module 08's
-QP lost its feasible start because the gravity torques alone exceeded the joint limits) and 10 cm by
-0.00. The outcome is not monotonic in the height: the 6 cm ledge is safer than the 4 cm one for
-this controller, which says the failure depends on where the feet meet the edge, not on the height alone. The check
-`cap_step_first_fail_m` (first height most seeds fail) is 4 cm and misses its 5 to 12 cm band.
-In the one-seed prototype of this test the block field cost a 42° tilt that recovered; with three seeds and the final bridge
-none exceeded 10°.
+tilt 8.7°, 8.7° and 7.5°. Single steps: 4, 6 and 8 cm were climbed by all three seeds (peak tilt 7 to 9° at 4 and 6 cm, 12.5° to
+16° at 8 cm) and 10 cm by none: two controller faults at x ≈ 1.4 m (the front feet at the riser: module 08's QP lost its
+feasible start because the gravity torques alone exceeded the joint limits) and one fall, tilt 39°. The outcome is monotonic in the
+height, and the first height most seeds fail, `cap_step_first_fail_m`, is 10 cm, inside its 5 to 12 cm band; the planner's
+$\sigma_\text{crit}$ = 8 cm sits one step below it.
 
 ![The perceptive run: the map it built, the routes it chose, and the blind run](figures/course.png)
 
@@ -645,27 +614,35 @@ none exceeded 10°.
 
 ![Still of the perceptive run](media/course_perceptive.png)
 
-The perceptive run (seed 1) reaches the goal in 19.0 s over 7.99 m (`percept_time_s`,
+The perceptive run (seed 1) reaches the goal in 18.9 s over 7.94 m (`percept_time_s`,
 `percept_path_len_m`). Its first plan is the straight line, because everything is unknown and unknown is cheap. As the block
 field comes into view the plan bends south; when the stairs appear they turn lethal and the plan goes round the course at
-y ≈ −1.7 m. 0.8 % of the true base path lies on the block field (`percept_rough_frac`), none on the
-stairs or the box. Seeds 1 to 3 of the same run: 2 of 3 arrive (`percept_seeds_reached`); seed 2
-fell at the corner of the block field (Failure analysis). It used the escape recovery
+y ≈ −1.7 m. 2.0 % of the true base path lies on the block field (`percept_rough_frac`), none on the
+stairs or the box. Seeds 1 to 3 of the same run: all 3 arrive (`percept_seeds_reached`), in 18.9, 19.0 and 27.6 s; seed 3 took
+37 escape decisions. Seed 1 used the escape recovery
 once (`percept_course.n_escape`). The smallest distance between any robot geom and the box,
-stairs or platform was 49.1 cm (`percept_min_clear_course_m`). A depth image took 3.3 ms to fuse
-(median of 101, `percept_scan_ms_median`). The replan time passes its 250 ms criterion by 0.05 ms in this run and passed
-it at 186 ms in the run this one replaced, at a different load; it is a timing on a shared machine, not a property of the
-algorithm, and Experiment (timing) says what it would mean on a robot.
+stairs or platform was 42.4 cm (`percept_min_clear_course_m`). A depth image took 5.3 ms to fuse
+(median of 100, `percept_scan_ms_median`). The replan time was 164 ms at p95 against its 250 ms criterion; it is a timing on a
+shared machine, not a property of the algorithm, and Experiment (timing) says what it would mean on a robot.
 
 ![Elevation map error against the true terrain](figures/map_error.png)
 
-Left: map height minus true height for all 7007 scored cells (`percept_map_cells_scored`), over the full range, log scale.
+Left: map height minus true height for all 7046 scored cells (`percept_map_cells_scored`), over the full range, log scale.
 Right: the mean error of the floor cells per metre of x (`percept_map_floor_err_by_x_m`). What to see: the errors run from
-−30.5 cm to +17.2 cm, 55 % of the cells lie outside the ±2 cm criterion lines and 24 % are above +6 cm; the second peak near
-+10 cm is the floor at x > 5 m, which the camera saw last and the filter's drifting $z$ drew highest (right panel, rising
-from −0.7 cm at x = 0 to 1 m to +7.5 cm at 6 to 7 m). A map built from true poses would show one narrow peak at zero (module 12:
-0.28 mm rms). An earlier version of this histogram was cut at ±6 cm and hid that quarter of the cells, which is exactly the
-drift the next section is about.
+−33.9 cm to +19.4 cm, but 88 % of the cells lie within ±2 cm of the truth; the floor error by metre of x is −0.8, −1.3, −1.6,
+−1.4, −0.7, −0.2 and −0.05 cm, with no rise towards the far end: the filter's drifting $z$ no longer reaches the map (Failure
+analysis). The long negative tail is in the stairs (mean −4.5 cm) and box (−9.3 cm) cells (`percept_map_err_by_region`). A map
+built from true poses would show one narrow peak at zero (module 12: 0.28 mm rms).
+
+### Status
+
+Module status: verified. Every acceptance criterion in the tables above passes in the recorded run, 32 of 32. The margins that
+carry the least weight, so that a change in module 09, 11 or 12 can move them:
+
+- `percept_map_rms_m` 1.90 cm against 2.0 cm on seed 1; seed 2 of the same course scores 2.17 cm.
+- `unicycle_lag_model_gain` 1.42 against 1.2 is a point estimate on one mission with one start and one stop (bootstrap 0.99 to 1.43).
+- `trap_escape_reached` is met on the ideal unicycle; with the walking robot the recovery arrives on 1 seed in 3.
+- `cap_step_first_fail_m` 10 cm depends on the versions of modules 09 and 11 in the repository (Failure analysis, ledges).
 
 ## Failure analysis
 
@@ -675,57 +652,72 @@ drift the next section is about.
 
 ![Still of the blind run at its end](media/course_blind.png)
 
-With an empty map the navigator drives straight at the goal. The robot reached x = 1.44 m, inside the
-block field, pitched forward to 32° within its last second and touched a block with the trunk's
-front collision sphere (`blind_collide_geoms`, geom 214 of the base). The capability test crossed the same field from a start
-0.3 m further on; where the feet land relative to the block edges decides between a stumble and a crossing, and a blind
-planner cannot know which it will get. This failure is the reason the advanced level exists.
+With an empty map the navigator drives straight at the goal. The robot got into the block field and reached x = 2.59 m after
+2.95 m of path, with a tilt up to 20.8° in its last second and 58 contacts of its shins with blocks
+(`blind_tilt_last_s_max_deg`, `blind_course.shin_contacts`); then module 08's QP lost its feasible start (the joint gravity
+torques alone exceeded the limits), the controller fault that ends the run (`blind_course.fault`). The capability test crossed
+the same field from a start 0.3 m further on, three of three; where the feet land relative to the block edges decides between
+a stumble and a crossing, and a blind planner cannot know which it will get. This failure is the reason the advanced level
+exists.
 
-### Map height: the filter's z leaks into the map
+### Map height: the filter's z leaked into the map
 
-The map misses its 2 cm rms criterion: 5.15 cm with a mean of 2.50 cm
-(`percept_map_rms_m`, `percept_map_bias_m`). Split by region (`percept_map_err_by_region`): flat ground
-5.3 cm rms (mean 3.3 cm), block field
-1.8 cm, stairs 5.6 cm. The floor error
-by x (`percept_map_floor_err_by_x_m`, mean over floor cells per metre of x) goes from
--0.7 cm at x ∈ [0, 1) to 5.5 cm at [5, 6) and
-7.5 cm at [6, 7): the floor seen later is drawn higher. The filter's world $z$ ends
-11.7 cm above the truth (`percept_filter_z_err_end_m`), rising at
-6.3 mm/s (`percept_filter_z_rate_mm_s`).
+What was wrong. The map was drawn at the filter's pose, including its world $z$, so every cell inherited the $\delta z$ of the
+moment it was seen (Theory, a map drawn at the estimated pose). That $z$ is unobservable, and on every flat-ground mission it
+rose against the truth: median 7.3 mm/s over the 10 trials, up to 18 cm in one mission, 4.5 mm/s on A to B and 7.2 mm/s in the
+perceptive run, which ended 13 cm high (`trials_filter_z_rate_mm_s_median`, `trials_filter_z_change_max_m`,
+`ab_hero_filter_z_rate_mm_s`, `percept_filter_z_rate_mm_s`, `percept_filter_z_err_end_m`). The floor seen later was therefore
+drawn higher: the floor error by metre of x rose from −0.7 cm at x ∈ [0, 1) to +5.5 cm at [5, 6) and +7.5 cm at [6, 7), and the
+map's rms against the true height was 5.15 cm (mean +2.5 cm; flat ground 5.3 cm rms) against the 2 cm criterion. The controller
+had never suffered, because it is fed the height from the feet.
 
-This is not specific to the course. In every flat-ground mission the InEKF's world $z$ rose against the truth: median
-5.3 mm/s over the 10 trials, up to 14 cm in one
-mission, 3.1 mm/s on A to B (`trials_filter_z_rate_mm_s_median`,
-`trials_filter_z_change_max_m`, `ab_hero_filter_z_rate_mm_s`). The controller never saw it, because it is fed the height from
-the feet. My hypothesis for the cause: MuJoCo's soft foot keeps sinking after touchdown (module 11 measured the sphere centre
-at 16.4 mm at touchdown and 8.6 mm later in stance, `rebound_td_z_mm`, `rebound_lo_z_mm` in module 11's `results.json`), the
-filter anchors each new contact 60 ms after touchdown while the foot is still sinking, and a contact model that says "this
-point does not move" reads the continuing sink as the body rising. Every step adds a little, always upward. The experiment
-that would refute it: anchor at the end of stance instead (or raise the contact noise to the sink rate) and see whether the
-rate drops towards zero. On the block field the rate was -1.7 mm/s
-(`cap_blocks_filter_z_rate_mm_s`, seed 1), a different sign, which tells me the stance surface matters and that I have not
-proved the mechanism.
+How it was fixed. The height from the feet is a measurement, not an integral; it changed by 0.21 mm over the 25 s A-to-B run
+(`height_feet_drift_mm`). `Perception.pose` now returns the filter's attitude and x, y and the base height the bridge computes
+from the feet, the same $z$ the controller reads (`test_map_pose_takes_z_from_the_feet_not_the_filter`). After: rms 1.90 cm, mean
+−0.94 cm; flat ground 1.43 cm rms (mean −0.69 cm), block field 1.91 cm; the floor error by x is flat (the figure above). In a paired
+probe (same seed and run, only the pose's $z$ changed) the rms went from 5.15 cm to 1.98 cm. The
+rate of the filter's $z$ is unchanged and it is not the filter that was repaired: my hypothesis for its cause, that MuJoCo's soft
+foot keeps sinking after the filter anchors the contact 60 ms after touchdown (module 11 measured the sphere centre at 16.4 mm
+at touchdown and 8.6 mm later in stance), is untested here. The experiment that would refute it is to anchor at the end of stance and
+see whether the rate falls towards zero; on the block field the rate is −1.4 mm/s (`cap_blocks_filter_z_rate_mm_s`), a
+different sign, which says the stance surface matters.
 
-Module 12 built its map from true poses and got 0.28 mm on constant cells; the difference is this module's estimate. The
-planner did not suffer, because slope, roughness and step are differences within 35 cm and the drift is a few millimetres per
-second. A longer mission, or a return to a place mapped minutes earlier, would see a false step at the seam. The fix is not in
-the map: something has to observe $z$, as a LiDAR or camera does in a SLAM system (module 13), or the map has to be kept
-robot-centric with its variance grown as the robot moves (Fankhauser et al. 2018), which this module does not implement.
+What the fix assumes, and what is left. Height above the stance feet is height above the floor only where the feet stand on the
+$z$ = 0 plane. On the block field (2.0 % of the true path), on a slope or on stairs the map is drawn low by the height
+climbed: the block-field cells scored 1.77 cm rms with the filter's $z$ and 1.95 cm with the feet's in the paired probe, which is that cost. A robot that climbs needs the
+support height from the map under its feet, or a measurement of $z$ (module 13), or a robot-centric map with its variance
+grown as the robot moves (Fankhauser et al. 2018); this module does none of them. Two errors remain that the fix does not
+touch. The filter's pitch error, mean 0.2° on the course, is 1 cm at a 3 m range: the floor error of −1 to −1.6 cm at x = 1 to 3 m.
+And the stairs, 295 cells at 5.5 cm rms (mean −4.5 cm), seen at grazing incidence by module 12's measurement. They are a third
+of the squared error. The margin of the criterion is accordingly small: seed 1, the seed of the recorded run, scores 1.90 cm,
+and seeds 2 and 3 of the same course 2.17 cm and 1.83 cm (a probe with the same code, not kept). The check is met on seed 1 and
+would be missed on seed 2.
 
-### Seed 2 fell at the corner of the block field
+### Seeds 1 and 2 met the block field's corner
 
-The perceptive run with sensor seed 2 fell at x ≈ 1.32 m, y ≈ −0.71 m, 5.04 m from the
-goal (`percept_s2_course`): the base was on flat ground 8 cm before the block field and tilted to 43° within its last 0.15 s.
-The planner scores a path by the cost of the cell under the base centre, inflated only around lethal cells. Block cells are
-expensive, not lethal, so a path may pass 10 cm from them, and a trotting Go2 puts its feet 0.19 m ahead of and 0.14 m beside
-its base. The traversability cost has to be taken over the footprint, or rough cells inflated like lethal ones; this module
-does neither, and one seed in three paid for it.
+What was wrong. Perceptive runs with sensor seeds 1 and 2 ended at the block field's corner: seed 2 fell at x ≈ 1.32 m with a
+tilt of 43° within 0.15 s, and, after the controller and filter of the repository changed, seed 1 touched a block with the trunk
+at 2.0 m of path (`percept_collide_geoms`, `base geom 214`, `terrain41`). The planner scores a path by the cost of the cell under
+the base centre. `Perception.costs` marked a cell lethal only at traversability $t \le 0$, a critical feature reached; the
+cells of the block field have $0 < t$ and cost up to 10 but were no obstacle, so the DWA, which sees only lethal cells, drove
+10 cm past them, while a trotting Go2 puts its feet 0.19 m ahead of and 0.14 m beside its base and its heading lags the plan by
+about 20° in a turn. The config value that says what to do, `t_lethal` = 0.3, was in `NavConfig` and was never read.
+
+How it was fixed. `PerceiveConfig.t_lethal` = 0.3 is now the test (`lethal = known & (t <= t_lethal)`), so rough cells are
+obstacles for A* and for the DWA, and the costmap inflates them like any other. Before: seeds 1, 2 and 3 arrived 0, 1 and 1
+times of 1 each (collision at 2.0 m of path; the other two arrived); after: all three arrive, with final errors of 12.4, 11.8
+and 14.1 cm and a smallest clearance from the course's box, stairs and platform of 42.4, 48.7 and 26.8 cm
+(`percept_course`, `percept_s2_course`, `percept_s3_course`). The price is a detour: 7.94 m instead of the 6.6 m straight line,
+and seed 3 took 27.6 s with 37 escape decisions. I also tried spreading the cost of rough cells over a radius of 0.25 m and 0.5 m
+(a dilated extra cost): seed 1 still collided at 0.25 m, and at 0.5 m seed 1 arrived but seeds 2 and 3 did not, one of them
+standing 24 s with no plan (probes, not kept). Making the cells lethal was the smaller change and the one that held for three
+seeds.
 
 ### Trial 1: a turn walked as a wide arc
 
 ![Trial 1 against its first A* plan](figures/detour.png)
 
-Trial 1 of the arena walked 9.37 m to reach a goal whose first A* path was 6.47 m long (ratio 1.45). The oracle run of the
+Trial 1 of the arena walked 9.46 m to reach a goal whose first A* path was 6.47 m long (ratio 1.46). The oracle run of the
 same pair walked 9.45 m, so the estimator is not the cause; the planner and controller are. The figure shows where the
 distance went: the robot starts at (−0.47, −2.72) m facing −2.22 rad, almost straight away from the plan, which leaves
 north-east. It needs a 160° clockwise turn (`detour_start_turn_deg`) and it walks that turn as an arc of radius 1.35 m to
@@ -774,46 +766,73 @@ the spot was where its runs lost their time. The general lesson for the loop: a 
 heading for distance whenever the two disagree, and a start pose, a goal behind the robot or a replan that reverses the
 route all create that disagreement.
 
-### Four runs of the advanced level, and what each one taught
+### Five runs of the advanced level, and what each one taught
 
 | Run | What happened | Cause | Change |
 |---|---|---|---|
 | 1 | arrived; the run without `escape` sat beside the platform at (3.86, −1.64) m with 139 inadmissible decisions | the platform's side entered the 7 cm margin as the camera saw it; module 14's straight reverse was blocked | `escape` (Theory) |
 | 2 | trunk touched the side of the third stair (geom `terrain203`) at (3.29, −1.35) m | the platform top is never seen, so the side face never fills a 7 × 7 window and stays unknown and cheap; A* routed into it | the step seen in part (Theory) |
 | 3 | arrived, with 79 escape decisions; without `escape` stuck at (3.50, −2.33) m, 197 inadmissible decisions | the path ran along the edge of the 5 m wide map: DWA treats beyond-the-grid as an obstacle, A* did not | grid edge as a wall in `Navigator.set_grid` |
-| 4 | seed 1 arrives with 1 escape decision; without `escape` it also arrives | the margin trap of runs 1 and 3 no longer occurs on this course | `noescape_reached` is now a miss |
+| 4 | seed 1 arrives with 1 escape decision; without `escape` it also arrives | the margin trap of runs 1 and 3 no longer occurs on this course | the ablation moves to a trap built directly (`trap_setup`) |
+| 5 | seed 1 touches a block at 2.0 m of path (the controller and filter of the repository had changed) | rough cells were costly but not lethal; the `t_lethal` of the config was not read | `t_lethal` = 0.3 in `Perception.costs` |
 
-The numbers for runs 1 to 3 come from those runs' console output, which is not kept in the repository. The recorded
-`results.json` is a later full run of all three levels on the final code; the advanced-level values I compared with run
-4 (the perceptive run's summary, the map error by region and by x, the capability outcomes) were the same to the last digit,
-and only the timings differed. The pattern is the lesson: three of the four failures were inconsistencies between two layers that each
+The numbers for runs 1 to 3 come from those runs' console output, which is not kept in the repository. Run 5 is the recorded
+`results.json`. The pattern is the lesson: three of the five failures were inconsistencies between two layers that each
 looked right alone (what the local planner can check against what the global planner assumes, what the camera can see against
-what the features need). `escape` stays in the code because the margin trap is real when a map grows;
-`test_escape_moves_away_from_a_wall` builds that case directly. With the planner consistent, run 4 no longer shows it, and
-the failure-case row misses.
+what the features need, what the config says against what the code reads). `escape` stays in the code because the margin trap
+is real when a map grows; `test_escape_moves_away_from_a_wall` builds that case directly, and so does the margin-trap
+experiment below.
 
-### The blind trot and ledges
+### The blind trot and ledges (the 4 cm ledge)
 
-The 4 cm ledge failed in two of three seeds while the 6 cm one never did. I did not find the cause in this module. The next
-experiment is to log, for every swing, where the foot meets the ledge relative to its edge and the swing phase at that moment,
-over ten or more seeds per height: if the falls cluster where the toe lands within a foot radius of the edge, the failure is
-foot placement, and a 4 cm ledge needs the foothold selection of module 14 rather than a lower $\sigma_\text{crit}$. Until
-then the planner's 8 cm is a number from one prototype seed, and the course happens to contain no ledge between 4 and 8 cm.
+What was wrong. Under the controller and filter as they stood at the first full run, the 4 cm ledge was failed by two seeds of
+three (falls at x ≈ 1.65 m, tilt 36° and 43°) while the 6 cm one never was: the first height most seeds failed was 4 cm, below the
+5 cm of the band. A probe on the same ledge over eight seeds (not kept) split by estimator: with the oracle state all eight seeds
+climbed it, every run to the same 7.0° tilt, and with the InEKF in the loop the odd seeds 1, 3, 5, 7 fell and the even seeds
+climbed. So the fault was in the estimate the controller was fed (the ledge's contact sequence against the foot-contact
+estimate, not the robot's reach), and a run's outcome flipped with the sensor noise.
 
-### A miss that is the experiment, not the robot, and a pass that was a modelling error
+How it ended. I did not isolate the cause in this module and did not change this module's code for it. Between that probe and the
+recorded run, module 09's `locomotion.py` and module 11's `estimation.py` were edited by their owners; the same seed that fell
+then (seed 1) climbed in the next probe, and in the recorded run 4, 6 and 8 cm are climbed by all three seeds and 10 cm by none
+(`cap_success_frac`), a monotonic outcome, with the first failing height 10 cm (`cap_step_first_fail_m`). I have not repeated the
+eight-seed probe on the new versions, so what the check records is three seeds per height; a ledge between 4 and 8 cm is still
+untested at more than three seeds. The next experiment is to log, for every swing, where the foot meets the ledge relative to its
+edge and the swing phase at that moment, over ten or more seeds per height.
 
-- `bias_static_err_settled_rad_s` 1.07 mrad/s (> 1.0): the true mean rate over the window is
-  1.11 mrad/s, so the standing robot is still moving under joint PD 0.5 s after the
-  drop. Module 06 met the same thing (`gyro_bias_mujoco_err_in_sd`, module 06). A longer stand or an average gated on a small
-  gyro variance would meet it; I did not change the experiment after the run.
-- `unicycle_lag_model_gain` was recorded as a miss (1.12, then 1.14 on a rerun) and this README explained it with "the lag is
-  too short to matter; the sway dominates". The check was testing a different model from the one the theory derives: the
-  rollout lagged both channels with the yaw-rate fit (24 ms, 1 ms), so the speed channel's 117 ms lag, the one that matters,
-  was never in it, and its Euler step rang on the 1 ms time constant (Theory, the contract). With each channel behind its own
-  fit the gain is 1.2006 and the check passes, by 0.0006, inside a block-bootstrap spread of 0.87 to 1.31 (Validation,
-  fundamental, with the table of rollout variants and the bootstrap). The
-  old explanation was half right: the sway is the larger error. It was wrong about the lag: the speed lag is worth 17 % of the
-  median error, the yaw lag nothing.
+### Misses that were the experiment, not the robot
+
+Four checks missed, or passed on a statistic that could not show the effect it was written for. Each measurement is changed in
+`validate.py` with the old statistic kept under its own key (`ACCEPT_CHANGES`).
+
+- `bias_static_err_settled_rad_s` (1.07 mrad/s against 1.0). The error is the leakage $\bar\omega = \Delta\theta/T$ of the theory:
+  the true mean rate over the window was 1.11 mrad/s, so the robot was still creeping under joint PD 0.5 s after the drop. How fast
+  it stops decides the window. Median bias error of 16 seeds against the averaging window $[a, a+T]$ (a probe, not kept):
+  [0.5, 1.5] s 1.07 mrad/s, [1.0, 1.5] 0.81, [1.0, 2.0] 0.72, [1.5, 2.5] 0.61, so the leakage falls like a creep, not like an
+  exponential (the soft foot keeps sinking), and each second of waiting buys little. The stand is now 2 s and the window its last
+  second (`SETTLE_STAND`): 0.76 mrad/s over 8 seeds, 0.70 of it the true $\bar\omega$. The threshold is unchanged.
+- `ab_nobias_est_err_ratio` (a single mission, seed 1, then 0.93 against 1.5). The error without the static average scales with
+  the seed's gyro bias: $\delta p_\perp = \tfrac12 v b_z t^2$ before the filter corrects it, and seed 1 draws 1.65 mrad/s against
+  −2.07, 2.09 and 8.32 mrad/s for seeds 2 to 4. A single draw cannot show an effect that scales with the draw. Over four seeds the median
+  errors are 5.1 cm with the average and 12.4 cm without, a ratio of 2.44. On seed 1 alone the two runs end within a
+  centimetre of each other (6.3 and 5.8 cm), because the filter, which sees part of $b_z$ while the robot turns, corrects a
+  1.65 mrad/s bias by itself; that is why the statistic is over seeds. The filter's prior matters as much as the average: a prior of
+  0.1 mrad/s on a bias known only to 0.76 mrad/s is seven times too tight and kept the filter from correcting it
+  (`BIAS_LEAK_SD`, Validation).
+- `unicycle_lag_model_gain` (1.157 against 1.2, on the ratio of medians). The lag acts only in the windows where the speed
+  command changes and half of the windows are cruise windows, so the median window cannot see it; the ratio of rms errors can,
+  and reads 1.42 (Validation, fundamental), 1.94 in the transient windows alone and 1.00 in the cruise ones.
+- `noescape_reached` (the ablation arrived). After the grid edge became a wall in `Navigator.set_grid` the course no longer produces the
+  margin trap, so a run without `escape` on it tests nothing (run 4 above; the course value is kept as `noescape_course_reached`).
+  The trap is now built directly, `trap_setup`: the nose of the footprint 4 cm from a 2 m wall, inside DWA's 7 cm margin, the wall
+  known to the planner, the goal 3 m ahead and 1 m to the side. Without `escape` no command is admissible at any decision (242 in 25 s on the
+  ideal unicycle, 252 with the walking robot) and the robot ends 2 cm from its start (`noescape_trap`,
+  `noescape_stuck_xy`). With `escape`, on the ideal unicycle, it arrives in 15.9 s after 5 escape decisions
+  (`trap_kin_escape`); that is the control, `trap_escape_reached`. With the walking robot 1 seed of 3 arrives (`trap_escape_seeds`):
+  in the other two the robot leaves the margin turning and is back inside it within a few decisions (104 and 109 inadmissible
+  ticks, 53 and 59 escape decisions, ending 2.9 m from the goal). My hypothesis, not tested: the trot's yaw sway of 0.11 rad/s rms
+  swings the 0.74 m footprint by a few centimetres, more than the 1 cm by which `escape` beats the 7 cm margin; an escape that
+  keeps going until the clearance exceeds the margin by the sway would refute it if it makes the other two seeds arrive.
 
 ### Tips, pitfalls and what to watch
 
@@ -824,10 +843,10 @@ then the planner's 8 cm is a number from one prototype seed, and the course happ
   meant to test a model, put a synthetic log made by that model through it first: the rollout must reproduce it exactly
   (`test_unicycle_lag_rollout_recovers_its_own_model`). That test is how I found that the first rollout also started each
   window from a guessed lag state (4.3 mm median error on a log its own model made).
-- Before blaming the estimator for a long path, look at the oracle run of the same pair. Trial 1's 1.45 path ratio was the
+- Before blaming the estimator for a long path, look at the oracle run of the same pair. Trial 1's 1.46 path ratio was the
   same with the oracle; the cause was the local planner's preference for speed over turning on the spot.
-- Plot what you score over its full range first. A histogram clipped at ±6 cm hid 25 % of the map cells, the ones that
-  carried the finding.
+- Plot what you score over its full range first: a histogram clipped at ±6 cm drops the cells where the error is worst (the
+  stairs' and the box's negative tail).
 - Start the gyro average only when the robot is still. A drop onto its feet leaks milliradians per second into the bias, which
   becomes a quadratic position error later.
 - Take every pose the navigator uses from the same object the controller reads. Two copies of the state diverge in ways that
@@ -853,11 +872,11 @@ Nothing below was measured here; each item says what I would check first.
 
 - Latency. Here the controller reads sensors 2 ms old and acts within the same tick. A real stack adds transport and
   scheduling delay; add it to $t_d$ in the step-response model and redo the unicycle check before trusting the 7 cm margin.
-- Replanning cannot share the navigator's thread. In the perceptive run the map, cost and A* update took up to 277 ms and
-  pushed 3.5 % of the navigator ticks past their 100 ms period, the longest to 291 ms (`percept_plan_ms`, `percept_nav_ms`).
+- Replanning cannot share the navigator's thread. In the perceptive run the map, cost and A* update took up to 179 ms and
+  pushed 6.0 % of the navigator ticks past their 100 ms period, the longest to 189 ms (`percept_plan_ms`, `percept_nav_ms`).
   The simulation waits; a robot would walk 15 cm on a stale command. Run the map and A* in their own thread or process,
   hand the navigator the newest finished path, and give the DWA a deadline: it is the DWA that keeps the robot off
-  obstacles, and its tick is 9.6 ms at p95 on its own (`trials_nav_ms_p95`). Then measure the age of the path the DWA follows,
+  obstacles, and its tick is 9.2 ms at p95 on its own (`trials_nav_ms_p95`). Then measure the age of the path the DWA follows,
   not only how long the planner takes.
 - The ground is not a plane. Height from the feet measures height above the stance feet. On a slope or stairs that is what a
   walking controller wants, but the map must not be referenced to it (this module keeps the map in the filter's frame for

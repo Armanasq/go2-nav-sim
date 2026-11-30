@@ -14,10 +14,13 @@ def _add(x, h):
     return x + h
 
 
-def gauss_newton(fun, x0, plus=_add, max_iter=100, tol_grad=1e-10, tol_step=1e-12) -> dict[str, Any]:
+def gauss_newton(fun, x0, plus=_add, max_iter=100, tol_grad=1e-10, tol_step=1e-12, expand=False) -> dict[str, Any]:
     """Undamped Gauss-Newton: solve (J^T J) h = -J^T r, take the full step. No line search, so it can overshoot or diverge; that is
-    kept on purpose, the README shows when. Returns dict(x, xs and cost per iterate, step, status, iters, nfev)."""
-    x = np.array(x0, float); r, J = fun(x); cost = [0.5 * r @ r]; steps = []; xs = [x.copy()]; status = 'max_iter'
+    kept on purpose, the README shows when. expand=True lengthens the step h, h -> 2h -> 4h ... while the cost keeps falling (the
+    GN model is too stiff near a maximum, where it takes only about 2x the distance per step; README Failure analysis); one
+    iteration is still one linearisation, the trial cost evaluations are counted in nfev. Returns dict(x, xs and cost per
+    iterate, step, status, iters, nfev)."""
+    x = np.array(x0, float); r, J = fun(x); cost = [0.5 * r @ r]; steps = []; xs = [x.copy()]; status = 'max_iter'; nfe = 1
     for k in range(max_iter):
         g = J.T @ r
         if np.abs(g).max() <= tol_grad:
@@ -26,12 +29,18 @@ def gauss_newton(fun, x0, plus=_add, max_iter=100, tol_grad=1e-10, tol_step=1e-1
             h = np.linalg.solve(J.T @ J, -g)
         except np.linalg.LinAlgError:
             status = 'singular'; break
-        x = plus(x, h); r, J = fun(x); cost.append(0.5 * r @ r); steps.append(float(np.linalg.norm(h))); xs.append(x.copy())
+        xn = plus(x, h); rn, Jn = fun(xn); Fn = 0.5 * rn @ rn; nev = 1; h0 = h; al = 1
+        while expand and nev <= 30:
+            xt = plus(x, 2 * al * h0); rt, Jt = fun(xt); Ft = 0.5 * rt @ rt; nev += 1
+            if not Ft < Fn * (1 - 1e-9):               # a real decrease, not rounding noise
+                break
+            xn, rn, Jn, Fn = xt, rt, Jt, Ft; al *= 2; h = al * h0
+        x, r, J = xn, rn, Jn; cost.append(Fn); steps.append(float(np.linalg.norm(h))); xs.append(x.copy()); nfe += nev
         if not np.isfinite(cost[-1]):
             status = 'diverged'; break
         if np.linalg.norm(h) <= tol_step * (np.linalg.norm(x) + tol_step):
             status = 'step'; break
-    return dict(x=x, xs=xs, cost=cost, step=steps, status=status, iters=len(steps), nfev=len(cost))
+    return dict(x=x, xs=xs, cost=cost, step=steps, status=status, iters=len(steps), nfev=nfe)
 
 
 def levenberg_marquardt(fun, x0, plus=_add, max_iter=200, tol_grad=1e-10, tol_step=1e-12, tau=1e-3) -> dict[str, Any]:

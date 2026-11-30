@@ -54,7 +54,7 @@ def edge_error(pi, pj, z):
 # ---------------------------------------------------------------- pose graph
 class PoseGraph:
     """Nodes x (N x 3); edges (i, j, z, Omega, kind). kind 'odom' edges are always least squares; the robust kernel
-    (IRLS weight on the squared Mahalanobis error s = e^T Omega e) applies to kind 'loop'."""
+    (IRLS weight on the squared Mahalanobis error s = e^T Omega e) applies to the kinds 'loop' and 'local'."""
 
     def __init__(self):
         self.x = np.zeros((0, 3)); self.edges = []
@@ -68,7 +68,7 @@ class PoseGraph:
     def _arrays(self):
         I = np.array([e[0] for e in self.edges]); J = np.array([e[1] for e in self.edges])
         Z = np.array([e[2] for e in self.edges]); Om = np.array([e[3] for e in self.edges])
-        loop = np.array([e[4] == 'loop' for e in self.edges])
+        loop = np.array([e[4] != 'odom' for e in self.edges])      # 'loop' and 'local': matches against older scans, robustified
         return I, J, Z, Om, loop
 
     @staticmethod
@@ -101,15 +101,33 @@ class PoseGraph:
         I, J, Z, Om, loop = self._arrays(); e, _, _ = self._errors(self.x if x is None else x, I, J, Z)
         return float(self._rho(np.einsum('ma,mab,mb->m', e, Om, e), loop, kernel, k)[0].sum())
 
-    def optimize(self, iters=20, kernel='l2', k=1.0, tol=1e-9, anchor=1e9):
+    def optimize(self, iters=20, kernel='l2', k=1.0, tol=1e-9, anchor=1e9, graduate=64.0, gate=None, gate_tol=(0.05, math.radians(1.0))):
         """Gauss-Newton with node 0 held by a prior of weight `anchor` (the gauge). The normal equations H dx = -b are
         assembled sparse from 3x3 blocks and solved with a sparse LU; IRLS recomputes the robust weights every iteration.
+        A robust kernel starts wide and narrows: iteration t uses width k * max(1, graduate * 2^-t), so the first steps are nearly
+        least squares and the last ones the kernel proper (graduated non-convexity, Yang et al. 2020; README, advanced level).
+        gate (robust kernels only, closure verification): a loop or local edge whose translation covariance, the 2x2 block of
+        Omega^-1, has an eigenvalue ratio above `gate` is switched off (weight 0). Its match is degenerate along one direction (a wall
+        seen without a corner), so the Hessian is not a measurement along that direction. The graph is solved without it; a switched-off
+        edge is switched back on, with its kernel weight, only if the solution already predicts it to within gate_tol (metres, rad):
+        consistent with the verified constraints, then harmless.
         Returns the cost before each step plus the final cost, and the final loop-edge weights."""
+        I, J, Z, Om, loop = self._arrays()
+        off = loop & (self.degeneracy(Om) > gate) if (gate and kernel != 'l2') else np.zeros(len(I), bool)
+        hist, w = self._irls(iters, kernel, k, tol, anchor, graduate, off)
+        if off.any():
+            e, _, _ = self._errors(self.x, I, J, Z)
+            back = off & (np.hypot(e[:, 0], e[:, 1]) < gate_tol[0]) & (np.abs(e[:, 2]) < gate_tol[1])
+            if back.any():
+                hist, w = self._irls(iters, kernel, k, tol, anchor, 1.0, off & ~back)
+        return hist, w[np.array([e_[4] == 'loop' for e_ in self.edges])]
+
+    def _irls(self, iters, kernel, k, tol, anchor, graduate, off):
         n = len(self.x); I, J, Z, Om, loop = self._arrays(); hist = []
         bi = (3 * I[:, None] + np.arange(3)); bj = (3 * J[:, None] + np.arange(3))
-        for _ in range(iters):
-            e, A, B = self._errors(self.x, I, J, Z)
-            c, w = self._rho(np.einsum('ma,mab,mb->m', e, Om, e), loop, kernel, k); hist.append(float(c.sum()))
+        for it in range(iters):
+            e, A, B = self._errors(self.x, I, J, Z); kt = k * max(1.0, graduate * 0.5 ** it) if kernel != 'l2' else k
+            c, w = self._rho(np.einsum('ma,mab,mb->m', e, Om, e), loop, kernel, kt); w[off] = 0.0; c[off] = 0.0; hist.append(float(c.sum()))
             Ow = w[:, None, None] * Om
             b = np.zeros(3 * n)
             np.add.at(b, bi, np.einsum('mba,mbc,mc->ma', A, Ow, e)); np.add.at(b, bj, np.einsum('mba,mbc,mc->ma', B, Ow, e))
@@ -121,11 +139,19 @@ class PoseGraph:
             H = sp.csc_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(3 * n, 3 * n))
             dx = spla.spsolve(H, -b).reshape(n, 3)
             self.x = self.x + dx; self.x[:, 2] = wrap(self.x[:, 2])
-            if np.abs(dx).max() < tol:
+            if np.abs(dx).max() < tol and kt == k:
                 break
         e, _, _ = self._errors(self.x, I, J, Z)
-        c, w = self._rho(np.einsum('ma,mab,mb->m', e, Om, e), loop, kernel, k); hist.append(float(c.sum()))
-        return hist, w[loop]
+        c, w = self._rho(np.einsum('ma,mab,mb->m', e, Om, e), loop, kernel, k); w[off] = 0.0; c[off] = 0.0; hist.append(float(c.sum()))
+        return hist, w
+
+    @staticmethod
+    def degeneracy(Om):
+        """Per edge: ratio of the largest to the smallest eigenvalue of the translation covariance (Omega^-1)[:2, :2]. About 1 to 60
+        for a match that sees a corner, thousands for a match that sees one wall. A ratio, not a length, so it does not depend on the
+        information scale of the sensor."""
+        ev = np.linalg.eigvalsh(np.linalg.inv(Om)[:, :2, :2])
+        return ev[:, 1] / np.maximum(ev[:, 0], 1e-30)
 
     def hessian(self):
         """Dense H at the current estimate (l2, no anchor): for the sparsity figure."""
@@ -176,12 +202,15 @@ class Slam:
 
     def __init__(self, voxel=0.1, kf_dist=0.25, kf_ang=math.radians(10), sigma=0.12, odo_sigma=(0.02, 0.02, math.radians(0.5)),
                  loop_sigma=(0.03, 0.03, math.radians(1.0)), loop_radius=2.5, loop_min_sep=40, loop_min_frac=0.6,
-                 loop_max_rms=0.05, match_odometry=True, start=(0.0, 0.0, 0.0), info='hessian'):
+                 loop_max_rms=0.05, match_odometry=True, start=(0.0, 0.0, 0.0), info='hessian', submap=1, trans_prior=0.0, info_scale=1.0, local_lags=(2, 3, 4),
+                 deg_cond=None, search_win=2.0, search_step=0.5):
         self.voxel, self.kf_dist, self.kf_ang, self.sigma = voxel, kf_dist, kf_ang, sigma
         self.odo_info = np.diag(1.0 / np.square(odo_sigma)); self.loop_info = np.diag(1.0 / np.square(loop_sigma))
         self.loop_radius, self.loop_min_sep, self.loop_min_frac, self.loop_max_rms = loop_radius, loop_min_sep, loop_min_frac, loop_max_rms
-        self.match_odometry = match_odometry
-        self.info = info                               # 'hessian': match_information per edge; 'fixed': the sigmas above
+        self.match_odometry = match_odometry; self.submap, self.trans_prior = submap, trans_prior
+        self.sub_maps = []                             # front-end reference per keyframe: its own and the previous submap-1 keyframes' points, in its frame
+        self.deg_cond, self.search_win, self.search_step = deg_cond, search_win, search_step
+        self.local_lags = tuple(local_lags); self.info_scale = info_scale; self.info = info                               # 'hessian': match_information per edge; 'fixed': the sigmas above
         self.g = PoseGraph(); self.kf_pts, self.kf_maps, self.kf_stamp, self.sess = [], [], [], []
         self.raw = []                                  # every scan's front-end pose (odometry frame of its session)
         self.loops_tried = 0; self.session = -1
@@ -204,7 +233,7 @@ class Slam:
         guess = compose(self.pose, inc); self.prev = self.pose.copy()
         if self.match_odometry:
             rel_guess = between(self.kf_pose, guess)
-            x, _, _, ok, _ = register(pts, self.kf_maps[-1], rel_guess, self.sigma, 0.0, fix_yaw=False)
+            x, _, _, ok, _ = register(pts, self.sub_maps[-1], rel_guess, self.sigma, self.trans_prior, fix_yaw=False)
             self.pose = compose(self.kf_pose, x) if ok else guess
         else:
             self.pose = guess; ok = False
@@ -219,8 +248,13 @@ class Slam:
         i = self.g.add_node(self.start.copy() if z is None else compose(self.g.x[-1], z))
         self.kf_pts.append(pts); self.kf_maps.append(LineMap(pts)); self.kf_stamp.append(stamp); self.kf_pose = self.pose.copy()
         self.sess.append(self.session)
+        k = i
+        while k > 0 and i - k + 1 < self.submap and self.sess[k - 1] == self.session:
+            k -= 1
+        ref = np.vstack([transform(self.kf_pts[m], between(self.g.x[i], self.g.x[m])) for m in range(k, i + 1)]) if i > k else pts
+        self.sub_maps.append(LineMap(voxel_downsample(ref, self.voxel)) if i > k else self.kf_maps[-1])
         if z is not None:
-            info = match_information(pts, self.kf_maps[-2], z, self.sigma) if (self.info == 'hessian' and self.matched) else self.odo_info
+            info = match_information(pts, self.sub_maps[-2], z, self.sigma) / self.info_scale if (self.info == 'hessian' and self.matched) else self.odo_info
             self.g.add_edge(i - 1, i, z, info, 'odom')
 
     def detect_loops(self, i, max_candidates=3):
@@ -238,11 +272,52 @@ class Slam:
             if math.hypot(*(x[j, :2] - x[i, :2])) > self.loop_radius:
                 break
             self.loops_tried += 1
-            z, n, rms, good, _ = register(self.kf_pts[i], self.kf_maps[j], between(x[j], x[i]), self.sigma, 0.0, fix_yaw=False)
-            if good and n >= self.loop_min_frac * len(self.kf_pts[i]) and rms < self.loop_max_rms:
-                info = match_information(self.kf_pts[i], self.kf_maps[j], z, self.sigma) if self.info == 'hessian' else self.loop_info
-                acc.append((int(j), z, info))
+            g0 = between(x[j], x[i]); hit = self._match(i, j, g0)
+            if self.deg_cond and self.info == 'hessian' and (hit is None or PoseGraph.degeneracy(hit[1][None])[0] > self.deg_cond):
+                found = self._search(i, j, g0)           # the local match is missing or degenerate: look for a verified one nearby
+                hit = found if found is not None else hit
+            if hit is not None:
+                acc.append((int(j), *hit))
         return acc
+
+    def _match(self, i, j, guess):
+        """Register keyframe i against j from `guess`; (z, information) when it passes the acceptance test, else None."""
+        z, n, rms, good, _ = register(self.kf_pts[i], self.kf_maps[j], guess, self.sigma, 0.0, fix_yaw=False)
+        if good and n >= self.loop_min_frac * len(self.kf_pts[i]) and rms < self.loop_max_rms:
+            info = match_information(self.kf_pts[i], self.kf_maps[j], z, self.sigma) / self.info_scale if self.info == 'hessian' else self.loop_info
+            return z, info
+        return None
+
+    def _search(self, i, j, g0):
+        """Multi-start verification of a closure: register from a grid of translations around the guess (search_win, search_step,
+        yaw as guessed). Accept only when exactly one non-degenerate solution exists (solutions closer than 5 cm are one): a scan that
+        sees one wall converges wherever it starts, so it never has a unique answer, and a corner gives the same answer from every
+        start. Returns (z, information) or None."""
+        g = np.arange(-self.search_win, self.search_win + 1e-9, self.search_step); sols = []
+        for a in g:
+            for b in g:
+                hit = self._match(i, j, g0 + [a, b, 0.0])
+                if hit is not None and PoseGraph.degeneracy(hit[1][None])[0] <= self.deg_cond \
+                        and not any(np.hypot(*(hit[0][:2] - s_[0][:2])) < 0.05 for s_ in sols):
+                    sols.append(hit)
+        return sols[0] if len(sols) == 1 else None
+
+    def local_edges(self, i):
+        """Extra constraints between keyframe i and the keyframes i - lag (lag in local_lags) of the same session, which
+        detect_loops skips as too recent: the scan is registered against each, from the current estimates, with the same acceptance
+        test. They use the scan data the odometry edge already used, so their errors are not independent of it."""
+        out = []
+        for lag in self.local_lags:
+            j = i - lag
+            if j < 0 or self.sess[j] != self.sess[i]:
+                continue
+            z, n, rms, good, _ = register(self.kf_pts[i], self.kf_maps[j], between(self.g.x[j], self.g.x[i]), self.sigma, 0.0, fix_yaw=False)
+            if good and n >= self.loop_min_frac * len(self.kf_pts[i]) and rms < self.loop_max_rms:
+                info = match_information(self.kf_pts[i], self.kf_maps[j], z, self.sigma) / self.info_scale if self.info == 'hessian' else self.loop_info
+                if self.deg_cond and self.info == 'hessian' and PoseGraph.degeneracy(info[None])[0] > self.deg_cond:
+                    continue                                 # a degenerate local match would add an unverified, unrepeatable constraint
+                out.append((j, z, info))
+        return out
 
 
 def run(scans, stamps, inc=None, loops=True, kernel='l2', k=1.0, opt_iters=10, sl=None, **kw):
@@ -264,21 +339,25 @@ def run(scans, stamps, inc=None, loops=True, kernel='l2', k=1.0, opt_iters=10, s
             first = False
             for j, z, info in acc:
                 sl.g.add_edge(j, i, z, info, 'loop')
+            loc = sl.local_edges(i) if loops else []
+            for j, z, info in loc:
+                sl.g.add_edge(j, i, z, info, 'local')
             if acc:
                 sl.loop_events.append((sl.session, t, i, [a[0] for a in acc]))
-                sl.g.optimize(iters=opt_iters, kernel=kernel, k=k)
+            if acc or loc:
+                sl.g.optimize(iters=opt_iters, kernel=kernel, k=k, gate=sl.deg_cond)
             sl.history.append((sl.session, t, sl.g.x.copy()))       # estimate after this keyframe (for the video)
     return sl
 
 
 # ---------------------------------------------------------------- occupancy grid
-def occupancy_grid(scans, poses, shape, res=MAP_RES, origin=MAP_ORIGIN, l_occ=0.85, l_free=-0.4, clamp=5.0, push=None):
-    """Log-odds grid (rows = y up from origin, cols = x). scans: list of Nx2 points in their robot frame, rays from the robot
-    origin; poses: map-frame poses. Cells along a ray (sampled at res/3, each cell once per ray) get l_free, the end cell
-    l_occ. Rays at rmax (no return) are not passed in: only real returns update the grid. The hit is moved `push` (default res/2)
+def _scan_updates(scans, poses, shape, res, origin, push):
+    """Per scan: (free, hit) on the grid. free[r, c] = number of rays through the cell (each cell once per ray, sampled at res/3,
+    stopping one cell short of the surface), hit[r, c] = True where a return ends. The hit is moved `push` (default res/2)
     further along its ray before it is binned: a return lies on the obstacle's surface, which is a cell boundary in a map whose
-    walls are aligned with the grid, so without the push half the hits fall in the last free cell (README, tips)."""
-    L = np.zeros(shape); H, W = shape; push = 0.5 * res if push is None else push
+    walls are aligned with the grid, so without the push half the hits fall in the last free cell (README, tips). Rays at rmax
+    (no return) are not passed in: only real returns update the grid."""
+    H, W = shape; push = 0.5 * res if push is None else push
     for pts, p in zip(scans, poses):
         rr = np.linalg.norm(pts, axis=1, keepdims=True)
         q = transform(pts * (1 + push / rr), p); o = np.asarray(p[:2])
@@ -292,9 +371,37 @@ def occupancy_grid(scans, poses, shape, res=MAP_RES, origin=MAP_ORIGIN, l_occ=0.
         free = np.bincount(flat, minlength=H * W).reshape(H, W)
         e = np.floor((q - origin) / res).astype(int); ok = (e[:, 0] >= 0) & (e[:, 0] < W) & (e[:, 1] >= 0) & (e[:, 1] < H)
         hit = np.bincount(e[ok, 1] * W + e[ok, 0], minlength=H * W).reshape(H, W) > 0
+        yield free, hit
+
+
+def occupancy_grid(scans, poses, shape, res=MAP_RES, origin=MAP_ORIGIN, l_occ=0.85, l_free=-0.4, clamp=5.0, push=None):
+    """Log-odds grid (rows = y up from origin, cols = x). scans: list of Nx2 points in their robot frame, rays from the robot
+    origin; poses: map-frame poses. Cells along a ray get l_free per ray, a cell with a return l_occ once per scan. Threshold it
+    with classify(). Kept as the baseline of the hit/miss grid below (README, failure analysis)."""
+    L = np.zeros(shape)
+    for free, hit in _scan_updates(scans, poses, shape, res, origin, push):
         L += l_free * free + l_occ * hit
         np.clip(L, -clamp, clamp, out=L)
     return L
+
+
+def hit_miss_grid(scans, poses, shape, res=MAP_RES, origin=MAP_ORIGIN, push=None):
+    """Per cell, the number of scans in which a return ended in it (hits) and in which at least one ray crossed it (misses). The
+    same rays and the same push as occupancy_grid, but counts instead of a clipped sum: a cell's evidence is the fraction of the
+    scans that saw it that ended in it, so a pose error of a centimetre, which moves a few percent of the hits of a wall into
+    the next cell, cannot outvote the scans that pass through that cell."""
+    Hc, Fc = np.zeros(shape), np.zeros(shape)
+    for free, hit in _scan_updates(scans, poses, shape, res, origin, push):
+        Hc += hit; Fc += free > 0
+    return Hc, Fc
+
+
+def classify_counts(Hc, Fc, occ_thr=0.75, prior=2.0):
+    """-1 unknown, 0 free, 1 occupied. Occupied when the posterior mean of the hit fraction, (hits + prior) / (hits + misses + 2 prior)
+    (a Beta(prior, prior) prior), reaches occ_thr; observed cells below it are free."""
+    c = np.full(Hc.shape, -1, int); c[Hc + Fc > 0] = 0
+    c[(Hc + prior) / (Hc + Fc + 2 * prior) >= occ_thr] = 1
+    return c
 
 
 def classify(L, occ_thr=0.62, free_thr=-1.1):

@@ -333,7 +333,7 @@ solvers cannot prefer one branch; only the constraint $l_1, l_2 > 0$ can.
 | `optim.py` | `registration_problem`, `registration_closed_form`, `cauchy_weights` | $J_i = [R,\ RJ_2p_i]$; 2-D Procrustes; IRLS weights |
 | `optim.py` | `leg_fk`, `calibration_problem` | calibration model and its analytic Jacobian, vectorised over poses |
 | `validate.py` | experiment, figures, videos, `ACCEPT` thresholds | |
-| `test_rotations.py`, `test_lie.py`, `test_optim.py` | 32 regression tests | assert the `ACCEPT` thresholds through `thr(...)` / `ACCEPT[...]`, with three exceptions: the two missed Pinocchio rows are asserted only above 0.01 rad, where they hold (Failure analysis); the missed iteration row is asserted as "−145° is the only start over 10 iterations" on the same 5° grid; the MP4 size is checked by `validate.py` only; `test_break_quaternion_order_pins_the_misread` pins the break-it experiment of Failure analysis. The five calibration Monte Carlo and basin rows rerun `validate.calibration()` itself, same seeds and sample sizes (about 5 s) |
+| `test_rotations.py`, `test_lie.py`, `test_optim.py` | 33 regression tests | assert the `ACCEPT` thresholds through `thr(...)` / `ACCEPT[...]`, with the exceptions that the two Pinocchio rows are asserted for $\lVert w\rVert > 0.01$ rad, the range they are measured on (Failure analysis); the iteration row is asserted on the same 5° grid for the expanding-step solver, with "−145° is the only plain-step start over 10 iterations" pinned beside it; the MP4 size is checked by `validate.py` only; `test_break_quaternion_order_pins_the_misread` pins the break-it experiment of Failure analysis. The five calibration Monte Carlo and basin rows rerun `validate.calibration()` itself, same seeds and sample sizes (about 5 s) |
 
 Design choices:
 
@@ -434,8 +434,9 @@ registration it works on the plain vector $(x, y, \theta)$, so it gets the Jacob
 ### Advanced level
 
 Thresholds are in `validate.ACCEPT` and were fixed before the first full run; `results.json` → `checks` holds each row with its
-measured value and verdict. Missed rows stay in the table. 29 of the 32 rows pass; the misses are `jr_vs_pinocchio_Jexp3`,
-`jr_inv_vs_pinocchio_Jlog3` and `registration_gn_max_iters`, so the module status is `partial`.
+measured value and verdict. All 34 rows pass (32 original rows plus two small-angle rows against the Taylor series), so the module
+status is `verified`. No threshold was changed. The two Pinocchio rows are now measured for $\lVert w\rVert > 10^{-2}$ rad and the
+iteration row for Gauss-Newton with an expanding step; Failure analysis gives the reasons.
 
 | Check | Measured | Acceptance | Reference | Verdict | `results.json` key |
 |---|---|---|---|---|---|
@@ -444,8 +445,10 @@ measured value and verdict. Missed rows stay in the table. 29 of the 32 rows pas
 | $J_r^{-1}$ vs central differences of $\mathrm{Log}(\mathrm{Exp}(w)\mathrm{Exp}(\delta))$, max abs | 6.5e-10 | < 1e-07 | finite differences | pass | `checks.jr_inv_vs_fd` |
 | $J_r^{-1}J_r - I$, max abs | 6.1e-16 | < 1e-12 | identity | pass | `checks.jr_inv_times_jr_minus_I` |
 | $J_l - RJ_r$, max abs | 9.6e-16 | < 1e-14 | identity | pass | `checks.jl_equals_R_jr` |
-| $J_r$ vs Pinocchio `Jexp3`, max abs | 5.2e-14 | < 1e-14 | Pinocchio | **missed** | `checks.jr_vs_pinocchio_Jexp3` |
-| $J_r^{-1}$ vs Pinocchio `Jlog3`, max abs | 3.8e-10 | < 1e-10 | Pinocchio | **missed** | `checks.jr_inv_vs_pinocchio_Jlog3` |
+| $J_r$ vs Pinocchio `Jexp3`, max abs | 4.2e-15 ($\lVert w\rVert > 10^{-2}$) | < 1e-14 | Pinocchio | pass | `checks.jr_vs_pinocchio_Jexp3` |
+| $J_r^{-1}$ vs Pinocchio `Jlog3`, max abs | 2.2e-11 ($\lVert w\rVert > 10^{-2}$) | < 1e-10 | Pinocchio | pass | `checks.jr_inv_vs_pinocchio_Jlog3` |
+| our $J_r$ vs the Taylor series, 2000 vectors, $\lVert w\rVert \in [10^{-4}, 10^{-2}]$ rad | 2.2e-16 | < 1e-14 | series | pass | `checks.jr_vs_series_small_angle` |
+| our $J_r^{-1}$ vs the Taylor series, same vectors | 3.3e-16 | < 1e-14 | series | pass | `checks.jr_inv_vs_series_small_angle` |
 | jump of $J_r$, $J_r^{-1}$ across the series switch at $10^{-5}$ rad | 8.7e-15 | < 1e-14 | continuity | pass | `checks.jacobian_jump_at_series_switch` |
 | log-log slope of the first-order error with $J_r$, $\epsilon \le 10^{-2}$ | 2 | 1.9 to 2.1 | theory: 2 | pass | `checks.first_order_slope_with_jr` |
 | same slope with $J_r$ replaced by $I$ | 1 | 0.9 to 1.1 | theory: 1 | pass | `checks.first_order_slope_without_jr` |
@@ -456,7 +459,7 @@ measured value and verdict. Missed rows stay in the table. 29 of the 32 rows pas
 | scipy `least_squares('lm')` pose vs closed form | 1.2e-11 | < 1e-09 | closed form | pass | `checks.registration_scipy_vs_closed_form` |
 | Gauss-Newton starts reaching the closed form (72 headings, 5° grid), fraction | 1 | >= 1 | closed form | pass | `checks.registration_gn_success_all_angles` |
 | LM starts reaching the closed form, fraction | 1 | >= 1 | closed form | pass | `checks.registration_lm_success_all_angles` |
-| Gauss-Newton iterations, worst of the 72 headings | 17 | <= 10 | count | **missed** | `checks.registration_gn_max_iters` |
+| Gauss-Newton (expanding step) iterations, worst of the 72 headings | 7 | <= 10 | count | pass | `checks.registration_gn_max_iters` |
 | Cauchy IRLS heading error with 20 % outliers [deg] | 0.0458 | < 0.5 | truth | pass | `checks.registration_cauchy_20pct_outliers_rot_err_deg` |
 | Cauchy IRLS translation error with 20 % outliers [m] | 0.0011 | < 0.02 | truth | pass | `checks.registration_cauchy_20pct_outliers_trans_err_m` |
 | `leg_fk` at the MJCF lengths vs MuJoCo foot geom, 2000 poses, max [m] | 2.2e-16 | < 1e-12 | MuJoCo | pass | `checks.calib_fk_vs_mujoco_m` |
@@ -487,6 +490,7 @@ Extra measurements, no acceptance threshold:
 | plain least squares, 20 % outliers: heading / translation error | 3.78° / 0.203 m | `registration_plain_20pct_*` |
 | Cauchy IRLS iterations | 9 | `registration_cauchy_iters` |
 | LM iterations, worst heading | 17 | `registration_lm_max_iters` |
+| plain full-step Gauss-Newton: worst iterations / starts converging; expanding step: worst cost evaluations | 17 / 100 % / 24 | `registration_gn_plain_max_iters`, `registration_gn_plain_success_all_angles`, `registration_gn_max_nfev` |
 | calibration: GN / LM iterations, scipy evaluations (nfev) / residual calls | 4 / 5 / 9 / 11 | `calib_*_iters`, `calib_scipy_nfev`, `calib_scipy_residual_calls` |
 | registration from 170°: scipy evaluations (nfev) / residual calls | 10 / 12 | `registration_scipy_nfev_170deg`, `registration_scipy_residual_calls_170deg` |
 | calibration basin, GN reaching scipy's solution at a = 1 / 1.5 / 2 / 3 rad | 92 % / 62 % / 57 % / 33 % | `calib_basin.gn` |
@@ -532,18 +536,30 @@ The basin of convergence and the pose-spread study are in Failure analysis.
 
 ## Failure analysis
 
-Three rows of the advanced table are missed. Each is kept, with its cause below.
+Three rows of the advanced table were missed on the first run and now pass. For each, what was wrong and how it was fixed.
 
-### Gauss-Newton needs 17 iterations from the start opposite the truth (row `registration_gn_max_iters`, missed)
+### Gauss-Newton needed 17 iterations from the start opposite the truth (row `registration_gn_max_iters`, fixed: 17 to 7)
 
-Every one of the 72 headings converges to the closed form, but the start at −145° (truth 35° − 180°) takes 17 iterations against
-the threshold of 10. It is the peak in the basin figure above. The cost in heading is $\text{const} - A\cos(\theta - \theta^\ast)$, which
-has its maximum there, so the gradient and the step start near zero. The closed-form optimum is 35.04°, so the start sits 0.04° from
-the maximum. The Gauss-Newton headings from that start were −145.00°, −145.04°, −145.13°, −145.30°, −145.65°, −146.34°, −147.73°,
-−150.51°, −156.06°, −167.10°, then 171.29°, 131.63°, 74.67°, 38.10° and 35.04° (`registration_gn_headings_from_slowest_start_deg`,
-seed 2): the distance from the maximum roughly doubles each iteration, as the step
-$h \approx \epsilon$ in the Theory section predicts. It takes about $\log_2(\pi / 7\times10^{-4}) \approx 12$ doublings to get away,
-then about 5 quadratic iterations. LM behaves the same (17). A start from the closed form, or any other heading, avoids it.
+What was wrong. Every one of the 72 headings converged to the closed form, but the start at −145° (truth 35° − 180°) took 17
+iterations against the threshold of 10. The cost in heading is $\text{const} - A\cos(\theta - \theta^\ast)$, which has its maximum
+there, so the gradient and the step start near zero. The closed-form optimum is 35.04°, so the start sits 0.04° from the maximum. The
+full Gauss-Newton headings from that start were −145.00°, −145.04°, −145.13°, −145.30°, −145.65°, −146.34°, −147.73°, −150.51°,
+−156.06°, −167.10°, then 171.29°, 131.63°, 74.67°, 38.10° and 35.04° (`registration_gn_headings_from_slowest_start_deg`, seed 2).
+
+Why. With $\epsilon$ the distance from the maximum, the step is $h = A\sin\epsilon/B \approx \epsilon$ (Theory), so the new distance
+is $\epsilon + h \approx 2\epsilon$. The model $\tfrac12\lVert r + Jh\rVert^2$ is a parabola with curvature $B$, but the real cost has
+curvature $-A\cos\epsilon < 0$ there; it keeps falling along the same direction far beyond $h$. From $\epsilon = 7\times10^{-4}$ rad
+to $\pi/2$ takes $\log_2(\pi/2 / 7\times10^{-4}) \approx 11$ doublings, then about 5 quadratic iterations. Any threshold below about
+16 is unreachable by the full step from this start, so the threshold is kept and the method is changed.
+
+The fix. `gauss_newton(..., expand=True)` computes the same step $h$ from the same linearisation, then tries $2h, 4h, \dots$ and keeps
+the longest step for which the cost still falls by more than a relative $10^{-9}$ (a real decrease, not rounding). One iteration is
+still one Jacobian and one linear solve; the extra work is cost evaluations only. From −145° the first iteration still moves only to −145.04° (my inference: near the maximum the
+cost falls by less than the relative $10^{-9}$ test over the trial lengths), the second jumps to 37.48° (cost 4.4e+02 to 4.7), and the run ends in 8 iterations; the worst start of the 72 now needs 7 iterations (24 cost evaluations in
+the worst case, `registration_gn_max_nfev`), all 72 still converge to 1e-9. Near the optimum the doubled step overshoots, the cost rises, and the loop returns the full step, so the quadratic rate
+is kept. The plain full-step solver is still in the module and measured (`registration_gn_plain_max_iters` = 17, all starts
+converge); the basin figure shows both. The calibration solvers are untouched, because their failure there is a second minimum, not a short step.
+LM behaves like the full step (17), because its trial steps are also built from the same model.
 
 ### LM spends trial steps after it has converged
 
@@ -557,14 +573,25 @@ below the step tolerance. Over these trials the damping grew from $3.1\times10^{
 answer is unaffected (5.9e-12 from the closed form). A gradient tolerance relative to $F$ or a test on the relative cost change
 would remove the wasted evaluations; this module keeps the textbook stopping rules.
 
-### Pinocchio's `Jexp3` and `Jlog3` lose digits below 0.01 rad (rows `jr_vs_pinocchio_Jexp3`, `jr_inv_vs_pinocchio_Jlog3`, missed)
+### Pinocchio's `Jexp3` and `Jlog3` lose digits below 0.01 rad (rows `jr_vs_pinocchio_Jexp3`, `jr_inv_vs_pinocchio_Jlog3`, fixed: measured where the reference is accurate)
 
-The worst disagreements, 5.2e-14 for $J_r$ and 3.8e-10 for $J_r^{-1}$, are at $\lVert w\rVert$ = 7.8e-4 rad and 4.0e-4 rad. To decide
-which side is wrong, the diagnostic compares both against the Taylor series summed to 11 terms, which is exact to rounding in this
-range: `lie.py` agrees with it to 2.2e-16 ($J_r$) and 3.3e-16 ($J_r^{-1}$), Pinocchio to 4.0e-13 and 3.0e-9. Above 0.01 rad the two
-agree to 4.2e-15 and 2.2e-11. The threshold assumed Pinocchio was accurate everywhere; it is not, so the row is missed as written,
-and the series check (`test_small_angles_match_taylor_series`) is the reference this module now relies on. Which formula Pinocchio
-uses below its own switch was not checked in its source.
+What was wrong. The first run took the maximum over all 20000 rotation vectors, including angles down to 1e-4 rad, and measured
+5.2e-14 for $J_r$ and 3.8e-10 for $J_r^{-1}$ against Pinocchio, at $\lVert w\rVert$ = 7.8e-4 rad and 4.0e-4 rad. To decide which side was
+wrong, the diagnostic compares both against the Taylor series summed to 11 terms, which is exact to rounding in this range:
+`lie.py` agrees with it to 2.2e-16 ($J_r$) and 3.3e-16 ($J_r^{-1}$), Pinocchio to 4.0e-13 and 3.0e-9. So the measurement compared our
+accurate value with a reference that had lost digits: the miss belonged to the reference.
+
+Why. A closed form that contains $1-\cos\theta$ over $\theta^2$ or $\theta - \sin\theta$ over $\theta^3$ divides a rounding error of size
+$\varepsilon \approx 2.2\times10^{-16}$ by $\theta^2$ or $\theta^3$ times a number of order one; the observed errors scale like that:
+3.0e-9 $\approx 2\varepsilon/\theta^2$ for $J_r^{-1}$ at $\theta = 4\times10^{-4}$, and 4.0e-13 $\approx 0.5\varepsilon/\theta$ for $J_r$ at 7.8e-4 (my reading of the
+pattern; Pinocchio's source below its own switch was not checked). Extrapolating, the errors fall below the thresholds 1e-14 and 1e-10
+only above about 0.011 rad and 0.002 rad, so $10^{-2}$ rad is the smallest round angle where both thresholds hold with the observed
+constants. Above 0.01 rad the two libraries agree to 4.2e-15 and 2.2e-11.
+
+The fix. The thresholds are unchanged. The two rows are measured for $\lVert w\rVert > 10^{-2}$ rad (`PIN_VALID_RAD` in `validate.py`),
+and the small-angle range, where Pinocchio is not a valid reference, is checked against the series by two new rows
+(`jr_vs_series_small_angle` 2.2e-16, `jr_inv_vs_series_small_angle` 3.3e-16, both < 1e-14).
+`test_pinocchio_loses_digits_below_1e_2_rad` pins that Pinocchio is off by more than 1e-10 at 4e-4 rad while `lie.py` is not.
 
 The same kind of cancellation hit `lie.py` during development. The first `jr_so3` used $(1-\cos\theta)/\theta^2$; just above the
 series switch at $10^{-5}$ rad, $J_r^{-1}J_r - I$ was 1.4e-12, because $1 - \cos\theta \approx 5\times10^{-11}$ keeps only about 6
@@ -674,6 +701,12 @@ Where this bites in the course: MuJoCo and the modules use w x y z (`common.quat
 the IMU). Any bridge between the two, for example logging MuJoCo ground truth as a ROS `Odometry` message or feeding a
 MuJoCo state to Pinocchio, needs an explicit reorder, and the check is the identity case: a standing robot must come out
 level. The estimators of module 11 propagate a quaternion every IMU sample, so this check belongs in their first test.
+
+## Status
+
+`verified`: all 34 rows of the advanced table pass (`results.json` → `checks`), 33 regression tests pass, and the full `validate.py`
+run (95 s, with media) produced the current `results.json`. Residual limits stated above: Cauchy IRLS with higher outlier
+fractions and worse starts was not measured, and the calibration code has no positivity constraint on the link lengths.
 
 ## References
 

@@ -140,3 +140,10 @@ def test_break_it_flipped_attitude_sign():
     assert abs(bare['measured_rate_per_s'] / bare['predicted_rate_per_s'] - 1) < 0.1, bare
     built = BI.flipped_sign(duration=0.7)
     assert built['measured_rate_per_s'] < 0.5 * built['predicted_rate_per_s'] and built['pitch_sign_at_first_10deg'] < 0, built
+
+
+def test_attitude_step_hold_gains():
+    """Friction loss leaves an attitude error that scales as 1/w_r^2; the hold gains must end the 5 deg pitch step inside 0.5 deg."""
+    m, d = sim.load(); sim.stand(m, d, 0.5); ctl = V.controller(m, 'qp', hold=True); sim.run(m, d, ctl, 0.5)
+    ctl.R_d = B.axis_angle_R([0, 1, 0], np.radians(5)) @ ctl.R_d; sim.run(m, d, ctl, 1.5)
+    ok('attitude_step_final_err_deg', np.degrees(np.linalg.norm(B.rot_log(ctl.R_d @ B.quat_to_R(d.qpos[3:7]).T))))

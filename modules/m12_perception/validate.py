@@ -2,7 +2,7 @@
 """Experiment for module 12, all three levels.
   fundamental: the terrain course against mj_ray; own slab ray casting against mj_multiRay on every depth pixel of every scan; the
       camera frame chain against MuJoCo's site pose; pinhole round trip; noise-free points on the true surface; depth noise model.
-  intermediate: elevation map fused over 51 scans along the course with per-cell variance; sequential Kalman against batch
+  intermediate: elevation map fused over 56 scans along the course with per-cell variance; sequential Kalman against batch
       information form; error, NEES and 2-sigma coverage against the true height on cells of constant true height; coverage.
   advanced: per-scan base pose errors with and without their Jacobian in the variance, and with point-wise fusion; slope,
       roughness, step height and traversability against the same quantities on the true height grid; semantic labels against the
@@ -26,7 +26,9 @@ from kinematics import Leg  # noqa: E402  (module 04)
 
 FIG, MEDIA = HERE / 'figures', HERE / 'media'
 SEED_TERRAIN, SEED_DEPTH, SEED_POSE = 0, 1, 2
-PATH_X = np.round(np.arange(0.0, 5.0 + 1e-9, 0.1), 10)       # base x of the 51 scan poses, y = 0, yaw = 0
+XS = np.round(np.arange(-0.5, 5.0 + 1e-9, 0.2), 10)           # base x along one pass: starts 0.5 m before the course (the camera sees 0.13 m ahead of itself at best)
+Y_PASS = 0.5                                                  # lateral offset of the two passes, m: the 86 deg field of view then reaches |y| = 1 about 0.5 m ahead
+PATH = [(x, -Y_PASS) for x in XS] + [(x, Y_PASS) for x in XS[::-1]]   # (x, y) of the 56 scan poses, yaw = 0: out along y = -0.5, back along y = +0.5
 SIGMA_POSE = np.diag([0.01, np.radians(0.5), np.radians(0.5)]) ** 2   # per-scan base error (z m, roll rad, pitch rad), advanced
 WIN = 7                                                       # feature window, cells (0.35 m)
 DT_SCAN, FPS = 0.3, 20                                        # video: one scan every 0.3 s of video time
@@ -68,15 +70,15 @@ def setup():
     return boxes, cam, m, d, mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, 'depth_cam')
 
 
-def pose_on_terrain(m, boxes, legs, nominal, x):
+def pose_on_terrain(m, boxes, legs, nominal, x, y=0.0):
     """qpos for the base at (x, 0): feet at their nominal x y on the true surface, pitch from front and rear foot heights, joints
     from module 04's closed-form IK (solution nearest the stand pose). The robot is posed kinematically, not walked."""
-    xy = np.array([x, 0.0]) + nominal[:, :2]
+    xy = np.array([x, y]) + nominal[:, :2]
     hz = P.true_height(boxes, xy) + sim.FOOT_RADIUS
     dx = nominal[:2, 0].mean() - nominal[2:, 0].mean()
     pitch = -np.arctan((hz[:2].mean() - hz[2:].mean()) / dx)
     R = P.rot_y(pitch)
-    t = np.array([x, 0.0, hz.mean() - nominal[:, 2].mean()])
+    t = np.array([x, y, hz.mean() - nominal[:, 2].mean()])
     q = sim.Q_STAND.copy()
     for i, L in enumerate(legs):
         sols = L.ik_closed_form(R.T @ (np.r_[xy[i], hz[i]] - t))
@@ -91,12 +93,12 @@ def collect_scans(boxes, cam, m, d, site):
     nominal = np.array([L.fk(sim.Q_STAND[:3]) for L in legs])
     rng = np.random.default_rng(SEED_DEPTH)
     S = []
-    for x in PATH_X:
-        d.qpos[:] = pose_on_terrain(m, boxes, legs, nominal, x); mujoco.mj_forward(m, d)
+    for x, y in PATH:
+        d.qpos[:] = pose_on_terrain(m, boxes, legs, nominal, x, y); mujoco.mj_forward(m, d)
         z0, gid, dist, u, nrm = P.scan(m, d, cam, site)
         t_s, w_s, n_s = P.raycast(boxes, d.site_xpos[site], u)               # own slab method on the same rays
         t_wb, _, R_wb = sim.base_pose(d)
-        S.append(dict(x=x, qpos=d.qpos.copy(), z0=z0, z=P.add_noise(z0, cam, rng), dist=dist, nrm=nrm, u=u, t_slab=t_s,
+        S.append(dict(x=x, y=y, qpos=d.qpos.copy(), z0=z0, z=P.add_noise(z0, cam, rng), dist=dist, nrm=nrm, u=u, t_slab=t_s,
                       n_slab=n_s, R=R_wb, t=t_wb, site_R=d.site_xmat[site].reshape(3, 3).copy(), site_p=d.site_xpos[site].copy()))
     return S
 
@@ -135,11 +137,11 @@ def fundamental(boxes, cam, m, d, S, M):
     nz = np.concatenate(nz)
     r['depth_noise_norm_sd'] = float(nz.std()); r['depth_noise_norm_sd_err'] = float(abs(nz.std() - 1))
     r['valid_pixels_per_scan_mean'] = float(np.mean([np.isfinite(s['z']).sum() for s in S]))
-    xy0 = P.measure(S[0]['z'], cam, S[0]['R'], S[0]['t'])[0]                 # first scan, base x = 0
+    xy0 = P.measure(S[0]['z'], cam, S[0]['R'], S[0]['t'])[0]                 # first scan, base x = -0.5
     r['first_scan_camera_x_m'] = float(P.cam_pose(cam, S[0]['R'], S[0]['t'])[1][0])
     r['first_scan_nearest_point_x_m'] = float(xy0[:, 0].min())
     lid = P.Lidar(); ls = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, 'lidar'); mis, dmax, nv, nt = 0, 0.0, 0, 0
-    for s in S[::5]:                                                         # LiDAR sweep at every 5th pose (11 poses)
+    for s in S[::5]:                                                         # LiDAR sweep at every 5th pose (12 poses)
         d.qpos[:] = s['qpos']; mujoco.mj_forward(m, d)
         rl, u = P.lidar_scan(m, d, lid, ls)
         t = P.raycast(boxes, d.site_xpos[ls], u)[0]
@@ -168,7 +170,7 @@ def cell_classes(boxes, M, n=8):
     return Hc, const.reshape(X.shape), planar.reshape(X.shape), (~const & ~planar).reshape(X.shape)
 
 
-def build_map(cam, S, Sigma=None, pose_err=None, pointwise=False, snapshots=False, gate=P.GATE):
+def build_map(cam, S, Sigma=None, pose_err=None, pointwise=False, snapshots=False, gate=P.GATE, link_gate=P.LINK_GATE):
     """Fuse all scans. Sigma: pose covariance the mapper assumes (None = 0); pose_err: (n, 3) actual (dz, dth_x, dth_y) per scan."""
     M = P.ElevationMap(); Z = np.zeros((3, 3)) if Sigma is None else Sigma
     log, snaps = [], []
@@ -179,6 +181,8 @@ def build_map(cam, S, Sigma=None, pose_err=None, pointwise=False, snapshots=Fals
             R = axis_angle_R([e[1], e[2], 0.0], np.hypot(e[1], e[2])) @ R if np.hypot(e[1], e[2]) > 0 else R
             t = t + np.array([0, 0, e[0]])
         xy, h, vs, J = P.measure(s['z'], cam, R, t)
+        if link_gate is not None:                                           # drop points on steep image links (risers, depth jumps)
+            up = P.upward(s['z'], cam, R, t, link_gate); xy, h, vs, J = xy[up], h[up], vs[up], J[up]
         if pointwise:
             c, ok = M.cells(xy)
             M.fuse_information(c[ok], h[ok], vs[ok] + np.einsum('ni,ij,nj->n', J[ok], Z, J[ok]))
@@ -403,8 +407,8 @@ def fig_diagram(cam):
 
 def fig_course(M, Hc, X, Y):
     fig, (a, b) = plt.subplots(2, 1, figsize=(10, 5.4), gridspec_kw=dict(height_ratios=[1.3, 1]))
-    im = topview(a, Hc, 'True height of the course and the 51 scan positions', cmap='Greys', vmin=-0.05, vmax=0.45)
-    a.plot(PATH_X, np.zeros_like(PATH_X), '.', color=fs.C['plan'], ms=3, label='base position at each scan')
+    im = topview(a, Hc, 'True height of the course and the 56 scan positions', cmap='Greys', vmin=-0.05, vmax=0.45)
+    a.plot(*np.array(PATH).T, '.', color=fs.C['plan'], ms=3, label='base position at each scan')
     fig.colorbar(im, ax=a, label='height [m]', shrink=0.8); a.legend(loc='upper right')
     j = M.ny // 2
     L = P.region_label(X[:, j], Y[:, j])
@@ -418,16 +422,16 @@ def fig_course(M, Hc, X, Y):
     fs.save(fig, FIG / 'course')
 
 
-def fig_scan(cam, S, boxes, nz, k=18):
+def fig_scan(cam, S, boxes, nz, k=9):
     s = S[k]
     fig, (a, b, c) = plt.subplots(1, 3, figsize=(11, 3.4), gridspec_kw=dict(width_ratios=[1, 1.6, 1]))
     im = a.imshow(s['z'], cmap='viridis'); a.grid(False)
     a.set(title=f'Depth image (x = {s["x"]:.1f} m)', xlabel='u [px]', ylabel='v [px]'); fig.colorbar(im, ax=a, label='z [m]', shrink=0.6)
     xy, h, vs, _ = P.measure(s['z'], cam, s['R'], s['t'])
     xs = np.linspace(s['x'], s['x'] + 3.2, 600)
-    b.plot(xs, P.true_height(boxes, np.c_[xs, np.zeros_like(xs)]), color=fs.C['gt'], lw=1.2, label='true height at y = 0')
-    sel = np.abs(xy[:, 1]) < 0.3
-    sc = b.scatter(xy[sel, 0], h[sel], c=np.sqrt(vs[sel]) * 1000, s=4, cmap='viridis', label='points, |y| < 0.3 m')
+    b.plot(xs, P.true_height(boxes, np.c_[xs, np.full_like(xs, s['y'])]), color=fs.C['gt'], lw=1.2, label=f'true height at y = {s["y"]:.1f} m')
+    sel = np.abs(xy[:, 1] - s['y']) < 0.3
+    sc = b.scatter(xy[sel, 0], h[sel], c=np.sqrt(vs[sel]) * 1000, s=4, cmap='viridis', label=f'points, |y - {s["y"]:.1f}| < 0.3 m')
     fig.colorbar(sc, ax=b, label=r'$\sigma_h$ [mm]', shrink=0.8)
     b.set(xlabel='x [m]', ylabel='height [m]', title='Point cloud, side view'); b.legend(loc='upper left')
     c.hist(nz, bins=80, density=True, color=fs.C['est'], alpha=0.7, label='all scans')
@@ -438,7 +442,7 @@ def fig_scan(cam, S, boxes, nz, k=18):
 
 def fig_map(M, Hc, masks):
     fig, ax = plt.subplots(3, 1, figsize=(10, 8))
-    im = topview(ax[0], M.h, 'Fused elevation map h (51 scans, true poses)', cmap='Greys', vmin=-0.05, vmax=0.45)
+    im = topview(ax[0], M.h, 'Fused elevation map h (56 scans, true poses)', cmap='Greys', vmin=-0.05, vmax=0.45)
     fig.colorbar(im, ax=ax[0], label='m', shrink=0.8)
     im = topview(ax[1], np.log10(np.sqrt(M.var)) + 3, r'Cell standard deviation $\log_{10}(\sigma / \mathrm{mm})$', cmap='viridis')
     fig.colorbar(im, ax=ax[1], shrink=0.8)
@@ -505,8 +509,8 @@ def fig_semantic(A):
     fs.save(fig, FIG / 'semantic')
 
 
-def fig_failure(cam, S, M, Mn, Hc, masks, boxes):
-    """Left: one cell row across the stairs, every point and both maps. Right: slope cells, error against the predicted 2 sigma."""
+def fig_failure(cam, S, M, Mn, Mt, Hc, masks, boxes):
+    """Left: one cell row across the stairs, every point and the three maps. Right: slope cells, error against the predicted 2 sigma."""
     fig, ax = plt.subplots(1, 2, figsize=(11, 3.8), gridspec_kw=dict(width_ratios=[1.5, 1]))
     X, Y = M.centres(); j = M.ny // 2; x0, x1 = 2.55, 3.75
     xs = np.linspace(x0, x1, 800); a = ax[0]
@@ -520,7 +524,8 @@ def fig_failure(cam, S, M, Mn, Hc, masks, boxes):
     a.plot(pts[:, 0], pts[:, 1], '.', color=fs.C['muted'], ms=1.5, alpha=0.35, label='points, all scans')
     sel = (X[:, j] > x0) & (X[:, j] < x1)
     a.plot(X[sel, j], Mn.h[sel, j], 'o', ms=4, mfc='none', color=fs.C['est2'], label='map, every point averaged')
-    a.plot(X[sel, j], M.h[sel, j], 's', ms=3, color=fs.C['est'], label='map, top-surface gate')
+    a.plot(X[sel, j], Mt.h[sel, j], 'D', ms=3.5, mfc='none', color=fs.C['muted'], label='map, top-surface gate only')
+    a.plot(X[sel, j], M.h[sel, j], 's', ms=3, color=fs.C['est'], label='map, link gate + top-surface gate')
     a.set(xlabel='x [m]', ylabel='height [m]', title=f'Stair edges, cell row y = {Y[0, j]:.3f} m', xlim=(x0, x1))
     a.legend(loc='upper left', fontsize=7.5)
     b = ax[1]; pl = np.isfinite(M.var) & masks[1]
@@ -551,7 +556,12 @@ def main(media=True):
     rp, _ = advanced(maps['aware'], Hc, X, Y)
     res.update({f'posenoise_{k}': rp[k] for k in ('trav_slope_rmse_deg', 'trav_rough_rmse_m', 'trav_step_rmse_m', 'trav_t_rmse',
                                                   'label_acc_interior')})
-    Mn = build_map(cam, S, gate=None)[0]                                     # first design: every point averaged
+    Mt = build_map(cam, S, link_gate=None)[0]                                # top-surface gate only (the map before the link gate)
+    rt, _ = advanced(Mt, Hc, X, Y)
+    res.update({f'topgate_only_{k}': rt[k] for k in ('trav_t_rmse', 'trav_step_rmse_m', 'trav_rough_rmse_m', 'label_acc_interior',
+                                                     'label_recall_interior', 'label_recall_min_interior')})
+    res['topgate_only_rmse_edge_m'] = stats(Mt, Hc, masks[2])['rmse']
+    Mn = build_map(cam, S, gate=None, link_gate=None)[0]                     # first design: every point averaged
     rn, An = advanced(Mn, Hc, X, Y); sn = stats(Mn, Hc, masks[0])
     res.update({f'nogate_{k}': rn[k] for k in ('trav_rough_rmse_m', 'trav_step_rmse_m', 'trav_t_rmse', 'label_acc_interior',
                                                'label_recall_interior', 'label_recall_min_interior')})
@@ -561,6 +571,9 @@ def main(media=True):
     for pre, Mx in (('', M), ('nogate_', Mn)):
         res[f'{pre}stairs_row_upper_cell_h_m'] = [float(Mx.h[i, j]) for i in ie]          # cell centre x = edge + 0.025 m
         res[f'{pre}stairs_row_lower_cell_h_m'] = [float(Mx.h[i - 1, j]) for i in ie]      # cell centre x = edge - 0.025 m
+    eb = np.isfinite(M.var) & (np.abs(M.h - Hc) > 0.05)                      # cells that are confidently wrong by more than 5 cm
+    res['cells_err_gt_5cm'] = int(eb.sum()); res['cells_err_gt_5cm_median_sigma_mm'] = float(np.median(np.sqrt(M.var[eb])) * 1000) if eb.any() else 0.0
+    res['cells_err_gt_5cm_nees_min'] = float(np.min((M.h - Hc)[eb] ** 2 / M.var[eb])) if eb.any() else 0.0
     res['media_mp4_under_6MB'] = float('nan')
     if media:
         path, rec = video(m, d, S, snaps, M)
@@ -568,7 +581,7 @@ def main(media=True):
             res['media_bytes'] = path.stat().st_size; res['media_mp4_under_6MB'] = float(path.stat().st_size < 6e6)
         rec.__exit__()
         fig_diagram(cam); fig_course(M, Hc, X, Y); fig_scan(cam, S, boxes, nz); fig_map(M, Hc, masks)
-        fig_consistency(M, Hc, masks, res, maps); fig_trav(A, X); fig_semantic(A); fig_failure(cam, S, M, Mn, Hc, masks, boxes)
+        fig_consistency(M, Hc, masks, res, maps); fig_trav(A, X); fig_semantic(A); fig_failure(cam, S, M, Mn, Mt, Hc, masks, boxes)
     res['wall_time_s'] = time.time() - t0
     res['checks'] = {k: check(k, res[k]) for k in ACCEPT if k in res and not (isinstance(res[k], float) and np.isnan(res[k]))}
     res['passed'] = int(sum(res['checks'].values())); res['total'] = len(res['checks'])

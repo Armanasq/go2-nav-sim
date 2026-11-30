@@ -19,8 +19,7 @@ _spec = importlib.util.spec_from_file_location('m17_validate', HERE / 'validate.
 VAL = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(VAL)
 
 # Criteria missed in the recorded run, each explained in README "Failure analysis". A fix that makes one pass must remove it here.
-KNOWN_MISSES = {'latency_success_rate', 'all_success_rate', 'all_ate_p95_m', 'ctrl_deadline_miss_median',
-                'soft_swing_falls_at_16_20ms', 'handover_decisive'}
+KNOWN_MISSES = set()
 
 
 def test_results_json_meets_acceptance():
@@ -191,3 +190,81 @@ def test_oracle_feet_replace_only_the_contact_input():
         mujoco.mj_objectVelocity(m, d, mujoco.mjtObj.mjOBJ_GEOM, int(g), v, 0)
         assert np.allclose(br.flt.R @ u[i], v[3:], atol=1e-12)
     assert abs(u[:, 0].mean() - 0.3) < 1e-9            # a rigid translation at 0.3 m/s moves every foot at 0.3 m/s
+
+
+def test_touchdown_gate_reaches_the_contact_flags_and_leaves_other_draws_alone():
+    a, b = V.sample('all', 3), V.sample('all', 3, settle_ms=V.GATED_MS)
+    assert a.contact_settle_ms == V.N.SETTLE_S * 1e3 and b.contact_settle_ms == V.GATED_MS
+    assert {k: v for k, v in V.asdict(a).items() if k != 'contact_settle_ms'} == \
+           {k: v for k, v in V.asdict(b).items() if k != 'contact_settle_ms'}
+    m, _ = V.N.build_model(V.N.World())
+    with V.randomised(m, b):
+        assert V.N.Proprioception(m, 0).n_settle == round(V.GATED_MS * 1e-3 / V.N.DT)
+    with V.randomised(m, a):
+        assert V.N.Proprioception(m, 0).n_settle == round(V.N.SETTLE_S / V.N.DT)
+
+
+def test_tick_timing_counts_cpu_time_inside_a_run_only():
+    import time
+    pc = time.perf_counter
+    m, _ = V.N.build_model(V.N.World())
+    with V.randomised(m, V.Params()):
+        assert time.perf_counter is time.thread_time
+    assert time.perf_counter is pc
+
+
+def test_swing_lead_moves_only_swing_feet_by_velocity_times_lead():
+    m, d = V.N.build_model(V.N.World())
+    c = V.N.make_controller(m); c.gait = V.N.L9.gaits()['trot']
+    q, R, z = d.qpos.copy(), np.eye(3), np.zeros(3)
+    c._dq = np.full(12, 0.3); c.t_last = 0.05                        # trot phase 0.125: legs 0 and 3 in stance, 1 and 2 in swing
+    P, J, Vf = c.feet(q, z, z, R)
+    V.lead_swing(c, 0.016)
+    P2, J2, V2 = c.feet(q, z, z, R)
+    sw = ~c.gait.state(0.05)[0]
+    assert sw.any() and (~sw).any() and np.allclose(V2, Vf) and np.allclose(J2, J)
+    assert np.allclose(P2[sw], P[sw] + 0.016 * Vf[sw]) and np.allclose(P2[~sw], P[~sw])
+
+
+def test_lead_reference_reads_the_swing_further_along_and_is_restored():
+    L9 = V.N.L9; orig = L9.swing_ref
+    p0, pf = np.zeros(3), np.array([0.1, 0, 0])
+    m, _ = V.N.build_model(V.N.World())
+    with V.randomised(m, V.Params(lead_ref_ms=20.0)):
+        a = L9.swing_ref(p0, pf, 0.07, 0.5, 0.2)[0]
+        assert np.allclose(a, orig(p0, pf, 0.07, 0.6, 0.2)[0])
+        assert np.allclose(L9.swing_ref(p0, pf, 0.07, 0.95, 0.2)[0], orig(p0, pf, 0.07, 1.0, 0.2)[0])
+    assert L9.swing_ref is orig
+
+
+def test_accept_changes_name_rows_that_exist_and_old_key_is_kept():
+    r = json.loads((HERE / 'results.json').read_text())
+    assert set(VAL.ACCEPT_CHANGES) <= set(r) and 'slip_ratio_onset_over_0' in VAL.ACCEPT and 'slip_ratio_12ms_over_0' not in VAL.ACCEPT
+    for k, c in VAL.ACCEPT_CHANGES.items():
+        assert c['old'][0] in ('<=', '>=') and c['why']
+    assert VAL.ACCEPT['slip_ratio_onset_over_0'][1] == VAL.ACCEPT_CHANGES['slip_ratio_12ms_over_0']['old'][1]
+    assert VAL.ACCEPT['handover_decisive'][1] == VAL.ACCEPT_CHANGES['handover_decisive']['old'][1]      # thresholds did not move
+
+
+def test_slip_onset_is_the_lowest_level_that_loses_every_sweep_run():
+    r = json.loads((HERE / 'results.json').read_text())
+    lost_all = [float(L) for L, t in r['sweep_table'].items() if t['falls'] == t['n']]
+    assert r['slip_onset_level_ms'] == min(lost_all)
+    t = r['sweep_table']
+    assert math.isclose(r['slip_ratio_onset_over_0'], t[f"{r['slip_onset_level_ms']:g}"]['slip_mean'] / t['0']['slip_mean'])
+    assert math.isclose(r['slip_ratio_12ms_over_0'], t['12']['slip_mean'] / t['0']['slip_mean'])
+
+
+def test_handover_experiment_decides_between_its_two_hypotheses():
+    r = json.loads((HERE / 'results.json').read_text())
+    h, w = r['split_table']['handover']['lost'], r['split_table']['swing_loop']['lost']
+    assert r['handover_h_handover'] == int(h >= 6 and w <= 2) and r['handover_h_loop'] == int(w >= 6 and h <= 2)
+    assert not (r['handover_h_handover'] and r['handover_h_loop'])          # one verdict at most: the arms are disjoint
+    assert r['handover_decisive'] == (r['handover_h_handover'] or r['handover_h_loop'])
+    assert r['handover_verdict'] in ('handover', 'swing_loop', 'undecided')
+
+
+def test_compensated_swing_is_scored_and_the_plain_soft_swing_kept():
+    r = json.loads((HERE / 'results.json').read_text())
+    assert r['soft_swing_falls_at_16_20ms'] == r['comp_table']['16']['falls'] + r['comp_table']['20']['falls']
+    assert r['soft_swing_plain_falls_at_16_20ms'] == r['soft_table']['16']['falls'] + r['soft_table']['20']['falls']

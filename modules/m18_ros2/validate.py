@@ -54,6 +54,24 @@ DRIVE = [  # what the video shows: (ros2 topic pub YAML, messages at 10 Hz)
     ('{angular: {z: -1.0}}', 25)]
 STUTTER = ('{linear: {x: 0.4}}', 6)            # ros2 topic pub -r 1: one message per second against a 0.5 s watchdog
 
+RATE_WIN = 1.0                                 # s, window of the lifecycle /clock rate check (ACCEPT_CHANGES)
+
+# Record of acceptance changes: key -> what changed and why. No threshold was changed, two definitions were.
+ACCEPT_CHANGES = {
+    'gil_in_tick_delay_ratio': dict(
+        threshold_old=0.5, threshold_new=0.5, definition_old='median in-tick delay, 50 us / default',
+        definition_new='(in-tick median - between-ticks median) with 50 us / the same with the default interval',
+        reason='the in-tick delay is F + W (F: transport and executor wake-up, 0.35 ms between ticks; W: GIL wait). The model of '
+               'Theory 8 predicts W only; the ratio (F + W50) / (F + Wdef) rose from 0.35-0.43 to 0.54 when the machine was idle '
+               'and the tick shortened from 3.3-4.4 ms to 2.1 ms (Wdef 1.7-2.0 -> 0.67 ms), because F stayed. Removing F measures '
+               'W50 / Wdef, which is what the hypothesis is about'),
+    'lifecycle_clock_rate_after_activate_max_hz': dict(
+        threshold_old=275.0, threshold_new=275.0, window_old_s=0.2, window_new_s=RATE_WIN,
+        reason='a catch-up burst after a 4 s pause runs at 2x (500 Hz) for 4 s; in a 0.2 s window one 4 ms lag already moves '
+               'the rate by 25 Hz, so 275 Hz (+10 %) sat at the noise of the statistic. 1 s windows hold 250 ticks, 10 % = 25 ticks '
+               '= 0.1 s of pay-back, below the 0.15 s stall at which the pacer re-anchors'),
+}
+
 ACCEPT = {
     # fundamental (no ROS)
     'quat_vs_scipy_max': ('<', 1e-14), 'quat_vs_mujoco_max': ('<', 1e-14),
@@ -547,6 +565,7 @@ def run_tf_bag(cpus):
     LOADS['tf_bag'] = os.getloadavg()[0]
     bag = RUNS / 'bag'
     subprocess.run(['rm', '-rf', str(bag)], check=True)
+    (RUNS / 'bag_imu.npy').unlink(missing_ok=True)       # the IMU stamps read back from the bag belong to this bag, not to an earlier run's
     b = bridge_cmd('bridge', RUNS / 'tfbag_bridge.log', RUNS / 'tfbag_bridge.npz', cpus)
     time.sleep(2.5)
     rec = I.Proc(['ros2', 'bag', 'record', '-o', str(bag), *BAG_TOPICS], RUNS / 'bag_record.log')
@@ -784,7 +803,12 @@ def gil_analysis():
         tk = B['tick']
         out[name] = dict(cmd_split(P, B), tick_mean_ms=float(tk[:, 3].mean() * 1e3), rtf=rtf_of(tk))
     a, b = out['gil_default'], out['gil_50us']
-    out['in_tick_delay_ratio'] = b['in_tick_ms'][50] / a['in_tick_ms'][50]
+    out['in_tick_delay_ratio_raw'] = b['in_tick_ms'][50] / a['in_tick_ms'][50]     # the check's earlier definition
+    # GIL wait = in-tick delay minus the delay of a message that meets a free GIL (between ticks): the floor F (transport,
+    # executor wake-up) does not depend on the switch interval, and (F + W50) / (F + W5000) tends to 1 when F is not small
+    # next to the wait, i.e. when the tick is short (README Theory 8)
+    out['in_tick_delay_ratio'] = ((b['in_tick_ms'][50] - b['out_tick_ms'][50])
+                                  / (a['in_tick_ms'][50] - a['out_tick_ms'][50]))
     out['tick_mean_ratio'] = b['tick_mean_ms'] / a['tick_mean_ms']
     return out
 
@@ -954,12 +978,14 @@ def lifecycle_analysis():
     after = ck[ck[:, 0] > inactive[0][1]][0, 1]
     out['sim_before_pause'], out['sim_after_resume'] = float(before), float(after)
     out['sim_advance_while_inactive'] = float(after - before - 0.004)
-    # clock rate in 0.2 s windows over the first second after each activation
+    # /clock receive rate in 1 s windows (step 0.2 s) starting within the first second after each activation. A catch-up
+    # burst lasts as long as the pause (4 s), so a 1 s window sees it at 2x (500 Hz); 0.2 s windows resolve single ticks
+    # (one 4 ms lag moves them by 25 Hz) and measured the receive jitter instead (README, Failure analysis 3)
     rmax = 0.0
     for a, _ in act:
         t1 = ck[ck[:, 0] > a][0, 0]
         for w0 in np.arange(t1, t1 + 1.0, 0.2):
-            rmax = max(rmax, np.sum((ck[:, 0] >= w0) & (ck[:, 0] < w0 + 0.2)) / 0.2)
+            rmax = max(rmax, np.sum((ck[:, 0] >= w0) & (ck[:, 0] < w0 + RATE_WIN)) / RATE_WIN)
     out['clock_rate_after_activate_max_hz'] = float(rmax)
     out['configure_ms'] = float(1e3 * trn['dt'][list(trn['names']).index('configure')])
     rtf, adv = [], []

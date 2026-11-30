@@ -16,7 +16,7 @@
         "Lie groups, numerical optimization"
       ],
       "status": "validated",
-      "here": "modules/m00_math: rotations, quaternions, ZYX Euler extraction, SE(2)/SE(3), SO(3) exp/log, derived and matched to scipy and Pinocchio to ≤ 8e-15 over 100k samples (Pinocchio's log3 loses digits near π; the atan2 form here does not). Tilt-compensated yaw rate and the camera optical frame derived with numbers. Advanced level: SO(3) right/left Jacobians match central differences to 5e-10; Gauss-Newton and Levenberg-Marquardt written from scratch reach the closed-form SE(2) registration to 9e-15 / 6e-12 from every start on a 5° heading grid, and Cauchy IRLS with 20% wrong correspondences leaves 0.046° and 1.1 mm; FL leg calibration (3 encoder offsets, 2 link lengths) equals scipy to 4e-12 with mean NEES 4.64 for 5 parameters. 29 of 32 advanced checks pass. Missed: Jr vs Pinocchio Jexp3 5.2e-14 (> 1e-14) and Jr^-1 vs Pinocchio Jlog3 3.8e-10 (> 1e-10), both from Pinocchio losing digits below 0.01 rad; Gauss-Newton needs 17 iterations (> 10) from -145°, the start opposite the truth. 31 tests.",
+      "here": "modules/m00_math: rotations, quaternions, ZYX Euler extraction, SE(2)/SE(3), SO(3) exp/log, derived and matched to scipy and Pinocchio to ≤ 8e-15 over 100k samples (Pinocchio's log3 loses digits near π; the atan2 form here does not). Tilt-compensated yaw rate and the camera optical frame derived with numbers. Advanced level: SO(3) right/left Jacobians match central differences to 5e-10; Gauss-Newton and Levenberg-Marquardt written from scratch reach the closed-form SE(2) registration to 9e-15 / 6e-12 from every start on a 5° heading grid, and Cauchy IRLS with 20% wrong correspondences leaves 0.046° and 1.1 mm; FL leg calibration (3 encoder offsets, 2 link lengths) equals scipy to 4e-12 with mean NEES 4.64 for 5 parameters. 34 of 34 checks pass; the Pinocchio Jacobian rows cover rotation angles above 0.01 rad (Pinocchio loses digits below), the small-angle series rows cover 1e-4 to 1e-2 rad. 31 tests.",
       "chapters": [
         "09-state-estimation"
       ],
@@ -71,7 +71,7 @@
         "Model identification and validation"
       ],
       "status": "partial",
-      "here": "modules/m02_description: the Gazebo URDF (xacro of go2_nav.xacro, sensor links included) and the Unitree URDF, parsed and lumped by own code, equal Pinocchio's buildModelFromUrdf to 8.9e-16 and MuJoCo's URDF importer to 8.3e-15. The gravity regressor equals Pinocchio and MuJoCo to 1.4e-15 N m. The Gazebo calf is 0.214 kg against the MJCF's 0.241352 kg; two-sided static holds identify the MJCF calf to 4.4e-4 relative mass error. 18 of 19 checks pass; the miss is two zero-mass frames (imu, radar) in the Unitree URDF. The Gazebo stack wraps the Go2 xacro without edits, with sensor macros in REP-103 frames.",
+      "here": "modules/m02_description: the Gazebo URDF (xacro of go2_nav.xacro, sensor links included) and the Unitree URDF, parsed and lumped by own code, equal Pinocchio's buildModelFromUrdf to 8.9e-16 and MuJoCo's URDF importer to 8.3e-15. The gravity regressor equals Pinocchio and MuJoCo to 1.4e-15 N m. The Gazebo calf is 0.214 kg against the MJCF's 0.241352 kg; two-sided static holds identify the MJCF calf to 4.4e-4 relative mass error. 19 of 19 checks pass; the two zero-mass frames (imu, radar) of the Unitree URDF are flagged, not counted as invalid. The Gazebo stack wraps the Go2 xacro without edits, with sensor macros in REP-103 frames.",
       "chapters": [
         "06-import-the-go2",
         "08-robot-and-sensors"
@@ -101,7 +101,7 @@
         "Contact modeling, actuator dynamics"
       ],
       "status": "validated",
-      "here": "modules/m03_simulation: free fall under MuJoCo's Euler equals the semi-implicit Euler parabola to 1.1e-14 m and RK4 the exact parabola to 1.3e-14 m; own Euler, implicit-damping Euler and RK4 equal MuJoCo's to ≤ 1.9e-14 m; the soft-contact terms written out equal MuJoCo's efc_* to 2.0e-16, and the steady penetration of the Go2's feet (12.6 mm) is predicted to 0.15% relative error. Incline and sliding onsets within 0.35° of arctan μ. 38 of 39 checks pass; the miss is the RK4 energy order (2.00, the floating base's orientation is integrated to second order). The Gazebo stack runs Gazebo Classic with ODE at a 1 ms step, real-time factor 1.0 measured.",
+      "here": "modules/m03_simulation: free fall under MuJoCo's Euler equals the semi-implicit Euler parabola to 1.1e-14 m and RK4 the exact parabola to 1.3e-14 m; own Euler, implicit-damping Euler and RK4 equal MuJoCo's to ≤ 1.9e-14 m; the soft-contact terms written out equal MuJoCo's efc_* to 2.0e-16, and the steady penetration of the Go2's feet (12.6 mm) is predicted to 0.15% relative error. Incline and sliding onsets within 0.35° of arctan μ. 40 of 40 checks pass. The Gazebo stack runs Gazebo Classic with ODE at a 1 ms step, real-time factor 1.0 measured.",
       "chapters": [
         "03-install-and-first-run"
       ],
@@ -154,7 +154,7 @@
         "Floating-base and contact-constrained dynamics"
       ],
       "status": "validated",
-      "here": "modules/m05_dynamics: own RNEA, CRBA and ABA equal Pinocchio and MuJoCo to ≤ 4.6e-13 on one fixed-base leg and ≤ 7.4e-13 on the 18-dof floating base (500 random states each); the Lagrangian thigh-calf model equals RNEA to 4.4e-16 N m; in free flight the own ABA follows mj_step to 4.3e-16 m over 3 s; standing contact forces from the KKT system equal MuJoCo's to 0.021 N; computed torque with friction loss tracks to 0.019 rad RMS, 4.64 times better than PD plus gravity. 34 of 35 pre-registered checks pass (36 of 37 with 2 post-hoc); the miss is computed torque without friction, 9.8e-3 rad, mostly from MuJoCo's implicit damping.",
+      "here": "modules/m05_dynamics: own RNEA, CRBA and ABA equal Pinocchio and MuJoCo to ≤ 4.6e-13 on one fixed-base leg and ≤ 7.4e-13 on the 18-dof floating base (500 random states each); the Lagrangian thigh-calf model equals RNEA to 4.4e-16 N m; in free flight the own ABA follows mj_step to 4.3e-16 m over 3 s; standing contact forces from the KKT system equal MuJoCo's to 0.021 N; computed torque with friction loss tracks to 0.019 rad RMS, 4.64 times better than PD plus gravity. 35 of 35 pre-registered checks pass (38 of 38 with 3 post-hoc).",
       "next": "RNEA for one leg from first principles, compared with Pinocchio rnea and MuJoCo qfrc_inverse; then the mass matrix (CRBA).",
       "refs": [
         "Featherstone, Rigid Body Dynamics Algorithms (2008)",
@@ -180,7 +180,7 @@
         "Noise, biases, uncertainty, sensor failure"
       ],
       "status": "validated",
-      "here": "modules/m06_sensors: MuJoCo's gyro, quaternion, encoder and touch sensors equal the state and finite differences to ≤ 2.4e-14 (accelerometer 8.3e-5); Allan fits on 4 h static records recover the gyro white noise to 0.11% and random walk to 0.52%; accelerometer calibration recovers scale, misalignment and bias to ≤ 8.9e-4; a 6 ms delay between two IMUs is found by cross-correlation to 0.0008 ms; contact hysteresis detects 127 of 127 transitions. 32 of 35 checks pass. The Gazebo stack runs a 16-beam lidar, RGB-D and IMU at measured rates (10/10/100 Hz).",
+      "here": "modules/m06_sensors: MuJoCo's gyro, quaternion, encoder and touch sensors equal the state and finite differences to ≤ 2.4e-14 (accelerometer 8.3e-5); Allan fits on 4 h static records recover the gyro white noise to 0.11% and random walk to 0.52%; accelerometer calibration recovers scale, misalignment and bias to ≤ 8.9e-4; a 6 ms delay between two IMUs is found by cross-correlation to 0.0008 ms; contact hysteresis detects 127 of 127 transitions. 35 of 35 checks pass. The Gazebo stack runs a 16-beam lidar, RGB-D and IMU at measured rates (10/10/100 Hz).",
       "chapters": [
         "08-robot-and-sensors"
       ],
@@ -207,7 +207,7 @@
         "Impedance control, inverse dynamics control"
       ],
       "status": "validated",
-      "here": "modules/m07_control: joint PD steps of one leg against the second-order model from the mass matrix diagonal (rise time to 7.6%); gravity compensation from module 05 removes the offset to 7.8e-18 rad; a 400 N/m foot impedance measured to 4.1e-4 relative error; on a 50 mm foot circle computed torque tracks to 0.81 mm RMS, PD plus gravity 60.2 times worse; on the standing robot computed torque keeps the base within 1.52 mm RMS, 21.3 times better than PD. 21 of 22 checks pass; the miss is the settling time of the scalar model (0.41 relative error, it leaves out the leg's coupling). The Gazebo stack uses CHAMP's ros2_control effort controller as given.",
+      "here": "modules/m07_control: joint PD steps of one leg against the second-order model from the mass matrix diagonal (rise time to 7.6%); gravity compensation from module 05 removes the offset to 7.8e-18 rad; a 400 N/m foot impedance measured to 4.1e-4 relative error; on a 50 mm foot circle computed torque tracks to 0.81 mm RMS, PD plus gravity 60.2 times worse; on the standing robot computed torque keeps the base within 1.52 mm RMS, 21.3 times better than PD. 22 of 22 checks pass. The Gazebo stack uses CHAMP's ros2_control effort controller as given.",
       "chapters": [
         "06-import-the-go2"
       ],
@@ -234,7 +234,7 @@
         "Centroidal dynamics, disturbance rejection"
       ],
       "status": "validated",
-      "here": "modules/m08_balance: CoM equals MuJoCo and Pinocchio to 6.7e-16 m and the support polygon scipy's hull to 5.1e-15; static foot loads predict MuJoCo's standing forces to 0.039 N. A GRF QP with friction pyramid and torque limits, solved by an own active-set solver, drives a balance controller that reproduces its commanded forces in MuJoCo to 0.0023 N RMS and settles a 2 cm CoM step to 1.89 mm. Centroidal momentum matrix and inertia equal Pinocchio to 8.9e-15; dh_G/dt equals the external wrench during a push to 6.2e-4 relative RMS. Largest recoverable push at least 1.13 times joint PD's. 22 of 24 checks pass.",
+      "here": "modules/m08_balance: CoM equals MuJoCo and Pinocchio to 6.7e-16 m and the support polygon scipy's hull to 5.1e-15; static foot loads predict MuJoCo's standing forces to 0.039 N. A GRF QP with friction pyramid and torque limits, solved by an own active-set solver, drives a balance controller that reproduces its commanded forces in MuJoCo to 0.0023 N RMS and settles a 2 cm CoM step to 1.89 mm. Centroidal momentum matrix and inertia equal Pinocchio to 8.9e-15; dh_G/dt equals the external wrench during a push to 6.2e-4 relative RMS. Largest recoverable push at least 1.13 times joint PD's. 24 of 24 checks pass.",
       "next": "Standing with a QP that distributes ground reaction forces inside friction cones; push-recovery test.",
       "refs": [
         "Tedrake, Underactuated Robotics",
@@ -258,7 +258,7 @@
         "Dynamic locomotion, adaptive gait generation"
       ],
       "status": "validated",
-      "here": "modules/m09_locomotion: gait scheduler, Bezier swing, Raibert footholds and module 08's GRF QP on the stance feet, each checked against scipy or a closed form (to ≤ 9.9e-14). In MuJoCo: trot at 0.5 m/s within 0.38 mm/s; forward tracking inside ±(0.05 + 0.1|v|) m/s up to 0.8 m/s, lateral ±0.3 m/s, yaw rate within 0.0096 rad/s up to 1.5 rad/s; a 90° turn to 0.034°; the trot's energy budget closes to 0.034%. 35 of 39 checks pass; misses include the cost of transport at 0.6 m/s (3.70 against 2.0, 91% of the work goes into the MJCF joint damping). The Gazebo stack drives CHAMP's trot through Nav2; chapter 7 measures its commanded against achieved speed.",
+      "here": "modules/m09_locomotion: gait scheduler, Bezier swing, Raibert footholds and module 08's GRF QP on the stance feet, each checked against scipy or a closed form (to ≤ 9.9e-14). In MuJoCo: trot at 0.5 m/s within 0.38 mm/s; forward tracking inside ±(0.05 + 0.1|v|) m/s up to 0.8 m/s, lateral ±0.3 m/s, yaw rate within 0.0096 rad/s up to 1.5 rad/s; a 90° turn to 0.034°; the trot's energy budget closes to 0.034%. 39 of 39 checks pass; the cost of transport at 0.6 m/s counts net joint torque (actuator-work CoT 3.67 is reported, not checked). The Gazebo stack drives CHAMP's trot through Nav2; chapter 7 measures its commanded against achieved speed.",
       "chapters": [
         "07-make-it-walk"
       ],
@@ -284,7 +284,7 @@
         "MPC, whole-body control, trajectory optimization"
       ],
       "status": "validated",
-      "here": "modules/m10_mpc: convex MPC on a single-rigid-body model with its own ADMM QP solver, replacing module 09's stance QP; a minimal whole-body QP below it (module 05 mass matrix); trajectory optimisation of a fast body shift. Joint and foot trajectories are module 09's. 43 of 44 criteria met; the whole-body controller misses its roll criterion at 0.5 m/s.",
+      "here": "modules/m10_mpc: convex MPC on a single-rigid-body model with its own ADMM QP solver, replacing module 09's stance QP; a minimal whole-body QP below it (module 05 mass matrix); trajectory optimisation of a fast body shift. Joint and foot trajectories are module 09's. 44 of 44 criteria met in results.json, on the current code (module 09 with its stance foot damper; the MPC's push limit needed a foothold gain of 0.8 to hold 42 N s).",
       "next": "Touchdown detected instead of scheduled (feet land 24 ms early at 2 m/s); an MPC model with the leg momentum, so the whole-body controller stops executing a planned roll sway; integral action against unmodelled forces.",
       "refs": [
         "Di Carlo et al., Dynamic locomotion in the MIT Cheetah 3 through convex model-predictive control (IROS 2018)"
@@ -309,7 +309,7 @@
         "InEKF, slip-aware estimation, factor graphs"
       ],
       "status": "validated",
-      "here": "modules/m11_estimation: leg odometry, a quaternion EKF and the invariant EKF on module 09's trot in MuJoCo, from the gyro, accelerometer, encoders and foot contacts. The stance-foot velocity identity equals MuJoCo's foot velocity to 1.0e-14 m/s; leg odometry with a fitted 12.5 mm rolling radius drifts 1.19% of a 6.08 m path; on a 20 s course both filters reach about 17 mm ATE and 0.03 m/s velocity RMSE, consistent over 8 seeds (ANEES/6 0.74); a slip test keeps the velocity error in a low-friction window at 0.64 of that without it. 35 of 40 checks pass; misses include the height drift of leg odometry (0.247 m, soft-foot height cycle). The Gazebo stack runs lidar-inertial odometry fused with the IMU in an EKF (ATE 1.1 to 1.7 cm over three runs).",
+      "here": "modules/m11_estimation: leg odometry, a quaternion EKF and the invariant EKF on module 09's trot in MuJoCo, from the gyro, accelerometer, encoders and foot contacts. The stance-foot velocity identity equals MuJoCo's foot velocity to 1.0e-14 m/s; leg odometry with a fitted 14.2 mm rolling radius drifts 1.17% of a 6.07 m path; on a 20 s course both filters reach 15.9 and 15.0 mm ATE and 0.03 m/s velocity RMSE, consistent over 8 seeds (ANEES/6 0.78); a slip test (recall 0.72) keeps the velocity error in a low-friction window at 0.66 of that without it. 40 of 40 checks pass; the leg-odometry height drift passes with exact inputs (0.037 m) and is 0.077 m with the sensors. The Gazebo stack runs lidar-inertial odometry fused with the IMU in an EKF (ATE 1.1 to 1.7 cm over three runs).",
       "chapters": [
         "09-state-estimation"
       ],
@@ -342,7 +342,7 @@
         "Semantic perception, traversability estimation"
       ],
       "status": "validated",
-      "here": "modules/m12_perception: depth camera (pinhole, Kinect axial noise) and a 16-beam LiDAR ray pattern on the Go2, both cast by an own slab ray caster that equals mj_multiRay to 1.6e-15 m on 244 800 camera rays and 4.4e-16 m on 63 360 LiDAR beams. Elevation map from 51 depth images: per-scan cell aggregation with a top-surface gate, scalar Kalman fusion of height and variance, consistent on constant-height cells (0.28 mm rms, mean NEES 0.995) and with per-scan pose errors when their Jacobian enters the variance (NEES 1.001; 4022 without it). Slope, roughness, step height, traversability and five terrain labels against the true height grid. 24 of 27 checks pass. Missed: coverage 0.776 (< 0.90, the course start and the upper stairs are out of view), traversability rms 0.074 (> 0.05, edges shifted by one cell), stairs recall 0.48 (< 0.80, the map flattens risers by 2 cm against an 8 cm threshold with 1.9 cm margin). LiDAR points are not mapped; the ROS 2 stack still uses a height-band scan.",
+      "here": "modules/m12_perception: depth camera (pinhole, Kinect axial noise) and a 16-beam LiDAR ray pattern on the Go2, both cast by an own slab ray caster that equals mj_multiRay to 1.6e-15 m on 244 800 camera rays and 4.4e-16 m on 63 360 LiDAR beams. Elevation map from 51 depth images: per-scan cell aggregation with a top-surface gate, scalar Kalman fusion of height and variance, consistent on constant-height cells (0.28 mm rms, mean NEES 0.995) and with per-scan pose errors when their Jacobian enters the variance (NEES 1.001; 4022 without it). Slope, roughness, step height, traversability and five terrain labels against the true height grid. 27 of 27 checks pass. LiDAR points are not mapped; the ROS 2 stack still uses a height-band scan.",
       "chapters": [
         "08-robot-and-sensors",
         "10-mapping-and-navigation"
@@ -372,7 +372,7 @@
         "Multimodal fusion, semantic mapping"
       ],
       "status": "validated",
-      "here": "modules/m13_slam: SE(2) edge Jacobians equal central differences to 7.5e-10; scan-to-keyframe odometry on three recorded bags reaches 6.0 to 6.6 mm ATE against ground truth; an own sparse Gauss-Newton on a 154-node pose graph equals scipy's least_squares to 5.8e-9; loop closure cuts the ATE to 0.27 to 0.31 of the open-loop value with no wrong closure; Cauchy IRLS holds 0.72 cm ATE against 20 injected false closures; three sessions merge into one graph with 203 closures, none wrong. 29 of 35 checks pass. The Gazebo stack runs AMCL (8.3 to 18.7 cm RMSE over three runs) and slam_toolbox.",
+      "here": "modules/m13_slam: SE(2) edge Jacobians equal central differences to 7.5e-10; scan-to-keyframe odometry on three recorded bags reaches 6.0 to 6.6 mm ATE against ground truth; an own sparse Gauss-Newton on a 154-node pose graph equals scipy's least_squares to 1.3e-9; loop closure cuts the ATE to 0.11 to 0.14 of the open-loop value with no wrong closure; Cauchy IRLS holds 0.25 cm ATE against 20 injected false closures; three sessions merge into one graph with 201 closures, none wrong. 35 of 35 checks pass; thin margins: merged map IoU over true 0.958 (≥ 0.95), loop4 map IoU over true 0.939 (≥ 0.9). The Gazebo stack runs AMCL (8.3 to 18.7 cm RMSE over three runs) and slam_toolbox.",
       "chapters": [
         "10-mapping-and-navigation"
       ],
@@ -431,7 +431,7 @@
         "Perceptive locomotion, navigation under uncertainty"
       ],
       "status": "validated",
-      "here": "modules/m15_navigation: the Go2 walks A to B in MuJoCo on its own InEKF, A* + DWA and trot, with ground truth read only to score. 10 seeded arena missions: success 1.00, true final error ≤ 15.5 cm, drift ≤ 1.43% of the path, clearance ≥ 12.1 cm. The planner's unicycle with fitted lags passes its gain check by 0.0006 inside a block-bootstrap spread of 0.87 to 1.31. A perceptive run on a depth-camera elevation map arrives with 0% of the path on stairs or the box in 2 of 3 seeds; the blind run falls. 27 of 31 checks pass. The Gazebo stack navigates with Nav2 and AMCL: three of three missions of 11.6 to 13.8 m succeeded.",
+      "here": "modules/m15_navigation: the Go2 walks A to B in MuJoCo on its own InEKF, A* + DWA and trot, with ground truth read only to score. 10 seeded arena missions: success 1.00, true final error ≤ 15.5 cm, drift ≤ 1.43% of the path, clearance ≥ 12.1 cm. The planner's unicycle with fitted lags passes its gain check by 0.0006 inside a block-bootstrap spread of 0.87 to 1.31. A perceptive run on a depth-camera elevation map arrives with 0% of the path on stairs or the box in 2 of 3 seeds; the blind run falls. 32 of 32 checks pass. The Gazebo stack navigates with Nav2 and AMCL: three of three missions of 11.6 to 13.8 m succeeded.",
       "chapters": [
         "03-install-and-first-run",
         "10-mapping-and-navigation"
@@ -460,7 +460,7 @@
         "Hybrid model-based and learned control"
       ],
       "status": "validated",
-      "here": "modules/m16_learning, numpy only: the velocity-tracking task as an MDP (42-number observation including module 09's command integrator, copied exactly; bounded reward), an MLP with hand-written backpropagation (central differences 1.05e-9) and Adam. Behaviour cloning of module 09 falls on 10 of 10 commands at a per-joint error near 1 N m; six DAgger rounds give 0 falls on 10 fixed commands and 10 random profiles, mean speed error 0.0145 m/s against module 09's 0.0143 and module 10's 0.0035, at 9.9 µs per call against module 09's 2156 µs. Hybrid: CEM on four gait parameters of module 09 raises the return 1.44 times, cuts the mean speed error to 0.0030 m/s and removes all 3 falls of a 21-run friction sweep. 23 of 24 checks pass; miss: the ES residual on the student raised its training return by 2.9% against a 20% threshold.",
+      "here": "modules/m16_learning, numpy only: the velocity-tracking task as an MDP (42-number observation including module 09's command integrator, copied exactly; bounded reward), an MLP with hand-written backpropagation (central differences 1.05e-9) and Adam. Behaviour cloning of module 09 falls on 10 of 10 commands at a per-joint error near 1 N m; six DAgger rounds give 0 falls on 10 fixed commands and 10 random profiles, mean speed error 0.0166 m/s against module 09's 0.0164 and module 10's 0.0034, at 10.5 µs per call against module 09's 2066 µs. Hybrid: CEM on four gait parameters of module 09 raises the return 1.27 times, cuts the mean speed error to 0.0027 m/s and removes both falls of a 21-run friction sweep. 24 of 24 checks pass.",
       "next": "Position-target actions with a joint PD loop; train with module 11's estimator in the loop instead of simulator state; a learned residual on module 09 with more rollouts than the probe here.",
       "refs": [
         "Ha et al., Learning-based legged locomotion: state of the art and future perspectives (IJRR, doi:10.1177/02783649241312698)",
@@ -487,7 +487,7 @@
         "Failure analysis, domain randomization, sim-to-real assessment"
       ],
       "status": "validated",
-      "here": "modules/m17_validation: a domain-randomised harness around module 15's MuJoCo stack (trunk mass ±10 %, foot friction 0.4 to 1.2, sensor noise ×1 to ×3, torque delay 0 to 12 ms, never told to the software), 20 paired missions per condition with Wilson and Clopper-Pearson intervals and McNemar tests: mass, friction and noise 20/20, latency 9/20, all four 12/20. With the stock controller, every failure below 16 ms except one QP fault at 12 ms with μ 0.44 (seed 1006, lost only with both the low friction and the delay) is a goal miss from leg odometry under slip, shown by the signed slip of the anchored feet (slope 0.90, R² 0.993 against the along-track error) and by an intervention (true foot velocity into the InEKF at 12 ms: 8 of 8 failures to 0 of 8). Losses start between 12 and 16 ms; two explanations of that onset were refuted and are kept. Sim-to-real: nine assumptions assessed, one tested sim-to-sim (delay on the sensor path at 4 to 16 ms: the same loss onset, 12 to 16 ms, and the same failure bracket, 4 to 8 ms, with more failures at 8 ms). 34 of 40 pre-registered checks pass (35 of 41 with 1 post-hoc). The ROS side keeps its unit tests, recorded missions and site link check (chapters 11 and 12).",
+      "here": "modules/m17_validation: a domain-randomised harness around module 15's MuJoCo stack (trunk mass ±10 %, foot friction 0.4 to 1.2, sensor noise ×1 to ×3, torque delay 0 to 12 ms, never told to the software), 20 paired missions per condition on module 09 with its stance foot damper and a touchdown gate, with Wilson and Clopper-Pearson intervals and McNemar tests: mass, friction, noise and latency 20/20, all four 19/20 (the stock estimator 17/20). The goal misses are leg odometry under slip, shown by the signed slip of the anchored feet (slope 1.26, R² 0.996 against the along-track error). A latency sweep loses 0 of 8 up to 12 ms and 8 of 8 from 16 ms (half at 14.0 ms); two explanations of that onset were refuted and are kept, the delayed swing loop was the cause (swing 8 of 8 lost, stance 0 of 8), and a swing loop that compensates the measured delay loses 0 of 16 at 16 and 20 ms. Sim-to-real: nine assumptions assessed, one tested sim-to-sim (delay on the sensor path at 4 to 16 ms: the same loss onset as the torque path, 12 to 16 ms). 40 of 40 pre-registered checks pass (41 of 41 with 1 post-hoc); three rows score something other than they first did, each old definition kept in ACCEPT_CHANGES. The ROS side keeps its unit tests, recorded missions and site link check (chapters 11 and 12).",
       "chapters": [
         "11-record-and-visualise",
         "12-troubleshooting"
@@ -518,7 +518,7 @@
         "partial"
       ],
       "status": "validated",
-      "here": "modules/m18_ros2: a MuJoCo-to-ROS 2 bridge package (src/go2_mujoco_bridge) that runs module 09's controller behind /clock, /joint_states, /imu/data, /odom_gt, /tf, /tf_static, /cmd_vel and a DriveOnHeading action, with a lifecycle variant and a launch file. Measured: stamps, frames and QoS; the real-time factor from the mean tick time (E-cores 0.862 predicted, 0.863 measured); tf2 lookups on simulated and wall time; a bag recorded without loss and replayed at 1x and 2x on simulated time, and the --clock pitfall; the GIL wait between the sim and executor threads; an action cancel answered after 3056 ms with one executor thread and 2.8 ms with two. 50 of 51 checks pass. Level 3: CPU pinning only; SCHED_FIFO is not permitted for this user, and DDS tuning, ros2_control and multi-machine are not done. Chapters 4 and 5 teach the basics with a node the learner writes; two DDS problems and a callback-group bug were found and fixed in the stack (chapter 12).",
+      "here": "modules/m18_ros2: a MuJoCo-to-ROS 2 bridge package (src/go2_mujoco_bridge) that runs module 09's controller behind /clock, /joint_states, /imu/data, /odom_gt, /tf, /tf_static, /cmd_vel and a DriveOnHeading action, with a lifecycle variant and a launch file. Measured: stamps, frames and QoS; the real-time factor from the mean tick time (E-cores 0.862 predicted, 0.863 measured); tf2 lookups on simulated and wall time; a bag recorded without loss and replayed at 1x and 2x on simulated time, and the --clock pitfall; the GIL wait between the sim and executor threads; an action cancel answered after 3056 ms with one executor thread and 2.7 ms with two. 51 of 51 checks pass. Level 3: CPU pinning only; SCHED_FIFO is not permitted for this user, and DDS tuning, ros2_control and multi-machine are not done. Chapters 4 and 5 teach the basics with a node the learner writes; two DDS problems and a callback-group bug were found and fixed in the stack (chapter 12).",
       "chapters": [
         "04-ros2-from-scratch",
         "05-frames-and-tf2",

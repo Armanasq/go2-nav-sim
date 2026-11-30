@@ -31,11 +31,12 @@ def test_step_metrics_on_closed_form():
 def test_fundamental_steps_and_gravity():
     F, _ = V.fundamental(duration=0.7, n_scipy=30001)
     ok(F, 'overshoot_formula_vs_scipy_max', 'gravity_torque_vs_mujoco_max_Nm', 'stepB_zeta_rel_err_max', 'stepB_overshoot_abs_err_max',
-       'step_rise_rel_err_max', 'step_discrete_model_max_err_rad', 'step_friction_final_over_deadband_max',
+       'step_rise_rel_err_max', 'step_settling_rel_err_max', 'step_discrete_model_max_err_rad', 'step_friction_final_over_deadband_max',
        'gravity_offset_pred_err_max_rad', 'gravity_comp_offset_max_rad')
-    # the missed criterion step_settling_rel_err_max, and its measured cause: the coupled Euler-step model has the settling time
+    # the scalar model misses the calf's settling time (its cause), the coupled Euler-step model does not
     calf = F['steps']['B_calf']['nofriction']
     assert abs(calf['discrete_model_metrics']['settling_s'] - calf['settling_s']) < 0.01
+    assert F['step_settling_scalar_rel_err_max'] > 0.3
 
 
 def test_impedance_static_stiffness():
@@ -65,7 +66,7 @@ def test_standing_static_torques_and_computed_torque():
 
 def test_every_threshold_is_tested():
     src = (HERE / 'test_control.py').read_text()
-    missing = [k for k in V.ACCEPT if k != 'step_settling_rel_err_max' and f"'{k}'" not in src]   # the one documented miss aside
+    missing = [k for k in V.ACCEPT if f"'{k}'" not in src]
     assert not missing, missing
 
 

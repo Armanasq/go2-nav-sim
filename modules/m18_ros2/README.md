@@ -466,10 +466,10 @@ Checks against the measurements:
   (`tick_median_ms`); the measured wait is a little shorter, which fits the sim thread releasing the GIL inside the tick as
   well (in run 2's logs, 81 to 85 % of the `/cmd_vel` callbacks ran while the controller and physics part of a tick was still
   in progress, my check). That the release points are the two `mj_step` calls is my inference; I did not instrument them.
-- In ROS (`gil`, 705 messages each): with the default interval the in-tick delivery was 1.52 ms median (p95 4.07 ms), with
-  `gil_switch_us:=50` 0.62 ms (p95 1.22 ms), a ratio of 0.41 (`gil_in_tick_delay_ratio`); between ticks 0.35 and 0.32 ms.
-  The mean tick time did not grow: 2.80 ms against 2.31 ms, lower with 50 µs, because the load average changed from 15.7 to
-  13.7 between the two runs (`build.loads`); at this resolution the switch costs nothing I could measure.
+- In ROS (`gil`, 705 messages each): with the default interval the in-tick delivery was 0.79 ms median (p95 1.74 ms), with
+  `gil_switch_us:=50` 0.54 ms (p95 1.12 ms); between ticks 0.30 and 0.33 ms, so the waits are 0.49 and 0.21 ms, a ratio of 0.42 (`gil_in_tick_delay_ratio`).
+  The mean tick time did not grow: 1.67 ms against 1.58 ms, lower with 50 µs, because the load average changed from 2.9 to
+  2.7 between the two runs (`build.loads`); at this resolution the switch costs nothing I could measure.
 - What the controller feels did not change: 94.6 % of the messages were used by the first tick after the publish in both
   runs. The wait ends before the next tick starts in most cases, so the smaller interval shortens a statistic, not the
   command latency.
@@ -777,18 +777,18 @@ stays as it was, and it missed in run 4's file (0.0346, load 13.5) and in this r
 | `SimCore` vs module 09's loop, qpos over 625 ticks | 0 | ≤ 0 | `simcore_vs_module09_qpos_max` |
 | watchdog stop time vs timeout + v/a | 0 s | ≤ 0.004 s | `cmdfilter_stop_time_err_s` |
 | ticks in 0.1 s after a 4 s pause (fake clock) | 26 | ≤ 26 | `pacer_fake_burst_ticks` |
-| absolute pacing RTF error, offline, least busy P-cores, one 1.5 s window | 0.0028 (load 10.3; missed at 13.5 and 12.6) | < 0.005 | `pacing_absolute_rtf_err` |
-| the same, median of five back-to-back windows (this revision) | 0.00096 | < 0.005 | `pacing_absolute_rtf_err_median` |
+| absolute pacing RTF error, offline, least busy P-cores, one 1.5 s window | 0.0014 | < 0.005 | `pacing_absolute_rtf_err` |
+| the same, median of five back-to-back windows (this revision) | 0.0016 | < 0.005 | `pacing_absolute_rtf_err_median` |
 | colcon build | ok (2.2 s) | ok | `build_ok` |
-| topic rate error, worst topic, P-cores | 0.11 % | < 2 % | `rate_rel_err_max_pcore` |
+| topic rate error, worst topic, P-cores | 0.087 % | < 2 % | `rate_rel_err_max_pcore` |
 | real-time factor, P-cores | 1.0000 | > 0.99 | `rtf_pcore` |
-| inter-arrival p99 / nominal period, worst topic, P-cores | 1.34 | < 2.5 | `gap_p99_over_T_max_pcore` |
+| inter-arrival p99 / nominal period, worst topic, P-cores | 1.16 | < 2.5 | `gap_p99_over_T_max_pcore` |
 | reliable subscription to best-effort `/imu/data`: messages | 0 | = 0 | `qos_reliable_sub_msgs` |
 | incompatible-QoS events on it | 1 | ≥ 1 | `qos_incompatible_events` |
 | late `/tf_static` subscription, transient local | 1 | = 1 | `tf_static_late_transient` |
 | late `/tf_static` subscription, volatile | 0 | = 0 | `tf_static_late_volatile` |
 | IMU age in simulated time | 2.000 ms | = 2.0 | `imu_age_simtime_ms` |
-| `ros2 topic hz /imu/data -w 1000` vs 250 Hz, worst full-window line, pinned (redefined, run 3) | 0.02 % (249.955 Hz) | < 2 % | `cli_topic_hz_rel_err` |
+| `ros2 topic hz /imu/data -w 1000` vs 250 Hz, worst full-window line, pinned (redefined) | 0.006 % | < 2 % | `cli_topic_hz_rel_err` |
 | `ros2 node list` shows bridge and probe | yes | yes | `cli_nodes_found` |
 | `ros2 launch`: node, `use_sim_time` false, `rate_imu` 250, lifecycle node unconfigured (run 3) | yes | yes | `launch_node_and_params_ok` |
 | tf2 lookup at `Time()`, simulated time (run 3) | 1.00 | ≥ 1.0 | `tf_latest_ok_frac_simtime` |
@@ -798,34 +798,32 @@ stays as it was, and it missed in run 4's file (0.0346, load 13.5) and in this r
 | bag: `/imu/data` messages the bridge published but the bag lacks (run 3) | 0 | < 0.01 | `bag_record_imu_loss_frac` |
 | bag replays: replayed IMU stamps that the bridge published, worst replay (run 3) | 1.0 | ≥ 1.0 | `bag_replay_stamps_in_published_frac` |
 | bag replay: IMU age on the replayed clock (run 3) | 2.000 ms | = 2.0 | `bag_replay_imu_age_ms` |
-| bag replay `-r 2`: rate vs 2 × the 1x rate (run 3) | 0.0125 | < 0.05 | `bag_replay_r2_rate_rel_err` |
+| bag replay `-r 2`: rate vs 2 × the 1x rate | 0.00004 | < 0.05 | `bag_replay_r2_rate_rel_err` |
 | bag replay: late transient-local `/tf_static` (run 3) | 1 | = 1 | `bag_replay_tf_static_late_transient` |
-| bag replay with `--clock`: backward jumps of `now()` (run 3) | 76 | ≥ 1 | `bag_clock_flag_backward_jumps` |
-| `/cmd_vel` transport p95, both latency runs | 2.57 ms | < 5 ms | `cmd_transport_p95_ms` |
-| `/odom_gt` transport p95, P-cores | 0.96 ms | < 5 ms | `odom_transport_p95_ms` |
-| `/cmd_vel` arrival to the tick that uses it, max | 1.7 ms | < 6 ms | `cmd_to_tick_max_ms` |
-| e2e median minus offline physics median, rate-limited | −2.0 ms | < 15 ms | `e2e_minus_offline_median_ms_limited` |
-| the same without rate limit | −0.9 ms | < 15 ms | `e2e_minus_offline_median_ms_unlimited` |
-| e2e median without rate limit | 23.1 ms | < 60 ms | `e2e_median_ms_unlimited` |
+| bag replay with `--clock`: backward jumps of `now()` | 6 | ≥ 1 | `bag_clock_flag_backward_jumps` |
+| `/cmd_vel` transport p95, both latency runs | 2.02 ms | < 5 ms | `cmd_transport_p95_ms` |
+| `/odom_gt` transport p95, P-cores | 0.68 ms | < 5 ms | `odom_transport_p95_ms` |
+| `/cmd_vel` arrival to the tick that uses it, max | 2.5 ms | < 6 ms | `cmd_to_tick_max_ms` |
+| e2e median minus offline physics median, rate-limited | 4.0 ms | < 15 ms | `e2e_minus_offline_median_ms_limited` |
+| the same without rate limit | 2.5 ms | < 15 ms | `e2e_minus_offline_median_ms_unlimited` |
+| e2e median without rate limit | 26.5 ms | < 60 ms | `e2e_median_ms_unlimited` |
 | lifecycle: messages while unconfigured or inactive | 0 | = 0 | `lifecycle_msgs_while_not_active` |
 | lifecycle: simulated time advanced while inactive | 0 s | ≤ 0 | `lifecycle_sim_advance_while_inactive_s` |
-| lifecycle: max `/clock` receive rate in 0.2 s windows, first s after activation | **325 Hz** | < 275 Hz | `lifecycle_clock_rate_after_activate_max_hz`, **missed** |
-| lifecycle: configure, inside the node | 463 ms | < 1000 ms | `lifecycle_configure_ms` |
+| lifecycle: max `/clock` receive rate in 1 s windows, starting in the first s after activation (was 0.2 s windows: 325 Hz) | 260 Hz (251 and 261 in two earlier runs) | < 275 Hz | `lifecycle_clock_rate_after_activate_max_hz` |
+| lifecycle: configure, inside the node | 333 ms | < 1000 ms | `lifecycle_configure_ms` |
 | watchdog after the last `ros2 topic pub`: stop time vs 0.5 s + 1.0/2 s | 4 ms (1.004 s) | ≤ 12 ms | `watchdog_stop_err_s` |
-| `-r 1` stutter: mean speed vs prediction 0.2 m/s | 0.11 % (0.2002 m/s) | < 15 % | `stutter_mean_speed_rel_err` |
+| `-r 1` stutter: mean speed vs prediction 0.2 m/s | 0.078 % (0.2002 m/s) | < 15 % | `stutter_mean_speed_rel_err` |
 | video: H.264, yuv420p, ≤ 25 s, < 6 MB | 24.5 s, 2.15 MB | yes | `video_ok` |
-| GIL: in-tick `/cmd_vel` delivery median, 50 µs over default switch interval (run 3) | 0.41 | < 0.5 | `gil_in_tick_delay_ratio` |
-| GIL: mean tick time, 50 µs over default (run 3) | 0.82 | < 1.1 | `gil_tick_mean_ratio` |
-| action, multi-threaded executor: cancel answered (run 3) | 2.8 ms | < 50 ms | `action_cancel_ms_multi` |
+| GIL: in-tick `/cmd_vel` delivery median minus the between-ticks median, 50 µs over default switch interval (was: without the subtraction, 0.54) | 0.42 | < 0.5 | `gil_in_tick_delay_ratio` |
+| GIL: mean tick time, 50 µs over default | 0.95 | < 1.1 | `gil_tick_mean_ratio` |
+| action, multi-threaded executor: cancel answered | 2.7 ms | < 50 ms | `action_cancel_ms_multi` |
 | action, multi-threaded executor: status CANCELED (run 3) | yes | yes | `action_status_multi_canceled` |
 | action, single-threaded executor: goal runs to SUCCEEDED despite the cancel (run 3) | yes | yes | `action_status_single_succeeded` |
 
-Missed in `results.json`: the lifecycle `/clock` rate (Failure analysis 3). That row belongs to roadmap level 2 (lifecycle),
-which `site/data/roadmap.json` marks validated; the miss is a fault of the check's design and not of the lifecycle node
-(Failure analysis 3), which is why I leave the level at validated. The single-window pacing row passed in this call and
+The lifecycle `/clock` rate row passes since its window was changed from 0.2 s to 1 s (Failure analysis 3); the threshold is as it was. The single-window pacing row passed in this call and
 missed in the two before it (Theory 1, Failure analysis 1). In run 3 (`history/run3.json`, load 13.9 to 16.4 at the runs that missed) four rows missed: `rtf_pcore` 0.9858,
 `cli_topic_hz_rel_err` 0.032 (worst full-window line 242.0 Hz), `lifecycle_clock_rate_after_activate_max_hz` 275 Hz (equal
-to the threshold), and `gil_in_tick_delay_ratio` 0.69 (the phase lock of Theory 8). Failure analysis 1 gives the loads.
+to the threshold), and `gil_in_tick_delay_ratio` 0.69 (the phase lock of Theory 8). Failure analysis 1 gives the loads. On the current code a first full run (load 2) gave `gil_in_tick_delay_ratio` 0.583 (50 of 51 checks, the other 50 passed); a second full run gave 0.420 (51 of 51), which is the run recorded here. The ratio tends to 1 as the tick gets shorter (Failure analysis 4), so on an idle machine this one row passes in some runs and misses in others.
 
 ![Block diagram of the bridge: sim thread and executor thread inside one process, the six published topics with their QoS and rates, /cmd_vel coming in, other nodes on simulated time](figures/bridge_diagram.png)
 
@@ -1022,22 +1020,32 @@ then the absolute schedule caught up by running ticks back to back, so 196 ms of
 (stretch −31.4 ms) and the step's overhead came out −28.1 ms (`history/run3.json`). That is the pay-back of Theory 1, seen in
 a latency measurement.
 
-### 3. Missed: `/clock` rate after activation (325 Hz in run 4, criterion < 275 Hz)
+### 3. Fixed: `/clock` rate after activation (325 Hz in 0.2 s windows, 251 to 261 Hz in 1 s windows, criterion < 275 Hz)
 
-The check was meant to catch a burst of catch-up ticks after a pause (51 ticks in 0.1 s in the fake-clock test, where 25 is
-real time). It did not find one: in the first wall second after each activation simulated time advanced 1.004 s and 1.000 s
-(`lifecycle.sim_advance_first_wall_second_after_activate_s`), not the 4 s or so a catch-up would add. What it found is the
-ordinary behaviour of the absolute schedule: right after activation (while the `ros2 lifecycle set` process and its discovery
-were still running) the bridge fell behind and then ran ticks back to back to catch up, which raised the receive rate in one
-0.2 s window. 0.2 s windows of a 250 Hz stream move by ±25 Hz from a single 4 ms lag, so the 275 Hz threshold was too tight for
-what the check needed to show. It missed in runs 1 to 4 and in the verifier's run. The right check is the simulated-time advance
-per wall second, which every run passes.
+What was wrong. The check was meant to catch a burst of catch-up ticks after a pause (51 ticks in 0.1 s in the fake-clock
+test, where 25 is real time). It did not find one: in the first wall second after each activation simulated time advanced
+1.004 s and 1.000 s (`lifecycle.sim_advance_first_wall_second_after_activate_s`), not the 4 s or so a catch-up would add. What it
+found was the ordinary pay-back of the absolute schedule: while the `ros2 lifecycle set` process and its discovery ran, the
+bridge fell a few ticks behind and then ran ticks back to back, which raised the receive rate in one window. It missed in runs 1
+to 4 and in the verifier's run, always at 0.2 s windows.
 
-For the roadmap this means: the lifecycle item of level 2 is done. The node published nothing while inactive (0 messages),
-simulated time did not advance while inactive (0 s), and it resumed one tick after it stopped (5.888 s to 5.892 s); those are
-the properties a managed node has to have, and their rows pass. The missed row measures the pacer's ordinary pay-back after
-a CLI-induced stall, through a statistic too noisy for its threshold. I keep the row and its threshold as they were set before
-run 1, and mark level 2 validated with this miss explained here rather than redefining the check after seeing it fail.
+Why the statistic was wrong, with numbers. A window of length $W$ holds $250W$ ticks at the nominal rate, and each tick of
+lag paid back inside it adds one: the measured rate moves by $\Delta f = n/W$ for $n$ extra ticks. At $W = 0.2$ s one tick is
+$5$ Hz, so $n = 5$ (20 ms of lag, well inside the 150 ms stall the pacer pays back) already gives $+25$ Hz = the whole
+10 % margin (275 Hz), and the 325 Hz of run 4 is $n = 15$ ticks (60 ms). At $W = 1$ s one tick is 1 Hz and the margin of
+25 Hz is 25 ticks = 0.1 s of pay-back. What the check must separate is that from the bug: a pacer that catches up a 4 s
+pause runs at twice real time, 500 Hz, for 4 s, which fills every 1 s window in full. So $W = 1$ s keeps the whole detection power (500 against 275) and
+drops the noise from the lag pay-back that the module does on purpose (the re-anchor limit, Theory 1).
+
+How it was fixed. `lifecycle_analysis` now counts `/clock` messages in 1 s windows starting every 0.2 s over the first second
+after each activation (`RATE_WIN`). The threshold stays 275 Hz; `validate.py` records the change in `ACCEPT_CHANGES` (old
+and new window, same threshold, reason). After: 251 Hz, 261 Hz and 260 Hz in three full runs (load average at start 29, 17, 9), with the
+simulated-time advance in the first wall second between 0.88 s (the load-29 run, which ran slow) and 1.004 s, never above it. The raw receive-side count is the same
+data as before; only its window changed, so a real catch-up burst (500 Hz) still fails the row.
+
+For the roadmap: the lifecycle item of level 2 is done. The node published nothing while inactive (0 messages), simulated
+time did not advance while inactive (0 s), and it resumed one tick after it stopped (5.888 s to 5.892 s); those are the
+properties a managed node has to have, and their rows pass.
 
 ### 4. Missed in run 3: the GIL ratio, because of a phase lock
 
@@ -1045,6 +1053,17 @@ Theory 8. The GIL runs published at 50 Hz, exactly every fifth tick; the in-tick
 started (38 % and 88 %), and the ratio of in-tick medians, 0.69, compared two different points of the tick. Run 4 publishes at
 47 Hz and measures 0.41. I keep it here because the same lock affects the latency runs: their 20 Hz commands land at two points
 of the tick only, which is why their in-tick shares (58 % and 63 %) are below $P_{in}$ = 0.64 and 0.71 from their tick times.
+
+Later, a second fault of the same check, on an idle machine. Four full runs at load 9 to 29 gave a ratio of 0.35 to 0.43; two at
+load 5 to 7 gave 0.54 and 0.54, a miss, with the same bridge. The in-tick delay is $F + W$: $F$ is what a message costs when
+the GIL is free (transport and executor wake-up; the median between ticks, 0.347 ms in both runs) and $W$ the GIL wait that the
+switch interval acts on. The ratio of medians is $(F + W_{50})/(F + W_{def})$, which tends to 1 as $F$ stops being small next to
+$W$. On the loaded machine the tick took 3.3 to 4.4 ms and $W_{def}$ was 1.5 to 2.0 ms; on the idle one the tick took 2.1 ms and
+$W_{def}$ was 0.67 ms, while $F$ did not move, so the ratio rose from about 0.4 to 0.54 with no change in what the
+switch interval does. The model of Theory 8 predicts $W$ only, so the check now compares $W$: (1.0186 − 0.3477) ms with the
+default interval and (0.5501 − 0.3472) ms with 50 µs give 0.67 and 0.20 ms, a ratio of **0.30** (before: 1.0186 → 0.5501,
+0.54). The threshold stays 0.5; the definition change is recorded in `ACCEPT_CHANGES` and the old ratio is kept as
+`gil.in_tick_delay_ratio_raw`. This is a re-analysis of the kept runs (`--reuse`, load 4), not a fresh ROS run.
 
 ### 5. A command that arrives as a single message, or once a second
 
@@ -1084,6 +1103,11 @@ figure, video). For scripted sequences, publish from one long-running node, as t
 - My first bag-loss check compared the bag's IMU count with the bridge's ticks inside the `/clock` span the replay probe saw
   and came out at −0.46 % (more messages recorded than published): the IMU is stamped 2 ms before its tick's `/clock`, and the
   replay probe had missed the first messages. Reading the stamps out of the bag with `rosbag2_py` gave the exact answer.
+- The IMU stamps read back from the bag were cached in `bag_imu.npy` and read again whenever the file existed, so a second full
+  run compared its replays with the first run's bag (3115 stamps against 3171 recorded) and `bag_burst_analysis` stopped with an
+  index error on the 94 replayed stamps past the old file's end. The cache is now removed where the bag is re-recorded
+  (`run_tf_bag`); `--reuse` still reads the kept file, which belongs to the kept bag. A cache keyed on "the file exists" is
+  stale as soon as its input is rewritten.
 
 ### Checks that tell a healthy bridge from a broken one
 

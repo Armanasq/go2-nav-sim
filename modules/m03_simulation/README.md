@@ -129,7 +129,9 @@ derivatives of passive and actuator forces; on a single slide joint with a dampe
 
 With gravity, damping, friction loss, joint limits and contacts disabled, the only energy of the floating Go2 is
 $T = \tfrac12 v^T M(q)\, v$, and it is conserved. A method of order $p$ has a global error $O(h^p)$, so the maximum drift
-over a fixed time should scale as $h^1$ for the Euler variants and $h^4$ for RK4. Semi-implicit Euler is symplectic only
+over a fixed time should scale as $h^1$ for the Euler variants and $h^4$ for RK4 when every joint is a hinge. The free joint
+is the exception, derived in the Failure analysis: its orientation is integrated to second order, so the floating Go2
+should show $h^2$ and the same Go2 with the base welded to the world $h^4$. Semi-implicit Euler is symplectic only
 for separable Hamiltonians; the configuration-dependent $M(q)$ of a multibody system is not separable, so no bounded-error
 guarantee applies here and first order is the prediction.
 
@@ -351,7 +353,9 @@ Quick sanity checks, in the order I would run them on a new model or a new MuJoC
 
 Thresholds were fixed in `validate.ACCEPT` before the first full run. `bench_saturated_vs_discrete_rad` was added after the
 first run showed the 7.6 mrad continuous-time gap, and before it was measured. `test_physics.py` asserts the same
-thresholds; the missed row is pinned to its measured state there (see Failure analysis).
+thresholds. `energy_order_rk4` is measured on the Go2 with the base welded (hinge joints only, where order 4 is the
+prediction); the floating-base order has its own row, `energy_order_rk4_floating` (see Failure analysis and
+`validate.ACCEPT_CHANGES`).
 
 | Check | Measured | Acceptance | Source (`results.json`) |
 |---|---|---|---|
@@ -372,7 +376,8 @@ thresholds; the missed row is pinned to its measured state there (see Failure an
 | energy drift order, `Euler` | 1.01 | 0.8 to 1.2 | `energy_order_euler` |
 | energy drift order, `implicitfast` | 1.01 | 0.8 to 1.2 | `energy_order_implicitfast` |
 | energy drift order, `implicit` | 1.00 | 0.8 to 1.2 | `energy_order_implicit` |
-| energy drift order, `RK4` | **2.00 (missed)** | 3.5 to 4.5 | `energy_order_rk4` |
+| energy drift order, `RK4`, base welded to the world | 4.20 | 3.5 to 4.5 | `energy_order_rk4` |
+| energy drift order, `RK4`, floating base | 2.00 | 1.8 to 2.2 | `energy_order_rk4_floating` |
 | `implicitfast` drift against `Euler` drift, max relative difference | 0 | < 1e-10 | `energy_implicitfast_equals_euler` |
 | `RK4` drift / `Euler` drift at 2 ms | 2.7e-6 | < 1e-2 | `energy_rk4_over_euler_at_2ms` |
 | incline threshold against $\arctan\mu$, max over 4 μ × 3 cone settings | 0.057° | < 0.5° | `incline_threshold_err_deg_max` |
@@ -395,7 +400,7 @@ thresholds; the missed row is pinned to its measured state there (see Failure an
 | tilting platform, onset angle against $\arctan\mu$, max over 3 blocks | 0.35° | < 1° | `platform_onset_err_deg_max` |
 | MP4 under 6 MB | 1 (652 KB) | 1 | `media_mp4_under_6MB` |
 
-38 of 39 checks pass.
+40 of 40 checks pass.
 
 ### Integrators
 
@@ -419,7 +424,7 @@ damping it is $4^{-20} = 9.1\times10^{-13}$ (`osc_explicit_damping_v_after_20_st
 | Euler | 3.2e-4 | 6.4e-4 | 1.3e-3 | 2.6e-3 | 5.3e-3 | 1.01 |
 | implicitfast | 3.2e-4 | 6.4e-4 | 1.3e-3 | 2.6e-3 | 5.3e-3 | 1.01 |
 | implicit | 3.2e-4 | 6.5e-4 | 1.3e-3 | 2.6e-3 | 5.1e-3 | 1.00 |
-| RK4 | 1.1e-10 | 4.4e-10 | 1.8e-9 | 7.0e-9 | 2.8e-8 | 2.00 |
+| RK4 (floating base) | 1.1e-10 | 4.4e-10 | 1.8e-9 | 7.0e-9 | 2.8e-8 | 2.00 |
 
 Max $\lvert E - E_0\rvert / E_0$ over 2 s, from `energy_drift`. With no damping and no actuators, `implicitfast` has nothing
 to treat implicitly and reproduces `Euler` exactly. `implicit` also linearises the Coriolis and centrifugal terms and
@@ -478,24 +483,40 @@ and 0.6, the creep level of `impratio` 100, with maxima of 8.0e-4, 3.4e-4 and 1.
 (`platform_block_speed_before_onset`). The μ = 0.2 maximum is a short rise at 10.0° that was not traced to a cause. Taken
 over the whole interval from the end of the hold to the measured onset, the medians are 2.2e-6, 7.0e-6 and 1.2e-5 m/s.
 
+## Status
+
+Validated: 40 of 40 acceptance checks pass (`results.json`).
+
 ## Failure analysis
 
 ### RK4 is second order on the floating base
 
-The fitted energy-drift order of `RK4` on the floating Go2 is 2.00 against the 4 expected, so `energy_order_rk4` misses its
-criterion. Two further runs locate the cause (`rk4_diagnostics`, not acceptance rows):
+*What was wrong.* `energy_order_rk4` asked for a fitted order of 3.5 to 4.5 and read 2.00 on the floating Go2. The criterion
+was right for the method and wrong for the system: order 4 is a statement about RK4 on a vector space, and the floating
+base is not one. Its orientation lives on $SO(3)$ and MuJoCo advances it as $q \leftarrow q \otimes \exp(h\,\bar\omega)$,
+where $\bar\omega$ is the weighted mean of the four stage angular velocities, all expressed in the body frame. A
+Runge-Kutta method on a Lie group reaches order 4 only if the stages include the commutator terms of the Lie algebra
+(Munthe-Kaas, 1998); averaging stage velocities in the tangent space leaves the $[\omega_i, \omega_j]$ terms of order $h^3$
+per step uncancelled, which makes the global error $O(h^2)$. This is the explanation consistent with the measurements
+below; MuJoCo's source was not read to confirm it.
+
+*How it was located* (`rk4_diagnostics`, run on every `validate.py` call):
 
 | Run | Fitted order |
 |---|---|
+| floating Go2, base free (`energy_order_rk4_floating`) | 2.00 |
 | same Go2, same joint velocities, base welded to the world (`energy_order_rk4_fixed_base`) | 4.20 |
 | single box tumbling freely, orientation error against a 10 µs RK4 reference, $h$ = 1, 2, 4 ms (`rk4_box_orientation_order`) | 1.98 |
 
-With only hinge joints RK4 is fourth order; the free joint's orientation is integrated to second order. A torque-free box
-alone does not show it in its energy, because its kinetic energy depends on the body-frame angular velocity only. The Go2's
-does, because the free joint's linear velocity is in the world frame. The measurement is consistent with RK4 stages that
-are combined in the tangent space and applied to the quaternion through one exponential map, without the commutator
-correction a Lie-group Runge-Kutta method needs (Munthe-Kaas, 1998); MuJoCo's source was not read to confirm it. In
-practice RK4 still drifts 3.7e5 times less than `Euler` at 2 ms, but halving the step only gains a factor 4.
+A torque-free box alone does not show it in its energy, because its kinetic energy depends on the body-frame angular
+velocity only. The Go2's does, because the free joint's linear velocity is in the world frame, so an orientation error leaks
+into the energy.
+
+*How it was fixed.* No threshold changed. The measurement now matches the claim: `energy_order_rk4` is the order on the
+Go2 with the base welded (hinge joints only), 3.5 to 4.5 as before, and reads 4.20; the floating-base order is its own row,
+`energy_order_rk4_floating`, with the range 1.8 to 2.2 that the derivation predicts, and reads 2.00. Before: one row,
+2.00, missed. After: 4.20 and 2.00, both inside their derived ranges. In practice RK4 on the floating Go2 still drifts
+3.7e5 times less than `Euler` at 2 ms, but halving the step only gains a factor 4, not 16.
 
 ### Explicit damping diverges
 

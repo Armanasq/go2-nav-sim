@@ -44,9 +44,10 @@ ACCEPT = {
     'float_M_mass_block_err_kg': ('<', 1e-12),
     'foot_jac_vs_mujoco_max': ('<', 1e-12), 'foot_jacdot_v_vs_mujoco_max': ('<', 1e-10),
     'traj_torque_vs_pinocchio_max_Nm': ('<', 1e-10), 'traj_torque_vs_mujoco_max_Nm': ('<', 1e-10),
-    'ct_rms_no_friction_rad': ('<', 1e-3),                 # missed: implicit damping + Euler discretisation (README)
+    'ct_rms_no_friction_rad': ('<', 1e-3),                 # computed torque + dt B a_c + staggered velocity reference ('ct_discrete')
     'ct_rms_friction_rad': ('<', 0.02), 'pdg_over_ct_rms_ratio_friction': ('>=', 3.0),
     'ct_error_order_in_dt': ('>=', 0.9),                   # post-hoc, added after the miss: the residual is first order in dt
+    'ct_discrete_error_order_in_dt': ('>=', 1.8),          # post-hoc: staggered reference removes the first-order term, error is O(dt^2)
     'flight_base_pos_dev_max_m': ('<', 1e-8), 'flight_joint_dev_max_rad': ('<', 1e-8),
     # advanced: contact KKT
     'kkt_vs_schur_max_N': ('<', 1e-9), 'stand_kkt_vs_mujoco_max_N': ('<', 0.1), 'stand_weight_ratio_err': ('<', 1e-3),
@@ -55,7 +56,7 @@ ACCEPT = {
     'squat_condim3_eom_residual_max': ('<', 1e-9),         # post-hoc, added after finding the rolling-friction torque (README)
     'media_mp4_under_6MB': ('>=', 1.0),                    # evaluated only when this run wrote videos
 }
-POST_HOC = ('ct_error_order_in_dt', 'squat_condim3_eom_residual_max')
+POST_HOC = ('ct_error_order_in_dt', 'ct_discrete_error_order_in_dt', 'squat_condim3_eom_residual_max')
 
 
 def check(key, val):
@@ -281,10 +282,12 @@ def computed_torque(mode, friction, duration=4.0, kp=400.0, kd=40.0, mp4=None, s
 
     def ctrl(m, d):
         q, dq = d.qpos[idx.qpos], d.qvel[idx.qvel]; qd, vd, ad = q_des_derivs(d.time)
+        if mode == 'ct_discrete':                         # velocity is the mean over the last step: compare with vd at t - dt/2
+            vd = q_des_derivs(d.time - dt / 2)[1]
         e, de = qd - q, vd - dq
-        if mode in ('ct', 'ct_implicit'):
+        if mode in ('ct', 'ct_implicit', 'ct_discrete'):
             ac = ad + kp * e + kd * de
-            return T.rnea(q, dq, ac) + b * dq + (dt * b * ac if mode == 'ct_implicit' else 0)
+            return T.rnea(q, dq, ac) + b * dq + (dt * b * ac if mode != 'ct' else 0)
         return Md * (kp * e + kd * de) + T.gravity_torque(q) + b * dq
 
     def on_step(m, d):
@@ -558,10 +561,11 @@ def fig_torques(A):
     fs.save(fig, FIG / 'torque_comparison')
 
 
-def fig_ct(runs, sweep):
+def fig_ct(runs, sweep, sweep2):
     fig = plt.figure(figsize=(6.8, 7.4)); gs = fig.add_gridspec(2, 2, height_ratios=[1.6, 1], width_ratios=[1.5, 1])
     a0, a1, a2 = fig.add_subplot(gs[0, :]), fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[1, 1])
-    style = dict(ct=(C['est'], 'computed torque'), ct_implicit=(C['est2'], 'computed torque + dt·B·a'), pdg=(C['muted'], 'PD + gravity'))
+    style = dict(ct=(C['est'], 'computed torque'), ct_implicit=(C['est2'], 'computed torque + dt·B·a'),
+                 ct_discrete=(C['good'], 'computed torque, discretisation-aware'), pdg=(C['muted'], 'PD + gravity'))
     for (mode, fr), (A, r) in runs.items():
         col, name = style[mode]
         a0.semilogy(A[:, 0], np.abs(A[:, 1:13]).max(1) + 1e-9, color=col, ls='-' if fr else ':', lw=1.0,
@@ -569,17 +573,19 @@ def fig_ct(runs, sweep):
     a0.set(xlabel='time [s]', ylabel='max joint error over 12 joints [rad]', ylim=(1e-5, 0.5),
            title='Tracking the swing on the welded robot, kp = 400 s⁻², kd = 40 s⁻¹')
     a0.legend(fontsize=6.8, ncol=2, loc='upper center', bbox_to_anchor=(0.5, -0.16))
-    A = runs[('ct', True)][0]
+    A = runs[('ct_discrete', True)][0]
     for j, name in enumerate(JOINTS):
         a1.plot(A[:, 0], A[:, 13 + j], color=C['ink'], ls=LS[j], lw=0.9, label=f'FL {name}')
     a1.set(xlabel='time [s]', ylabel='torque [N m]', title='Command, computed torque'); a1.legend(ncol=3, fontsize=7)
     dts = np.array([float(k) for k in sweep]); rms = np.array(list(sweep.values()))
     a2.loglog(dts * 1e3, rms, 'o-', color=C['est2'], label='computed torque + dt·B·a')
     a2.loglog(dts * 1e3, rms[0] * dts / dts[0], '--', color=C['muted'], lw=0.8, label='slope 1')
+    a2.loglog(dts * 1e3, sweep2, 'o-', color=C['good'], label='discretisation-aware')
+    a2.loglog(dts * 1e3, sweep2[0] * (dts / dts[0]) ** 2, ':', color=C['muted'], lw=0.8, label='slope 2')
     a2.loglog([2.0], [runs[('ct', False)][1]['rms_rad']], 's', color=C['est'], label='computed torque')
     a2.axhline(ACCEPT['ct_rms_no_friction_rad'][1], ls='--', color=C['bad'], lw=0.8, label='RMS acceptance')
     a2.set_xticks([0.5, 1, 2]); a2.set_xticklabels(['0.5', '1', '2']); a2.minorticks_off()
-    a2.set(xlabel='timestep [ms]', ylabel='RMS joint error, t > 1 s [rad]', ylim=(4e-4, 2e-2),
+    a2.set(xlabel='timestep [ms]', ylabel='RMS joint error, t > 1 s [rad]', ylim=(5e-7, 2e-2),
            title='Friction loss off, against the step'); a2.legend(fontsize=6.5, loc='upper left')
     fs.save(fig, FIG / 'computed_torque')
 
@@ -645,17 +651,22 @@ def main():
     R['intermediate'] = intermediate_float(args.n, rng)
     A_traj, r = traj_torques(); R['intermediate'].update(r)
     runs = {}
-    for mode in ('ct', 'ct_implicit', 'pdg'):
+    for mode in ('ct', 'ct_implicit', 'ct_discrete', 'pdg'):
         for fr in (False, True):
-            mp4, png = vid('computed_torque') if (mode, fr) == ('ct', True) else (None, None)
+            mp4, png = vid('computed_torque') if (mode, fr) == ('ct_discrete', True) else (None, None)
             runs[(mode, fr)] = computed_torque(mode, fr, mp4=mp4, still=png)
     sweep = {dt: computed_torque('ct_implicit', False, timestep=dt)[1]['rms_rad'] for dt in (0.002, 0.001, 0.0005)}
     dts = np.array(list(sweep)); order = float(np.polyfit(np.log(dts), np.log(list(sweep.values())), 1)[0])
     R['intermediate']['ct_timestep_sweep_rms_rad'] = {str(k): v for k, v in sweep.items()}
-    R['intermediate'].update(ct_implicit_rms_no_friction_rad=sweep[0.002], ct_error_order_in_dt=order)
+    sweep2 = {dt: computed_torque('ct_discrete', False, timestep=dt)[1]['rms_rad'] for dt in (0.002, 0.001, 0.0005)}
+    order2 = float(np.polyfit(np.log(dts), np.log(list(sweep2.values())), 1)[0])
+    R['intermediate']['ct_discrete_timestep_sweep_rms_rad'] = {str(k): v for k, v in sweep2.items()}
+    R['intermediate'].update(ct_implicit_rms_no_friction_rad=sweep[0.002], ct_error_order_in_dt=order, ct_discrete_error_order_in_dt=order2)
     R['intermediate']['tracking'] = {f'{k[0]}_{"friction" if k[1] else "no_friction"}': v[1] for k, v in runs.items()}
-    R['intermediate'].update(ct_rms_no_friction_rad=runs[('ct', False)][1]['rms_rad'], ct_rms_friction_rad=runs[('ct', True)][1]['rms_rad'],
-                             pdg_over_ct_rms_ratio_friction=runs[('pdg', True)][1]['rms_rad'] / runs[('ct', True)][1]['rms_rad'])
+    R['intermediate'].update(ct_rms_no_friction_rad=runs[('ct_discrete', False)][1]['rms_rad'],
+                             ct_rms_friction_rad=runs[('ct_discrete', True)][1]['rms_rad'],
+                             pdg_over_ct_rms_ratio_friction=runs[('pdg', True)][1]['rms_rad'] / runs[('ct_discrete', True)][1]['rms_rad'],
+                             ct_plain_rms_no_friction_rad=runs[('ct', False)][1]['rms_rad'], ct_plain_rms_friction_rad=runs[('ct', True)][1]['rms_rad'])
     A_fl, r = flight(mp4=vid('flight')[0], still=vid('flight')[1]); R['intermediate'].update(r)
     off, on = standing(False), standing(True)
     A_sq, r = squat(mp4=vid('squat')[0], still=vid('squat')[1])
@@ -681,7 +692,7 @@ def main():
     mf = mujoco.MjModel.from_xml_path(str(GO2_XML))
     fig_two_link(TwoLink(mf), mf.geom_pos[mujoco.mj_name2id(mf, mujoco.mjtObj.mjOBJ_GEOM, 'FL')][[0, 2]])
     fig_mass_matrix(R['intermediate']['M_stand'], R['fundamental']['worked']['M_leg_stand'])
-    fig_torques(A_traj); fig_ct(runs, R['intermediate']['ct_timestep_sweep_rms_rad']); fig_flight(A_fl); fig_standing(off, on); fig_squat(A_sq, A_sq3, mg)
+    fig_torques(A_traj); fig_ct(runs, R['intermediate']['ct_timestep_sweep_rms_rad'], list(R['intermediate']['ct_discrete_timestep_sweep_rms_rad'].values())); fig_flight(A_fl); fig_standing(off, on); fig_squat(A_sq, A_sq3, mg)
     for k, c in R['checks'].items():
         if c['passed'] is None:
             print(f'SKIP  {k:42s} not evaluated (no video written in this run)'); continue

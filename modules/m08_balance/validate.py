@@ -26,7 +26,8 @@ from diffik import qp_active_set  # noqa: E402
 
 C = fs.C
 FIG, MEDIA = HERE / 'figures', HERE / 'media'
-GAINS = dict(wn=12.0, zeta=1.0, wn_r=15.0, zeta_r=1.0)      # balance controller used for every test below
+GAINS = dict(wn=12.0, zeta=1.0, wn_r=15.0, zeta_r=1.0)      # balance controller used for the sweep, the pushes and the break-it runs
+GAINS_HOLD = dict(GAINS, wn_r=30.0)                          # attitude loop twice as stiff, for standing and the steps (Failure analysis: friction loss)
 PUSH = dict(dt=0.1, pre=0.3, after=2.0)                       # s: push duration, hold before, observation after
 RECOVERED = dict(tilt_deg=5.0, dz=0.03, speed=0.05, slip=0.05)  # end-of-trial limits, fixed before the bisection run
 DIRS = dict(fwd=(1.0, 0.0), lat=(0.0, 1.0), back=(-1.0, 0.0))
@@ -117,8 +118,8 @@ def recorder(m, mp4, **kw):
     return rec if rec.ok else None
 
 
-def controller(m, kind):
-    return B.Balance(m, **GAINS) if kind == 'qp' else sim.joint_pd(m, sim.Q_STAND)
+def controller(m, kind, hold=False):
+    return B.Balance(m, **(GAINS_HOLD if hold else GAINS)) if kind == 'qp' else sim.joint_pd(m, sim.Q_STAND)
 
 
 def ground_feet(m, d):
@@ -278,7 +279,7 @@ def intermediate(media, n=300):
     m, d = sim.load(); T = B.Tree(m); idx = sim.index(m)
     global QSTAND0
     sim.stand(m, d); QSTAND0 = d.qpos.copy()
-    e = dict(df=0.0, cost=0.0, viol=0.0, kkt=0.0, m04=0.0, compl=0.0, dw=0.0, slsqp_kkt=0.0)
+    e = dict(df=0.0, df_raw=0.0, df_scaled=0.0, cond=0.0, cost=0.0, viol=0.0, kkt=0.0, m04=0.0, compl=0.0, dw=0.0, slsqp_kkt=0.0)
     n_active, n_fric, n_tq, n_m04_fail, its, times = [], 0, 0, 0, [], []
     for k in range(n):
         Aw, w, A, b, S, alpha, *_ = qp_instance(m, d, T, rng, idx)
@@ -286,8 +287,18 @@ def intermediate(media, n=300):
         t0 = time.perf_counter(); f, y, it, start = B.solve_grf(Aw, w, A, b, S, alpha); times.append(time.perf_counter() - t0)
         its.append(it)
         cost = lambda x: 0.5 * x @ H @ x + gq @ x  # noqa: E731
-        r = minimize(cost, np.zeros(12), jac=lambda x: H @ x + gq, method='SLSQP', options=dict(ftol=1e-14, maxiter=1000),
-                     constraints=[dict(type='ineq', fun=lambda x: b - A @ x, jac=lambda x: -A)])
+        r0 = minimize(cost, np.zeros(12), jac=lambda x: H @ x + gq, method='SLSQP', options=dict(ftol=1e-14, maxiter=1000),
+                      constraints=[dict(type='ineq', fun=lambda x: b - A @ x, jac=lambda x: -A)])
+        e['df_raw'] = max(e['df_raw'], np.abs(f - r0.x).max())                # SLSQP on the raw variables (H has cond ~1e4)
+        s_ = np.abs(H).max(); e['cond'] = max(e['cond'], np.linalg.cond(H))
+        r1 = minimize(lambda x: cost(x) / s_, np.zeros(12), jac=lambda x: (H @ x + gq) / s_, method='SLSQP',   # cost scaled only
+                      options=dict(ftol=1e-20, maxiter=2000), constraints=[dict(type='ineq', fun=lambda x: b - A @ x, jac=lambda x: -A)])
+        e['df_scaled'] = max(e['df_scaled'], np.abs(f - r1.x).max())
+        W = np.linalg.inv(np.linalg.cholesky(H)).T                            # x = W y whitens the Hessian: W^T H W = I
+        # reference: SLSQP on y, cost scaled to O(1)
+        ry = minimize(lambda y: cost(W @ y) / s_, np.zeros(12), jac=lambda y: W.T @ (H @ (W @ y) + gq) / s_, method='SLSQP',
+                      options=dict(ftol=1e-20, maxiter=2000), constraints=[dict(type='ineq', fun=lambda y: b - A @ W @ y, jac=lambda y: -A @ W)])
+        r = type('R', (), dict(x=W @ ry.x))
         e['df'] = max(e['df'], np.abs(f - r.x).max())
         e['dw'] = max(e['dw'], np.abs(Aw @ (f - r.x)).max())                  # same net wrench: differ in internal forces only
         act_s = A @ r.x > b - 1e-7                                            # SLSQP's active rows, multipliers by least squares
@@ -302,7 +313,7 @@ def intermediate(media, n=300):
             x4 = qp_active_set(H, gq, A, b, np.zeros(12), max_iter=300)[0]; e['m04'] = max(e['m04'], np.abs(f - x4).max())
         except (RuntimeError, np.linalg.LinAlgError):
             n_m04_fail += 1
-    out.update(qp_vs_slsqp_force_max_N=e['df'], qp_vs_slsqp_cost_excess_max_rel=max(e['cost'], 0.0),
+    out.update(qp_vs_slsqp_force_max_N=e['df'], qp_vs_slsqp_raw_force_max_N=e['df_raw'], qp_vs_slsqp_scaled_force_max_N=e['df_scaled'], qp_hessian_cond_max=e['cond'], qp_vs_slsqp_cost_excess_max_rel=max(e['cost'], 0.0),
                qp_constraint_violation_max=max(e['viol'], 0.0), qp_kkt_stationarity_max=e['kkt'],
                qp_complementarity_max=e['compl'], qp_vs_slsqp_wrench_max=e['dw'], slsqp_stationarity_max=e['slsqp_kkt'], qp_vs_m04_force_max_N=e['m04'], qp_m04_failures=n_m04_fail,
                qp_instances=n, qp_with_friction_active=n_fric, qp_with_torque_active=n_tq,
@@ -314,7 +325,7 @@ def intermediate(media, n=300):
     out.update(limit_cases(m, d, T, idx))
 
     # standing balance: commanded against measured forces
-    sim.stand(m, d, 0.5); ctl = controller(m, 'qp')
+    sim.stand(m, d, 0.5); ctl = controller(m, 'qp', hold=True)
     cmd, meas, ticks = [], [], []
 
     def timed(m, d):                              # wall time of one controller call (QP, dynamics, torque map)
@@ -344,7 +355,7 @@ def intermediate(media, n=300):
         rec.close(); rec.still(d, MEDIA / 'balance_steps.png'); rec.__exit__()
     logs['steps'] = np.array(L)
     # the steady CoM offset with friction loss switched off (failure analysis)
-    m2, d2 = sim.load(); m2.dof_frictionloss[:] = 0; sim.stand(m2, d2, 0.5); c2 = B.Balance(m2, **GAINS); sim.run(m2, d2, c2, 0.3)
+    m2, d2 = sim.load(); m2.dof_frictionloss[:] = 0; sim.stand(m2, d2, 0.5); c2 = B.Balance(m2, **GAINS_HOLD); sim.run(m2, d2, c2, 0.3)
     c0, R0 = c2.c_d.copy(), c2.R_d.copy()
     c2.c_d = c0 + [0, 0.02, 0]; sim.run(m2, d2, c2, 1.5)
     out['com_step_final_err_mm_no_frictionloss'] = float(np.linalg.norm(B.com(c2.T, d2.qpos) - c2.c_d) * 1e3)
@@ -722,7 +733,7 @@ def fig_centroidal(Fa, La):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--no-media', action='store_true')
     ap.add_argument('--json', default=str(HERE / 'results.json')); a = ap.parse_args(); t0 = time.time(); media = not a.no_media
-    res = dict(load_average_start=os.getloadavg(), gains=GAINS, push=PUSH, recovered_if=RECOVERED)
+    res = dict(load_average_start=os.getloadavg(), gains=GAINS, gains_hold=GAINS_HOLD, push=PUSH, recovered_if=RECOVERED)
     print('fundamental ...'); res['fundamental'], Lf = fundamental(media)
     print('intermediate ...'); res['intermediate'], Li = intermediate(media)
     print('advanced ...'); res['advanced'], La = advanced(media)

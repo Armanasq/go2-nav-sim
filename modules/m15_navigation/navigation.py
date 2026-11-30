@@ -55,6 +55,8 @@ B0_SD = (5e-3, 0.1)                            # initial gyro (rad/s) and accele
 SETTLE_S = 0.06                                # module 11: soft-foot rebound, contact accepted after 60 ms
 R_ROLL = 0.0125                                # module 11 rolling radius fit (results.json rolling_radius_m 0.01253)
 NOISE = dict(contact=0.03, fk=0.004)           # module 11 filter tuning
+BIAS_LEAK_SD = 1.0e-3                          # rad/s, prior sd of the static gyro average: the error measured at rest (README, gyro bias at rest)
+SETTLE_STAND = 2.0                             # s, joint-PD stand before the start; the gyro is averaged over its last 1 s (README, gyro bias at rest)
 FOOT_Z = 0.009                                 # m, foot-sphere centre height of a standing foot (MODULE_SPEC, soft contact)
 # footprint and margins of module 14 (validate.py FP_L, FP_W, MARGIN, LOOKUP_PAD)
 FP_L, FP_W = 0.742, 0.328
@@ -201,9 +203,9 @@ class Bridge:
         cls = E11.InEKF if self.kind == 'inekf' else E11.QEKF
         bg0 = (self.gyro_sum / max(self.n_gyro, 1)) if (bg0 is None and self.bias_init) else (bg0 if bg0 is not None else np.zeros(3))
         P0 = E11.make_P0(self.kind if self.kind != 'truth' else 'inekf', sd_att=np.deg2rad([0.5, 0.5, 0.5]), sd_v=0.02)
-        if self.bias_init:                     # the static average leaves N / sqrt(T) of bias (README, gyro bias at rest)
+        if self.bias_init:                     # the static average leaves N / sqrt(T) of noise and the leakage of the stand's last motion
             sl = E11.IBG
-            P0[sl, sl] = np.eye(3) * (GYRO['N'] / np.sqrt(max(self.n_gyro, 1) * CTRL_DT)) ** 2 + np.eye(3) * 1e-8
+            P0[sl, sl] = np.eye(3) * ((GYRO['N'] / np.sqrt(max(self.n_gyro, 1) * CTRL_DT)) ** 2 + BIAS_LEAK_SD ** 2)
         p_imu = p0_base + R0 @ self.r_imu
         self.flt = cls(self.legs, E11.Noise(**NOISE), R0, v0, p_imu, P0, bg0=bg0, r_roll=R_ROLL)
 
@@ -263,7 +265,6 @@ class NavConfig:
     stuck_d: float = 0.10
     backup_t: float = 1.5
     w_trav: float = 0.0                # perceptive: weight of (1 - traversability) in the A* cost
-    t_lethal: float = 0.3              # perceptive: traversability below this is lethal
 
 
 class Navigator:
@@ -396,7 +397,7 @@ def robot_geoms(m):
     return ROBOT_GEOMS[id(m)]
 
 
-def run_mission(m, d, mission, nav, estimator='inekf', ctrl='trot', settle=1.5, avg_t=1.0, on_nav=None, rec=None, log_every=0.05,
+def run_mission(m, d, mission, nav, estimator='inekf', ctrl='trot', settle=SETTLE_STAND, avg_t=1.0, on_nav=None, rec=None, log_every=0.05,
                 perceive=None, contact='force', height='feet', bias_init=True, clear_geoms=None,
                 stop_on_collision=True, keep_qpos=False, gap='hold'):
     """Stand still for `settle` s (the gyro is averaged), start the trot and the filter at the known start pose, drive until the
@@ -539,6 +540,7 @@ class PerceiveConfig:
     k: int = 7                         # feature window (module 12)
     w_trav: float = 10.0               # weight of (1 - t) in the A* cell cost
     unknown_cost: float = 0.3          # cell cost of unobserved cells (optimistic: unknown is crossable, at a price)
+    t_lethal: float = 0.3              # traversability at or below this is lethal (module 12: 1 flat, 0 at a critical feature; README, seed 1 and 2)
     pose_aware: bool = True            # pass the filter's pose covariance into the map (module 12 aggregate)
 
 
@@ -558,10 +560,13 @@ class Perception:
         self.lethal = np.zeros((self.map.nx, self.map.ny), bool); self.t = None
 
     def pose(self, br):
-        """Base pose for the map from the filter (world z of the filter, not the height above the feet) and its covariance in
+        """Base pose for the map: attitude and x, y from the filter, z from the feet (the filter's world z drifts upwards at a few
+        mm/s on flat ground), and the filter's covariance in
         (dz, dth_x, dth_y), world small rotation on the left (module 12 measure)."""
         f = br.flt
         R = f.R; p = f.p - R @ br.r_imu
+        if br.height == 'feet':                          # the filter's world z drifts (README, failure analysis); the height from the
+            p = p.copy(); p[2] = br.s.qpos[2]            # feet does not: the same z the controller is fed (flat support assumed)
         if not self.cfg.pose_aware:
             return R, p, np.zeros((3, 3))
         B = f.blocks(); Pp, Pa = f.P[B['p'], B['p']], f.P[B['att'], B['att']]
@@ -609,7 +614,7 @@ class Perception:
             warnings.simplefilter('ignore', RuntimeWarning)
             rng = np.nanmax(Wn, (-1, -2)) - np.nanmin(Wn, (-1, -2))
         edge = (n_obs >= 2) & (np.nan_to_num(rng) >= cr['step'])
-        lethal = (known & (t <= 0)) | edge
+        lethal = (known & (t <= self.cfg.t_lethal)) | edge
         self.edge = edge
         extra = np.where(known, self.cfg.w_trav * (1 - np.clip(t, 0, 1)), self.cfg.unknown_cost)
         self.lethal, self.t = lethal, t

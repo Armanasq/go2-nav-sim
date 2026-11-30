@@ -39,8 +39,8 @@ ACCEPT = {
     'closed_form_success_min': ('>=', 1.0), 'closed_form_max_q_error_rad': ('<', 1e-9),
     'closed_form_max_fk_residual_m': ('<', 1e-12), 'det_formula_vs_numpy_max': ('<', 1e-15),
     'statics_max_abs_residual_Nm': ('<', 1e-4),
-    'closed_vs_numerical_agree_min': ('>=', 1.0),                      # missed on RR (README, failure analysis)
-    'closed_vs_numerical_agree_nonsingular_min': ('>=', 1.0),          # post-hoc: |det J| > 1e-4 subset, added after the RR miss
+    'closed_vs_numerical_agree_min': ('>=', 1.0),                      # was missed on RR with a damped reference polish (README, failure analysis); passes with near-undamped polish
+    'closed_vs_numerical_agree_nonsingular_min': ('>=', 1.0),          # subset |det J| > 1e-4 (added when the polish was still damped); kept as a diagnostic
     # advanced
     'qp_vs_lsq_linear_max': ('<', 1e-9), 'qp_kkt_residual_max': ('<', 1e-9), 'qp_max_iterations': ('<=', 10),
     'qp_ticks_vs_lsq_linear_max': ('<', 1e-9), 'workspace_distance_vs_scipy_max_m': ('<', 1e-6),

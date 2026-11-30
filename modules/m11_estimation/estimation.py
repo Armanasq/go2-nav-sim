@@ -76,19 +76,30 @@ def leg_velocity(w, f, J, dq, Z=None, r_roll=0.0, n_body=EZ):
 
 
 class LegOdometry:
-    """Dead reckoning: R_{k+1} = R_k Exp((w~ - b) dt), p_{k+1} = p_k + R_k v_legs dt with v_legs the mean over stance feet
-    (held when no foot is in stance). The simplest proprioceptive estimator; no filter, no bias estimation."""
+    """Dead reckoning: R_{k+1} = R_k Exp((w~ - b) dt), p_{k+1} = p_k + R_k v_legs dt with v_legs the mean over stance feet.
+    The simplest proprioceptive estimator; no filter, no bias estimation. With no foot in stance the horizontal velocity is
+    held and the vertical one is set to zero (a held vertical velocity runs on through a flight phase in which gravity has
+    reversed it; README, height drift). kappa (m/N) is the foot's compliance: the sphere centre sits kappa * Fz lower
+    under load Fz, so each foot's centre rises at -kappa dFz/dt, which is subtracted from the body velocity it implies
+    (needs the measured foot forces fz, shape (4,), every step)."""
 
-    def __init__(self, legs, R0, p0, r_roll=0.0, b_g=np.zeros(3)):
-        self.legs, self.R, self.p, self.r_roll, self.b_g = legs, R0.copy(), p0.copy(), r_roll, b_g
-        self.v_body = np.zeros(3)
+    def __init__(self, legs, R0, p0, r_roll=0.0, b_g=np.zeros(3), kappa=0.0):
+        self.legs, self.R, self.p, self.r_roll, self.b_g, self.kappa = legs, R0.copy(), p0.copy(), r_roll, b_g, kappa
+        self.v_body = np.zeros(3); self._fz = None
 
-    def step(self, gyro, q, dq, contact, dt):
+    def step(self, gyro, q, dq, contact, dt, fz=None):
         w = gyro - self.b_g
+        nb = self.R.T @ EZ
         if contact.any():
             f, J, Z = self.legs(q)
-            V = leg_velocity(w, f, J, dq, Z, self.r_roll, self.R.T @ EZ)
+            V = leg_velocity(w, f, J, dq, Z, self.r_roll, nb)
+            if self.kappa and self._fz is not None:
+                V = V - (self.kappa * (fz - self._fz) / dt)[:, None] * nb         # centre velocity -kappa dFz/dt along n
             self.v_body = V[contact].mean(0)
+        else:
+            self.v_body = self.v_body - nb * (nb @ self.v_body)
+        if fz is not None:
+            self._fz = np.asarray(fz, float).copy()
         self.p = self.p + self.R @ self.v_body * dt
         self.R = self.R @ exp_so3(w * dt)
         return self.p, self.R
@@ -223,9 +234,10 @@ class _Filter:
 
 
 def slip_test(flt, i, w, f, J, Z, dq):
-    """World velocity of foot i predicted from the filter state and the leg, v_f = v + R (w x f + J dq - v_roll), and its
-    squared Mahalanobis distance from zero. Covariance: the velocity block of P plus joint-rate and gyro noise mapped
-    through the leg, plus a fixed floor slip_sd_v (0.05 m/s, sigma_s in the README) for unmodelled creep (README, slip
+    """World velocity of foot i predicted from the filter state and the leg, v_f = v + R (w x f + J dq - v_roll), and the
+    squared Mahalanobis distance of its horizontal part from zero (2 dof: slip is horizontal motion; the vertical part is the
+    soft foot's rebound and is not evidence of slip, README, slip detection). Covariance: the velocity block of P plus joint-rate and gyro noise mapped
+    through the leg, plus a fixed floor slip_sd_v (0.014 m/s, sigma_s in the README) for unmodelled creep (README, slip
     detection)."""
     nb = flt.R.T @ EZ
     vr = rolling_velocity(flt.r_roll, w, Z, dq, nb) if flt.r_roll else 0.0
@@ -233,7 +245,7 @@ def slip_test(flt, i, w, f, J, Z, dq):
     Pv = flt.velocity_cov()
     S = Pv + flt.R @ (flt.slip_sd_dq ** 2 * J @ J.T + flt.slip_sd_w ** 2 * skew(f) @ skew(f).T) @ flt.R.T \
         + flt.slip_sd_v ** 2 * np.eye(3)
-    return float(vf @ np.linalg.solve(S, vf))
+    return float(vf[:2] @ np.linalg.solve(S[:2, :2], vf[:2]))
 
 
 # ---- error-state EKF (Bloesch et al. 2012 style) ---------------------------------------------------------------------------
@@ -241,7 +253,7 @@ def slip_test(flt, i, w, f, J, Z, dq):
 class QEKF(_Filter):
     """Error state x = (dp, dv, dtheta, dd_1..dd_4, db_g, db_a), true = estimate (+) error with R = R_hat Exp(dtheta)
     (body-frame attitude error) and plain addition for the rest."""
-    slip_sd_dq, slip_sd_w, slip_sd_v = 0.1, 1e-3, 0.05        # rad/s, rad/s, m/s (README, slip detection)
+    slip_sd_dq, slip_sd_w, slip_sd_v = 0.074, 1e-3, 0.014     # rad/s, rad/s, m/s (README, slip detection)
 
     def predict(self, gyro, acc, dt):
         w, a = gyro - self.bg, acc - self.ba

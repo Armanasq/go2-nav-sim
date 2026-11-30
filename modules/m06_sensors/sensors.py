@@ -248,6 +248,13 @@ def detect_contact(F, on, off=None):
     return out
 
 
+def smooth_force(F, w):
+    """Centred moving average over w samples (w odd, edges repeated): white noise sd drops by sqrt(w), a force ramp is blurred over
+    w samples. Offline (non-causal); a causal version of the same window delays every transition by (w - 1) / 2 samples."""
+    from scipy.ndimage import uniform_filter1d
+    return uniform_filter1d(F, w, axis=0, mode='nearest')
+
+
 def toggles(flags):
     """Number of state changes per column."""
     return np.abs(np.diff(flags.astype(int), axis=0)).sum(axis=0)

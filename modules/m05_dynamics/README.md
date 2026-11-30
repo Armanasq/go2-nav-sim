@@ -233,6 +233,15 @@ error of a first-order integrator: semi-implicit Euler advances $q_{k+1} = q_k +
 where the exact flow has $\tfrac12 \Delta t^2 \ddot q$, a per-step defect proportional to $\Delta t^2$ that the feedback turns
 into a tracking error proportional to $\Delta t$.
 
+The second error is removable by changing what the controller compares, not the plant. Euler gives $\dot q_{k+1} = \dot q_k + \Delta t\,a_k$
+and $q_{k+1} = q_k + \Delta t\,\dot q_{k+1}$, so $\dot q_{k+1} = (q_{k+1} - q_k)/\Delta t$ is the mean velocity over the step, which
+equals the true velocity at the step's midpoint to $O(\Delta t^2)$: the velocity MuJoCo reports at $t_k$ is the one at
+$t_k - \Delta t/2$. A controller that subtracts $\dot q_d(t_k)$ from it sees a velocity error $\tfrac12 \Delta t\,\ddot q_d$ that is
+not there, and the damping term turns it into a force $k_d \tfrac12 \Delta t\,\ddot q_d$, a steady disturbance of the tracking loop of
+size $e \approx k_d \Delta t\,\ddot q_d / (2 k_p)$. For the calf, $\ddot q_d$ peaks at 0.6 × (2π 1.5)² = 53 rad/s², which at 2 ms gives
+$40 \times 0.002 \times 53 / (2 \times 400)$ = 5.3e-3 rad, the observed order. Using $\dot q_d(t_k - \Delta t/2)$ in the velocity
+error removes this term; what is left is $O(\Delta t^2)$.
+
 ## Implementation
 
 | File | What | Equations |
@@ -280,7 +289,7 @@ All random draws come from `numpy.random.default_rng(0)`; the tests use seeds 10
 | Lagrangian | 500 states with $q_\text{hip} = \dot q_\text{hip} = \ddot q_\text{hip} = 0$ | `TwoLink` against RNEA/CRBA rows 2-3; $x^\top(\dot M - 2C)x$ with $\dot M$ by central differences ($h$ = 1e-6) |
 | Floating base | 500 states: base position $N(0,1)$ m, random unit quaternion, base velocity $N(0,1)$, joints as above | the same against Pinocchio (`rnea`, `crba`, `aba`) and MuJoCo; foot Jacobian and $\dot J\nu$ against `mj_jac`, `mj_jacDot`; wall time per call |
 | Trajectory torques | welded robot, every joint $q_\text{stand} + s(t)\,A \sin(2\pi\, 1.5\,t + \phi)$, $A$ = (0.25, 0.5, 0.6) rad, 1 s minimum-jerk ramp $s$, 4 s at 10 ms | own RNEA, Pinocchio `rnea`, MuJoCo `mj_inverse`; split into $M\ddot q$, $C\dot q$, $g$ |
-| Computed torque | same trajectory, welded base at 0.6 m, 4 s at 2 ms, $k_p$ = 400 s⁻², $k_d$ = 40 s⁻¹ | joint error RMS and max for $t$ > 1 s: computed torque, computed torque + $\Delta t B a_c$, and PD + gravity with the same per-joint stiffness ($\operatorname{diag} M(q_\text{stand})\,k_p$), each with friction loss off and on; step sweep 2, 1, 0.5 ms |
+| Computed torque | same trajectory, welded base at 0.6 m, 4 s at 2 ms, $k_p$ = 400 s⁻², $k_d$ = 40 s⁻¹ | joint error RMS and max for $t$ > 1 s: computed torque, computed torque + $\Delta t B a_c$, the same with the staggered velocity reference ("discretisation-aware"), and PD + gravity with the same per-joint stiffness ($\operatorname{diag} M(q_\text{stand})\,k_p$), each with friction loss off and on; step sweep 2, 1, 0.5 ms |
 | Free flight | zero gravity, no constraints, base at 0.6 m, joint PD (20 N m/rad, 0.5 N m s/rad) to swinging targets, 3 s | own ABA + semi-implicit Euler + `mju_quatIntegrate`-equivalent update against `mj_step`, both from the same state |
 | Standing | `sim.stand(settle=2.0)` (joint PD 60 / 2), friction loss off and on | KKT forces from the applied actuator torques and damping, against `sim.foot_forces` |
 | Squat | friction loss off, joint PD (80 / 3) to thigh +0.35, calf −0.7 rad at 0.75 Hz, 4 s; feet `condim` 6 (MJCF) and 3 | at every 2 ms step, after `mj_forward` at the current state: KKT forces against MuJoCo's; residual of the equations of motion with MuJoCo's own $\ddot q$ and foot forces |
@@ -288,8 +297,9 @@ All random draws come from `numpy.random.default_rng(0)`; the tests use seeds 10
 ## Validation
 
 `results.json` holds every number below; `checks.<key>` has value, threshold, pass flag and whether the check was added
-post-hoc. 34 of the 35 pre-registered checks pass (`passed_pre_registered`); the miss is `ct_rms_no_friction_rad`. With the
-two post-hoc checks, both passing, the total is 36 of 37.
+post-hoc. all 35 pre-registered checks pass (`passed_pre_registered`) and so do the three post-hoc ones, 38 of 38 in total. The one
+earlier miss, `ct_rms_no_friction_rad` (9.8e-3 rad against 1e-3), is fixed in the controller, not in the threshold; see the first
+note under Failure analysis.
 
 ### Fundamental: one leg and the Lagrangian
 
@@ -323,10 +333,11 @@ two post-hoc checks, both passing, the total is 36 of 37.
 | $\dot J\nu$ vs `mj_jacDot` · `qvel` + $R(\omega_b\times v_b)$ | 4.4e-14 m/s² | < 1e-10 | `foot_jacdot_v_vs_mujoco_max` |
 | Trajectory torques vs Pinocchio, max over 12 joints and 400 samples | 1.1e-15 N m | < 1e-10 N m | `traj_torque_vs_pinocchio_max_Nm` |
 | Trajectory torques vs MuJoCo | 2.7e-15 N m | < 1e-10 N m | `traj_torque_vs_mujoco_max_Nm` |
-| Computed torque, friction loss off, RMS joint error | 9.8e-3 rad | < 1e-3 rad (**missed**) | `ct_rms_no_friction_rad` |
-| Computed torque, friction loss on (MJCF), RMS joint error | 0.0190 rad | < 0.02 rad | `ct_rms_friction_rad` |
-| PD + gravity RMS / computed torque RMS, friction loss on | 4.64 | ≥ 3 | `pdg_over_ct_rms_ratio_friction` |
-| Order in $\Delta t$ of the computed-torque residual with $\Delta t B a_c$ (post-hoc, added after the miss) | 0.998 | ≥ 0.9 | `ct_error_order_in_dt` |
+| Computed torque (discretisation-aware), friction loss off, RMS joint error | 4.2e-6 rad (plain controller: 9.8e-3) | < 1e-3 rad | `ct_rms_no_friction_rad` |
+| Computed torque (discretisation-aware), friction loss on (MJCF), RMS joint error | 0.0129 rad (plain controller: 0.0190) | < 0.02 rad | `ct_rms_friction_rad` |
+| PD + gravity RMS / computed torque RMS, friction loss on | 6.82 (plain controller: 4.64) | ≥ 3 | `pdg_over_ct_rms_ratio_friction` |
+| Order in $\Delta t$ of the residual with $\Delta t B a_c$ only (post-hoc) | 0.998 | ≥ 0.9 | `ct_error_order_in_dt` |
+| Order in $\Delta t$ of the discretisation-aware residual, step sweep 2, 1, 0.5 ms (post-hoc) | 2.10 | ≥ 1.8 | `ct_discrete_error_order_in_dt` |
 | Free flight, own ABA vs `mj_step`, max base position difference over 3 s | 4.3e-16 m | < 1e-8 m | `flight_base_pos_dev_max_m` |
 | Free flight, max joint difference | 6.7e-16 rad | < 1e-8 rad | `flight_joint_dev_max_rad` |
 
@@ -337,7 +348,7 @@ which resolves about 1e-16 rad), and the swinging legs turn the floating base by
 only. Wall time per call in Python, 500 floating-base states on the shared machine: RNEA 1.7 ms, CRBA 2.0 ms, ABA 2.7 ms,
 CRBA + Cholesky 4.0 ms (`timing_ms_per_call`).
 Tracking RMS for every controller is under `intermediate.tracking`: computed torque + $\Delta t B a_c$ reaches 2.4e-3 rad with
-friction loss off and 0.0129 rad with it on; PD + gravity 0.087 and 0.088 rad.
+friction loss off and 0.0129 rad with it on; the discretisation-aware controller 4.2e-6 and 0.0129 rad; PD + gravity 0.087 and 0.088 rad.
 
 ![Inverse dynamics along the swing](figures/torque_comparison.png)
 
@@ -386,18 +397,27 @@ reproduces them from the torques alone.
 
 ## Failure analysis
 
-### Computed torque misses its threshold by a factor of 10
+### Computed torque missed its threshold by a factor of 10: fixed in the controller
 
-With friction loss off the model in the controller equals the plant, and the threshold of 1e-3 rad was set on the
-expectation that the error would be close to zero. It was 9.8e-3 rad RMS (`ct_rms_no_friction_rad`). Two causes, both
-measured. First, MuJoCo's implicit damping: adding $\Delta t B a_c$ to the torque lowers the error to 2.4e-3 rad
-(`intermediate.tracking.ct_implicit_no_friction`), so 75% of the error came from the integrator scaling the commanded
-acceleration by $(M + \Delta t B)^{-1}M$. Second, the integrator's order: with the implicit term cancelled, the error is
-2.42e-3, 1.21e-3 and 6.07e-4 rad at steps of 2, 1 and 0.5 ms (`ct_timestep_sweep_rms_rad`), a fitted slope of 0.998.
-Both effects come from MuJoCo's integrator: the controller's inverse dynamics equals `mj_inverse` to 2.7e-15 N m
-(`traj_torque_vs_mujoco_max_Nm`). The bottom-right panel of the computed-torque figure shows the sweep, the 2 ms result
-without the $\Delta t B a_c$ term and the RMS threshold. With friction loss on (0.2 N m per joint, the MJCF value) the error is 0.019 rad and passes its threshold with a 5% margin;
-the controller has no model of static friction, so the remaining error tracks the velocity reversals (dips in the top panel).
+The check `ct_rms_no_friction_rad` (friction loss off, so the controller's model equals the plant; threshold 1e-3 rad RMS) read
+9.8e-3 rad with the textbook law $\tau = \mathrm{RNEA}(q, \dot q, a_c) + B\dot q$. The controller's inverse dynamics equals
+`mj_inverse` to 2.7e-15 N m (`traj_torque_vs_mujoco_max_Nm`), so the model was right; the error was how MuJoCo's Euler step
+turns torque into motion, in two layers, each measured.
+
+1. Implicit damping. MuJoCo solves $(M + \Delta t B)\,\ddot q = f$, so a torque built for $a_c$ yields $(M + \Delta t B)^{-1} M a_c$,
+   about 20% too little on the calf. Adding $\Delta t B a_c$ cancels it: 9.8e-3 -> 2.4e-3 rad (`ct_implicit_no_friction`). The residual
+   halves with the step, 2.42e-3, 1.21e-3, 6.07e-4 rad at 2, 1, 0.5 ms (slope 0.998): first order, so a property of the scheme.
+2. Velocity sampled half a step late (derived under Computed-torque control). The controller subtracts $\dot q_d(t_k)$ from a
+   velocity that is the mean over $[t_k - \Delta t, t_k]$. The false error $\tfrac12 \Delta t\,\ddot q_d$ times $k_d$ is a disturbance
+   $e \approx k_d \Delta t\,\ddot q_d / 2k_p$ = 5.3e-3 rad at the calf's peak, the size of the residual above. Replacing $\dot q_d(t_k)$
+   by $\dot q_d(t_k - \Delta t/2)$ (`computed_torque(mode='ct_discrete')`) gives 4.2e-6, 1.0e-6, 2.3e-7 rad at 2, 1, 0.5 ms: the
+   slope is 2.10 (`ct_discrete_error_order_in_dt`, post-hoc, threshold 1.8), second order as the derivation predicts. Halving
+   the step alone needs 0.8 ms or less to reach 1e-3 rad (first order); correcting the reference reaches it at 2 ms with 240x margin.
+
+With friction loss on the same controller gives 0.0129 rad (plain: 0.0190) and PD + gravity is 6.8 times worse instead of 4.6
+times. What remains is static friction, which the model does not contain (0.2 N m per joint in the MJCF), and shows as dips at
+velocity reversals. The headline checks now measure the discretisation-aware controller; the plain and $\Delta t B a_c$-only
+runs stay in `intermediate.tracking` and in the figure as the reference for the two effects.
 
 ### Point contacts leave out the Menagerie feet's friction torques
 
@@ -483,7 +503,7 @@ the usual mistakes, and two mistakes made on purpose.
 ### Healthy and broken plots
 
 - `computed_torque`, lower right panel. A healthy computed-torque error halves when the time step halves (slope 0.998 here,
-  `ct_error_order_in_dt`). An error that does not shrink with the step is a model error, such as the missing armature below;
+  `ct_error_order_in_dt`; 2.10 for the discretisation-aware controller, `ct_discrete_error_order_in_dt`). An error that does not shrink with the step is a model error, such as the missing armature below;
   an error that shrinks with the step is the integrator.
 - `squat_forces`, middle panel. A difference between the KKT forces and MuJoCo's that repeats every squat cycle is an
   unmodelled force with the same period, here the rolling friction torques of `condim` 6. Random scatter would point at noise or

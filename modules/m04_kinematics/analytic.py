@@ -24,7 +24,7 @@ def ik_comparison(L, n, rng):
         res.append(max(np.linalg.norm(L.fk(s) - t) for s in S) if len(S) else np.inf)
         n_multi += len(S) > 1
         if ok:                                                                  # polish the numerical answer, then compare
-            qp, _, e_num, _ = L.ik(t, qn, tol=1e-13, max_iter=100)
+            qp, _, e_num, _ = L.ik(t, qn, tol=1e-14, max_iter=100, damping=1e-7)   # near-undamped Newton: the reference must not be shrunk by lam
             agree.append(np.abs(S - qp).max(1).min())
             nonsing.append(abs(L.det_jacobian(qn)) > 1e-4)                    # the subset test_closed_form_agrees_with_numerical_ik uses
             if agree[-1] >= 1e-9:                                               # disagreement: record why (README, failure analysis)

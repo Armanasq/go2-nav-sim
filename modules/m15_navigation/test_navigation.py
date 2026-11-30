@@ -17,8 +17,8 @@ from scipy.integrate import solve_ivp  # noqa: E402
 _spec = importlib.util.spec_from_file_location('m15_validate', HERE / 'validate.py')
 V = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(V)
 
-# Criteria missed in the recorded run, each explained in README "Failure analysis". A fix that makes one pass must remove it here.
-KNOWN_MISSES = {'bias_static_err_settled_rad_s', 'cap_step_first_fail_m', 'percept_map_rms_m', 'noescape_reached'}
+# Criteria missed in the recorded run, each explained in README "Failure analysis".
+KNOWN_MISSES = set()
 
 
 def test_results_json_meets_acceptance():
@@ -139,3 +139,15 @@ def test_partial_step_rule_threshold_on_ramps():
         pc.map.h = along * np.tan(np.radians(deg))
         pc.costs()
         assert pc.edge[inner].all() == flagged and pc.edge[inner].any() == flagged, (deg, flagged)
+
+
+def test_map_pose_takes_z_from_the_feet_not_the_filter():
+    """Perception.pose returns the filter's attitude and x, y but the base height of the feet-based state the controller reads:
+    a filter z that has drifted 12 cm upwards must not reach the elevation map."""
+    from types import SimpleNamespace as NS
+    flt = NS(R=np.eye(3), p=np.array([1.0, 2.0, 0.42]), P=np.eye(9) * 1e-4, blocks=lambda: dict(p=slice(0, 3), att=slice(3, 6)))
+    br = NS(flt=flt, r_imu=np.zeros(3), height='feet', kind='inekf', s=NS(qpos=np.array([1.0, 2.0, 0.30])))
+    R, p, S = N.Perception.pose(NS(cfg=N.PerceiveConfig()), br)
+    assert np.allclose(p, [1.0, 2.0, 0.30]) and np.allclose(R, np.eye(3))
+    br.height = 'filter'
+    assert np.isclose(N.Perception.pose(NS(cfg=N.PerceiveConfig()), br)[1][2], 0.42)

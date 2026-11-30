@@ -68,21 +68,23 @@ def bezier_derivative(P):
     return (len(P) - 1) * np.diff(P, axis=0)
 
 
-def swing_points(p0, pf, h):
+def swing_points(p0, pf, h, a_lo=0.0, a_td=0.0):
     """Degree-5 control points of the swing foot (3, world). x, y: [p0, p0, p0, pf, pf, pf], which is the minimum-jerk
     polynomial 10 s^3 - 15 s^4 + 6 s^5 with zero velocity and acceleration at both ends (README). z: [z0, z0, c, c, zf, zf]
     with c = (z0 + zf) / 2 + 1.6 h, which puts the curve at (z0 + zf) / 2 + h at s = 1/2 with zero vertical speed at both
-    ends."""
+    ends. Optional vertical end speeds (README, touchdown): a_lo raises the second control point and a_td the fifth, so the
+    foot leaves the ground with dz/dt = 5 a_lo / T_sw and arrives with dz/dt = -5 a_td / T_sw; the centre c is lowered by
+    (a_lo + a_td) / 4 so the apex stays (z0 + zf) / 2 + h. a_lo = a_td = 0 is the curve above."""
     p0, pf = np.asarray(p0, float), np.asarray(pf, float)
     P = np.array([p0, p0, p0, pf, pf, pf])
-    c = 0.5 * (p0[2] + pf[2]) + 1.6 * h
-    P[:, 2] = [p0[2], p0[2], c, c, pf[2], pf[2]]
+    c = 0.5 * (p0[2] + pf[2]) + 1.6 * h - 0.25 * (a_lo + a_td)
+    P[:, 2] = [p0[2], p0[2] + a_lo, c, c, pf[2] + a_td, pf[2]]
     return P
 
 
-def swing_ref(p0, pf, h, s, T_sw):
+def swing_ref(p0, pf, h, s, T_sw, a_lo=0.0, a_td=0.0):
     """Swing foot position and velocity (world) at progress s of a swing lasting T_sw seconds."""
-    P = swing_points(p0, pf, h)
+    P = swing_points(p0, pf, h, a_lo, a_td)
     return bezier(P, s)[0], bezier(bezier_derivative(P), s)[0] / T_sw
 
 
@@ -137,12 +139,14 @@ class Locomotion:
         wrench on the CoM     F = m [Kp (p_d - p) + Kd (v_d - v) + g e_z],  M = I (Kr log(R_d R^T) + Kw (w_d - w))
         stance feet           f = GRF QP(F, M; friction pyramid, torque limits),   tau = g_j - J^T f + b dq
         swing feet            tau = g_j + J^T [Kp_sw (p_ref - p) + Kd_sw (v_ref - v)] + b dq,  p_ref on the Bezier curve
+                              (a_lo: the foot leaves the floor already rising, 0.5 m/s at 20 mm)
+        stance foot damper    f <- f + D_st v_foot (D_st = 90 N s/m vertical: critical for the foot on the soft floor, README)
     Contact is taken from the schedule, not sensed. `b dq` cancels the MJCF joint damping (2 N m s/rad); set b=0 to see it."""
 
     def __init__(self, m, gait, wn=(6.0, 6.0, 12.0), zeta=1.0, wn_r=15.0, zeta_r=1.0, S=(1, 1, 1, 20, 20, 10),
                  alpha=1e-3, kp_sw=1000.0, kd_sw=20.0, h_sw=0.07, k_raibert=None, height=None, b=2.0, e_max=0.05,
                  e_max_v=0.0,
-                 z_td=-0.01, ramp=0.0, stroke=0.5, pos_xy=True, mu=B.MU, fz_max=B.FZ_MAX, torque_limits=True):
+                 z_td=-0.01, ramp=0.0, d_st=(0.0, 0.0, 90.0), a_lo=0.02, a_td=0.0, stroke=0.5, pos_xy=True, mu=B.MU, fz_max=B.FZ_MAX, torque_limits=True):
         import mujoco, sim
         self.T, self.idx = B.CachedTree(m), sim.index(m)
         self.legs = [Leg(m, l) for l in LEGS]
@@ -154,7 +158,8 @@ class Locomotion:
         self.S, self.alpha, self.mu, self.fz_max, self.torque_limits = np.diag(S).astype(float), alpha, mu, fz_max, torque_limits
         self.kp_sw, self.kd_sw, self.h_sw, self.b, self.z_td = kp_sw, kd_sw, h_sw, b, z_td
         self.e_max, self.e_max_v = e_max, e_max_v          # clip e_max + e_max_v |v_d| (m, s): README, anti-windup
-        self.ramp, self.stroke = ramp, stroke
+        self.ramp, self.stroke, self.a_lo, self.a_td = ramp, stroke, a_lo, a_td
+        self.d_st = np.broadcast_to(np.asarray(d_st, float), (3,)).copy()     # N s/m on the stance foot, world x, y, z
         self.b = np.broadcast_to(np.asarray(b, float), (12,)).copy()      # per joint, N m s/rad
         if not pos_xy:
             self.kp[:2] = 0.0                       # velocity feedback only: no integral of the velocity error
@@ -226,7 +231,7 @@ class Locomotion:
             hip_td = q[:3] + v_w * t_rem + r_td
             xy = raibert_foothold(hip_td, v_w, v_d, self.cmd[2], T_st[i], self.k_raibert, self.h_com, self.stroke)
             self.p_target[i] = np.r_[xy, self.z_td]
-            p_ref, v_ref = swing_ref(self.p_lift[i], self.p_target[i], self.h_sw, s_sw[i], T_sw[i])
+            p_ref, v_ref = swing_ref(self.p_lift[i], self.p_target[i], self.h_sw, s_sw[i], T_sw[i], self.a_lo, self.a_td)
             Fi = self.kp_sw * (p_ref - P[i]) + self.kd_sw * (v_ref - Vf[i])
             sl = slice(3 * i, 3 * i + 3)
             tau[sl] = g[sl] + J[i].T @ Fi + self.b[sl] * self._dq[sl]
@@ -255,6 +260,7 @@ class Locomotion:
             f[st] = fs.reshape(-1, 3)
             for i in st:
                 sl = slice(3 * i, 3 * i + 3)
+                f[i] = f[i] + self.d_st * Vf[i]
                 tau[sl] = g[sl] - J[i].T @ f[i] + self.b[sl] * self._dq[sl]
         self.f, self.stance, self.w_d, self.p_feet = f, stance, np.r_[F, M], P
         return tau

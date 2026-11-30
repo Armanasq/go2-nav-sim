@@ -261,11 +261,18 @@ class MPCLocomotion(L9.Locomotion):
     stance forces taken from the MPC plan instead of module 08's one-step QP. The MPC is re-solved every `every` control
     ticks and whenever the stance mask changes; between solves the force of the plan step that contains the current time is
     applied. Swing torques are module 09's, unchanged. `ref_fn(t) -> (Xref (N, 13))` overrides the command reference (used
-    to track an optimised body trajectory)."""
+    to track an optimised body trajectory).
+    Two defaults differ from module 09 (README, Failure analysis, "The push limit moved with module 09's touchdown work"):
+    `d_st` = 0, because the stance foot damper added on top of the plan raised the 0.6 m/s roll peak-to-peak from 0.69 to
+    1.45 deg (module 09's own damper never reaches the MPC, whose stance torques replace module 09's), and the foothold
+    gain is scaled by `k_scale` = 0.8, because the plan already decelerates the body during the swing, so the full
+    capture-point step of module 09 overshoots after a hard push."""
 
     def __init__(self, m, gait, N=10, dt_mpc=0.04, every=5, Q=None, alpha=1e-5, method='zoh', solver='admm',
-                 torque_rows=True, **kw):
-        super().__init__(m, gait, **kw)
+                 torque_rows=True, d_st=(0.0, 0.0, 0.0), k_scale=0.8, **kw):
+        super().__init__(m, gait, d_st=d_st, **kw)
+        if 'k_raibert' not in kw:
+            self.k_raibert *= k_scale
         # ponytail: module 09's own stance QP still runs inside super().__call__ and its forces are discarded; without its
         # torque rows it always has the feasible start f = 0, so it cannot raise while the robot falls (it did, at 35 N s).
         # Skipping it needs an edit to module 09; the MPC enforces the torque limits itself (step 0 rows below).
@@ -322,7 +329,7 @@ class MPCLocomotion(L9.Locomotion):
         R = quat_to_R(q[3:7]); v_w, w_w = d.qvel[:3].copy(), R @ d.qvel[3:6]
         stance = self.stance
         st = np.flatnonzero(stance)
-        P, J, _ = self.feet(q, v_w, w_w, R)
+        P, J, Vf = self.feet(q, v_w, w_w, R)
         changed = self.mask_plan is None or not np.array_equal(stance, self.mask_plan)
         if self.plan is None or changed or self.tick % self.every == 0:
             mask, feet, Xref, psi, c = self.horizon(t, q, P, stance)
@@ -353,6 +360,7 @@ class MPCLocomotion(L9.Locomotion):
             g = self.T.gravity_torque(q)[6:]
             for i in st:
                 sl = slice(3 * i, 3 * i + 3)
+                f[i] = f[i] + self.d_st * Vf[i]                  # module 09's stance foot damper, on top of the plan
                 tau[sl] = g[sl] - J[i].T @ f[i] + self.b[sl] * self._dq[sl]
         self.f = f; self.f_mpc = f
         return tau
@@ -449,10 +457,12 @@ class WBCLocomotion(MPCLocomotion):
     of the static map tau = g - J^T f (stance) and the Cartesian PD tau = g + J^T F (swing). Swing feet track the same Bezier
     curve with its feed-forward acceleration and module 09's gains per unit of foot mass, so the swing closed loop keeps
     module 09's 43 rad/s. w_w = 0 keeps f equal to the MPC's (inverse dynamics only); w_w > 0 also makes the trunk turn the
-    way the SRB plan predicted."""
+    way the SRB plan predicted. kp_att, kd_att (rad/s^2 per rad, per rad/s; roll, pitch) add an attitude loop to that trunk
+    acceleration target at the control rate; the defaults close the roll loop only (critically damped, 8 Hz)."""
 
-    def __init__(self, m, gait, w_f=1.0, w_w=100.0, **kw):
+    def __init__(self, m, gait, w_f=1.0, w_w=100.0, kp_att=(2500.0, 0.0), kd_att=(100.0, 0.0), **kw):
         super().__init__(m, gait, **kw)
+        self.kp_att, self.kd_att = np.r_[kp_att, 0.0], np.r_[kd_att, 0.0]     # (roll, pitch) gains; yaw has none
         import mujoco
         self.calf = [mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f'{leg}_calf') - 1 for leg in ('FL', 'FR', 'RL', 'RR')]
         self.w_f, self.w_w = w_f, w_w
@@ -478,6 +488,9 @@ class WBCLocomotion(MPCLocomotion):
         c = B8.com(self.T, q); Pf = P.copy(); Pf[:, 2] = 0.0
         mom = sum((np.cross(Pf[i] - c, self.f[i]) for i in np.flatnonzero(self.stance)), np.zeros(3))
         wdot_b = R.T @ np.linalg.solve(R @ self.I_b @ R.T, mom)
+        if self.kp_att.any() or self.kd_att.any():        # attitude loop at the control rate on roll and pitch (not yaw)
+            e = np.r_[rpy_of(R)[:2], 0.0]
+            wdot_b = wdot_b + R.T @ (-self.kp_att * e - self.kd_att * np.r_[w_w[:2], 0.0])
         tau, f, a, _ = wbc_solve(self.T, q, v, P, self.calf, self.stance, a_feet, self.f, wdot_b, self.w_f, self.w_w,
                                  self.mu, self.fz_max)
         self.wbc_last = (q, v, P, self.stance.copy(), a_feet, self.f.copy(), wdot_b, tau, f, a)

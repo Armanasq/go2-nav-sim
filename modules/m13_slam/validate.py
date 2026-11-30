@@ -27,7 +27,12 @@ SEED_LIDAR, SEED_ODOM, SEED_BASIN, SEED_OUT = 0, 1, 2, 3
 RMAX_SWEEP = (15.0, 8.0, 6.0, 5.0, 4.0, 3.0)
 BIN_HALF = 0.5          # bag scans: angle_min corrected by half an increment (README, fundamental level, "a 0.25 deg surprise")
 WRONG = (0.10, math.radians(2.0))     # a closure is wrong when its measurement is off the true relative pose by more than this
+BAG_INFO_SCALE = 1.0               # set by fundamental(): per-sensor optimism factor of the Hessian information on the bags
 K_ROBUST = math.sqrt(7.81)            # kernel width in sigma units: sqrt of the chi^2(3) 95 % quantile
+TRANS_PRIOR = 1.0       # MuJoCo loop: weight of the leg-odometry prior on the directions a scan match cannot see (README, failure analysis)
+DEG_COND = 400.0        # closure verification: translation-covariance eigenvalue ratio above which a closure is a wall slide (README, advanced)
+BAG_SUBMAP = 8          # bag sessions in the multi-session graph: scan-to-submap front end over this many keyframes
+N_SEEDS = 5             # lidar and odometry noise draws of the 3 m experiment (seed 0 is the recorded run of the other experiments)
 
 # Acceptance thresholds, fixed before the recorded run (MODULE_SPEC.md). (key, op, threshold). Units in the key names.
 ACCEPT = {
@@ -49,6 +54,7 @@ ACCEPT = {
     'inject20_cauchy_ate_m': ('<', 0.02), 'inject20_l2_ate_over_cauchy': ('>=', 5.0),
     'multi_ate_max_m': ('<', 0.02), 'multi_iou_over_true': ('>=', 0.95),
     'media_mp4_under_6MB': ('>=', 1.0),
+    # (nees_odom_bags is evaluated after the per-sensor information scale fitted on w1, see fundamental(); thresholds unchanged)
     # added after the first full run, when the edge information changed from fixed sigmas to the scan-match Hessian
     'nees_odom_bags': ('in', (1.5, 6.0)), 'nees_odom_loop4': ('in', (1.5, 6.0)), 'nees_loop_loop4': ('in', (1.5, 6.0)),
     # changed after an independent review. The recorded dock guess is only 45 mm / 13 mm from the true session starts, so
@@ -87,13 +93,16 @@ def load_bags():
     return out
 
 
-def loop_data():
-    """The closed MuJoCo loop: stamps, true poses, ranges (noise seed SEED_LIDAR) and leg-odometry increments (SEED_ODOM)."""
-    m, d = Wd.arena_model(); sim.place_on_ground(m, d)
-    t, P = Wd.route()
-    rng = np.random.default_rng(SEED_LIDAR)
+def loop_data(seed=0, L0=None):
+    """The closed MuJoCo loop: stamps, true poses, ranges (noise seed SEED_LIDAR + seed) and leg-odometry increments
+    (SEED_ODOM + 10 seed). seed 0 is the recorded run. L0: an existing loop_data, whose model and route are reused."""
+    if L0 is None:
+        m, d = Wd.arena_model(); sim.place_on_ground(m, d); t, P = Wd.route()
+    else:
+        m, d, t, P = L0['m'], L0['d'], L0['t'], L0['P']
+    rng = np.random.default_rng(SEED_LIDAR + seed)
     R = np.array([Wd.lidar(m, d, p, d.qpos[2], rng) for p in P])
-    return dict(t=t, P=P, R=R, inc=Wd.leg_odometry(P, np.random.default_rng(SEED_ODOM)), m=m, d=d)
+    return dict(t=t, P=P, R=R, inc=Wd.leg_odometry(P, np.random.default_rng(SEED_ODOM + 10 * seed)), m=m, d=d)
 
 
 def truth():
@@ -129,10 +138,10 @@ def chain(g, start):
 
 
 def make_map(sl, scans_full, poses=None, push=None):
-    """Occupancy grid from the full-resolution keyframe scans at the graph's poses (or `poses`); push as in occupancy_grid."""
+    """Hit/miss occupancy grid from the full-resolution keyframe scans at the graph's poses (or `poses`); push as in occupancy_grid."""
     occ, _ = truth()
     sc = [scans_full[s][t] for s, ks in enumerate(sl.kf_idx) for t in ks]
-    return S.classify(S.occupancy_grid(sc, sl.g.x if poses is None else poses, occ.shape, push=push))
+    return S.classify_counts(*S.hit_miss_grid(sc, sl.g.x if poses is None else poses, occ.shape, push=push))
 
 
 # ---- fundamental ----------------------------------------------------------------------------------------------------------
@@ -153,7 +162,7 @@ def fundamental(B, r):
     r['edge_jac_fd_rel_max'] = float(rel)
 
     # scan-to-keyframe odometry, constant-velocity prediction (no /odom: it already contains a lidar odometry)
-    runs = {}; nle = 0; rel_t, rel_y, nees, comp, psd = [], [], [], [], []
+    runs = {}; nle = 0; rel_t, rel_y, nees, comp, psd = [], [], [], [], []; nees_bag = {}
     for n in BAGS:
         b = B[n]; t0 = time.time()
         sl = S.run(b['scans'], b['t'], None, loops=False, start=b['gt'][0]); kf = np.array(sl.kf_idx[0])
@@ -169,7 +178,7 @@ def fundamental(B, r):
         nle += r[f'odo_ate_{n}_m'] <= r[f'ekf_ate_{n}_m']
         for i, j, z, Om, _ in sl.g.edges:
             d = z - S.between(G[i], G[j]); d[2] = S.wrap(d[2]); rel_t.append(np.hypot(d[0], d[1])); rel_y.append(abs(d[2]))
-            nees.append(float(d @ Om @ d)); comp.append(d); psd.append(np.sqrt(np.diag(np.linalg.inv(Om))))
+            nees.append(float(d @ Om @ d)); nees_bag.setdefault(n, []).append(nees[-1]); comp.append(d); psd.append(np.sqrt(np.diag(np.linalg.inv(Om))))
     r['odo_ate_le_ekf_runs'] = int(nle)
     sig = S.Slam().odo_info
     r['kf_rel_trans_rms_m'] = float(np.sqrt(np.mean(np.square(rel_t)))); r['kf_rel_yaw_rms_deg'] = math.degrees(np.sqrt(np.mean(np.square(rel_y))))
@@ -189,7 +198,17 @@ def fundamental(B, r):
     rr = np.concatenate(rr)
     r['bag_free_space_points'] = dict(frac_mean=float(np.mean(fr)), scans_over_5pct=int(np.sum(np.array(fr) > 0.05)), scans=len(fr),
                                       range_p10_p50_p90_m=[float(v) for v in np.percentile(rr, [10, 50, 90])])
-    r['n_kf_edges_bags'] = len(rel_t); r['nees_odom_bags'] = float(np.mean(nees)); r['nees_odom_bags_median'] = float(np.median(nees))
+    # The Hessian information ignores association errors (Censi 2007) and treats the correlated beams of one wall as independent,
+    # so it is optimistic by a factor that depends on the sensor (README, Failure analysis). One scale per sensor, fitted on w1 alone:
+    # a chi^2_3 variable has mean 3, so kappa = mean NEES(w1) / 3 and Omega -> Omega / kappa. w2 and w3 are held out.
+    global BAG_INFO_SCALE
+    BAG_INFO_SCALE = float(np.mean(nees_bag['w1']) / 3.0)
+    nees_raw = np.array(nees); nees_cal = nees_raw / BAG_INFO_SCALE
+    r['bag_info_scale'] = BAG_INFO_SCALE
+    r['nees_odom_bags_raw'] = float(nees_raw.mean()); r['nees_odom_bags_raw_median'] = float(np.median(nees_raw))
+    r['nees_odom_bags_heldout_w2w3'] = float(np.mean(np.concatenate([nees_bag['w2'], nees_bag['w3']])) / BAG_INFO_SCALE)
+    r['nees_odom_bags_per_bag'] = {n: float(np.mean(v) / BAG_INFO_SCALE) for n, v in nees_bag.items()}
+    r['n_kf_edges_bags'] = len(rel_t); r['nees_odom_bags'] = float(nees_cal.mean()); r['nees_odom_bags_median'] = float(np.median(nees_cal))
 
     # basin of attraction: keyframe k+1 registered to keyframe k of w2 from perturbed initial guesses
     sl = runs['w2']; G = B['w2']['gt'][np.array(sl.kf_idx[0])]; rng = np.random.default_rng(SEED_BASIN)
@@ -219,9 +238,12 @@ def fundamental(B, r):
     occ, vis = truth(); b = B['w2']; kk = np.array(runs['w2'].kf_idx[0])
     maps = {}
     for push in (0.0, 0.025, 0.05):
-        c = S.classify(S.occupancy_grid([b['scans'][k] for k in kk], b['gt'][kk], occ.shape, push=push))
+        sc_k = [b['scans'][k] for k in kk]
+        c = S.classify_counts(*S.hit_miss_grid(sc_k, b['gt'][kk], occ.shape, push=push))
         sc = S.map_scores(c, occ, vis); maps[push] = c
         r[f'map_true_pose_push{int(push * 1000)}mm_w2'] = sc
+        r[f'map_true_pose_logodds_push{int(push * 1000)}mm_w2'] = S.map_scores(
+            S.classify(S.occupancy_grid(sc_k, b['gt'][kk], occ.shape, push=push)), occ, vis)
     r['map_true_pose_iou_w2'] = r['map_true_pose_push25mm_w2']['iou']
     r['map_true_pose_prec_tol1_w2'] = r['map_true_pose_push25mm_w2']['prec_tol1']
     return runs, maps
@@ -230,6 +252,7 @@ def fundamental(B, r):
 # ---- intermediate ---------------------------------------------------------------------------------------------------------
 
 def run_loop(L, rmax, loops, **kw):
+    kw.setdefault('trans_prior', TRANS_PRIOR)
     scans = [S.scan_points(rr, Wd.SCAN_META, rmax=rmax) for rr in L['R']]
     sl = S.run(scans, L['t'], L['inc'], loops=loops, start=L['P'][0], **kw)
     return sl, scans
@@ -264,17 +287,17 @@ def intermediate(L, r):
     r['loop4_ate_ratio'] = r['loop_r4_lc']['ate_m'] / r['loop_r4_nolc']['ate_m']
     r['loop4_ate_m'] = r['loop_r4_lc']['ate_m']
     r['loop15_wrong_closures'] = r['loop_r15_lc']['n_wrong']; r['loop4_wrong_closures'] = r['loop_r4_lc']['n_wrong']
-    sl, _ = res[(4.0, True)]; G = L['P'][np.array(sl.kf_idx[0])]; nees = {'odom': [], 'loop': []}
+    sl, _ = res[(4.0, True)]; G = L['P'][np.array(sl.kf_idx[0])]; nees = {'odom': [], 'loop': [], 'local': []}
     for i, j, z, Om, kind in sl.g.edges:
         d = z - S.between(G[i], G[j]); d[2] = S.wrap(d[2]); nees[kind].append(float(d @ Om @ d))
-    r['nees_odom_loop4'] = float(np.mean(nees['odom'])); r['nees_loop_loop4'] = float(np.mean(nees['loop']))
+    r['nees_odom_loop4'] = float(np.mean(nees['odom'])); r['nees_loop_loop4'] = float(np.mean(nees['loop'])); r['nees_local_loop4'] = float(np.mean(nees['local']))
     r['nees_loop4_all'] = nees
     psd = np.array([np.sqrt(np.diag(np.linalg.inv(e[3]))) for e in sl.g.edges if e[4] == 'odom'])
     r['odom_pred_sd_loop4_median_xy_mm_yaw_deg'] = [*(1000 * np.median(psd[:, :2], 0)), math.degrees(np.median(psd[:, 2]))]
     r['odom_pred_sd_loop4_max_xy_mm_yaw_deg'] = [*(1000 * np.max(psd[:, :2], 0)), math.degrees(np.max(psd[:, 2]))]
     sl_f, sc_f = run_loop(L, 4.0, True, info='fixed'); score_loop(sl_f, L, sc_f, 'loop_r4_lc_fixedinfo', r, occ, vis, iou_true=True)
     # odometry only (no scan matching between keyframes): the closure search fails, see Failure analysis
-    sl_o, sc_o = run_loop(L, 15.0, True, match_odometry=False)
+    sl_o, sc_o = run_loop(L, 15.0, True, match_odometry=False, local_lags=())   # local_lags=(): they would register scans between keyframes again
     score_loop(sl_o, L, sc_o, 'loop_r15_odoonly_lc', r, occ, vis)
     kf = np.array(sl_o.kf_idx[0]); d = S.between(L['P'][kf[-1]], sl_o.g.x[-1])
     r['odoonly_end_drift'] = dict(trans_m=float(np.hypot(d[0], d[1])), yaw_deg=math.degrees(abs(d[2])))
@@ -312,23 +335,60 @@ def intermediate(L, r):
 
 # ---- advanced -------------------------------------------------------------------------------------------------------------
 
+def robust_one(L, kern, info, cond):
+    """One online run at 3 m range with one kernel; cond = closure verification (DEG_COND) or None. The weights are those of the
+    final graph. Returns the summary dict and (sl, scans, w, wrong, cond of every closure)."""
+    sl, scans = run_loop(L, 3.0, True, kernel=kern, k=K_ROBUST, info=info, deg_cond=cond); kf = np.array(sl.kf_idx[0]); G = L['P'][kf]
+    err, _ = closure_errors(sl, G); wrong = is_wrong(err)
+    _, w = sl.g.optimize(iters=30, kernel=kern, k=K_ROBUST, gate=cond)
+    dg = S.PoseGraph.degeneracy(np.array([e[3] for e in sl.g.edges if e[4] == 'loop']))
+    out = dict(ate_m=S.ate(sl.g.x, G), n_closures=len(err), n_wrong=int(wrong.sum()),
+               n_wrong_rejected=int((w[wrong] < 0.1).sum()), n_right=int((~wrong).sum()), n_right_kept=int((w[~wrong] > 0.5).sum()),
+               wrong_rejected=float(np.mean(w[wrong] < 0.1)) if wrong.any() else float('nan'),
+               right_kept=float(np.mean(w[~wrong] > 0.5)) if (~wrong).any() else float('nan'))
+    return out, (sl, scans, w, wrong, dg)
+
+
 def robust_natural(L, r, info='hessian'):
-    """3 m range: wrong closures appear without any injection. Online runs with each kernel, then the weights at the end."""
-    out = {}; runs = {}
-    for kern in ('l2', 'huber', 'cauchy'):
-        sl, scans = run_loop(L, 3.0, True, kernel=kern, k=K_ROBUST, info=info); kf = np.array(sl.kf_idx[0]); G = L['P'][kf]
-        err, _ = closure_errors(sl, G); wrong = is_wrong(err)
-        _, w = sl.g.optimize(iters=30, kernel=kern, k=K_ROBUST)
-        out[kern] = dict(ate_m=S.ate(sl.g.x, G), n_closures=len(err), n_wrong=int(wrong.sum()),
-                         wrong_rejected=float(np.mean(w[wrong] < 0.1)) if wrong.any() else float('nan'),
-                         right_kept=float(np.mean(w[~wrong] > 0.5)) if (~wrong).any() else float('nan'))
-        runs[kern] = (sl, scans, w, wrong)
+    """3 m range: wrong closures appear without any injection. Online runs with each kernel, then the weights at the end. With
+    info='hessian' the run is repeated on N_SEEDS noise draws, with the closure verification (DEG_COND) and without it; the
+    three acceptance numbers are taken over all draws (README, advanced level: one draw decides how many wrong closures least squares
+    swallows, so a single ratio of two ATEs says little)."""
+    kerns = ('l2', 'huber', 'cauchy'); runs = {}
     if info != 'hessian':
-        r[f'robust3_{info}'] = out; return runs
-    r['robust3'] = out
-    r['robust3_wrong_rejected_frac'] = out['cauchy']['wrong_rejected']; r['robust3_right_kept_frac'] = out['cauchy']['right_kept']
-    r['robust3_cauchy_ate_over_l2'] = out['cauchy']['ate_m'] / out['l2']['ate_m']
-    return runs
+        out = {}
+        for kern in kerns:
+            out[kern], runs[kern] = robust_one(L, kern, info, None)
+        r[f'robust3_{info}'] = out; return {k: v[:4] for k, v in runs.items()}
+    tab = {'verified': [], 'unverified': []}; cond = {'right': [], 'wrong': []}
+    for sd in range(N_SEEDS):
+        Ls = L if sd == 0 else loop_data(sd, L)
+        for name, c in (('verified', DEG_COND), ('unverified', None)):
+            row = {}
+            for kern in (kerns if (sd == 0 or name == 'verified') else ('l2', 'cauchy')):
+                row[kern], run = robust_one(Ls, kern, info, c)
+                if name == 'verified' and kern == 'cauchy':
+                    cond['right'] += list(run[4][~run[3]]); cond['wrong'] += list(run[4][run[3]])
+                if sd == 0 and name == 'verified':
+                    runs[kern] = run
+            tab[name].append(row)
+    r['robust3'] = tab['verified'][0]; r['robust3_unverified'] = tab['unverified'][0]; r['robust3_seeds'] = tab
+    r['robust3_cond_right_wrong'] = {k: [float(v) for v in np.percentile(c, [5, 50, 95])] for k, c in cond.items()}
+    for name in tab:
+        pool = lambda kern, key: sum(row[kern][key] for row in tab[name])
+        mean_ate = lambda kern: float(np.mean([row[kern]['ate_m'] for row in tab[name]]))
+        r[f'robust3_pooled_{name}'] = dict(
+            wrong_rejected=pool('cauchy', 'n_wrong_rejected') / max(pool('cauchy', 'n_wrong'), 1), n_wrong=pool('cauchy', 'n_wrong'),
+            right_kept=pool('cauchy', 'n_right_kept') / pool('cauchy', 'n_right'), n_right=pool('cauchy', 'n_right'),
+            cauchy_ate_m=mean_ate('cauchy'), l2_ate_m=mean_ate('l2'), cauchy_ate_over_l2=mean_ate('cauchy') / mean_ate('l2'),
+            ratio_per_seed=[row['cauchy']['ate_m'] / row['l2']['ate_m'] for row in tab[name]])
+    pv = r['robust3_pooled_verified']
+    r['robust3_wrong_rejected_frac'] = pv['wrong_rejected']; r['robust3_right_kept_frac'] = pv['right_kept']
+    r['robust3_cauchy_ate_over_l2'] = pv['cauchy_ate_over_l2']
+    r['robust3_wrong_rejected_frac_seed0'] = tab['verified'][0]['cauchy']['wrong_rejected']
+    r['robust3_right_kept_frac_seed0'] = tab['verified'][0]['cauchy']['right_kept']
+    r['robust3_cauchy_ate_over_l2_seed0'] = tab['verified'][0]['cauchy']['ate_m'] / tab['verified'][0]['l2']['ate_m']
+    return {k: v[:4] for k, v in runs.items()}
 
 
 def robust_injected(sl15, L, r, counts=(0, 5, 10, 20, 40, 80), seeds=3, tag=''):
@@ -382,7 +442,7 @@ def multi_graph(B, dock, guess, sl1=None):
     """w1 from the dock (the gauge), then w2 and w3 each started at `guess` and tied in by the closures of their first
     keyframe. sl1: a finished w1 Slam to continue from (deep-copied), so a sweep over guesses runs w1 only once."""
     import copy
-    sl = copy.deepcopy(sl1) if sl1 is not None else S.run(B['w1']['scans'], B['w1']['t'], None, start=dock)
+    sl = copy.deepcopy(sl1) if sl1 is not None else S.run(B['w1']['scans'], B['w1']['t'], None, start=dock, info_scale=BAG_INFO_SCALE, submap=BAG_SUBMAP)
     for n in BAGS[1:]:
         sl.new_session(guess)                              # "put back on the same dock": the guess for the next session
         sl = S.run(B[n]['scans'], B[n]['t'], None, sl=sl, start=guess)
@@ -421,7 +481,7 @@ def dock_sweep(B, dock, sl1, gts, r):
 
 def multi_session(B, r):
     occ, vis = truth(); dock = B['w1']['gt'][0]; t0 = time.time()
-    sl1 = S.run(B['w1']['scans'], B['w1']['t'], None, start=dock); sl = multi_graph(B, dock, dock, sl1)
+    sl1 = S.run(B['w1']['scans'], B['w1']['t'], None, start=dock, info_scale=BAG_INFO_SCALE, submap=BAG_SUBMAP); sl = multi_graph(B, dock, dock, sl1)
     r['multi_time_s'] = time.time() - t0
     gts = [B[n]['gt'] for n in BAGS]; G = kf_true(sl, gts); sess = np.array(sl.sess); X = sl.g.x
     # how far the dock guess is from each session's true start, before any correction

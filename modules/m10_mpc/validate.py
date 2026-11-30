@@ -537,6 +537,42 @@ def push_metrics(r, J):
                 z_min_m=float(r['qpos'][:, 2].min()))
 
 
+GAIN_SCAN_LEVELS = [30, 34, 37, 38, 42, 46]            # N s
+GAIN_SCAN = {'full gain, no damper': dict(k_scale=1.0, d_st=0.0), 'full gain, damper 90': dict(k_scale=1.0, d_st=90.0),
+             'gain x 0.9': dict(k_scale=0.9, d_st=0.0), 'gain x 0.8 (chosen)': dict(k_scale=0.8, d_st=0.0),
+             'gain x 0.7': dict(k_scale=0.7, d_st=0.0), 'gain x 0.6': dict(k_scale=0.6, d_st=0.0)}
+
+
+def push_gain_scan():
+    """Why the MPC takes a foothold gain of 0.8 (README, Failure analysis, "The push limit moved with module 09's touchdown
+    work"): the push sweep above the module-09 limit for the Raibert gain scale and the stance foot damper (`d_st`, N s/m
+    vertical), the roll peak-to-peak of the 0.6 m/s trot with and without the damper, and, at 37 N s, the first touchdowns
+    after the push (foot y minus CoM y) with the sideways speed that follows."""
+    out = dict(levels=GAIN_SCAN_LEVELS, variants={}, overshoot_37={}, damper_roll_ptp={})
+    for name, kw in GAIN_SCAN.items():
+        rows = []
+        for J in GAIN_SCAN_LEVELS:
+            r = trial('mpc', L9.gaits()['trot'], V9.profile([(4.0, (PUSH_V, 0, 0))]), 4.0,
+                      kw=dict(k_scale=kw['k_scale'], d_st=(0, 0, kw['d_st'])), push=(PUSH_T, PUSH_DUR, np.array([0, J / PUSH_DUR, 0])))
+            pm = push_metrics(r, J); rows.append(dict(J=J, fell=pm['fell'], tilt_max_deg=pm['tilt_max_deg']))
+            if J == 37 and name in ('full gain, no damper', 'gain x 0.8 (chosen)'):
+                t, st, vy = r['t'], r['stance'], r['v_h'][:, 1]; ev = []
+                for i in range(4):
+                    for k in np.flatnonzero((~st[:-1, i]) & st[1:, i]):
+                        if t[k + 1] >= PUSH_T + 0.25:
+                            ev.append((float(t[k + 1]), i, float(r['p_feet'][k + 1, i, 1] - r['com'][k + 1, 1]), float(vy[k + 1])))
+                ev.sort()
+                after = t >= PUSH_T
+                out['overshoot_37'][name] = dict(touchdowns=ev[:5], vy_peak=float(vy[after][np.argmax(np.abs(vy[after]))]),
+                                                 roll_peak_deg=float(r['rpy'][after, 0][np.argmax(np.abs(r['rpy'][after, 0]))]),
+                                                 t_roll_peak=float(t[after][np.argmax(np.abs(r['rpy'][after, 0]))]), fell=pm['fell'])
+        out['variants'][name] = rows
+    for d in (0.0, 90.0):
+        r = trial('mpc', L9.gaits()['trot'], V9.profile([(6.0, (0.6, 0, 0))]), 6.0, kw=dict(d_st=(0, 0, d)))
+        out['damper_roll_ptp'][f'd_st {d:g}'] = metrics(r, 2.0, 6.0)['roll_ptp']
+    return out
+
+
 def pushes(media=True):
     """Sideways push (+y) on the base for 0.1 s, 1.5 s into a 0.5 m/s trot, increasing impulse until two falls in a row."""
     out, traces = {}, {}
@@ -558,6 +594,7 @@ def pushes(media=True):
         first_fall = next((p['J'] for p in rows if p['fell']), None)
         max_ok = max([J for J in surv if first_fall is None or J < first_fall], default=0)
         out[kind] = dict(rows=rows, max_survived_Ns=max_ok, first_fall_Ns=first_fall)
+    out['gain_scan'] = push_gain_scan()
     out['push_max_survived_ratio'] = out['mpc']['max_survived_Ns'] / max(out['m09']['max_survived_Ns'], 1e-9)
     t18 = {k: [p for p in out[k]['rows'] if p['J'] == 18][0]['tilt_max_deg'] for k in ('m09', 'mpc')}
     out['push_tilt_ratio_18'] = t18['mpc'] / t18['m09']
@@ -939,8 +976,9 @@ def wbc_study(media=True):
     and 1.5 m/s, closure checks on 30 WBC states and the one-step prediction errors at 0.5 m/s."""
     out, runs, states = dict(rows=[]), {}, []
     for v in WBC_SPEEDS:
-        for kind, kw, name in (('mpc', None, 'static map'), ('wbc', None, 'WBC'), ('wbc', dict(w_w=0.0), 'WBC, no trunk task')):
-            if name == 'WBC, no trunk task' and v == 1.0:
+        for kind, kw, name in (('mpc', None, 'static map'), ('wbc', None, 'WBC'), ('wbc', dict(w_w=0.0), 'WBC, no trunk task'),
+                               ('wbc', dict(kp_att=(0.0, 0.0), kd_att=(0.0, 0.0)), 'WBC, no roll loop')):
+            if name in ('WBC, no trunk task', 'WBC, no roll loop') and v == 1.0:
                 continue
             log = []
 
@@ -959,6 +997,13 @@ def wbc_study(media=True):
             row = dict(name=name, v=v, fell=r['fell'], **mt, height_target=r['height'], fz_rms_mid=fe['fz_rms_mid'],
                        fz_rms_all=fe['fz_rms_all'], wall_s=r['wall'], **prediction_errors(r, log, 2.0))
             out['rows'].append(row); runs[(name, v)] = r
+    out['roll_loop_sweep'] = []           # roll gain at 0.5 m/s, kd = 2 sqrt(kp) (critical damping), kp = 0 is "no roll loop"
+    for kp in (400.0, 1000.0, 6000.0):
+        r = trial('wbc', L9.gaits()['trot'], V9.profile([(4.0, (0.5, 0, 0))]), 4.0,
+                  kw=dict(kp_att=(kp, 0.0), kd_att=(2 * np.sqrt(kp), 0.0)))
+        mt = metrics(r, 2.0, 4.0)
+        out['roll_loop_sweep'].append(dict(kp=kp, kd=float(2 * np.sqrt(kp)), roll_ptp=mt['roll_ptp'], pitch_ptp=mt['pitch_ptp'],
+                                           vx=mt['vx'], z_mean=mt['z_mean'], fell=r['fell']))
     out['closure'] = wbc_closure(states, runs[('WBC', 0.5)]['ctrl'].T)
     out['unit_response'] = wbc_unit_response()
     g = {(x['name'], x['v']): x for x in out['rows']}

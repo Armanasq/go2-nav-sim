@@ -14,8 +14,8 @@ V = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(V)      # i
 import perception as P  # noqa: E402
 import mujoco  # noqa: E402
 
-# Criteria missed in the recorded run, each explained in README "Failure analysis". A fix that makes one pass must remove it here.
-KNOWN_MISSES = {'coverage_course', 'trav_t_rmse', 'label_recall_min_interior'}
+# Criteria missed in the recorded run, each explained in README "Failure analysis". None in the current run.
+KNOWN_MISSES = set()
 
 
 def thr(k):
@@ -37,6 +37,18 @@ def posed():
     nominal = np.array([L.fk(V.sim.Q_STAND[:3]) for L in legs])
     d.qpos[:] = V.pose_on_terrain(m, boxes, legs, nominal, 2.0); mujoco.mj_forward(m, d)
     return boxes, cam, m, d, site
+
+
+def test_link_gate_drops_risers_keeps_tops(posed):
+    boxes, cam, m, d, site = posed
+    z0, gid, dist, u, nrm = P.scan(m, d, cam, site)
+    t_wb, _, R_wb = V.sim.base_pose(d)
+    up = P.upward(z0, cam, R_wb, t_wb)
+    ok = np.isfinite(z0).ravel(); nz = nrm[ok, 2]                  # true surface normal of each valid pixel
+    assert up.shape == nz.shape
+    riser, top = nz < 0.5, nz > 0.9
+    assert riser.sum() > 50 and top.sum() > 500                    # the pose at x = 2 m sees the first riser and the floor
+    assert up[riser].mean() < 0.05 and up[top].mean() > 0.9, (up[riser].mean(), up[top].mean())
 
 
 def test_slab_raycast_equals_mj_multiray(posed):

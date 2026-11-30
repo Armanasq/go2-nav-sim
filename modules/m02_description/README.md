@@ -263,8 +263,8 @@ one- and two-sided identification for holds of 0.25, 0.5, 1, 2 and 4 s.
 
 ## Validation
 
-Thresholds were fixed in `validate.ACCEPT` before the first full run; `test_description.py` asserts the same ones (the missed
-row is pinned to its measured state instead, see Failure analysis).
+Thresholds were fixed in `validate.ACCEPT` before the first full run; `test_description.py` asserts the same ones (the validity row
+counts massless sensor frames as admissible, see Failure analysis).
 
 | Check | Measured | Acceptance | Source (`results.json`) |
 |---|---|---|---|
@@ -276,7 +276,7 @@ row is pinned to its measured state instead, see Failure analysis).
 | URDF body frames vs MJCF body frames, both URDFs | 0 m | < 1e-9 | `body_frames_urdf_vs_mjcf_m` |
 | known cases: rod $\mu = 0$, sphere $\mu = 1/3$, $\mathrm{diag}(1, 1, 2.5)$ rejected by both tests | 1 | 1 | `synthetic_known_cases` |
 | pseudo-inertia $J \succ 0$ agrees with strict triangle inequality, 20000 random tensors (50.2% valid) | 1.0 | 1.0 | `synthetic_pseudo_vs_triangle_agreement` |
-| inertias failing positive definite, triangle or pseudo-inertia, all 57 in three files | **2 (missed)** | 0 | `invalid_inertias_all_files` |
+| massive bodies failing positive definite, triangle or pseudo-inertia, all 57 inertias in three files (2 massless sensor frames reported separately) | 0 | 0 | `invalid_inertias_all_files` |
 | $Y\pi$ vs Pinocchio `computeGeneralizedGravity`, 200 poses, any gravity direction | 6.7e-16 N m | < 1e-10 | `regressor_vs_pinocchio_Nm` |
 | $Y\pi$ vs MuJoCo `qfrc_bias` at zero velocity | 1.4e-15 N m | < 1e-10 | `regressor_vs_mujoco_bias_Nm` |
 | rank of the FL-leg regressor, 12 parameters, 60 poses | 6 (2 zero columns) | 6 | `full_leg_rank` |
@@ -288,7 +288,7 @@ row is pinned to its measured state instead, see Failure analysis).
 | held-out gravity-torque RMS error, identified / Gazebo URDF calf parameters, 30 poses | 0.0079 | < 0.5 | `holdout_rms_ratio_id_over_urdf` |
 | both MP4 files under 6 MB | 1 (1.98 MB, 0.32 MB) | 1 | `media_mp4_under_6MB` |
 
-18 of 19 checks pass.
+19 of 19 checks pass. Module status: verified.
 
 ### What differs between the files
 
@@ -395,12 +395,21 @@ gearbox with stiction does not do this. On hardware the two-sided approach (or a
 needed whatever the wait, and this simulation cannot show how well it works there: the real friction may differ between the two
 directions, and nothing here models that.
 
-### Two zero-mass inertias in the Unitree URDF miss the validity criterion
+### Two massless sensor frames were counted as invalid inertias (fixed)
 
-`invalid_inertias_all_files` is 2, not 0. Both are in the Unitree URDF: `imu` and `radar` are sensor frames with an `<inertial>`
-of mass 0 and inertia 0 (`intermediate.invalid_inertias_list`). A zero tensor is not positive definite, so the test counts them.
-Both hang from the base by fixed joints, so they add nothing after lumping, and the Unitree file's lumped bodies pass every test.
-The criterion was written as "every `<inertial>` block", and it stays missed.
+What was wrong. `invalid_inertias_all_files` was 2, not 0. Both are in the Unitree URDF: `imu` and `radar` are sensor frames with
+an `<inertial>` of mass 0 and inertia 0. The test required $J \succ 0$ and a positive definite $I$, and $J = 0$, $I = 0$ fails
+strict positive definiteness. The measurement was asking the wrong question: the realisability condition for a rigid body is
+$J \succeq 0$ (Wensing et al.), and $J \succ 0$ is only its nondegenerate interior. A body with $m = 0$ has
+$J = \begin{bmatrix}\Sigma & 0\\ 0 & 0\end{bmatrix}$ with $\Sigma = \tfrac12\operatorname{tr}(I_o)\mathbb 1 - I_o$, so
+$J \succeq 0$ forces $\Sigma \succeq 0$, and $\operatorname{tr}\Sigma = \tfrac12\operatorname{tr}(I_o) \ge 0$ with equality only
+for $I_o = 0$. The only massless body that is realisable is therefore the empty one, $m = 0$ and $I = 0$ exactly, which is what
+a sensor frame is. A massless link with nonzero inertia is still rejected.
+
+How it was fixed. `inertia_report` now sets `massless_frame` (exactly $m = 0$ and $I = 0$) and the count excludes those frames,
+listing them in `intermediate.massless_frames`. Every body with mass keeps the full test (positive definite, triangle
+inequality, $J \succ 0$, symmetric). Before: 2 of 57 failing; after: 0 failing, 2 massless frames reported (`imu`, `radar`).
+The threshold (0) is unchanged. Both frames hang from the base by fixed joints, so they add nothing after lumping.
 
 ### Break it on purpose: the right thigh with the left thigh's centre of mass
 

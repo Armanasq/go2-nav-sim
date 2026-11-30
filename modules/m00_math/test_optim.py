@@ -40,15 +40,15 @@ def test_registration_matches_closed_form_and_scipy(scan):
 
 
 def test_registration_converges_from_every_heading(scan):
-    """All starts converge (acceptance rows met). The <= 10 iteration row is missed at truth - 180 deg, where the cost has its
-    maximum and the GN step is small (README, failure analysis); the test pins that this is the only slow start."""
-    P, Q, f, cf = scan; iters = {}
+    """All starts converge and the expanding-step GN needs <= 10 iterations everywhere. The plain full step needs 17 at
+    truth - 180 deg, where the cost has its maximum (README, failure analysis); that is the only plain start over 10."""
+    P, Q, f, cf = scan; plain = {}; x0 = lambda th: np.array([0.0, 0.0, np.deg2rad(th)])  # noqa: E731
     for th in np.arange(-180, 180, 5.0):                         # the validate.py grid, which contains -145 deg
-        r = gauss_newton(f, np.array([0.0, 0.0, np.deg2rad(th)]), se2_plus); iters[th] = r['iters']
-        assert V.pose_err(r['x'], cf) < 1e-9
-        assert V.pose_err(levenberg_marquardt(f, np.array([0.0, 0.0, np.deg2rad(th)]), se2_plus)['x'], cf) < 1e-9
-    slow = {th for th, k in iters.items() if k > thr('registration_gn_max_iters')}
-    assert slow == {-145.0}
+        r = gauss_newton(f, x0(th), se2_plus, expand=True)
+        assert V.pose_err(r['x'], cf) < 1e-9 and r['iters'] <= thr('registration_gn_max_iters')
+        p = gauss_newton(f, x0(th), se2_plus); plain[th] = p['iters']; assert V.pose_err(p['x'], cf) < 1e-9
+        assert V.pose_err(levenberg_marquardt(f, x0(th), se2_plus)['x'], cf) < 1e-9
+    assert {th for th, k in plain.items() if k > thr('registration_gn_max_iters')} == {-145.0}
 
 
 def test_robust_kernel_with_outliers():

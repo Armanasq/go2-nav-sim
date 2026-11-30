@@ -42,6 +42,8 @@ def n_eff(ch, dt):
     return np.sqrt(ch.N ** 2 + ch.q ** 2 * dt / 12)
 
 
+N_REC = 16                                  # independent white-noise records pooled in the Allan white-noise check
+
 # Acceptance thresholds, fixed before the first full run (MODULE_SPEC.md). (key, op, threshold). Keys in INFO are reported only.
 ACCEPT = {
     # fundamental
@@ -255,10 +257,16 @@ def allan_experiment(static):
         r[f'allan_{name}_K_rel_err'] = float(abs(fit['K'] / ch.K - 1))
         r[f'allan_{name}_tau_min_s'] = float(tau[np.argmin(avm)])
         curves[name] = dict(tau=tau, av=av, fit=fit, Neff=Ne, K=ch.K)
-    # white noise alone: sigma^2 = N^2 / tau at every tau with >= 100 clusters
-    y = S.Inertial(N=GYRO.N, K=0.0).corrupt(np.zeros((n // 4, 3)), DT_IMU, rng)[0]
-    tau, av = S.allan(y, DT_IMU, S.log_taus(n // 4, DT_IMU, min_clusters=100))
-    err = np.abs(av.mean(1) / (GYRO.N ** 2 / tau) - 1); k = int(np.argmax(err))
+    # white noise alone: sigma^2 = N^2 / tau at every tau with >= 100 clusters. One record scatters by ~3.3% (3-axis mean) at 100
+    # clusters, so the bias of the estimator is read from the mean over N_REC independent records (scatter / sqrt(N_REC)).
+    taus_w = S.log_taus(n // 4, DT_IMU, min_clusters=100)
+    avs = []
+    for s_ in range(N_REC):
+        y = S.Inertial(N=GYRO.N, K=0.0).corrupt(np.zeros((n // 4, 3)), DT_IMU, np.random.default_rng(200 + s_))[0]
+        tau, av = S.allan(y, DT_IMU, taus_w); avs.append(av.mean(1))
+    err = np.abs(np.mean(avs, 0) / (GYRO.N ** 2 / tau) - 1); k = int(np.argmax(err))
+    r['allan_white_n_records'] = N_REC
+    r['allan_white_single_record_rel_err_max'] = float(np.abs(avs[0] / (GYRO.N ** 2 / tau) - 1).max())
     r['allan_white_rel_err_max'] = float(err[k])
     r['allan_white_tau_at_max_err_s'] = float(tau[k])
     # scatter of the estimator itself at the tau of the largest error: 50 more seeds, 3-axis mean as above
@@ -309,7 +317,7 @@ def gyro_bias_experiment(static):
     # MuJoCo stand: 30 s of simulated truth, corrupted once
     y, b = GYRO.corrupt(static['gyro'], DT_IMU, np.random.default_rng(4))
     T = len(y) * DT_IMU
-    err = y.mean(0) - b[-1]
+    err = (y - static['gyro']).mean(0) - b[-1]                      # sensor error only: the robot's own creep is truth, not noise
     sd = S.bias_sd(n_eff(GYRO, DT_IMU), GYRO.K, T)
     r['gyro_bias_mujoco_T_s'] = T; r['gyro_bias_mujoco_err'] = err.tolist(); r['gyro_bias_mujoco_sd_pred'] = float(sd)
     r['gyro_bias_mujoco_err_in_sd'] = float(np.abs(err / sd).max())
@@ -507,16 +515,28 @@ def contact_experiment(L):
     r['contact_truth_duty'] = truth.mean(0).tolist()
     r['contact_ideal_mismatch'] = float(((F > 0) != truth).mean())
     ths = np.arange(0.0, 60.5, 0.5)
-    rate = np.array([(S.detect_contact(Fm, th) != truth).mean() for th in ths])
-    fp = np.array([(S.detect_contact(Fm, th) & ~truth).mean() for th in ths])
-    fn = np.array([(~S.detect_contact(Fm, th) & truth).mean() for th in ths])
-    ideal = np.array([(S.detect_contact(F, th) != truth).mean() for th in ths])
-    i = int(np.argmin(rate)); th = float(ths[i])
-    r['contact_best_threshold_N'], r['contact_best_error_rate'] = th, float(rate[i])
-    r['contact_best_fp'], r['contact_best_fn'] = float(fp[i]), float(fn[i])
+    ws = (1, 3, 5, 7, 9, 11, 15)                                         # moving-average windows in samples (2 ms each); 1 = plain
+    Fs = {w: S.smooth_force(Fm, w) for w in ws}
+    rate_w = np.array([[(S.detect_contact(Fs[w], th) != truth).mean() for th in ths] for w in ws])
+    r['contact_error_rate_by_window'] = {int(w): float(rate_w[j].min()) for j, w in enumerate(ws)}
+    r['contact_error_rate_by_window_th_N'] = {int(w): float(ths[rate_w[j].argmin()]) for j, w in enumerate(ws)}
+    rate = rate_w[0]                                                     # plain threshold curve, for the figure and old keys
+    # chosen detector: lowest rate over (window, threshold); then scored once more on an independent noise realisation
+    j, i = np.unravel_index(np.argmin(rate_w), rate_w.shape); w = ws[j]; th = float(ths[i])
+    Fd = Fs[w]; sig = SIGMA_F / np.sqrt(w)
+    fp = np.array([(S.detect_contact(Fs[w], t) & ~truth).mean() for t in ths])
+    fn = np.array([(~S.detect_contact(Fs[w], t) & truth).mean() for t in ths])
+    ideal = np.array([(S.detect_contact(F, t) != truth).mean() for t in ths])
+    i1 = int(np.argmin(rate))
+    r['contact_plain_best_threshold_N'], r['contact_plain_best_error_rate'] = float(ths[i1]), float(rate[i1])
+    r['contact_best_window'], r['contact_best_threshold_N'], r['contact_best_error_rate'] = int(w), th, float(rate_w[j, i])
+    Fm2 = S.smooth_force(F + SIGMA_F * np.random.default_rng(9).standard_normal(F.shape), w)
+    r['contact_best_error_rate_fresh_noise'] = float((S.detect_contact(Fm2, th) != truth).mean())
+    r['contact_best_fp'] = float((S.detect_contact(Fd, th) & ~truth).mean())
+    r['contact_best_fn'] = float((~S.detect_contact(Fd, th) & truth).mean())
     r['contact_error_rate_at_0p5N'] = float(rate[1]); r['contact_ideal_best'] = float(ideal.min())
-    on, off = th + 2 * SIGMA_F, max(th - 2 * SIGMA_F, 0.5 * th)
-    det_p, det_h = S.detect_contact(Fm, th), S.detect_contact(Fm, on, off)
+    on, off = th + 2 * sig, max(th - 2 * sig, 0.5 * th)
+    det_p, det_h = S.detect_contact(Fd, th), S.detect_contact(Fd, on, off)
     nt = S.toggles(truth).sum()
     r['contact_true_toggles'] = int(nt)
     r['contact_plain_toggle_ratio'] = float(S.toggles(det_p).sum() / nt)
@@ -532,7 +552,7 @@ def contact_experiment(L):
     err = det_h != truth
     r['contact_hysteresis_errors_within_10ms_of_transition'] = float((err & near).sum() / max(err.sum(), 1))
     r['contact_fn_force_quantiles_N'] = np.percentile(F[truth & (F < th)], [50, 90]).tolist() if (truth & (F < th)).any() else []
-    return r, dict(t=L['t'][k0:] - L['t_trot'], F=F, Fm=Fm, truth=truth, det_p=det_p, det_h=det_h, ths=ths, rate=rate, fp=fp,
+    return r, dict(t=L['t'][k0:] - L['t_trot'], F=F, Fm=Fm, truth=truth, det_p=det_p, det_h=det_h, ths=ths, rate=rate, rate_w=rate_w[j], w=w, Fd=Fd, fp=fp,
                    fn=fn, ideal=ideal, th=th, on=on, off=off)
 
 
@@ -690,15 +710,17 @@ def fig_contact(Cc, r):
     fig, axs = plt.subplots(1, 2, figsize=(10.2, 3.5), gridspec_kw=dict(width_ratios=[1.5, 1]))
     t = Cc['t']; w = (t > 3.0) & (t < 4.5); j = 0
     axs[0].plot(t[w], Cc['Fm'][w, j], color=fs.C['est'], lw=0.6, label='measured force (σ = 3 N)')
+    axs[0].plot(t[w], Cc['Fd'][w, j], color=fs.C['plan'], lw=1.0, label=f"{Cc['w']}-sample average")
     axs[0].plot(t[w], Cc['F'][w, j], color=fs.C['gt'], lw=1.2, label='MuJoCo normal force')
     axs[0].fill_between(t[w], -12, -4, where=Cc['truth'][w, j], color=fs.C['gt'], alpha=0.6, step='mid', label='true contact')
     axs[0].fill_between(t[w], -20, -12, where=Cc['det_h'][w, j], color=fs.C['est2'], alpha=0.6, step='mid', label='detected, hysteresis')
     axs[0].axhline(Cc['on'], color=fs.C['plan'], ls='--', lw=0.8); axs[0].axhline(Cc['off'], color=fs.C['plan'], ls=':', lw=0.8)
     axs[0].set_xlabel('time since trot start [s]'); axs[0].set_ylabel('FL normal force [N]'); axs[0].legend(fontsize=7, ncol=2, loc='upper right')
     axs[0].set_title('FL foot during the trot')
-    axs[1].plot(Cc['ths'], Cc['rate'] * 100, color=fs.C['est'], label='total, noisy sensor')
-    axs[1].plot(Cc['ths'], Cc['fp'] * 100, color=fs.C['bad'], lw=0.9, ls='--', label='false contact')
-    axs[1].plot(Cc['ths'], Cc['fn'] * 100, color=fs.C['plan'], lw=0.9, ls='--', label='missed contact')
+    axs[1].plot(Cc['ths'], Cc['rate'] * 100, color=fs.C['muted'], label='total, plain threshold')
+    axs[1].plot(Cc['ths'], Cc['rate_w'] * 100, color=fs.C['est'], label=f"total, {Cc['w']}-sample average")
+    axs[1].plot(Cc['ths'], Cc['fp'] * 100, color=fs.C['bad'], lw=0.9, ls='--', label='false contact (averaged)')
+    axs[1].plot(Cc['ths'], Cc['fn'] * 100, color=fs.C['plan'], lw=0.9, ls='--', label='missed contact (averaged)')
     axs[1].plot(Cc['ths'], Cc['ideal'] * 100, color=fs.C['gt'], lw=1, label='noise-free force')
     axs[1].axvline(Cc['th'], color=fs.C['muted'], lw=0.6)
     axs[1].set_xlabel('threshold [N]'); axs[1].set_ylabel('error rate [% of samples]'); axs[1].legend(fontsize=7.5)

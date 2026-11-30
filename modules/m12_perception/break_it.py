@@ -5,7 +5,7 @@
   corners). For a point at true height h seen from a camera at height z_cam the height error is (|d_C| - 1)(h - z_cam): zero on
   the optical axis, largest at the image edges, always downwards for a surface below the camera.
   point_check: scan 0 (base x = 0, flat floor), noise-free, the per-pixel height error against that formula.
-  maps: the 51 noisy scans of validate.py fused with the correct depth and with the bug; error, NEES and 2-sigma coverage on
+  maps: the 56 noisy scans of validate.py fused with the correct depth and with the bug; error, NEES and 2-sigma coverage on
       constant-height cells, and the slope, label and traversability numbers of validate.advanced.
 Adds the key 'break_it' to results.json and changes no other key.
 usage: python break_it.py"""

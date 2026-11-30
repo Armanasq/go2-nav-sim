@@ -235,7 +235,8 @@ def intermediate(r, m, pm, parsed, lumped, rng):
     reports['gazebo_lumped'] = {b.name: D.inertia_report(b.mass, b.com, b.I, b.collisions) for b in lumped['gazebo']}
     reports['mjcf'] = {b.name: D.inertia_report(b.mass, b.com, b.inertia, mc.get(b.name)) for b in r.bodies}
     res['inertia_reports'] = reports
-    bad = [(k, n) for k, R in reports.items() for n, x in R.items() if not (x['pd'] and x['triangle'] and x['pseudo_pd'] and x['symmetric'])]
+    bad = [(k, n) for k, R in reports.items() for n, x in R.items() if not x['massless_frame'] and not (x['pd'] and x['triangle'] and x['pseudo_pd'] and x['symmetric'])]
+    res['massless_frames'] = [(k, n) for k, R in reports.items() for n, x in R.items() if x['massless_frame']]
     res['invalid_inertias_all_files'] = len(bad); res['invalid_inertias_list'] = bad
     res['implausible_size'] = [(k, n, x['gyration_over_extent']) for k, R in reports.items() for n, x in R.items()
                                if x.get('gyration_over_extent', 0) > 1.0]

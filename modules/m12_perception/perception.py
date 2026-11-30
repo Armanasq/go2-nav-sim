@@ -247,6 +247,25 @@ def measure(depth, cam, R_wb, t_wb):
     return p[:, :2], p[:, 2], (uz * cam.sigma_z(z)) ** 2, J
 
 
+LINK_GATE = 1.0                            # riser gate of upward(): drop points with an image-neighbour link steeper than this (tan 45 deg)
+
+
+def upward(depth, cam, R_wb, t_wb, max_slope=LINK_GATE):
+    """Per valid pixel (same order as measure()): False if the world-space link to any of its four image neighbours rises or
+    falls more than max_slope (|dz| / |dxy|). Links across a riser or a depth jump are steep; links on tops and on the 12 deg
+    slope are not. A pixel without valid neighbours keeps its point."""
+    z = np.asarray(depth, float)
+    dc = cam.pixel_dirs(); R_wc, t_wc = cam_pose(cam, R_wb, t_wb)
+    p = t_wc + (z[..., None] * dc) @ R_wc.T                       # (H, W, 3), nan where invalid
+    bad = np.zeros(z.shape, bool)
+    for sl_a, sl_b in (((slice(None), slice(1, None)), (slice(None), slice(None, -1))),
+                       ((slice(1, None), slice(None)), (slice(None, -1), slice(None)))):
+        dp = p[sl_a] - p[sl_b]
+        steep = np.abs(dp[..., 2]) > max_slope * np.hypot(dp[..., 0], dp[..., 1])   # nan compares False
+        bad[sl_a] |= steep; bad[sl_b] |= steep
+    return ~bad.ravel()[np.isfinite(z).ravel()]
+
+
 class ElevationMap:
     """Height h and variance var per cell, var = inf where unobserved. Arrays are (nx, ny), x index first."""
 

@@ -65,8 +65,8 @@
       "jr_inv_vs_fd": 6.51931619799484e-10,
       "jr_inv_times_jr_minus_I": 6.05899989498425e-16,
       "jl_equals_R_jr": 9.575673587391975e-16,
-      "jr_vs_pinocchio_Jexp3": 5.24894255664321e-14,
-      "jr_inv_vs_pinocchio_Jlog3": 3.836456707873026e-10,
+      "jr_vs_pinocchio_Jexp3": 4.1772141301521515e-15,
+      "jr_inv_vs_pinocchio_Jlog3": 2.1848522990808306e-11,
       "jacobian_jump_at_series_switch": 8.659059424619576e-15,
       "first_order_slope_with_jr": 2.0000073514510843,
       "first_order_slope_without_jr": 1.000014794668496,
@@ -87,6 +87,8 @@
         "pin_Jexp3_vs_jr_above_1e-2rad": 4.1772141301521515e-15,
         "pin_Jlog3_vs_jr_inv_above_1e-2rad": 2.1848522990808306e-11
       },
+      "jr_vs_series_small_angle": 2.220446049250313e-16,
+      "jr_inv_vs_series_small_angle": 3.3306690738754696e-16,
       "bias_turn_example": {
         "first_order": [
           0.01,
@@ -141,8 +143,11 @@
       "registration_closed_form_err_vs_truth_deg": 0.04327845586720523,
       "registration_gn_success_all_angles": 1.0,
       "registration_lm_success_all_angles": 1.0,
-      "registration_gn_max_iters": 17,
+      "registration_gn_max_iters": 7,
       "registration_lm_max_iters": 17,
+      "registration_gn_max_nfev": 24,
+      "registration_gn_plain_max_iters": 17,
+      "registration_gn_plain_success_all_angles": 1.0,
       "registration_gn_slowest_start_deg": -145.0,
       "registration_gn_headings_from_slowest_start_deg": [
         -145.0,
@@ -421,16 +426,28 @@
       "passed": true
     },
     "jr_vs_pinocchio_Jexp3": {
-      "measured": 5.24894255664321e-14,
+      "measured": 4.1772141301521515e-15,
       "op": "<",
       "threshold": 1e-14,
-      "passed": false
+      "passed": true
     },
     "jr_inv_vs_pinocchio_Jlog3": {
-      "measured": 3.836456707873026e-10,
+      "measured": 2.1848522990808306e-11,
       "op": "<",
       "threshold": 1e-10,
-      "passed": false
+      "passed": true
+    },
+    "jr_vs_series_small_angle": {
+      "measured": 2.220446049250313e-16,
+      "op": "<",
+      "threshold": 1e-14,
+      "passed": true
+    },
+    "jr_inv_vs_series_small_angle": {
+      "measured": 3.3306690738754696e-16,
+      "op": "<",
+      "threshold": 1e-14,
+      "passed": true
     },
     "jacobian_jump_at_series_switch": {
       "measured": 8.659059424619576e-15,
@@ -499,10 +516,10 @@
       "passed": true
     },
     "registration_gn_max_iters": {
-      "measured": 17,
+      "measured": 7,
       "op": "<=",
       "threshold": 10,
-      "passed": false
+      "passed": true
     },
     "registration_cauchy_20pct_outliers_rot_err_deg": {
       "measured": 0.04584668942793204,
@@ -592,7 +609,6 @@
       "passed": true
     }
   },
-  "wall_time_s": 178.0,
   "break_it": {
     "quaternion_order": {
       "n": 100000,
@@ -611,5 +627,6 @@
       "go2_fl_knee_minus_base_z_pinocchio_reordered_m": -0.1353917577655909,
       "go2_fl_knee_minus_base_z_pinocchio_copied_m": 0.13539178736900753
     }
-  }
+  },
+  "wall_time_s": 94.6
 }

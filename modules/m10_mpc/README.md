@@ -17,7 +17,7 @@ The roadmap (`site/data/roadmap.json`, module 10) names three levels. Where each
 |---|---|---|
 | Joint and foot trajectories | [module 09](../m09_locomotion/README.md): Bezier swing curve, Raibert footholds, Cartesian swing PD. Used here unchanged; the WBC adds the curve's feed-forward acceleration | delegated to module 09 |
 | Body pose and velocity tracking | here: velocity staircases, trot in place, standing pose and pushes, the 6 cm body shift | done, all criteria met |
-| MPC, whole-body control, trajectory optimization | here: the MPC; a minimal whole-body QP (task-space accelerations and contact forces, module 05's mass matrix); sequential convex trajectory optimisation | done; the WBC misses one criterion, roll at 0.5 m/s (Failure analysis) |
+| MPC, whole-body control, trajectory optimization | here: the MPC; a minimal whole-body QP (task-space accelerations and contact forces, module 05's mass matrix); sequential convex trajectory optimisation | done; all 44 criteria pass (the WBC's roll needed an attitude loop, the push limit needed a foothold gain of 0.8, Failure analysis) |
 
 Inside this chapter the experiments still run in three steps of increasing difficulty. The fundamental step builds and
 checks each piece against an exact reference: the SRB model against MuJoCo's own momentum, the discretisation against
@@ -403,6 +403,17 @@ robot, so for any $f$ the CoM accelerates by $\sum f/m - g$ exactly as the MPC a
 trunk turns, and the SRB's attitude prediction is about the trunk. With $w_\omega$ = 0 the forces stay the MPC's and the
 WBC is pure inverse dynamics; I report both.
 
+The trunk target as written is an acceleration at one instant; it has no stiffness against a roll that has already
+happened. The only stiffness the loop has is the MPC's, which sees the attitude every 20 ms and holds its forces in between
+(Failure analysis, "The WBC rolled 1.9° at 0.5 m/s"). So the WBC adds an attitude term to the target, at the 4 ms control
+rate, on roll only:
+
+$$ \dot\omega_{des} = \dot\omega_{srb} + R^\top\!\big(-K_p\,e - K_d\,\omega_{w}\big),\qquad e = (\phi, 0, 0),\ \omega_w = (\omega_{w,x}, 0, 0), $$
+
+with $\phi$ the roll angle, $K_p$ = 2500 rad/s² per rad and $K_d = 2\sqrt{K_p}$ = 100 rad/s²  per rad/s (critically damped, natural
+frequency $\sqrt{K_p}$ = 50 rad/s = 8 Hz, 31 control ticks per period). Pitch has the same two gains available
+(`kp_att`, `kd_att` in `WBCLocomotion`) and they are zero by default.
+
 Worked example (`advanced.wbc.unit_response`, standing pose, zero velocity, every foot held by its task). One newton of
 vertical force at FL. The SRB predicts a roll acceleration of 0.837 rad/s² and a pitch acceleration of −0.402 rad/s²
 ($I_b^{-1}(r\times e_z)$, the worked example above). The full model gives 2.59 and −0.509 rad/s². In roll the trunk is
@@ -458,10 +469,10 @@ $\alpha$ = 10⁻⁵ N⁻². They came out of one tuning pass on the trot, record
 
 | Variant | 0.3 m/s sideways: $v_y$ | roll p-p | 1.0 m/s forward: $v_x$ | yaw drift |
 |---|---|---|---|---|
-| first guess (position 300, yaw 50, $\omega$ 1) | 0.223 m/s | 4.8° | 0.901 m/s | 0.039 rad/s |
-| position × 3 | 0.295 m/s | 6.5° | 0.970 m/s | 0.047 rad/s |
-| velocity × 5 | 0.162 m/s | 4.6° | 0.852 m/s | 0.043 rad/s |
-| chosen: position × 3, yaw × 4, $\omega$ × 10 | 0.282 m/s | 6.0° | 0.959 m/s | 0.025 rad/s |
+| first guess (position 300, yaw 50, $\omega$ 1) | 0.222 m/s | 4.7° | 0.894 m/s | 0.040 rad/s |
+| position × 3 | 0.299 m/s | 6.4° | 0.966 m/s | 0.050 rad/s |
+| velocity × 5 | 0.158 m/s | 4.5° | 0.846 m/s | 0.047 rad/s |
+| chosen: position × 3, yaw × 4, $\omega$ × 10 | 0.287 m/s | 5.9° | 0.949 m/s | 0.025 rad/s |
 
 The surprise in this table: a heavier velocity weight made the robot slower, not faster. The swing legs drag the body
 backwards with a steady force (module 09, anti-windup), and the only term that answers a steady disturbance is the position
@@ -519,21 +530,22 @@ at 1 m/s at the price of some lateral speed.
 ## Experiment
 
 ```bash
-DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m10_mpc/validate.py      # 387 to 857 s, see below
-OMP_NUM_THREADS=1 .venv-modules/bin/python -m pytest -q modules/m10_mpc             # 12 tests, 60 to 63 s at load 5 to 9
+DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m10_mpc/validate.py      # 387 to 2295 s, see below
+OMP_NUM_THREADS=1 .venv-modules/bin/python -m pytest -q modules/m10_mpc             # 12 tests, 60 to 65 s at load 5 to 9
 ```
 
 Every closed-loop trial: `place_on_ground`, 0.5 s under the stand gait, then the gait starts at $t$ = 0 (module 09's protocol
 and helpers: `profile`, `staircase`, `shifted`, `force_errors`, `GaitRecorder`). Control at 250 Hz, physics at 500 Hz. The
 simulation is deterministic; the only random numbers are the discretisation test models (seed 0) and the condensing test
 vectors (seed 3). A run took 387 s at a 1-minute load average of 7.5 at the start and 5.4 at the end; the latest run,
-with the physics-step force log added to the height study, took 857 s while the load rose from 1.3 to 40.7. Both include
-six serialised renders. Apart from solve times and the new height-study fields, the two runs wrote identical numbers.
+with the physics-step force log added to the height study, took 857 s while the load rose from 1.3 to 40.7; the run after module 09 gained its stance foot damper and rising swing start, with the push gain scan, took 543 s at a load of 2.4 rising to 4.1. Both include
+six serialised renders. The run after the roll loop was added to the WBC took 2295 s while the load fell from 26 to 11 (full run,
+no quick mode). Apart from the WBC rows, solve times and the earlier height-study fields, the runs wrote identical numbers.
 
 The tests assert every threshold of the table below on shortened runs (each shortening is stated in `test_mpc.py`) and
-check that `results.json` misses exactly the one known criterion. Their run time is a known miss of the module contract's
+check that `results.json` misses no criterion (`KNOWN_MISSES` is empty). Their run time is a known miss of the module contract's
 60 s budget on this machine. One run took 59.8 s at a load average of 5; a later one 58.4 s at load 4 to 5. I then cut
-2.1 simulated seconds (the shared 0.5 m/s trot to 2.5 s, module 09's 0.6 m/s run to 2.0 s, three of the four push runs to
+2.1 simulated seconds (the shared 0.5 m/s trot to 2.5 s, module 09's 0.6 m/s run to 2.0 s, three of the five push runs to
 2.0 s; the N = 1 run could not be cut, see `test_mpc.py`) and timed the old and the new suite back to back, alternating:
 65.2 and 60.5 s for the old, 62.9 and 61.9 s for the new, at loads of 5 to 9 (`pytest -q`, 12 passed each time, user CPU
 time equal to wall time). The saving is smaller than the run-to-run spread, and the suite sits at or just over 60 s. At
@@ -559,14 +571,14 @@ and three sweep levels into one run brought it to 60. The whole `pytest -q modul
 | intermediate | 3 s MPC trots at 1.0 m/s with one change at a time (torque rows off, pyramid μ = 1.5, f_z cap 400 N, height weight × 10), at 1.5 m/s and 0.3 m/s sideways with and without the height weight × 10; the recorded QPs re-solved with one group of state errors set to zero | mean base height (last 1.5 s), planned and measured net f_z, contribution of each error to the planned f_z |
 | intermediate | yaw rate −0.5 and +0.5 rad/s from a standstill, and −0.5 rad/s after +1.5 rad/s, both controllers | mean yaw rate over the last 1.5 s |
 | advanced | 6 cm sideways shift, move time 0.40 to 0.14 s; nonlinear SRB rollout of the 0.2 s plan; the 0.2 s shift in MuJoCo with module 09, the MPC on a minimum-jerk reference, the MPC on the optimised plan | goal error, SCP convergence, bounds, defect, settle time, roll, minimum foot load |
-| advanced | WBC: 30 states of the 0.5 m/s WBC trot re-checked offline; 4 s trots at 0.5, 1.0, 1.5 m/s (last 2 s) with the static map, the WBC, and the WBC without its trunk task (0.5 and 1.5 m/s) | closure against module 05 and MuJoCo, speed, height, roll, pitch, force tracking, one-step attitude prediction error |
+| advanced | WBC: 30 states of the 0.5 m/s WBC trot re-checked offline; 4 s trots at 0.5, 1.0, 1.5 m/s (last 2 s) with the static map, the WBC, the WBC without its roll loop and the WBC without its trunk task (the last two at 0.5 and 1.5 m/s); roll-loop gain sweep at 0.5 m/s | closure against module 05 and MuJoCo, speed, height, roll, pitch, force tracking, one-step attitude prediction error |
 
 ## Validation
 
-43 of 44 criteria pass; the miss is `wbc_roll_ptp_ratio_0.5` (Failure analysis, "The WBC executes the roll the plan asks
-for"). The nine WBC rows were added in a second pass, after prototypes of the WBC at 0.5, 1.0 and 1.5 m/s with trunk weights
-0 to 1000, and before the full run that produced the table; the roll row encodes what a WBC must not do and the prototype
-had already missed it (2.9 times the static map's roll). The other thresholds were set after prototypes of each experiment
+44 of 44 criteria pass. Two groups of checks missed and were fixed in the controller, not in a threshold. The push checks: after module 09 gained its rising swing start and stance foot damper the MPC fell at 37 and 38 N s in a 4 s run, where the acceptance test needs it to survive 38 N s (Failure analysis, "The push limit moved with module 09's touchdown work"); the foothold gain of 0.8 restored it. The other, `wbc_roll_ptp_ratio_0.5`, missed in the first full run (3.21 against <= 1.00); it was
+fixed in the controller, not in the threshold (Failure analysis, "The WBC rolled 1.9° at 0.5 m/s"). The nine WBC rows were
+added in a second pass, after prototypes of the WBC at 0.5, 1.0 and 1.5 m/s with trunk weights 0 to 1000, and before the
+first full run; the roll row encodes what a WBC must not do. The other thresholds were set after prototypes of each experiment
 and before the first full run. Three
 were changed before the full run, after a prototype showed my first expectation was wrong, and each change is explained here
 and in Failure analysis: the Newton check (first 1e-6 m/s, see "MuJoCo's step does not conserve the CoM momentum exactly"),
@@ -580,32 +592,32 @@ them as "the prototype result reproduced", not as margin.
 |---|---|---|---|---|---|
 | fundamental | three-term ZOH against `scipy.linalg.expm`, 30 random models, max entry error | 2.78e-17 | < 1.00e-12 | pass | `zoh_vs_expm_max` |
 | fundamental | Euler against ZOH, $B_d$ max entry difference at 40 ms (must be visible) | 0.00167 | > 1.00e-4 | pass | `euler_vs_zoh_Bd_max_dt0.04` |
-| fundamental | condensed prediction against step-by-step rollout, 5 recorded QPs, max rel. | 4.55e-16 | < 1.00e-10 | pass | `condense_vs_rollout_max` |
-| fundamental | ADMM against module 08 active set, objective, 20 recorded trot QPs, max rel. | 1.23e-15 | < 1.00e-6 | pass | `qp_admm_vs_aset_obj_rel_max` |
-| fundamental | ADMM constraint violation, max | 4.26e-14 N | < 1.00e-6 N | pass | `qp_admm_viol_max_N` |
-| fundamental | SciPy SLSQP against active set, objective, 8 QPs, max rel. | 5.33e-12 | < 1.00e-5 | pass | `qp_scipy_vs_aset_obj_rel_max` |
+| fundamental | condensed prediction against step-by-step rollout, 5 recorded QPs, max rel. | 5.79e-16 | < 1.00e-10 | pass | `condense_vs_rollout_max` |
+| fundamental | ADMM against module 08 active set, objective, 20 recorded trot QPs, max rel. | 1.26e-15 | < 1.00e-6 | pass | `qp_admm_vs_aset_obj_rel_max` |
+| fundamental | ADMM constraint violation, max | 4.97e-14 N | < 1.00e-6 N | pass | `qp_admm_viol_max_N` |
+| fundamental | SciPy SLSQP against active set, objective, 8 QPs, max rel. | 6.52e-13 | < 1.00e-5 | pass | `qp_scipy_vs_aset_obj_rel_max` |
 | fundamental | equivalent gain: finite difference of the solver against $-2H^{-1}B^\top LA$, rel. | 4.74e-11 | < 1.00e-6 | pass | `gain_fd_vs_closed_rel` |
-| fundamental | Newton: CoM velocity change over 0.1 s from MuJoCo foot forces, 28 windows, max | 0.00134 m/s | < 0.00500 m/s | pass | `srb_linear_dv_err_max_mps` |
-| fundamental | same error at 1 ms over 2 ms physics step, |ratio − 0.5| | 0.0400 | < 0.150 | pass | `srb_linear_err_dt_ratio_dev` |
-| fundamental | angular momentum change about the CoM from foot forces and contact torques, rel. RMS | 0.00807 | < 0.0500 | pass | `centroidal_dk_err_rel` |
-| fundamental | SRB yaw-rate change against MuJoCo, trot, rel. RMS | 0.157 | < 0.300 | pass | `srb_dw_yaw_err_rel` |
+| fundamental | Newton: CoM velocity change over 0.1 s from MuJoCo foot forces, 28 windows, max | 0.00146 m/s | < 0.00500 m/s | pass | `srb_linear_dv_err_max_mps` |
+| fundamental | same error at 1 ms over 2 ms physics step, |ratio − 0.5| | 0.0319 | < 0.150 | pass | `srb_linear_err_dt_ratio_dev` |
+| fundamental | angular momentum change about the CoM from foot forces and contact torques, rel. RMS | 0.00761 | < 0.0500 | pass | `centroidal_dk_err_rel` |
+| fundamental | SRB yaw-rate change against MuJoCo, trot, rel. RMS | 0.142 | < 0.300 | pass | `srb_dw_yaw_err_rel` |
 | fundamental | MPC standing, mean height against target, 1.5 s | 4.30e-5 m | < 0.00500 m | pass | `stand_height_err_m` |
 | fundamental | MPC standing, max tilt | 0.0149 ° | < 0.500 ° | pass | `stand_tilt_max_deg` |
 | fundamental | MPC standing, 8 N s sideways push, distance from target 2.4 s later | 5.00e-4 m | < 0.0100 m | pass | `stand_push_return_err_m` |
-| intermediate | trot in place 4 s, horizontal drift | 8.19e-4 m | < 0.0500 m | pass | `trot_place_drift_m` |
-| intermediate | trot in place, height std | 0.00130 m | < 0.00500 m | pass | `trot_place_height_std_m` |
-| intermediate | trot in place, max of roll and pitch std | 0.264 ° | < 1 ° | pass | `trot_place_tilt_std_deg` |
-| intermediate | trot 0.5 m/s, |mean speed − command|, 4 s | 5.54e-4 m/s | < 0.0500 m/s | pass | `trot_speed_err_mps` |
-| intermediate | trot 0.5 m/s, roll peak-to-peak, MPC over module 09 | 0.103 | < 0.500 | pass | `trot_roll_ptp_ratio_mpc_over_m09` |
-| intermediate | trot 0.5 m/s, ADMM solve time, median | 1.15 ms | < 4 ms | pass | `solve_ms_median` |
-| intermediate | trot 0.5 m/s, ADMM solve time, p95 | 2.02 ms | < 20 ms | pass | `solve_ms_p95` |
-| intermediate | $v_x$ ∈ {−0.4 … 0.8}: max of error − (0.05 + 0.1 |v|) | -0.0695 m/s | <= 0 m/s | pass | `sweep_vx_max_excess_upto_0.8_mps` |
-| intermediate | $v_y$ ∈ {±0.2, ±0.3}: max of error − band | -0.0585 m/s | <= 0 m/s | pass | `sweep_vy_max_excess_mps` |
-| intermediate | $\omega_z$ ∈ {±0.5, ±1, ±1.5}: max error | 0.0314 rad/s | < 0.100 rad/s | pass | `sweep_wz_max_err_radps` |
-| intermediate | roll peak-to-peak at 0.6 m/s, MPC over module 09 | 0.126 | < 0.500 | pass | `sweep_roll_ptp_ratio_0.6` |
+| intermediate | trot in place 4 s, horizontal drift | 1.12e-3 m | < 0.0500 m | pass | `trot_place_drift_m` |
+| intermediate | trot in place, height std | 0.00121 m | < 0.00500 m | pass | `trot_place_height_std_m` |
+| intermediate | trot in place, max of roll and pitch std | 0.253 ° | < 1 ° | pass | `trot_place_tilt_std_deg` |
+| intermediate | trot 0.5 m/s, |mean speed − command|, 4 s | 5.98e-4 m/s | < 0.0500 m/s | pass | `trot_speed_err_mps` |
+| intermediate | trot 0.5 m/s, roll peak-to-peak, MPC over module 09 | 0.090 | < 0.500 | pass | `trot_roll_ptp_ratio_mpc_over_m09` |
+| intermediate | trot 0.5 m/s, ADMM solve time, median | 1.10 ms | < 4 ms | pass | `solve_ms_median` |
+| intermediate | trot 0.5 m/s, ADMM solve time, p95 | 1.71 ms | < 20 ms | pass | `solve_ms_p95` |
+| intermediate | $v_x$ ∈ {−0.4 … 0.8}: max of error − (0.05 + 0.1 |v|) | -0.0697 m/s | <= 0 m/s | pass | `sweep_vx_max_excess_upto_0.8_mps` |
+| intermediate | $v_y$ ∈ {±0.2, ±0.3}: max of error − band | -0.0612 m/s | <= 0 m/s | pass | `sweep_vy_max_excess_mps` |
+| intermediate | $\omega_z$ ∈ {±0.5, ±1, ±1.5}: max error | 0.0321 rad/s | < 0.100 rad/s | pass | `sweep_wz_max_err_radps` |
+| intermediate | roll peak-to-peak at 0.6 m/s, MPC over module 09 | 0.112 | < 0.500 | pass | `sweep_roll_ptp_ratio_0.6` |
 | intermediate | largest sideways impulse survived during the 0.5 m/s trot, MPC over module 09 | 1.62 | >= 1.25 | pass | `push_max_survived_ratio` |
-| intermediate | peak tilt after an 18 N s push, MPC over module 09 | 0.481 | < 0.500 | pass, reproduction check (prototype 0.48) | `push_tilt_ratio_18` |
-| advanced | roll peak-to-peak at 0.6 m/s, N = 10 over N = 1 | 0.244 | < 0.500 | pass | `horizon_roll_ratio_N10_over_N1` |
+| intermediate | peak tilt after an 18 N s push, MPC over module 09 | 0.440 | < 0.500 | pass, reproduction check (prototype 0.48) | `push_tilt_ratio_18` |
+| advanced | roll peak-to-peak at 0.6 m/s, N = 10 over N = 1 | 0.236 | < 0.500 | pass | `horizon_roll_ratio_N10_over_N1` |
 | advanced | SCP runs with T ≥ $T_{impulse}$ not converged in 15 iterations | 0 | <= 0 | pass | `to_unconverged_feasible` |
 | advanced | optimised forces outside the pyramid, max over the sweep | 2.76e-12 N | < 1.00e-6 N | pass | `to_friction_viol_max_N` |
 | advanced | move times below $T_{level}$ reached within 1 mm | 1 | >= 1 | pass | `to_reached_below_flat_bound` |
@@ -613,52 +625,52 @@ them as "the prototype result reproduced", not as margin.
 | advanced | plan against nonlinear SRB with the same forces, CoM path, max | 3.89e-16 m | < 1.00e-9 m | pass | `to_nonlinear_defect_m` |
 | advanced | same, roll, max | 2.26 ° | < 3 ° | pass | `to_nonlinear_roll_defect_deg` |
 | advanced | MuJoCo, time to stay within 5 mm of the 6 cm shift, optimised over minimum-jerk reference | 0.782 | < 0.800 | pass, reproduction check (prototypes 0.69 and 0.78) | `shift_settle_ratio_to_over_minjerk` |
-| advanced | WBC: module 05 forward dynamics with the WBC's $\tau$, $f$ returns its $\dot\nu$, 30 states, max | 2.27e-13 | < 1.00e-9 | pass | `wbc_closure_fd_max` |
-| advanced | WBC: MuJoCo `mj_inverse` at $(q, \nu, \dot\nu)$ against $S^\top\tau + J_c^\top f$, max | 1.14e-13 N, N m | < 1.00e-8 | pass | `wbc_vs_mj_inverse_max` |
-| advanced | WBC: stance feet at zero acceleration, swing feet on their task, max | 1.49e-14 m/s² | < 1.00e-9 m/s² | pass | `wbc_task_acc_err_max` |
-| advanced | WBC over static map, mid-stance $f_z$ RMS, 0.5 m/s | 0.460 | < 0.700 | pass | `wbc_fz_rms_mid_ratio_0.5` |
-| advanced | WBC, 1.0 m/s: |mean speed − command| | 1.65e-4 m/s | < 0.0200 m/s | pass | `wbc_speed_err_1.0_mps` |
-| advanced | WBC, 1.5 m/s: |mean base height − target| | 0.00141 m | < 0.0100 m | pass | `wbc_height_err_1.5_m` |
-| advanced | WBC, 0.5 m/s: one-step roll prediction RMS over "no change" | 0.506 | < 1.00 | pass | `wbc_pred_ratio_roll_0.5` |
-| advanced | same, pitch | 0.795 | < 1.00 | pass | `wbc_pred_ratio_pitch_0.5` |
-| advanced | WBC over static map, roll peak-to-peak, 0.5 m/s | 3.21 | <= 1.00 | **missed** | `wbc_roll_ptp_ratio_0.5` |
+| advanced | WBC: module 05 forward dynamics with the WBC's $\tau$, $f$ returns its $\dot\nu$, 30 states, max | 1.71e-13 | < 1.00e-9 | pass | `wbc_closure_fd_max` |
+| advanced | WBC: MuJoCo `mj_inverse` at $(q, \nu, \dot\nu)$ against $S^\top\tau + J_c^\top f$, max | 8.53e-14 N, N m | < 1.00e-8 | pass | `wbc_vs_mj_inverse_max` |
+| advanced | WBC: stance feet at zero acceleration, swing feet on their task, max | 1.42e-14 m/s² | < 1.00e-9 m/s² | pass | `wbc_task_acc_err_max` |
+| advanced | WBC over static map, mid-stance $f_z$ RMS, 0.5 m/s | 0.486 | < 0.700 | pass | `wbc_fz_rms_mid_ratio_0.5` |
+| advanced | WBC, 1.0 m/s: |mean speed − command| | 1.09e-4 m/s | < 0.0200 m/s | pass | `wbc_speed_err_1.0_mps` |
+| advanced | WBC, 1.5 m/s: |mean base height − target| | 0.00071 m | < 0.0100 m | pass | `wbc_height_err_1.5_m` |
+| advanced | WBC, 0.5 m/s: one-step roll prediction RMS over "no change" | 0.735 | < 1.00 | pass | `wbc_pred_ratio_roll_0.5` |
+| advanced | same, pitch | 0.790 | < 1.00 | pass | `wbc_pred_ratio_pitch_0.5` |
+| advanced | WBC over static map, roll peak-to-peak, 0.5 m/s | 0.763 | <= 1.00 | pass (first full run 3.21, fixed by the roll loop) | `wbc_roll_ptp_ratio_0.5` |
 
 Comparison on the same commands and pushes (same process, `intermediate.trot`, `intermediate.sweeps`, `intermediate.pushes`):
 
 | Quantity | Module 09 | MPC |
 |---|---|---|
-| trot 0.5 m/s: mean speed | 0.4996 m/s | 0.4994 m/s |
-| trot 0.5 m/s: roll / pitch peak-to-peak | 5.79° / 0.316° | 0.597° / 0.447° |
-| trot 0.5 m/s: height peak-to-peak | 4.58 mm | 6.00 mm |
-| trot 0.5 m/s: mean base height (target 0.2884 m) | 0.2969 m (+8.6 mm) | 0.2941 m (+5.7 mm) |
-| 0.6 / 1.0 / 1.5 m/s: mean base height | 0.2970 / 0.2976 / 0.2984 m | 0.2930 / 0.2741 / 0.2670 m |
-| ±0.3 m/s sideways: mean base height | 0.2970 / 0.2971 m | 0.2802 / 0.2797 m |
-| trot 0.5 m/s: $f_z$ commanded vs MuJoCo, RMS mid-stance / whole stance | 8.57 / 13.2 N | 10.9 / 13.7 N |
-| 0.6 / 1.0 / 1.5 m/s: achieved speed | 0.586 / 0.902 / 1.24 m/s | 0.599 / 0.950 / 1.33 m/s |
-| 0.6 / 1.0 / 1.5 m/s: roll peak-to-peak | 7.06 / 12.0 / 15.3° | 0.889 / 2.99 / 5.16° |
-| 0.3 m/s sideways: achieved, roll peak-to-peak | 0.252 m/s, 5.45° | 0.281 m/s, 6.32° |
-| −0.5 rad/s yaw: achieved | -0.500 rad/s | -0.469 rad/s |
+| trot 0.5 m/s: mean speed | 0.4978 m/s | 0.4994 m/s |
+| trot 0.5 m/s: roll / pitch peak-to-peak | 6.33° / 0.644° | 0.566° / 0.595° |
+| trot 0.5 m/s: height peak-to-peak | 5.90 mm | 5.89 mm |
+| trot 0.5 m/s: mean base height (target 0.2884 m) | 0.3013 m (+12.9 mm) | 0.2942 m (+5.8 mm) |
+| 0.6 / 1.0 / 1.5 m/s: mean base height | 0.3019 / 0.3048 / 0.3098 m | 0.2931 / 0.2785 / 0.2706 m |
+| ±0.3 m/s sideways: mean base height | 0.2997 / 0.2991 m | 0.2819 / 0.2811 m |
+| trot 0.5 m/s: $f_z$ commanded vs MuJoCo, RMS mid-stance / whole stance | 3.65 / 8.80 N | 10.3 / 13.2 N |
+| 0.6 / 1.0 / 1.5 m/s: achieved speed | 0.581 / 0.878 / 1.200 m/s | 0.599 / 0.939 / 1.316 m/s |
+| 0.6 / 1.0 / 1.5 m/s: roll peak-to-peak | 7.60 / 12.31 / 16.72° | 0.850 / 2.28 / 3.72° |
+| 0.3 m/s sideways: achieved, roll peak-to-peak | 0.248 m/s, 5.43° | 0.286 m/s, 6.28° |
+| −0.5 rad/s yaw: achieved | -0.499 rad/s | -0.468 rad/s |
 | largest sideways push survived / first fall | 26 / 30 N s | 42 / 46 N s |
-| 18 N s push: peak tilt, sideways excursion, recovery | 25.0°, 0.161 m, 0.396 s | 12.0°, 0.195 m, 0.412 s |
-| 30 N s push: peak tilt, sideways excursion | 64.1° (counted as a fall; recovers), 0.639 m | 26.7°, 0.461 m |
-| standing, 8 N s push: distance from target 2.4 s later | 7.57 mm | 0.500 mm |
-| stance-force computation per solve | module 08 QP, 12 unknowns | 1.15 ms median, 2.02 ms p95, 60 unknowns |
+| 18 N s push: peak tilt, sideways excursion, recovery | 25.7°, 0.166 m, 0.408 s | 11.3°, 0.209 m, 0.428 s |
+| 30 N s push: peak tilt, sideways excursion | 63.7° (counted as a fall; recovers), 0.687 m | 24.1°, 0.465 m |
+| standing, 8 N s push: distance from target 2.4 s later | 7.65 mm | 0.500 mm |
+| stance-force computation per solve | module 08 QP, 12 unknowns | 1.10 ms median, 1.71 ms p95, 60 unknowns |
 
-What I read from it. The MPC's clearest gain is attitude: roll in the forward trot drops by a factor of 9.7
-at 0.5 m/s and is 5.16° at 1.5 m/s, where module 09 reaches 15.3°. This is the effect module 09's
+What I read from it. The MPC's clearest gain is attitude: roll in the forward trot drops by a factor of 11
+at 0.5 m/s and is 3.72° at 1.5 m/s, where module 09 reaches 16.7°. This is the effect module 09's
 theory predicted: on one diagonal the one-step QP must refuse sideways force that would tip the body, while the MPC plans the
 tipping and its correction across the next stance. The same mechanism carries the push result. After a 30 N s push module 09
-rolls to 64.1°, past the 60° line I set as a fall, and in this run comes back; at 34 N s it falls for real (tilt
-107°, base down to 0.162 m). The MPC keeps the tilt at 26.7° after 30 N s and survives up to
+rolls to 63.7°, past the 60° line I set as a fall, and in this run comes back; at 34 N s it falls for real (tilt
+152°, base down to 0.145 m). The MPC keeps the tilt at 24.1° after 30 N s and survives up to
 42 N s. The 60° rule is strict for module 09: counting its 30 N s recovery as survived, the ratio would be
 1.40 instead of 1.62, still above the 1.25 criterion. The price is visible in the
-same rows: the MPC lets the body travel further sideways (0.195 m against 0.161 m at 18 N s), because its
-cost trades position for attitude, and its mid-stance force tracking is worse (10.9 N against 8.57 N RMS).
-I first put that on the staircase command, which changes every 40 ms; the WBC tracks the same staircase to 5.02 N, so the
+same rows: the MPC lets the body travel further sideways (0.209 m against 0.166 m at 18 N s), because its
+cost trades position for attitude, and its mid-stance force tracking is worse (10.3 N against 3.65 N RMS).
+I first put that on the staircase command, which changes every 40 ms; the WBC tracks the same staircase to 5.03 N, so the
 larger part was the static torque map. In the sideways trot the MPC is faster (closer to the
 command) but rolls more than module 09; the position weight that bought the speed also asks for more sideways force, and
-sideways force on a diagonal is what makes roll. Turning is close for both: the largest yaw-rate error is 0.00961 rad/s for module 09 and
-0.0314 rad/s for the MPC.
+sideways force on a diagonal is what makes roll. Turning is close for both: the largest yaw-rate error is 0.0113 rad/s for module 09 and
+0.0321 rad/s for the MPC.
 
 Figures:
 
@@ -667,31 +679,31 @@ Figures:
 *Left: one control tick. The horizon builder takes the schedule and module 09's footholds and builds the time-varying SRB
 model; the QP returns forces for every stance foot of every step; the controller applies the step that contains the current
 time. Right: a real plan from the 0.5 m/s trot at t = 3.00 s. Top: planned normal force per leg over the 10 steps; the
-diagonals alternate every 0.2 s, and within a diagonal the two loads are far from equal (RL 122 N against FR 35 N in the
+diagonals alternate every 0.2 s, and within a diagonal the two loads are far from equal (RL 124 N against FR 33 N in the
 first step of their stance): moving the centre of pressure along the diagonal is how two feet make pitch and roll moments.
-Bottom: the predicted pitch decays from 1.7° to 0.55° over the 0.4 s horizon and does not reach the reference (amber); the
-predicted roll stays below 0.2°. A plan does not have to reach the reference within the horizon: the position and
+Bottom: the predicted pitch decays from 1.6° to 0.5° over the 0.4 s horizon and does not reach the reference (amber); the
+predicted roll stays below 0.25°. A plan does not have to reach the reference within the horizon: the position and
 velocity terms pull against the attitude terms, and the plan is rebuilt 20 ms later anyway.*
 
 ![Velocity tracking](figures/velocity_tracking.png)
 
 *Left: the forward staircase, commanded (amber), module 09 (violet), MPC (blue). Right three: achieved against commanded
 over the last 1.5 s of each level, with module 09's acceptance band. Above 0.8 m/s both fall short of the command, for the
-same reason (the 5 cm position clip, Failure analysis); the MPC stays inside the band up to 1.5 m/s (1.33 m/s), module 09
-leaves it at 1.5 m/s (1.24 m/s).*
+same reason (the 5 cm position clip, Failure analysis); the MPC stays inside the band up to 1.5 m/s (1.32 m/s), module 09
+leaves it at 1.5 m/s (1.20 m/s).*
 
 ![Roll against speed and horizon](figures/roll_and_horizon.png)
 
 *Left: roll peak-to-peak per forward speed. Right: the horizon ablation at 0.6 m/s: roll peak-to-peak (blue) and median
-solve time (amber, right axis). One step of look-ahead already halves module 09's roll, but pitches by 7.04° (Failure
+solve time (amber, right axis). One step of look-ahead already halves module 09's roll, but pitches by 7.59° (Failure
 analysis); two steps take most of the rest;
 beyond five there is nothing left to gain and the solve time keeps growing.*
 
 ![Commanded and MuJoCo normal force](figures/grf.png)
 
 *FR normal force over three trot cycles at 0.5 m/s. Grey: MuJoCo. Amber: commanded. Both controllers show a touchdown
-spike that neither commanded: 149 N (module 09) and 141 N (MPC), 16 ms before the scheduled touchdown, while the leg is
-still a swing leg and its commanded stance force is zero. The foot touches 24 ms early at 1.96 m/s downwards (Failure
+spike that neither commanded: 152 N (module 09) and 140 N (MPC), 16 ms before the scheduled touchdown, while the leg is
+still a swing leg and its commanded stance force is zero. The foot touches 24 ms (module 09) and 28 ms (MPC) early at 1.9 m/s downwards (Failure
 analysis). The MPC's command is a staircase that follows the plan steps; between steps MuJoCo's force wanders around it.*
 
 ![Solve time](figures/solve_time.png)
@@ -702,8 +714,8 @@ analysis). The MPC's command is a staircase that follows the plan steps; between
 ![Sideways push during the trot](figures/push_recovery.png)
 
 *Left and middle: sideways speed and roll after a 30 N s push (grey band: the push). Module 09 rolls past 60° (a fall by
-the definition used here) and is level again about 0.9 s after the push; the MPC's roll stays above −27° and is level
-again after about 0.5 s. Right: peak tilt against impulse; open red markers are falls, squares for module 09 (30 and
+the definition used here) and its roll is back inside 5° 1.56 s after the push; the MPC's roll stays above −24.1° and is inside
+5° after 1.08 s. Right: peak tilt against impulse; open red markers are falls, squares for module 09 (30 and
 34 N s) and circles for the MPC (46 and 50 N s), drawn at 90° when the tilt went past it.*
 
 ![Trajectory optimisation of the sideways shift](figures/trajectory_optimisation.png)
@@ -724,9 +736,9 @@ the two are out of phase: the swinging diagonal carries most of the pitch moment
 *The same MPC with the static torque map (violet), with the WBC (blue) and with the WBC without its trunk task (grey),
 4 s trots, last 2 s (`advanced.wbc.rows`). Left: FR normal force at 1.5 m/s, commanded (solid) and delivered by MuJoCo
 (dotted). With the WBC the delivered force follows the planned staircase through mid-stance; with the static map it lags
-it by tens of newtons. Middle: achieved speed; the WBC reaches 1.000 and 1.506 m/s where the static map reaches 0.956 and
-1.352. Right: mean base height against the target (amber) and module 09's staircase (grey crosses). The static map sinks by
-18 mm at 1.5 m/s; the WBC stays within 1.4 mm of the target. Without the trunk task the WBC sinks as well (0.264 m at
+it by tens of newtons. Middle: achieved speed; the WBC reaches 1.000 and 1.505 m/s where the static map reaches 0.946 and
+1.334. Right: mean base height against the target (amber) and module 09's staircase (grey crosses). The static map sinks by
+14 mm at 1.5 m/s; the WBC stays within 0.7 mm of the target. Without the trunk task the WBC sinks as well (0.272 m at
 1.5 m/s): the height comes from the trunk task, the speed mostly from the inverse dynamics.*
 
 Videos (amber discs: Raibert targets of the swing feet; green discs: stance feet; amber arrow: commanded velocity; grey
@@ -746,25 +758,26 @@ arrow: base velocity; module 09's overlay recorder):
 
 The WBC against the static map, all on the same MPC (`advanced.wbc.rows`, 4 s trots, last 2 s):
 
-| Quantity | static map | WBC | WBC, no trunk task |
-|---|---|---|---|
-| 0.5 m/s: speed, mean height | 0.4995 m/s, 0.2941 m | 0.5000 m/s, 0.2884 m | 0.5000 m/s, 0.2869 m |
-| 0.5 m/s: roll / pitch peak-to-peak | 0.597° / 0.447° | 1.91° / 0.484° | 0.768° / 1.21° |
-| 0.5 m/s: $f_z$ RMS mid-stance / whole stance | 10.9 / 13.7 N | 5.02 / 13.4 N | 5.27 / 13.7 N |
-| 0.5 m/s: one-step prediction RMS, roll / pitch (no-change predictor) | 0.195° / 0.215° (0.177° / 0.161°) | 0.169° / 0.155° (0.334° / 0.195°) | 0.126° / 0.314° (0.190° / 0.462°) |
-| 1.0 m/s: speed, mean height | 0.956 m/s, 0.2770 m | 1.000 m/s, 0.2880 m | not run |
-| 1.0 m/s: roll / pitch peak-to-peak | 2.81° / 1.30° | 1.68° / 1.16° | not run |
-| 1.5 m/s: speed, mean height | 1.352 m/s, 0.2705 m | 1.506 m/s, 0.2870 m | 1.438 m/s, 0.2642 m |
-| 1.5 m/s: roll / pitch peak-to-peak | 4.65° / 1.76° | 1.57° / 3.40° | 4.00° / 2.03° |
-| 1.5 m/s: $f_z$ RMS mid-stance / whole stance | 18.8 / 22.3 N | 11.3 / 15.1 N | 11.1 / 14.9 N |
-| force change from the MPC's, median / p95 over 30 states at 0.5 m/s | 0 | 7.3 / 11.8 N | 0 |
+| Quantity | static map | WBC | WBC, no roll loop | WBC, no trunk task |
+|---|---|---|---|---|
+| 0.5 m/s: speed, mean height | 0.4995 m/s, 0.2942 m | 0.5000 m/s, 0.2882 m | 0.5000 m/s, 0.2885 m | 0.5000 m/s, 0.2871 m |
+| 0.5 m/s: roll / pitch peak-to-peak | 0.566° / 0.595° | 0.432° / 0.432° | 1.91° / 0.468° | 0.673° / 1.22° |
+| 0.5 m/s: $f_z$ RMS mid-stance / whole stance | 10.3 / 13.2 N | 5.03 / 13.5 N | 4.97 / 13.4 N | 5.20 / 13.6 N |
+| 0.5 m/s: one-step prediction RMS, roll / pitch (no-change predictor) | 0.213° / 0.223° (0.187° / 0.228°) | 0.076° / 0.143° (0.104° / 0.181°) | 0.169° / 0.149° (0.332° / 0.187°) | 0.123° / 0.316° (0.165° / 0.467°) |
+| 1.0 m/s: speed, mean height | 0.946 m/s, 0.2810 m | 1.000 m/s, 0.2879 m | not run | not run |
+| 1.0 m/s: roll / pitch peak-to-peak | 2.08° / 1.31° | 0.453° / 1.10° | not run | not run |
+| 1.5 m/s: speed, mean height | 1.334 m/s, 0.2744 m | 1.505 m/s, 0.2891 m | 1.505 m/s, 0.2891 m | 1.471 m/s, 0.2719 m |
+| 1.5 m/s: roll / pitch peak-to-peak | 3.20° / 1.41° | 0.695° / 3.18° | 1.87° / 2.99° | 1.84° / 1.90° |
+| 1.5 m/s: $f_z$ RMS mid-stance / whole stance | 18.4 / 22.5 N | 11.5 / 15.5 N | 11.3 / 14.9 N | 11.2 / 14.2 N |
+| force change from the MPC's, median / p95 over 30 states at 0.5 m/s | 0 | 7.4 / 10.8 N | not recorded | 0 |
 
 What I read from it. The inverse dynamics alone (no trunk task) buys most of the force tracking (mid-stance RMS halves at
-0.5 m/s, 18.8 to 11.1 N at 1.5 m/s) and most of the speed (1.352 to 1.438 m/s). The trunk task buys the rest of the speed,
-the height and, at speed, roll. It costs roll at 0.5 m/s and pitch at 1.5 m/s, which the Failure analysis traces to the
-plan itself. The one-step prediction row is the most telling: with the static map at 0.5 m/s the SRB's prediction of roll
-and pitch 40 ms ahead is worse than predicting no change at all (ratios 1.10 and 1.33); with the WBC it is better (0.51 and
-0.79). The WBC makes the model the MPC plans with come true; whether the plan is then a good one is a separate question.
+0.5 m/s, 18.4 to 11.2 N at 1.5 m/s) and most of the speed (1.334 to 1.471 m/s). The trunk task buys the rest of the speed,
+the height and, at speed, roll. Without the roll loop it cost roll at 0.5 m/s (1.91°, 3.4 times the static map's) and it
+still costs pitch at 1.5 m/s (3.18° against 1.41°); the roll loop is what turns the 0.5 m/s roll into 0.432° and the 1.5 m/s
+roll into 0.695° (Failure analysis). The one-step prediction row is the most telling: with the static map at 0.5 m/s the SRB's prediction of roll
+and pitch 40 ms ahead is no better than predicting no change at all (ratios 1.14 and 0.98); with the WBC it is better (0.74 and
+0.79; 0.51 and 0.80 without the roll loop, the ratio rising towards 1 as the loop removes the roll there is to predict). The WBC makes the model the MPC plans with come true; whether the plan is then a good one is a separate question.
 
 ### Results of the trajectory optimisation
 
@@ -813,11 +826,11 @@ $t$ = $T$ the CoM is at 51.1 mm (optimised) and 48.2 mm (minimum jerk) of 60. Bo
 ### The SRB is wrong about roll and pitch in a trot, and right about yaw
 
 The model check (`fundamental.srb_trot`) separates three claims. Newton for the whole robot holds to
-0.00134 m/s over 0.1 s (next section for the residual). The exact angular balance $\dot k = \sum (p_i - c)\times f_i + \tau_i$
-closes to 0.81% of the measured change. The SRB's step from there, $k = I_w\omega$, is where it breaks: predicted
-from the same exact $\Delta k$, the change of the base angular velocity is off by 120% (roll),
-215% (pitch) and 16% (yaw) of its RMS. The reason is in the figure above: the RMS of
-$k - I_w\omega$ is 0.0935 N m s in pitch against a pitch $k$ of 0.0876 N m s. The swinging diagonal moves its two feet
+0.00146 m/s over 0.1 s (next section for the residual). The exact angular balance $\dot k = \sum (p_i - c)\times f_i + \tau_i$
+closes to 0.76% of the measured change. The SRB's step from there, $k = I_w\omega$, is where it breaks: predicted
+from the same exact $\Delta k$, the change of the base angular velocity is off by 118% (roll),
+190% (pitch) and 14% (yaw) of its RMS. The reason is in the figure above: the RMS of
+$k - I_w\omega$ is 0.106 N m s in pitch against a pitch $k$ of 0.0894 N m s. The swinging diagonal moves its two feet
 forward together, below the CoM, and that is angular momentum about the pitch axis that the body does not have. Standing
 (`fundamental.srb_stand`), with no leg swinging, Newton holds to 4.24e-6 m/s and $k - I_w\omega$ drops to
 8.57e-4 N m s in pitch.
@@ -833,14 +846,14 @@ prediction of roll and pitch should not be trusted beyond one step (do not use i
 is safe), and the error grows with swing speed, which is one reason the roll rises with speed in the table above. The fix in
 the literature is to plan with the centroidal model and the leg momentum, or to add a whole-body controller below the MPC
 that maps the forces with the full dynamics (Kim et al., 2019). This chapter now does the second: with the WBC the one-step
-roll and pitch prediction beats "no change" (ratios 0.51 and 0.79 at 0.5 m/s, against 1.10 and 1.33 with the static map).
+roll and pitch prediction beats "no change" (ratios 0.74 and 0.79 at 0.5 m/s, against 1.14 and 0.98 with the static map).
 
 ### MuJoCo's step does not conserve the CoM momentum exactly
 
 I first set the Newton check to 10⁻⁶ m/s, expecting $m\Delta\dot c = \Delta t\sum(f + m g)$ to hold to rounding. The prototype
 gave 1.3 × 10⁻³ m/s over 0.1 s. Checks I made: the per-step residual has median 1.2 × 10⁻⁴ N s with no spikes at touchdown,
-so no contact is missed; standing it is 4.24e-6 m/s; halving the physics step gives 7.24e-4 m/s, a ratio of
-0.540. The error is first order in the step and appears only when the legs move. That fits MuJoCo's
+so no contact is missed; standing it is 4.24e-6 m/s; halving the physics step gives 7.77e-4 m/s, a ratio of
+0.532. The error is first order in the step and appears only when the legs move. That fits MuJoCo's
 semi-implicit Euler: it updates $M_k v_{k+1} = M_k v_k + \Delta t\,\tau$, which conserves momentum computed with the mass
 matrix of the start of the step, while the CoM momentum at the end is $M_{k+1}v_{k+1}$; the difference is $(M_{k+1} - M_k)v_{k+1}$,
 zero when the configuration does not change. The bookkeeping in `physics_row` was right; the criterion was changed before the
@@ -854,31 +867,31 @@ touchdowns between 2 and 6 s of the 0.5 m/s trot (`intermediate.touchdown`, cont
 
 | | module 09 | MPC | MPC, touchdown aimed at +9 mm |
 |---|---|---|---|
-| first contact ($f_z$ > 1 N) relative to the scheduled touchdown | −24 ms | −24 ms | −16 ms |
-| swing progress $s$ at contact | 0.88 | 0.88 | 0.92 |
-| foot centre vertical speed just before contact | −1.95 m/s | −1.96 m/s | −1.81 m/s |
-| Bezier reference vertical speed at that $s$ | −0.98 m/s | −0.98 m/s | −0.69 m/s |
-| force peak, and its time relative to the schedule | 149 N, −16 ms | 141 N, −16 ms | 94 N, −4 ms |
+| first contact ($f_z$ > 1 N) relative to the scheduled touchdown | −24 ms | −28 ms | −16 ms |
+| swing progress $s$ at contact | 0.88 | 0.86 | 0.92 |
+| foot centre vertical speed just before contact | −1.91 m/s | −1.93 m/s | −1.79 m/s |
+| Bezier reference vertical speed at that $s$ | −0.98 m/s | −1.06 m/s | −0.69 m/s |
+| force peak, and its time relative to the schedule | 152 N, −16 ms | 140 N, −16 ms | 92 N, −8 ms |
 | force commanded at the peak | 0 | 0 | 0 |
-| mid-stance / whole-stance $f_z$ RMS | 8.57 / 13.2 N | 10.9 / 13.7 N | 10.1 / 18.8 N |
+| mid-stance / whole-stance $f_z$ RMS | 3.65 / 8.8 N | 10.3 / 13.2 N | 9.8 / 17.6 N |
 
-So the spike is a swing-phase event: the foot hits the floor 24 ms before the controller switches it to stance, while its
-commanded stance force is still zero, and it hits it at twice the speed of the curve it is following. The speed is the
+So the spike is a swing-phase event: the foot hits the floor 24 ms (module 09) and 28 ms (MPC) before the controller switches it to stance, while its
+commanded stance force is still zero, and it hits it at about twice the speed of the curve it is following (1.91 against 0.98 m/s for module 09). The speed is the
 cause; the early time is why nothing in the stance plan can respond. Module 09 aims the touchdown 10 mm into the floor
 (`z_td` = −0.01 m), so the sphere (22 mm radius, resting centre at +9 mm) meets the ground at $s$ = 0.88, on the steep part
 of the descent, and the underdamped swing PD ($\zeta$ = 0.43, module 09) is still catching up with the curve, so the foot
 moves faster than the reference. A rough impact estimate (my inference): stopping the 0.536 kg vertical foot mass from
-1.96 m/s in the 8 ms between contact and peak takes $0.536 \times 1.96 / 0.008$ = 131 N, close to the 141 N peak.
+1.93 m/s in the 8 ms between contact and peak takes $0.536 \times 1.93 / 0.008$ = 129 N, close to the 140 N peak.
 
-Changing one parameter, the aim to the resting height (+9 mm), moves contact to 16 ms early and cuts the peak to 94 N,
-but the whole-stance force error rises from 13.7 to 18.8 N (module 09 measured the same trade in its touchdown sweep). Neither aim removes the cause. The fixes are a swing curve that reaches
+Changing one parameter, the aim to the resting height (+9 mm), moves contact to 16 ms early and cuts the peak to 92 N,
+but the whole-stance force error rises from 13.2 to 17.6 N (module 09 measured the same trade in its touchdown sweep). Neither aim removes the cause. The fixes are a swing curve that reaches
 the floor with a small, controlled speed slightly before the schedule, and a touchdown that is detected (foot force or
 joint torque residual, module 11) instead of scheduled, so the leg switches to stance when it really lands. I did not
 implement either. The WBC does not touch this either: it tracks the same curve and the same schedule.
 
-The other force error is the MPC's own: its mid-stance RMS (10.9 N) is worse than module 09's (8.57 N) because its command
+The other force error is the MPC's own: its mid-stance RMS (10.3 N) is worse than module 09's (3.65 N) because its command
 changes in 40 ms steps and holds a value MuJoCo cannot follow instantly. With the WBC the same staircase is tracked to
-5.02 N, so most of that error was the static torque map, not the staircase.
+5.03 N, so most of that error was the static torque map, not the staircase.
 
 ### No integral action: the shift stops 3 mm short and the speed falls short above 0.8 m/s
 
@@ -889,17 +902,17 @@ its error is larger and it is still 21 mm short after 1 s. In the forward stairc
 the command above 0.8 m/s, and in the first version of this chapter I gave module 09's reason: the reference is the clipped
 target $p_d$, and a 5 cm clip times the position gain caps the force available against the swing-leg drag. The WBC
 experiment refutes that for the MPC. With the same MPC, the same clip and the same gain, the WBC reaches 1.000 m/s at 1.0
-and 1.506 m/s at 1.5 (`advanced.wbc.rows`), against 0.956 and 1.352 with the static map. What fell short was the force the
-static map delivered, not the force the plan asked for: at 1.5 m/s the mid-stance force error is 18.8 N with the static
-map and 11.3 N with the WBC. For the remaining 3 mm of the shift, an integral state in the MPC, or a disturbance estimate
+and 1.505 m/s at 1.5 (`advanced.wbc.rows`), against 0.946 and 1.334 with the static map. What fell short was the force the
+static map delivered, not the force the plan asked for: at 1.5 m/s the mid-stance force error is 18.4 N with the static
+map and 11.5 N with the WBC. For the remaining 3 mm of the shift, an integral state in the MPC, or a disturbance estimate
 added to the model, is the standard remedy.
 
 ### The MPC body sinks at speed: a cost trade, not a force limit
 
-The comparison table shows it: the MPC's mean base height is 0.293 m at 0.6 m/s, 0.274 m at 1.0, 0.267 m at 1.5 and
-0.280 m at ±0.3 m/s sideways, against a target of 0.2884 m. Module 09 holds 0.297 to 0.298 m on the same commands, so the
-gap between the two reaches 31 mm at 1.5 m/s. Module 09 is itself 8.6 to 10 mm above its target, and so is the MPC at low
-speed (+5.7 mm at 0.5 m/s): the swing feet land before the schedule (previous section) and carry load no plan contains.
+The comparison table shows it: the MPC's mean base height is 0.293 m at 0.6 m/s, 0.279 m at 1.0, 0.271 m at 1.5 and
+0.282 m at ±0.3 m/s sideways, against a target of 0.2884 m. Module 09 holds 0.299 to 0.310 m on the same commands, so the
+gap between the two reaches 39 mm at 1.5 m/s. Module 09 is itself 11 to 21 mm above its target, and so is the MPC at low
+speed (+5.8 mm at 0.5 m/s): the swing feet land before the schedule (previous section) and carry load no plan contains.
 
 How much load that is follows from Newton before any measurement. Picture the robot as a bag of mass $m$ that the ground
 pushes on through the feet. Over a whole gait cycle it ends with the vertical velocity it started with, so on average the
@@ -912,14 +925,14 @@ Units: N = kg × m/s². In a periodic gait, over whole cycles, the last term van
 $mg$ = 149.17 N whatever the controller does. A controller decides where the body sits and when the force comes, not how
 much arrives on average. The part the plan does not ask for therefore arrives unplanned, and its size is $mg$ minus the
 commanded force. In 3 s trots, measured over the last 1.5 s (`intermediate.height.rows`), the commanded net $f_z$ is
-130.7 N at 0.5 m/s and 129.8 N at 1.0 m/s, so 18.5 N and 19.4 N arrive unplanned.
+130.6 N at 0.5 m/s and 130.1 N at 1.0 m/s, so 18.6 N and 19.1 N arrive unplanned.
 
 The low-speed offset follows if the plan's height row acts as a spring. With the standing gain $k_z$ = 2296 N/m
-(`fundamental.gains_stand`), the body settles where the spring asks for 18.5 N less than $mg$:
-$\Delta z = 18.5 / 2296$ = 8.0 mm high at 0.5 m/s. Measured: +5.6 mm in that run, +5.7 mm in the 6 s comparison. The
-estimate has the right size and is 40 % high, because the height row is not the only term that lowers the plan. At
+(`fundamental.gains_stand`), the body settles where the spring asks for 18.6 N less than $mg$:
+$\Delta z = 18.6 / 2296$ = 8.1 mm high at 0.5 m/s. Measured: +5.6 mm in that run, +5.8 mm in the 6 s comparison. The
+estimate has the right size and is 45 % high, because the height row is not the only term that lowers the plan. At
 0.5 m/s, zeroing the height error alone raises the planned step-0 force by 11.0 N (`intermediate.height.attribution['0.5']`),
-which at the 5.6 mm mean error is 1960 N/m, close to $k_z$; the 2.0 cm forward lag accounts for another 7.4 N.
+which at the 5.6 mm mean error is 1960 N/m, close to $k_z$; the 2.1 cm forward lag accounts for another 7.7 N.
 
 I first got this wrong, and the way I got it wrong is a trap worth knowing. The earlier version of this section said the
 stance feet deliver 154 N on average at 1.0 m/s, 5 N more than $mg$, which the equation above forbids. The number came from
@@ -927,112 +940,206 @@ the control-tick log, and it had two biases:
 
 - The log samples one physics step in two. Control runs every 4 ms and physics every 2 ms; the force read at a tick
   belongs to the step that ends on it, the second of the two steps under each held torque. Over three whole cycles
-  (1.8 to 3.0 s) at 1.0 m/s those steps average 151.2 N and the other steps 147.2 N; all steps together give 149.20 N,
-  $mg$ to 0.03 N (`fz_meas.cycles`). At 0.5 m/s: 151.1, 147.3 and 149.18 N. I did not find out why the two steps of one
+  (1.8 to 3.0 s) at 1.0 m/s those steps average 151.3 N and the other steps 147.1 N; all steps together give 149.20 N,
+  $mg$ to 0.03 N (`fz_meas.cycles`). At 0.5 m/s: 151.0, 147.4 and 149.18 N. I did not find out why the two steps of one
   hold differ by 4 N; the pattern is locked to the torque update, which is all I can say.
-- The window 1.5 to 3.0 s is 3.75 cycles, so $v_z$ does not return to its start value. The momentum term adds 3.1 N at
-  1.0 m/s: every step averages 152.33 N over that window, and $mg + m\Delta v_z/T$ gives 152.29 N (`fz_meas.window`).
+- The window 1.5 to 3.0 s is 3.75 cycles, so $v_z$ does not return to its start value. The momentum term adds 3.2 N at
+  1.0 m/s: every step averages 152.41 N over that window, and $mg + m\Delta v_z/T$ gives 152.37 N (`fz_meas.window`).
 
 Both biases point the same way and add to the 5 N. The sanity check to copy: before reading anything into a mean contact
 force, compare it with $mg + m\,\Delta v_z/T$ on the same window. If they disagree by more than a newton, the sampling is
-wrong, not the physics. Every row of the height study passes it to 0.03 N.
+wrong, not the physics. Every row of the height study passes it to 0.06 N.
 
 The sag at speed is something else. I changed one thing at a time on 3 s trots at 1.0 m/s (`intermediate.height.rows`,
 mean base height over the last 1.5 s, target 0.2884 m):
 
 | Change | mean height | speed |
 |---|---|---|
-| none | 0.2767 m | 0.960 m/s |
-| torque rows off | 0.2819 m | 0.942 m/s |
-| friction pyramid μ = 1.5 instead of 0.566 | 0.2786 m | 0.957 m/s |
-| $f_z$ cap 400 N instead of 150 N | 0.2715 m | 0.967 m/s |
-| height weight $Q_z$ × 10 | 0.2884 m | 0.960 m/s |
-| none, 1.5 m/s / $Q_z$ × 10, 1.5 m/s | 0.2708 / 0.2870 m | 1.352 / 1.341 m/s |
-| none, 0.3 m/s sideways / $Q_z$ × 10 | 0.2802 / 0.2878 m | 0.280 / 0.285 m/s |
+| none | 0.2806 m | 0.949 m/s |
+| torque rows off | 0.2858 m | 0.939 m/s |
+| friction pyramid μ = 1.5 instead of 0.566 | 0.2809 m | 0.950 m/s |
+| $f_z$ cap 400 N instead of 150 N | 0.2761 m | 0.954 m/s |
+| height weight $Q_z$ × 10 | 0.2890 m | 0.945 m/s |
+| none, 1.5 m/s / $Q_z$ × 10, 1.5 m/s | 0.2745 / 0.2869 m | 1.331 / 1.316 m/s |
+| none, 0.3 m/s sideways / $Q_z$ × 10 | 0.2818 / 0.2880 m | 0.285 / 0.289 m/s |
 
-Friction and the force cap are not it, and turning the torque rows off removes less than half of the 11.7 mm. Ten times the height weight puts the
-body on its target at every command at no cost in speed. So the sag is a trade inside the cost. To find what it trades
+Friction and the force cap are not it (the cap, if anything, lowers the body by 4.5 mm). Turning the torque rows off removes 5.2 of the 7.8 mm at 1.0 m/s, two thirds, and costs 0.010 m/s of speed; the torque rows are a real part of the sag now, the cost weights the rest. Ten times the height weight puts the
+body on its target at every command at no cost in speed (0.945 against 0.949 m/s). So the sag is a trade inside the cost. To find what it trades
 against, I re-solved every third QP of the 1.0 m/s run with one group of state errors set to zero (against the reference
 at the solve time) and took the change of the planned step-0 net $f_z$ as that group's contribution
 (`intermediate.height.attribution['1.0']`): the forward position lag of 5.0 cm (the anti-windup clip) lowers the planned
-vertical force by 47 N, the height error raises it by 16 N and the sideways error by 15 N. At 0.5 m/s the forward lag is
-2.0 cm and contributes −7.4 N.
+vertical force by 41 N, the height error raises it by 12 N and the sideways error by 15 N. At 0.5 m/s the forward lag is
+2.1 cm and contributes −7.7 N.
 
 These are sensitivities at the recorded state, not shares of the deficit, and they do not add up. At 1.0 m/s the seven
-groups sum to −16.1 N, the planned force is 24.6 N below $mg$ (124.5 against 149.2 N), and zeroing every group at once
-raises it by only 5.2 N, to 129.1 N (`contribution_N.all`). Two things make the planned force nonlinear in the errors.
+groups sum to −13.4 N, the planned force is 24.6 N below $mg$ (124.6 against 149.2 N), and zeroing every group at once
+raises it by only 9.5 N, to 133.5 N (`contribution_N.all`). Two things make the planned force nonlinear in the errors.
 The step-0 lever arms are taken from $x_0$ itself (`MPCProblem.build`: the CoM of step 0 is $x_0$, later steps use the
 reference), so zeroing a position error also moves the CoM relative to the feet and changes the matrices of the QP, not
 only its gradient. And the torque rows and the friction pyramid can bind: in a check I ran while writing this section (not
 in `results.json`), removing the torque rows from the recorded 1.0 m/s problems raised the mean step-0 force from 123.9 to
 128.5 N.
 
-The sideways contribution needs one more sentence, because the mean sideways error is only −0.45 mm. The contribution is
-averaged per solve, and the sway is not small per solve. With the FR-RL diagonal in stance the body sits 7.9 mm to one
-side and with FL-RR 8.6 mm to the other (`y_by_diagonal`), and both give about +15 N (15.9 and 14.5 N). Flipping the sign
+The sideways contribution needs one more sentence, because the mean sideways error is only −0.74 mm. The contribution is
+averaged per solve, and the sway is not small per solve. With the FR-RL diagonal in stance the body sits 7.0 mm to one
+side and with FL-RR 8.2 mm to the other (`y_by_diagonal`), and both give about +15 N (14.2 and 15.3 N). Flipping the sign
 of the sideways error in each problem flips its contribution (+15.2 to −14.9 N in the same check as above), so per solve
 the effect is linear in the error; what makes the mean nonzero is that the error and the sign of its effect on $f_z$ both
 change with the diagonal, so their product does not average out. A mean error near zero says nothing about a quantity
 that changes sign twice a cycle.
 
 The joint test says more than the single groups. With every error zero, so the robot exactly on its reference, the plan's
-step-0 force is 144.9 N at 0.5 m/s and 129.1 N at 1.0 m/s, while the mean over its ten steps is 148.3 and 147.3 N
-(`zero_error_step0_fz_N`, `zero_error_horizon_mean_fz_N`). At speed the plan puts 18 N less vertical force into the step
+step-0 force is 145.3 N at 0.5 m/s and 133.5 N at 1.0 m/s, while the mean over its ten steps is 148.3 and 147.4 N
+(`zero_error_step0_fz_N`, `zero_error_horizon_mean_fz_N`). At speed the plan puts 14 N less vertical force into the step
 it executes than into the steps after it. It re-solves 20 ms later and defers again; a receding horizon never executes the
-later steps, so the deferral becomes a steady deficit, and the body sinks until the height error pays for it (+16 N at
-11.7 mm low). Ten times $Q_z$ raises the zero-error step-0 force to 141.3 N (same check), which is why it removes the sag.
+later steps, so the deferral becomes a steady deficit, and the body sinks until the height error pays for it (+11.7 N at
+7.8 mm low). Ten times $Q_z$ raises the zero-error step-0 force to 141.3 N (same check), which is why it removes the sag.
 What makes the plan defer at speed I did not isolate. The candidate I would test first is geometry: at 1.0 m/s the
 reference CoM runs 5.0 cm ahead of the body that placed the feet, so on the reference the stance diagonal lies behind the
 CoM, every newton of $f_z$ on it pitches the trunk forward, and a smaller force now with more after the next touchdown
-is cheaper in pitch cost. The WBC also removes the sag (0.2870 m at 1.5 m/s) while keeping $Q_z$; my reading, not
+is cheaper in pitch cost. The WBC also removes the sag (0.2891 m at 1.5 m/s) while keeping $Q_z$; my reading, not
 measured, is that with forces delivered as planned the forward lag shrinks, and with it the deferral. Raising $Q_z$ is the
 one-line fix for the static map; I left the weights as frozen for the comparison.
 
-### The WBC executes the roll the plan asks for
+### The WBC rolled 1.9° at 0.5 m/s: a trunk target without stiffness
 
-The missed criterion: with the WBC the roll peak-to-peak at 0.5 m/s is 1.91°, 3.2 times the static map's 0.597°
-(`wbc_roll_ptp_ratio_0.5`). The roll is a smooth sway once per gait cycle, from −0.5° to +1.3° (I logged it every 20 ms in the prototype),
-not a touchdown spike. Two measurements say where it comes from. First, the plan's own predicted roll one step ahead varies
-by 1.91° peak-to-peak over the WBC run and by 0.70° over the static-map run (`planned_roll_ptp_deg`): the sway is in the
-plan. Second, the WBC's one-step roll prediction is good (RMS 0.169°, half of "no change"), so the trunk does what the plan
-predicts. With the static map the plan also asked for a sway, but the legs, which the SRB does not model, absorbed part of
-the moment and the trunk did not follow (prediction worse than "no change"). The low roll of the static map was partly the
-model error working in its favour. The weight of the trunk task makes no difference here (10 to 1000 gave the same roll to
-0.01° in the prototype), and dropping the task brings the roll at 0.5 m/s back to 0.768°. At that speed the body without
-the task sits at 0.2869 m, 1.5 mm below the 0.2884 m target, which is no sag; at 1.5 m/s dropping the task brings the sag
-back as well (0.2642 m, `advanced.wbc.rows`). The remedy is in
-the MPC, not the WBC: a higher roll weight, or an MPC whose model includes the legs, so that the plan stops asking for a sway
-the trunk cannot have for free. I did not retune: the criterion stays missed. At 1.5 m/s the same mechanism shows in pitch
-(3.40° with the WBC against 1.76°) and the opposite in roll (1.57° against 4.65°).
+What was wrong. With the WBC the roll peak-to-peak at 0.5 m/s was 1.91°, 3.2 times the static map's 0.597°
+(`wbc_roll_ptp_ratio_0.5` = 3.21 against <= 1.00 in the first full run; rerun with module 09's stance foot damper and rising swing start, the WBC without the loop gives 1.91° against the static map's 0.567°, 3.4 times). The roll is a smooth sway once per gait cycle, from −0.5° to +1.3°
+(logged every 20 ms in a prototype), not a touchdown spike.
+
+My first reading was wrong, and the measurement behind it measured the wrong thing. I read "the plan's one-step roll
+prediction varies by 1.91° (`planned_roll_ptp_deg`)" as "the sway is in the plan". That prediction is the first state of the
+horizon, the measured state advanced by 40 ms, so it repeats the measured roll whatever the plan does: with the WBC it
+read 1.912° against 1.913° measured, with the static map 0.703° against 0.597°. It cannot tell a plan that asks for a sway
+from a trunk that sways. The same reading led to the remedy "raise the roll weight of the MPC". I tried it: $Q_\phi$ × 5,
+20 and 50 gave 1.78°, 1.70° and 1.65° (prototype runs, not in `results.json`). A fifty times stiffer cost buys 14%, so the
+sway is not the MPC choosing to roll. The weight of the trunk task makes no difference either ($w_\omega$ = 10, 100, 1000
+gave 1.92°, 1.91°, 1.91°): the task is already met to 0.16 rad/s² (`trunk_wdot_residual_max_radps2`).
+
+What the trunk task is. It asks for the angular *acceleration* the SRB would have, computed from the plan's forces. It says
+nothing about the angle: a trunk that has rolled 1° gets the same target as one that has not. Angle stiffness has to come
+from somewhere, and the only source is the MPC, which sees the attitude every 20 ms and then holds its forces while the
+legs and the trunk move. A body with stiffness $K$ (rad/s² per rad) pushed by a gait-periodic disturbance of fixed size
+sways by an amplitude $\propto 1/K$. Adding an attitude loop at the 4 ms control rate adds $K_p$ to the MPC's stiffness $K_0$,
+so the prediction is
+
+$$ \mathrm{ptp}(K_p) = \frac{c}{K_0 + K_p}. $$
+
+Fix the two unknowns from the no-loop and the $K_p$ = 2500 runs: $K_0 = 2500 \cdot 0.432/(1.907 - 0.432) = 733$ rad/s²
+per rad (natural frequency $\sqrt{733}$ = 27 rad/s = 4.3 Hz) and $c = 1.907 \cdot 733 = 1398$°rad/s²/rad. Then the three
+other gains of the sweep are predictions (`advanced.wbc.roll_loop_sweep`, $K_d = 2\sqrt{K_p}$):
+
+| $K_p$ (rad/s² per rad) | 0 | 400 | 1000 | 2500 | 6000 |
+|---|---|---|---|---|---|
+| predicted roll peak-to-peak | 1.907° | 1.23° | 0.81° | 0.432° | 0.21° |
+| measured | 1.907° | 1.195° | 0.825° | 0.432° | 0.200° |
+
+The two free points are fitted, the three others agree to within 5% (3.3, 2.2 and 3.7%). Pitch peak-to-peak stays at 0.432 to 0.445° and the
+speed and height do not move across the sweep. (My inference: where the disturbance comes from I did not isolate; in a
+prototype the WBC changed the net horizontal force by ±13 N and the trunk moment by up to ±4.9 N m about pitch and ±0.8 N m about roll
+relative to the MPC's forces, the size of the 7.9 N median force change in `closure`.)
+
+The fix. `WBCLocomotion` adds $-K_p\phi - K_d\omega_x$ (rotated to the base frame) to the trunk target, roll only, with
+$K_p$ = 2500 and $K_d$ = 100 (Theory, "Whole-body control below the MPC"). I took 2500 because it brings the roll under the
+static map's with margin (ratio 0.76) while the one-step prediction ratios stay below 1 (0.74 and 0.79): the loop removes
+the roll there is to predict, so the ratio against "no change" rises with the gain. I did not measure the ratios at 6000;
+the all-axes version at 2500 gave 1.00 in pitch (prototype). Pitch was never the
+problem at 0.5 m/s (0.47° with the task, 1.22° without), so it has no loop by default; at 1.5 m/s a pitch loop of the same gain
+cut the pitch from 3.4° to 0.9° and let the body sag to 0.2786 m, 9.8 mm under the target (prototype), so the 3.18° pitch
+at 1.5 m/s stays.
+
+| WBC, 4 s trots, last 2 s | roll peak-to-peak before → after | static map | pitch before → after | height error before → after |
+|---|---|---|---|---|
+| 0.5 m/s | 1.907° → 0.432° | 0.566° | 0.468° → 0.432° | 0.0002 m → 0.0002 m |
+| 1.0 m/s | 1.682° → 0.453° | 2.079° | 1.157° → 1.097° | 0.0004 m → 0.0005 m |
+| 1.5 m/s | 1.873° → 0.695° | 3.199° | 2.995° → 3.178° | 0.0007 m → 0.0007 m |
+
+The criterion is now 0.763 (0.432/0.567); the speeds (1.000 and 1.505 m/s at 1.0 and 1.5 m/s) and the force tracking are as before. The
+threshold is unchanged. The 1.0 m/s "before" values are from the prototype; the 1.0 m/s no-loop run is not in `validate.py`.
 
 ### The yaw-rate error at −0.5 rad/s is a transient of the staircase
 
-The sweep shows a yaw-rate error of 0.031 rad/s at −0.5 rad/s and 0.0003 rad/s at +0.5 rad/s for the MPC. Run alone from a
-standstill, the two are symmetric: −0.502 and +0.497 rad/s (`intermediate.yaw_isolated`). In module 09's staircase the
+The sweep shows a yaw-rate error of 0.032 rad/s at −0.5 rad/s and 0.0005 rad/s at +0.5 rad/s for the MPC. Run alone from a
+standstill, the two are symmetric: −0.503 and +0.496 rad/s (`intermediate.yaw_isolated`). In module 09's staircase the
 −0.5 rad/s level comes straight after +1.5 rad/s, a reversal of 2 rad/s. After the switch the MPC's yaw rate is 1.65 rad/s at
-2.6 s, −0.20 at 3.5 s, overshoots to −0.66 at 4.0 s and is −0.47 to −0.48 rad/s at 4.5 and 4.9 s, all inside the
+2.6 s, −0.20 at 3.5 s, overshoots to −0.67 at 4.0 s and is −0.47 rad/s at 4.5 and 4.9 s, all inside the
 measurement window (3.5 to 5.0 s); module
 09 reverses faster (−0.34 rad/s at 3.5 s) and averages −0.500 over the window. The yaw angle error built up during the
 reversal is still being paid back in the window. The asymmetry is the order of the staircase, not the direction.
 
 ### Larger sideways excursion after a push
 
-From 18 N s on the MPC travels further sideways than module 09 (0.195 against 0.161 m at 18 N s). The cost
+From 18 N s on the MPC travels further sideways than module 09 (0.209 against 0.166 m at 18 N s). The cost
 weighs 1° of roll like 8.2 mm of position ($\sqrt{Q_\phi/Q_y}$), and a push excites both; the MPC chooses to keep the
 body level and let it drift. Whether that is right depends on the surroundings: next to a wall the drift is the failure.
 Raising $Q_y$ reduces the drift and raises roll (the tuning table shows the same trade in the sideways trot).
 
+### The push limit moved with module 09's touchdown work
+
+What was wrong. `test_pushes` asserts that the MPC survives a 38 N s sideways push where module 09 falls at 30 N s. With module
+09's new swing start (the foot leaves the floor already rising, `a_lo` = 0.02) and stance foot damper (`d_st` = 90 N s/m) the MPC fell at 38 N s
+(and at 37 N s): a peak tilt of 180° in the 4 s run, against 33° with the fix. The survival of every level from 10 to 34 N s and the criterion
+`push_max_survived_ratio` (42 N s over 26 N s) did not change, which is why the sweep alone did not show it.
+
+My first suspect was the damper, because the module 09 change was the damper. It was the wrong suspect, and the way to see it is to read where the
+stance torque comes from. `MPCLocomotion` computes $\tau = g - J^\top f_{\mathrm{MPC}}$ for the stance legs and discards module 09's
+stance torque, so the damper that module 09 adds to its own stance force never reaches the MPC. I then added the same damper on top of the plan
+($f \leftarrow f + D_{st} v_{foot}$), as module 09 does. That did stop the fall at 37 and 38 N s, but it raised
+the roll peak-to-peak of the 0.6 m/s trot from 0.69° to 1.45° (`intermediate.pushes.gain_scan.damper_roll_ptp`) and the 34 N s peak tilt from 31.0° to 36.1°. A damper that makes the
+MPC's best result, its attitude, twice as bad is not a fix, so `MPCLocomotion` takes `d_st` = 0 by default.
+
+The scan below (`intermediate.pushes.gain_scan`; each cell is the peak tilt after the push, "fell" is tilt over 60°, base under 0.15 m or a solver
+exception) shows the actual edge. Without the damper and with module 09's foothold gain the MPC falls at 37 and 38 N s, survives 42 N s
+and falls at 46 N s: the fall is not monotone in the impulse, which is the signature of a boundary that small changes in the swing timing move
+back and forth. I checked that by setting `a_lo` = 0 in a scratch run (not in `results.json`): with the full gain the fall moves to 37 N s alone
+(178° tilt at 37, 37° at 38 N s); with the gain of 0.8 it survives every level up to 42 N s with either `a_lo`.
+
+| Variant (MPC, 0.5 m/s trot, push at 1.5 s) | 30 N s | 34 N s | 37 N s | 38 N s | 42 N s | 46 N s |
+|---|---|---|---|---|---|---|
+| full gain, no damper | 26.4° | 31.0° | fell (64°) | fell (180°) | 44.9° | fell (180°) |
+| full gain, damper 90 | 26.1° | 36.1° | 36.0° | 37.2° | 41.9° | fell (171°) |
+| gain x 0.9 | 25.4° | 29.9° | 33.2° | 50.2° | 43.0° | fell (180°) |
+| gain x 0.8 (chosen) | 24.1° | 29.3° | 35.3° | 33.2° | 38.9° | fell (180°) |
+| gain x 0.7 | 22.0° | 28.1° | 39.1° | fell (59°) | 44.2° | fell (169°) |
+| gain x 0.6 | 19.6° | 25.0° | 32.7° | fell (64°) | 51.5° | fell (166°) |
+
+The mechanism, by one measurement and one derivation. Module 09 places the swing foot at $p_{hip}(t_{td}) + k\,(v - v_d)$ with
+$k = \sqrt{h/g}$ = 0.171 s, the capture-point gain of a point mass on a stiff leg, and $p_{hip}(t_{td})$ already includes the body's
+predicted travel. That gain assumes that nothing else brakes the body before the foot lands. The MPC does: its plan decelerates the body
+during the swing (my inference, from the plan's forces; I did not isolate it), so the full capture step is too long and the next stance
+overshoots. At 37 N s the first touchdowns after the push, in `overshoot_37`:
+
+| 37 N s push, 4 s run | full gain | gain × 0.8 |
+|---|---|---|
+| FL and FR feet at 1.80 s, y offset from the CoM | 0.122 and 0.289 m | 0.085 and 0.248 m |
+| sideways speed at that touchdown | 1.29 m/s | 1.61 m/s |
+| next diagonal at 2.00 s, first foot y offset | 0.352 m | 0.104 m |
+| sideways speed at 2.20 s | -0.98 m/s | 0.94 m/s |
+| peak roll, and when | 63.0° at 2.29 s | -35.1° at 1.99 s |
+
+Worked check: at 1.80 s the sideways speed is about 1.3 m/s, so the feedback term is $k v$ = 0.171 × 1.29 = 0.22 m at gain 1 and 0.176 m at
+gain 0.8, 0.044 m shorter; the two feet of the table are 0.037 m and 0.041 m closer to the CoM. Then the body's sideways speed reverses to
+-0.98 m/s at 2.2 s at the full gain, an overshoot to the other side, and rolls to 63° at 2.29 s; with 0.8 it
+stays on the same side (0.94 m/s) and rolls to 35°. The hypothesis "the full gain overshoots" could have been refuted by the
+speed not reversing at the full gain; it reversed.
+
+What I would watch for. The window is narrow on one side: at 38 N s gains of 0.8 and 0.9 survive and 0.7 and 0.6 fall (my inference, not measured: the touchdown comes too
+short), while at 37 N s every gain below 1 survives. So 0.8 is the lower edge of a working range 0.8 to 0.9 at this level, not a
+tuned optimum, and a foothold gain that depends on the size of the disturbance is the cleaner fix; I did not build it. The limit of 42 and the fall at
+46 N s are the same at every gain scanned. `MPCLocomotion` applies `k_scale` = 0.8 only when the caller did not pass `k_raibert`. The
+acceptance test adds a 37 N s run next to the 38 N s one, since the full gain failed there first.
+
 ### The horizon of one step pitches
 
-With $N$ = 1 the trot at 0.6 m/s runs, but with 7.04° pitch peak-to-peak (against 0.723° at $N$ = 10) and
-12.3 mm of height oscillation, and only 0.544 m/s. It also rides high: mean base height 0.326 m against the 0.288 m target
+With $N$ = 1 the trot at 0.6 m/s runs, but with 7.59° pitch peak-to-peak (against 0.871° at $N$ = 10) and
+13.6 mm of height oscillation, and only 0.547 m/s. It also rides high: mean base height 0.327 m against the 0.288 m target
 and 0.293 m at $N$ = 10 (`advanced.horizon.rows`, `z_mean`). My reading, not tested: a 40 ms horizon sees almost no
 position consequence of a force ($\Delta t^2/2m$ = 5.3 × 10⁻⁵ m per N), so the height weight barely acts and the
 unplanned touchdown load (about 19 N on average at $N$ = 10: $mg$ minus the commanded net $f_z$ in the height study)
 lifts the body without much position feedback. A one-step MPC sees 40 ms ahead, which is less than the time
 to correct a pitch rate with the two feet it has, and the cost of the attitude error inside the step is small next to the
-position terms. Two steps remove the pitching (0.586°). Euler discretisation at $N$ = 10 changes roll from
-0.778° to 0.809° and speed from 0.5994 to 0.5995 m/s: the dropped term matters for the model (0.81 mm per step at the
+position terms. Two steps remove the pitching (0.680°). Euler discretisation at $N$ = 10 changes roll from
+0.686° to 0.843° and speed from 0.5994 to 0.5995 m/s: the dropped term matters for the model (0.81 mm per step at the
 15.4 N module 09 commands, Theory) but the closed loop re-solves before it accumulates.
 
 ### The trajectory-optimisation plan is not exactly the nonlinear SRB
@@ -1062,14 +1169,14 @@ not a solver error, and the MPC that tracks the plan absorbs it.
 
 ### Solve time under load
 
-In the full staircase the solve time is higher than in the 0.5 m/s trot: median 1.44 ms, p95 4.53 ms,
-max 8.83 ms, with 96.1% polished; the fast levels need more ADMM iterations (p95 240). All
+In the full staircase the solve time is higher than in the 0.5 m/s trot: median 1.28 ms, p95 4.13 ms,
+max 7.57 ms, with 95.9% polished; the fast levels need more ADMM iterations (p95 255). All
 of it fits the 20 ms MPC period, but the maximum is more than two control ticks. On a robot the plan would run in its own thread and
 the controller would keep applying the last plan; here the simulation waits, so a slow solve costs wall time, not
 stability. In the first full run, at a load average of 17, the same staircase gave a p95 of 13.2 ms and a maximum of 28 ms.
-Timings depend on the machine's load (7.5 at the start of the run); the ratios between solvers in one process are the
-numbers to compare. The WBC adds its own cost every tick: a 4.5 s simulated trot at 0.5 m/s took 6.1 s of wall time with
-the WBC against 3.6 s with the static map in the same process (`advanced.wbc.rows`, `wall_s`), about 2.2 ms per 4 ms
+Timings depend on the machine's load (2.4 at the start of the run); the ratios between solvers in one process are the
+numbers to compare. The WBC adds its own cost every tick: a 4.5 s simulated trot at 0.5 m/s took 6.0 s of wall time with
+the WBC against 3.4 s with the static map in the same process (`advanced.wbc.rows`, `wall_s`), about 2.3 ms per 4 ms
 control tick, most of it the Python CRBA, RNEA and four foot Jacobians of module 05. That is affordable here and would be
 the first thing to move to compiled code on a robot.
 

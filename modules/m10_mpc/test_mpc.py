@@ -16,7 +16,7 @@ pytestmark = pytest.mark.skipif(not GO2_XML.exists(), reason='run modules/fetch_
 V.GL['media'] = False
 TROT = V.L9.gaits()['trot']
 # Criteria missed in the recorded run, each explained in README "Failure analysis". A fix that makes one pass must remove it here.
-KNOWN_MISSES = {'wbc_roll_ptp_ratio_0.5'}
+KNOWN_MISSES = set()
 
 
 def ok(key, val):
@@ -150,15 +150,16 @@ def test_place_sweep_levels_and_horizon():
 
 
 def test_pushes():
-    # module 09 falls at 30 N s, the MPC survives 38 N s: the largest-survived ratio is at least 38 / 30 (the sweep: 42 / 26)
-    # 2.0 s runs, 2.2 s for the MPC at 38 N s, whose tilt peaks at 2.16 s (validate: 4 s). The 18 N s tilt peaks come at
-    # 1.72 and 1.73 s and module 09 falls at 1.81 s at 30 N s (measured on 2.2 s runs while setting these lengths).
+    # module 09 falls at 30 N s, the MPC survives 38 N s: the largest-survived ratio is at least 38 / 30 (the sweep: 42 / 26).
+    # 37 N s is the level where the full Raibert gain fell (README, Failure analysis). 2.0 s runs, 2.2 s for the MPC at 38 N s
+    # and 2.4 s at 37 N s, whose tilt peaks late (validate: 4 s). The 18 N s tilt peaks come at about 1.7 s and module 09 falls
+    # at 1.81 s at 30 N s (measured on 2.2 s runs while setting these lengths).
     p = lambda J: (V.PUSH_T, V.PUSH_DUR, np.array([0, J / V.PUSH_DUR, 0]))
-    r = {(k, J): run(k, [(2.2 if J == 38 else 2.0, (0.5, 0, 0))], push=p(J))
-         for k, J in (('m09', 18), ('mpc', 18), ('m09', 30), ('mpc', 38))}
+    r = {(k, J): run(k, [(2.2 if J == 38 else 2.4 if J == 37 else 2.0, (0.5, 0, 0))], push=p(J))
+         for k, J in (('m09', 18), ('mpc', 18), ('m09', 30), ('mpc', 37), ('mpc', 38))}
     after = lambda x: x['tilt'][x['t'] >= V.PUSH_T].max()
     ok('push_tilt_ratio_18', after(r[('mpc', 18)]) / after(r[('m09', 18)]))
-    assert r[('m09', 30)]['fell'] and not r[('mpc', 38)]['fell']
+    assert r[('m09', 30)]['fell'] and not r[('mpc', 38)]['fell'] and not r[('mpc', 37)]['fell']
     ok('push_max_survived_ratio', 38 / 30)
 
 
@@ -192,7 +193,7 @@ def test_wbc(trot05):
     ok('wbc_height_err_1.5_m', abs(V.metrics(r, 5.5, 6.5)['z_mean'] - r['height']))
     pe = V.prediction_errors(r, [x for x in log if x[0] < 2.5 - 0.04], 1.0)
     ok('wbc_pred_ratio_roll_0.5', pe['ratio'][0]); ok('wbc_pred_ratio_pitch_0.5', pe['ratio'][1])
-    # the WBC executes the roll sway the plan contains: a known miss (README, Failure analysis)
+    # the roll loop of the WBC (README, Failure analysis, "The WBC rolled")
     ok('wbc_roll_ptp_ratio_0.5', V.metrics(r, 1.0, 2.5)['roll_ptp'] / V.metrics(s, 1.0, 2.5)['roll_ptp'])
 
 

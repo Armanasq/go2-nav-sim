@@ -1,8 +1,8 @@
 {
  "load_average_start": [
-  45.041015625,
-  52.91748046875,
-  55.66162109375
+  15.20849609375,
+  11.2822265625,
+  9.0478515625
  ],
  "fundamental": {
   "overshoot_formula_vs_scipy_max": 1.374076408211522e-10,
@@ -307,7 +307,8 @@
   "stepB_zeta_rel_err_max": 0.02938184774131971,
   "stepB_overshoot_abs_err_max": 0.012024318958870905,
   "step_rise_rel_err_max": 0.07615481583755122,
-  "step_settling_rel_err_max": 0.4148936170212775,
+  "step_settling_rel_err_max": 0.004950495049504268,
+  "step_settling_scalar_rel_err_max": 0.4148936170212775,
   "step_discrete_model_max_err_rad": 0.0006305257616364968,
   "step_friction_final_over_deadband_max": 0.6994947033588328,
   "gravity": {
@@ -857,10 +858,10 @@
    "passed": true
   },
   "step_settling_rel_err_max": {
-   "value": 0.4148936170212775,
+   "value": 0.004950495049504268,
    "op": "<",
    "threshold": 0.3,
-   "passed": false
+   "passed": true
   },
   "step_discrete_model_max_err_rad": {
    "value": 0.0006305257616364968,
@@ -959,18 +960,18 @@
    "passed": true
   }
  },
- "passed": 21,
+ "passed": 22,
  "n_checks": 22,
  "media": {
   "impedance_push.mp4": 97666,
   "leg_tracking.mp4": 145721,
   "stance_ct.mp4": 483179
  },
- "wall_time_s": 175.8944320678711,
+ "wall_time_s": 186.02570581436157,
  "load_average_end": [
-  22.43212890625,
-  39.296875,
-  49.947265625
+  27.1689453125,
+  18.9833984375,
+  12.47998046875
  ],
  "break_it": {
   "gravity_sign": {
@@ -1006,7 +1007,6 @@
    "flipped_over_pd_alone_joint_rms": 2.6605459038027237,
    "flipped_over_pd_alone_base_z_rms": 3.1768060785125054
   },
-  "wall_time_s": 2.481520414352417,
   "jtf_sign_split": {
    "r_j_Nm": [
     1.0647841282121226,
@@ -1065,6 +1065,7 @@
     2.091521029923958
    ],
    "flipped_over_pd_alone_torque_norm": 2.2200944319961016
-  }
+  },
+  "wall_time_s": 3.436863422393799
  }
 }

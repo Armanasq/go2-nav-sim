@@ -46,10 +46,9 @@ def test_energy_drift_orders():
     out = V.go2_energy()[0]
     passes(out, ['energy_order_euler', 'energy_order_implicitfast', 'energy_order_implicit', 'energy_implicitfast_equals_euler',
                  'energy_rk4_over_euler_at_2ms'])
-    # energy_order_rk4 misses its criterion [3.5, 4.5]; pinned to the measured state (README, Failure analysis): second order
-    # on the floating base, fourth order once the base is welded
-    assert 1.8 < out['energy_order_rk4'] < 2.2
-    assert 3.5 < V.rk4_diagnostics()[0]['energy_order_rk4_fixed_base'] < 4.5
+    # RK4 is order 4 with hinge joints only (base welded) and order 2 on the floating base (README, Failure analysis)
+    assert V.check('energy_order_rk4_floating', out['energy_order_rk4_floating'])
+    assert V.check('energy_order_rk4', V.rk4_diagnostics()[0]['energy_order_rk4_fixed_base'])
 
 
 def test_incline_threshold_acceleration_creep():

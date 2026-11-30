@@ -115,5 +115,5 @@ Two scales are in use, and they answer different questions.
 | roadmap level status | `site/data/roadmap.json`, `level_status` (one per level: fundamental, intermediate, advanced) and `status` | that level has a measured result in this repository, from a module check or a Gazebo-stack run | the level is used or explained here, or only part of it is measured | not started |
 
 Module status asks "did every check written before the run pass"; level status asks "has this level been measured at all".
-They can differ for the same id: module 00 is `partial` as a module (29 of 32 checks pass, `modules/m00_math/results.json`)
+They can differ for the same id: module 13 is `partial` as a module (32 of 35 checks pass, `modules/m13_slam/results.json`)
 while its fundamental and intermediate roadmap levels are `validated`, because both are measured.

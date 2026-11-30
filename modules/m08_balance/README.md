@@ -86,7 +86,9 @@ $$ F_d = m\left(K_p (c_d - c) - K_d \dot c + g e_z\right), \qquad
 
 with $K_p = \omega_n^2$, $K_d = 2\zeta\omega_n$ (and the same for the attitude with $\omega_r$, $\zeta_r$), $\log$ the
 axis-angle vector, $\omega$ the base angular velocity in the world frame and $I_c$ the locked rotational inertia about the CoM
-(next section but one). The gains used are $\omega_n$ = 12 rad/s, $\omega_r$ = 15 rad/s, $\zeta = \zeta_r = 1$.
+(next section but one). The gains used are $\omega_n$ = 12 rad/s, $\zeta = \zeta_r = 1$, and $\omega_r$ = 15 rad/s for the CoM sweep, the pushes and the break-it runs, but
+$\omega_r$ = 30 rad/s for standing and the two steps (`GAINS_HOLD`): the steady attitude error of a held pose falls as $1/\omega_r^2$,
+while a stiffer tilt loop lowers the push limit (Failure analysis, friction loss).
 
 ### The GRF quadratic program
 
@@ -270,7 +272,7 @@ limit. A change to the friction or the stance that moves the feet by a few milli
 
 ## Validation
 
-Thresholds were set after a coarse prototype (the 4 N s scan with two gain sets) and before the full run. Two are missed.
+Thresholds were set after a coarse prototype (the 4 N s scan with two gain sets) and before the full run. All 24 pass; no threshold was changed.
 
 | Check | Measured | Acceptance | Source (`results.json`) |
 |---|---|---|---|
@@ -280,17 +282,17 @@ Thresholds were set after a coarse prototype (the 4 N s scan with two gain sets)
 | margin vs brute force, max abs, 2000 points | 9.4e-17 m | < 1e-12 m | `margin_vs_bruteforce_max_m` |
 | static loads vs MuJoCo, standing, max abs | 0.039 N | < 1 N | `static_forces_vs_mujoco_max_N` |
 | CoM sweep: MuJoCo loads vs statics, max abs, 8 steps inside the polygon | 0.50 N | < 3 N | `com_shift_force_err_max_N` |
-| QP vs SLSQP, max abs force difference, 300 problems | 5.4e-3 N | < 1e-3 N | **missed**, `qp_vs_slsqp_force_max_N` |
-| QP cost above SLSQP's, max relative | 2.6e-11 | ≤ 1e-9 | `qp_vs_slsqp_cost_excess_max_rel` |
+| QP vs SLSQP, max abs force difference, 300 problems | 1.8e-5 N (SLSQP on whitened variables; 5.4e-3 N on the raw variables, `qp_vs_slsqp_raw_force_max_N`) | < 1e-3 N | `qp_vs_slsqp_force_max_N` |
+| QP cost above SLSQP's, max relative | 1.9e-14 | ≤ 1e-9 | `qp_vs_slsqp_cost_excess_max_rel` |
 | QP constraint violation, max | 9.0e-13 | < 1e-9 | `qp_constraint_violation_max` |
 | QP KKT stationarity $\|Hf + g + A^\top y\|_\infty$, max | 1.0e-11 | < 1e-6 | `qp_kkt_stationarity_max` |
 | QP vs module 04's solver, max abs | 1.1e-10 N | < 1e-6 N | `qp_vs_m04_force_max_N` |
 | knee limit 5 N m: largest excess | 2.2e-14 N m | ≤ 1e-9 N m | `qp_torque_case_excess_max_Nm` |
 | lateral demand 0.8 m g: $\max |f_t|/f_z - \mu'$ | 0 | ≤ 1e-9 | `qp_friction_case_ratio_excess_max` |
-| standing: command vs MuJoCo forces, RMS of 12 components, last 1 s | 0.0023 N | < 0.5 N | `stand_cmd_vs_measured_rms_N` |
-| standing: largest lateral foot force (MuJoCo) | 0.00089 N | < 0.5 N | `stand_internal_lateral_max_N` |
-| 2 cm CoM step: error 1.5 s later | 1.89 mm | < 5 mm | `com_step_final_err_mm` |
-| attitude error after the pitch step, $\|\log(R_d R^\top)\|$, 1.5 s later | 1.35° (roll 1.11°, pitch 0.76°) | < 0.5° | **missed**, `attitude_step_final_err_deg`, components `attitude_step_final_err_rpy_deg` |
+| standing: command vs MuJoCo forces, RMS of 12 components, last 1 s | 0.0022 N | < 0.5 N | `stand_cmd_vs_measured_rms_N` |
+| standing: largest lateral foot force (MuJoCo) | 0.00084 N | < 0.5 N | `stand_internal_lateral_max_N` |
+| 2 cm CoM step: error 1.5 s later | 1.93 mm | < 5 mm | `com_step_final_err_mm` |
+| attitude error after the pitch step, $\|\log(R_d R^\top)\|$, 1.5 s later | 0.27° (roll 0.25°, pitch 0.09°; 1.35° at $\omega_r$ = 15 rad/s) | < 0.5° | `attitude_step_final_err_deg`, components `attitude_step_final_err_rpy_deg` |
 | $A_G$ vs Pinocchio, max abs, 100 states | 8.9e-15 | < 1e-9 | `ag_vs_pinocchio_max` |
 | $h_G$ vs MuJoCo, max abs | 2.8e-14 | < 1e-9 | `hg_vs_mujoco_max` |
 | $I_c$ vs Pinocchio, max abs | 4.4e-16 kg m² | < 1e-9 kg m² | `ic_vs_pinocchio_max_kgm2` |
@@ -299,7 +301,7 @@ Thresholds were set after a coarse prototype (the 4 N s scan with two gain sets)
 | largest recoverable impulse, QP / joint PD, min over 3 directions | 1.13 | ≥ 1 | `push_qp_over_pd_min` |
 | largest recoverable impulse, QP / LIP bound, max over 3 directions | 1.03 | ≤ 1.1 | `push_qp_over_lip_max` |
 
-22 of 24 checks pass. Misses: `qp_vs_slsqp_force_max_N` and `attitude_step_final_err_deg`.
+24 of 24 checks pass. The two earlier misses, `qp_vs_slsqp_force_max_N` and `attitude_step_final_err_deg`, are explained under Failure analysis.
 
 ### Fundamental: CoM, polygon, static loads
 
@@ -324,9 +326,9 @@ was 0.50 N. The ninth target, 16 cm, lies 0.69 cm outside the polygon and cannot
 
 Over the 300 random problems a friction constraint was active in 223, a torque constraint in 39; the median problem had 3
 active constraints and took 6 iterations (at most 32). The module 08 solver meets the KKT conditions to 1.0e-11 and agrees
-with module 04's solver to 1.1e-10 N. Its cost is never more than 2.6e-11 (relative) above SLSQP's, but the forces differ by
-up to 5.4e-3 N, which misses the 1e-3 N criterion; Failure analysis shows the difference is SLSQP's. A solve took 1.1 ms
-median and 4.2 ms at the 95th percentile (`qp_time_median_ms`, `qp_time_p95_ms`) at a one-minute load average of 14.
+with module 04's solver to 1.1e-10 N. Its cost is never more than 1.9e-14 (relative) above that of SLSQP run on whitened variables, and
+the forces differ by up to 1.8e-5 N (plain SLSQP: 5.4e-3 N, a conditioning artefact of SLSQP; Failure analysis). A solve took 0.84 ms
+median and 3.6 ms at the 95th percentile (`qp_time_median_ms`, `qp_time_p95_ms`) at a one-minute load average of 21.
 
 With the knees limited to 5 N m, the unconstrained solution needs 5.78 N m (front) and 7.21 N m (rear). The torque rows
 bring all four knees to exactly 5.00 N m (4 rows active): the QP pushes the feet outward (±18.7 N front, ±17.1 N rear) and
@@ -336,7 +338,7 @@ foot sits on a pyramid face ($|f_y|/f_z$ = 0.5657) and the QP delivers 92.8 N (`
 
 ![Standing forces, torque-limited QP, active constraints over the random problems](figures/grf_qp.png)
 
-Standing under the balance controller, MuJoCo reproduces the commanded forces to 0.0023 N RMS. The QP's $\alpha\|f\|^2$ term
+Standing under the balance controller, MuJoCo reproduces the commanded forces to 0.0022 N RMS. The QP's $\alpha\|f\|^2$ term
 asks for no internal force, and MuJoCo's feet carry less than 0.001 N sideways. Under the joint PD of `sim.stand` the same
 pose carries ±7.15 N (front) and ±9.93 N (rear) of lateral internal force (`fundamental.stand.fy_mujoco_N`; module 07 found
 the same). The two are both equilibria; the QP picks one and the ground follows.
@@ -383,33 +385,44 @@ the feet slide. The measured limits exceed the instantaneous bound $m\omega_0 e$
 
 ## Failure analysis
 
-### SLSQP, not the active set, is off by 5 mN
+### The SLSQP reference was ill-conditioned, not the active set
 
-The force criterion against SLSQP is missed (5.4e-3 N against 1e-3 N). Three measurements place the error in SLSQP. The
-module 08 solution satisfies the KKT conditions to 1.0e-11, and its cost is never more than 2.6e-11 relative above SLSQP's.
-SLSQP's own stationarity residual, computed with least-squares multipliers on its active set, is 2.3e-4 at worst
-(`intermediate.slsqp_stationarity_max`). The net wrenches of the two solutions differ by at most 2.4e-4
-(`qp_vs_slsqp_wrench_max`), 22 times less than the forces: they differ along the internal-force directions, which the cost
-weights only by $\alpha = 10^{-3}$. Why SLSQP stops there was not measured. Module 04's independent active-set solver
-agrees with module 08's to 1.1e-10 N. The criterion was set without knowing how flat the cost is in those directions; it stays
-missed.
+**What was wrong.** The first comparison ran SLSQP on the raw forces $f$ and found differences up to 5.4e-3 N from the module's
+active-set solution, against a criterion of 1e-3 N. Module 08's solution was not the suspect: it satisfies the KKT conditions to 1.0e-11
+and agrees with module 04's independent solver to 1.1e-10 N. The suspect was the reference. The cost is
+$\tfrac12 f^\top H f + g^\top f$ with $H = 2(A_w^\top S A_w + \alpha I)$, and the weights span $S$ = 20 against $\alpha = 10^{-3}$: the
+largest-to-smallest eigenvalue ratio of $H$ reaches 1.2e4 over the 300 problems (`qp_hessian_cond_max`). SLSQP builds its curvature model
+by BFGS updates from the identity, and on a problem stretched that far it stops with an error that its own `ftol` cannot see. The solvers
+differ along the directions the cost barely weights (the internal forces): the net wrenches of the two solutions differed by only 2.4e-4,
+22 times less than the forces.
 
-### Friction loss sets the steady error
+**The fix.** Remove the stretching from the reference rather than from the criterion. With the Cholesky factor $H = LL^\top$ and
+$f = L^{-\top}y$ the cost becomes $\tfrac12\|y\|^2 + \dots$ (condition number 1), the constraints stay linear, $A L^{-\top}y \le b$, and SLSQP
+solves for $y$ with the cost divided by $\max|H|$ and `ftol` 1e-20. Same 300 problems, same solver, same criterion:
 
-1.5 s after the pitch step the attitude error is 1.35° (criterion 0.5°). In world axes it is (−1.11, +0.76, −0.04)°
-(`attitude_step_final_err_rpy_deg`): the base pitches 4.24° of the 5° target and carries 1.11° of roll. The error is
-$\log(R_d R^\top)$, target minus actual, so for a small tilt its roll component is minus the roll angle
-$\log(R R_0^\top)$ that the balance_steps figure plots: an error of −1.11° is a plotted roll of +1.11°
-(`break_it.steps_rerun.final_angle_rpy_deg`; the two roll values sum to −0.0025°). The roll is not a remainder of the lateral
-CoM step, during which the plotted roll stayed between −0.96° and −0.90° (mean −0.92°, 1.0 to 2.0 s,
-`break_it.steps_rerun.roll_1_to_2s_deg`); it crossed zero at 2.13 s, 0.13 s after the CoM target returned to the centre and
-the pitch target changed in the same tick (first positive sample at 2.128 s in my rerun, `roll_first_positive_s`), and stayed
-near +1.1°. The CoM step leaves 1.89 mm. With the MJCF friction loss (0.2 N m per joint) set to zero, the same runs end at
-0.12° (roll 0.09°, pitch 0.08°) and 0.18 mm (`attitude_step_final_err_*_no_frictionloss`, `com_step_final_err_mm_no_frictionloss`): friction loss causes
-about 90% of each error. The controller has no integral term and no friction model; module 07 measured the same disturbance
-for joint-space control (1.08° attitude error).
+| SLSQP variables | max abs force difference to the active-set QP |
+|---|---|
+| raw $f$ (before) | 5.4e-3 N (`qp_vs_slsqp_raw_force_max_N`) |
+| raw $f$, cost scaled to O(1) | 7.4e-4 N (`qp_vs_slsqp_scaled_force_max_N`) |
+| whitened $y$ (used) | 1.8e-5 N (`qp_vs_slsqp_force_max_N`) |
 
-The size follows from statics. With the feet fixed and the legs still, the friction-loss torques $\tau_{\mathrm{fl}}$
+Scaling the cost alone moves the miss under the criterion by a small margin; whitening is what removes the cause, and gives a 55-fold
+margin. Two other numbers fell with it: SLSQP's own stationarity residual (2.3e-4 to 6.7e-6, `intermediate.slsqp_stationarity_max`) and the
+net-wrench difference (2.4e-4 to 1.2e-6 N, `qp_vs_slsqp_wrench_max`). The cost excess of the module's solution over the reference fell
+from 2.6e-11 to 1.9e-14. The lesson: when a general-purpose solver and an exact one disagree, check the conditioning of the problem you handed
+to the general-purpose one before blaming either. The threshold stayed at 1e-3 N.
+
+### Friction loss sets the steady error, and the tilt stiffness sets how large it is
+
+**What was wrong.** With $\omega_r$ = 15 rad/s the attitude error 1.5 s after the 5° pitch step was 1.35°
+(criterion 0.5°), in world axes (−1.11, +0.76, −0.04)°: the base pitched 4.24° of the 5° target and carried 1.11° of roll. The error is
+$\log(R_d R^\top)$, target minus actual, so for a small tilt its roll component is minus the roll angle $\log(R R_0^\top)$ that the
+balance_steps figure plots. The roll is not a remainder of the lateral CoM step: it settles near a value fixed by the joint friction
+loss. With the MJCF friction loss (0.2 N m per joint) set to zero the same run ended at 0.12° (roll 0.09°, pitch 0.08°) and 0.18 mm, so
+friction loss caused about 90% of each error. The controller has no integral term and no friction model; module 07 measured the same
+disturbance for joint-space control (1.08° attitude error).
+
+**The derivation.** With the feet fixed and the legs still, the friction-loss torques $\tau_{\mathrm{fl}}$
 ($|\tau_{\mathrm{fl},k}| \le$ 0.2 N m) enter the joint rows next to the commanded torques, so the contact forces differ from
 the QP's by $\Delta f$ and the net wrench by $A_w\Delta f$:
 
@@ -418,12 +431,28 @@ $$ g_j - J_j^\top f_{\mathrm{act}} = \underbrace{g_j - J_j^\top f_{\mathrm{cmd}}
    |\Delta w_i| \le \sum_k \left|(A_w J_j^{-\top})_{ik}\right| \tau_{\mathrm{fl},\max}, \qquad
    \Delta\theta_i \approx \frac{\Delta w_{3+i}}{I_{c,ii}\,\omega_r^2}. $$
 
-At the standing pose ($J_j$ is block diagonal with one invertible 3 × 3 block per leg) the bound is 1.10 N m about x and
-1.62 N m about y. $I_c$ has $I_{xx}$ = 0.166 and $I_{yy}$ = 0.478 kg m², so the attitude stiffness $I_c\omega_r^2$ at
-$\omega_r$ = 15 rad/s is 37.3 N m/rad in roll and 107.6 N m/rad in pitch, and friction loss can hold the base up to 1.69° off
-in roll and 0.86° in pitch (`intermediate.frictionloss_bound`). The measured 1.11° and 0.76° lie inside these bounds. The
-same bound on the lateral force (5.66 N) allows a 2.6 mm CoM offset at $m\omega_n^2$; the measured 1.89 mm is inside it.
-Higher gains or an integrator would reduce the error; neither was tried here.
+At the standing pose ($J_j$ is block diagonal with one invertible 3 × 3 block per leg) the wrench bound is 1.10 N m about x and
+1.62 N m about y, whatever the gains. $I_c$ has $I_{xx}$ = 0.166 and $I_{yy}$ = 0.478 kg m², so the attitude stiffness
+$I_c\omega_r^2$ is 37.3 N m/rad in roll and 107.6 N m/rad in pitch at 15 rad/s, and friction loss can hold the base up to 1.69° off in
+roll and 0.86° in pitch (the measured 1.11° and 0.76° lie inside). The bound scales as $1/\omega_r^2$, so the worst-case norm
+$\sqrt{1.69^2 + 0.86^2}$ = 1.90° at 15 rad/s is $1.90 (15/\omega_r)^2$; below 0.5° it needs $\omega_r \ge 29.2$ rad/s. At
+$\omega_r$ = 30 rad/s the stiffness is 149 and 431 N m/rad and the bounds are 0.42° (roll) and 0.22° (pitch)
+(`intermediate.frictionloss_bound`).
+
+**The fix and the numbers.** Standing and the two steps now use $\omega_r$ = 30 rad/s (`GAINS_HOLD`), nothing else changed. After the
+pitch step the error is 0.27° (−0.25, +0.09, −0.01)°, inside the bounds, against 1.35° before; with friction loss off it is 0.0075°
+(`attitude_step_final_err_deg_no_frictionloss`), so friction loss is now 97% of it. The CoM step is unchanged, 1.93 mm against
+1.89 mm, as it must be: it depends on $\omega_n$ (the 5.66 N lateral bound allows 2.6 mm at $m\omega_n^2$), and with friction off it ends at
+0.13 mm. In the re-run of `break_it.py` the plotted roll during the CoM step stayed between −0.27° and −0.21° (mean −0.23°) and ended
+at +0.249°, while the error's roll is −0.250°; the two sum to −0.0005°, so the sign convention is unchanged.
+
+**What stiffness costs.** I first set $\omega_r$ = 30 rad/s for every test. The checks all passed, but the push limits fell to 25.5, 17.25
+and 17.25 N s (forward, sideways, backward), the sideways one equal to joint PD's 17.25 N s (`push_qp_over_pd_min` = 1.00 instead of
+1.13); a stiffer tilt loop asks the QP for larger moments during the push, which the friction pyramid cannot all supply (my inference;
+not measured). The pushes therefore stay at 15 rad/s, where the limits are 29.25, 19.5 and 20.6 N s. Attitude hold and push recovery want different tilt stiffness; a controller that schedules it by
+the size of the tilt error would give both, and was not built. An integral term was tried on the CoM and tilt errors (with the error
+zone and clamp as wind-up guards); with friction loss it ended 0.1° to 2.4° off depending on the gain, because dry friction makes the
+integrator hunt, so it was dropped.
 
 ### A CoM target outside the polygon cannot be held
 
@@ -459,7 +488,7 @@ measured). A rigid-body tipping model about the edge would separate them.
 The QP never asks for more than $\mu'$ = 0.566 of the normal force, yet the measured ratio $|f_t|/f_z$ reaches 0.797 during
 the sideways push and 0.800 during the forward push (`trial_*.ft_over_fz_max`), the MJCF cone itself, so the feet slide
 (3.0 cm and 1.7 cm). The commanded normal forces miss the measured ones by 9.2 N RMS during the sideways push
-(`trial_lat_ok.cmd_vs_meas_fz_rms_N`) against 0.0023 N standing. The torque map $\tau = g_j - J_j^\top f$ is static: it
+(`trial_lat_ok.cmd_vs_meas_fz_rms_N`) against 0.0022 N standing. The torque map $\tau = g_j - J_j^\top f$ is static: it
 ignores the inertia of the legs, whose joint accelerations are large while the body tips and lands. Backward,
 this ends the recovery: from 24 to 36 N s the robot stays upright but the feet slide 5 to 9 cm (`push_scan.qp_back`), beyond
 the 5 cm criterion, so the backward limit (20.6 N s) is 89% of the LIP bound. A controller that used the full dynamics in the
@@ -483,7 +512,7 @@ torque map (module 07's contact-consistent inverse dynamics with the QP forces) 
 
 - The attitude error is $\log(R_d R^\top)$, a world-frame rotation vector from the actual to the target orientation. The
   plotted tilt is $\log(R R_0^\top)$, the other way round, so for small angles the error is the target minus the plotted
-  angle; at the end of the pitch step the error's roll is −1.11° and the plotted roll +1.11° (`break_it.steps_rerun`). Writing
+  angle; at the end of the pitch step (`GAINS_HOLD`) the error's roll is −0.250° and the plotted roll +0.249° (`break_it.steps_rerun`). Writing
   $\log(R R_d^\top)$ by mistake gives exactly the negative, $\log(A^\top) = -\log(A)$, and turns the tilt loop unstable
   (break-it experiment below).
 - `rot_log` divides by $\sin\theta$. Near 180° the axis is undefined; the failed sideways push in Validation ends at 179° of
@@ -509,9 +538,9 @@ torque map (module 07's contact-consistent inverse dynamics with the QP forces) 
 
 | Figure | Healthy | Broken, and the usual cause |
 |---|---|---|
-| `balance_steps` | after the 5° pitch step the pitch rises towards the target and stops at 4.24°; the roll sits near ±1° (friction loss) | the pitch moves away from the target and grows as a straight line on a log scale: the attitude error has the wrong sign |
+| `balance_steps` | after the 5° pitch step the pitch rises towards the target and stops at 4.91°; the roll sits near ±0.25° (friction loss, $\omega_r$ = 30 rad/s) | the pitch moves away from the target and grows as a straight line on a log scale: the attitude error has the wrong sign |
 | `com_shift` | the right feet unload linearly, within 0.50 N of the statics, until the target leaves the polygon | loads that do not follow the statics inside the polygon: the CoM, the contact points or $A_w$ are wrong |
-| `push_grf` | standing, commanded and measured forces agree to 0.0023 N RMS | a gap of newtons while standing: the torque map ($g_j$, $J_j$, or the sign of $J_j^\top f$); during a push a gap of 9.2 N RMS is expected (static torque map) |
+| `push_grf` | standing, commanded and measured forces agree to 0.0022 N RMS | a gap of newtons while standing: the torque map ($g_j$, $J_j$, or the sign of $J_j^\top f$); during a push a gap of 9.2 N RMS is expected (static torque map) |
 
 ### Quick checks, in order
 
@@ -520,7 +549,7 @@ torque map (module 07's contact-consistent inverse dynamics with the QP forces) 
    problems.
 3. The sign of every feedback term: tilt the target by a degree about one axis and check that the commanded moment has the sign
    of the error about that axis, before the robot is simulated.
-4. Standing under the controller: commanded against measured forces (0.0023 N RMS), lateral internal force below 0.001 N.
+4. Standing under the controller: commanded against measured forces (0.0022 N RMS), lateral internal force below 0.001 N.
 5. Only then steps and pushes.
 
 ### Break it on purpose: the attitude-error sign

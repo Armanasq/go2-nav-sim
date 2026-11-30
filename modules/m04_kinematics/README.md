@@ -334,7 +334,7 @@ modules/fetch_go2.sh                                       # once: Go2 MJCF from
 .venv-modules/bin/python -m pytest -q modules/m04_kinematics
 ```
 
-The full run took 218 s of wall time (`wall_time_s`) on the shared machine. The 1-minute load average was 42 at the start and 57 at
+The full run took 156 s of wall time (`wall_time_s`) on the shared machine. The 1-minute load average was 22 at the start and 27 at
 the end (`load_average_start`, `load_average_end`).
 
 *Fundamental.* For each leg, 1000 joint configurations are drawn uniformly within the limits (seed 0), with the base at the origin.
@@ -399,16 +399,16 @@ Per-leg values are under `intermediate.ik.<leg>`; the `checks.<key>` entry holds
 | Max FK residual over all returned solutions | 3.7e-16 / 3.4e-16 / 4.0e-16 / 4.0e-16 m | < 1e-12 m | `closed_form_max_fk_residual_m` |
 | Targets with two in-limit solutions ($s_z$ of either sign) | 24.2% / 24.3% / 13.0% / 13.8% | none (diagnostic) | `targets_with_two_solutions` |
 | Numerical multi-start IK converged | 99.7% / 99.6% / 99.3% / 99.9% | none (diagnostic) | `numerical_success` |
-| Converged numerical answers within 1e-9 rad of a closed-form solution | 100% / 100% / 100% / 99.8% | 100% (**missed** on RR) | `agree_to_1e9_fraction`, check `closed_vs_numerical_agree_min` |
-| The same, only targets with $\lvert\det J\rvert > 10^{-4}$ m³ at the numerical answer (post-hoc, added after the RR miss) | 100% / 100% / 100% / 100% | 100% | `agree_to_1e9_fraction_nonsingular`, check `closed_vs_numerical_agree_nonsingular_min` |
-| Mean time per target, closed form / numerical | 0.12 / 8.9, 0.21 / 10.2, 0.19 / 11.4, 0.20 / 11.6 ms | none | `closed_form_us`, `numerical_us` |
+| Converged numerical answers within 1e-9 rad of a closed-form solution | 100% / 100% / 100% / 100% | 100% | `agree_to_1e9_fraction`, check `closed_vs_numerical_agree_min` |
+| The same, only targets with $\lvert\det J\rvert > 10^{-4}$ m³ at the numerical answer (kept as a diagnostic, added when the polish was still damped) | 100% / 100% / 100% / 100% | 100% | `agree_to_1e9_fraction_nonsingular`, check `closed_vs_numerical_agree_nonsingular_min` |
+| Mean time per target, closed form / numerical | 0.07 / 7.8, 0.19 / 5.2, 0.15 / 6.2, 0.08 / 9.4 ms | none | `closed_form_us`, `numerical_us` |
 
-The 1e-9 rad agreement row misses on 2 of 1000 rear-right targets, both next to the $s_z = 0$ singularity; the cause is under
-Failure analysis (earlier levels). The second row is the qualifier that `test_closed_form_agrees_with_numerical_ik` asserts. It was
-written after the miss was seen, so it does not replace the first row.
+The 1e-9 rad agreement row passes on all four legs (largest difference 1.1e-12 to 5.1e-12 rad). It missed on 2 of 1000 rear-right targets
+while the reference polish was damped; see Failure analysis (earlier levels). The second row is the qualifier that
+`test_closed_form_agrees_with_numerical_ik` asserts; it is now implied by the first.
 
-The timings come from the same run (load average 42 to 57). The ratio `numerical_us / closed_form_us` is 77× / 49× / 59× / 59×
-(FL / FR / RL / RR), 49–77× in favour of the closed form, and is the number to keep because both were timed in the same process.
+The timings come from the same run (load average 22 to 27). The ratio `numerical_us / closed_form_us` is 106× / 28× / 41× / 123×
+(FL / FR / RL / RR), 28–123× in favour of the closed form, and is the number to keep because both were timed in the same process.
 The closed form costs about one FK evaluation.
 
 | Jacobian determinant (FL, 5000 random in-limit $q$) | Measured | Acceptance | Source |
@@ -472,35 +472,34 @@ The $\delta$ check at 2 points above and slightly behind the thigh joint, where 
 $\delta$ = 18.8 mm against 26.5 mm and 25.9 mm from L-BFGS-B (`advanced.workspace_distance_notch`), so there $\delta$ underestimates
 the distance by up to 7.7 mm, as a lower bound may.
 
-Of the 28 checks of the three levels (`results.json`, `checks`), 27 pass. `closed_vs_numerical_agree_min` misses (0.998 against
-1.0, intermediate level). Eight of the 16 advanced rows are reproduction checks: 8 of the 27 passes show
+Of the 28 checks of the three levels (`results.json`, `checks`), all 28 pass. Eight of the 16 advanced rows are reproduction checks: 8 of the 28 passes show
 that the full run reproduced the prototype, not that a threshold set beforehand was met.
 
 Method comparison, path A (`advanced.boundary.methods`). Speeds are the largest over the run, in rad/s (hip, thigh, knee):
 
 | Method | RMS error, reachable | Excess error max / mean | Limit violation | Largest speed | Time per tick |
 |---|---|---|---|---|---|
-| pseudo-inverse | 0.001 mm | 0.00 / −5.11 mm | 0.402 rad | (0, 1.41, 1.98) | 703 µs |
-| DLS, $\lambda$ = 0.01 | 0.003 mm | 0.01 / −5.11 mm | 0.402 rad | (0, 1.41, 1.98) | 655 µs |
-| DLS, $\lambda$ = 0.05 | 0.084 mm | 0.16 / −5.02 mm | 0.403 rad | (0.01, 1.42, 1.99) | 637 µs |
-| DLS, clipped | 0.003 mm | 31.03 / 6.45 mm | 0 | (0, 1.40, 1.98) | 663 µs |
-| QP | 0.003 mm | 0.006 / 0.002 mm | 0 | (0.10, 1.40, 1.98) | 934 µs |
-| QP, adaptive damping | identical to QP ($\sigma_\min \ge 0.074$ m/rad on this path) | | | | 970 µs |
+| pseudo-inverse | 0.001 mm | 0.00 / −5.11 mm | 0.402 rad | (0, 1.41, 1.98) | 291 µs |
+| DLS, $\lambda$ = 0.01 | 0.003 mm | 0.01 / −5.11 mm | 0.402 rad | (0, 1.41, 1.98) | 449 µs |
+| DLS, $\lambda$ = 0.05 | 0.084 mm | 0.16 / −5.02 mm | 0.403 rad | (0.01, 1.42, 1.99) | 240 µs |
+| DLS, clipped | 0.003 mm | 31.03 / 6.45 mm | 0 | (0, 1.40, 1.98) | 257 µs |
+| QP | 0.003 mm | 0.006 / 0.002 mm | 0 | (0.10, 1.40, 1.98) | 507 µs |
+| QP, adaptive damping | identical to QP ($\sigma_\min \ge 0.074$ m/rad on this path) | | | | 832 µs |
 
 Method comparison, path B (`advanced.singular.methods`):
 
 | Method | RMS error, reachable | Excess error max | Largest speed (hip, thigh, knee) | Speed / limit | Mean largest speed, unreachable ticks | Time per tick |
 |---|---|---|---|---|---|---|
-| pseudo-inverse | 0.211 mm | 620 mm | (2.2e6, 9.9e6, 1.4e5) | 3.3e5 | 5.1e4 rad/s | 690 µs |
-| DLS, $\lambda$ = 0.01 | 0.118 mm | 37.8 mm | (454, 256, 38.4) | 15.1 | 208 rad/s | 630 µs |
-| DLS, $\lambda$ = 0.05 | 0.985 mm | 5.46 mm | (14.0, 7.46, 1.01) | 0.46 | 0.271 rad/s | 644 µs |
-| DLS, clipped | 0.118 mm | 3.38 mm | (30.1, 30.1, 8.85) | 1.00 | 27.0 rad/s | 569 µs |
-| QP | 0.118 mm | 1.33 mm | (30.1, 17.1, 0.94) | 1.00 | 26.8 rad/s | 815 µs |
-| QP, adaptive damping | 0.891 mm | 5.47 mm | (30.1, 16.4, 2.71) | 1.00 | 0.236 rad/s | 975 µs |
+| pseudo-inverse | 0.211 mm | 620 mm | (2.2e6, 9.9e6, 1.4e5) | 3.3e5 | 5.1e4 rad/s | 271 µs |
+| DLS, $\lambda$ = 0.01 | 0.118 mm | 37.8 mm | (454, 256, 38.4) | 15.1 | 208 rad/s | 255 µs |
+| DLS, $\lambda$ = 0.05 | 0.985 mm | 5.46 mm | (14.0, 7.46, 1.01) | 0.46 | 0.271 rad/s | 435 µs |
+| DLS, clipped | 0.118 mm | 3.38 mm | (30.1, 30.1, 8.85) | 1.00 | 27.0 rad/s | 568 µs |
+| QP | 0.118 mm | 1.33 mm | (30.1, 17.1, 0.94) | 1.00 | 26.8 rad/s | 731 µs |
+| QP, adaptive damping | 0.891 mm | 5.47 mm | (30.1, 16.4, 2.71) | 1.00 | 0.236 rad/s | 478 µs |
 
 The per-tick time covers the whole tick in Python: two FK evaluations, one Jacobian and the step. In the same process the QP
-costs 1.29 (path B) to 1.43 (path A) times as much as DLS with $\lambda$ = 0.01. The absolute times depend on the machine load (1-minute
-load average 42 at the start of the run and 57 at the end).
+costs 1.13 (path A) to 2.86 (path B) times as much as DLS with $\lambda$ = 0.01. The absolute times depend on the machine load (1-minute
+load average 22 at the start of the run and 27 at the end).
 
 ![Workspace slices with paths A and B](figures/workspace.png)
 
@@ -599,14 +598,20 @@ convergence to 99.3–99.8%. The remaining cases are targets close to the worksp
 narrow sliver between limits. The closed form solves those exactly; the QP of the advanced level enforces the limits during tracking
 but was not used as a global IK solver.
 
-The closed form and the polished numerical IK disagreed by more than 1e-9 rad on 2 of 1000 rear-right targets, by 4.6e-6 rad and
-9.1e-7 rad (`intermediate.ik.RR.disagreements`). This is the missed `closed_vs_numerical_agree_min` row. Both targets lie next to the
-$s_z = 0$ singularity: $\lvert\det J\rvert$ is 3.1e-6 and 1.3e-5 m³ and the smallest singular value of $J$ is 2.9e-4 and 2.7e-4 m/rad.
-There the two closed-form branches nearly coincide, and damped least squares with $\lambda = 10^{-3}$ shrinks each step along the
-singular direction by $\sigma^2/(\sigma^2+\lambda^2)$ = 0.078 and 0.069 (`dls_shrink`). After 100 polishing iterations the numerical
-answer was still 1.7e-9 m and 3.3e-10 m off the target, while the closed-form answer reaches it to 6e-17 m and 1.1e-16 m. The miss is
-in the numerical reference, not in the closed form, but the row stays missed because its threshold did not exclude this case. Near
-$s_z = 0$ the joint angles are poorly determined by the foot position itself, so any IK, closed form included, returns angles that
+**What was wrong: the reference, not the closed form.** The closed form and the polished numerical IK disagreed by more than 1e-9 rad on
+2 of 1000 rear-right targets, by 4.6e-6 and 9.1e-7 rad. Both targets lie next to the $s_z = 0$ singularity: $\lvert\det J\rvert$ was
+3.1e-6 and 1.3e-5 m³ and the smallest singular value of $J$ was 2.9e-4 and 2.7e-4 m/rad. The polish used the solver's damped least
+squares with $\lambda = 10^{-3}$, which shrinks each step along the weak direction by $\sigma^2/(\sigma^2+\lambda^2)$ = 0.078 and 0.069.
+After 100 iterations the numerical answer was still 1.7e-9 m and 3.3e-10 m off the target (the closed form: 6e-17 and 1.1e-16 m). An
+angle error follows from a position error through the weak direction, $\Delta q \approx e/\sigma$: 1.7e-9 / 2.9e-4 = 5.7e-6 rad,
+the observed 4.6e-6 rad order. So the disagreement was a not-yet-converged reference, and a threshold on angles cannot be met by a
+reference that is only converged in position to 1e-9 m when $\sigma \approx 3\times 10^{-4}$ m/rad.
+
+**How it was fixed.** The polish in `analytic.py` now runs the same iteration with $\lambda = 10^{-7}$ (shrink 1 − 1e-7 at these $\sigma$) and tolerance 1e-14 m. The
+threshold is unchanged (1e-9 rad, 100%). Result on the same 1000 targets per leg: agreement 100% on all four legs, with the largest
+difference 1.1e-12, 1.9e-12, 5.1e-12 and 3.9e-12 rad (before: 99.8% on RR, largest 4.6e-6 rad). The solver's own damping is unchanged;
+$\lambda = 10^{-3}$ is the right choice for tracking, and the wrong one for a reference. Near $s_z = 0$ the joint angles
+are still poorly determined by the foot position, so any IK, closed form included, returns angles that
 jump between branches when the target moves by a fraction of a millimetre; a controller crossing this region needs a branch rule
 (keep the previous $s_z$ sign).
 
@@ -623,6 +628,11 @@ point, not the sphere centre minus the radius.
 
 If FK disagrees with MuJoCo, check in this order: quaternion convention (MuJoCo stores w, x, y, z), whether the joint sits at
 the body origin, and whether the foot is taken as the geom centre or the body origin.
+
+## Status
+
+Complete: all 28 acceptance checks in `results.json` pass. The one earlier miss (`closed_vs_numerical_agree_min`, 99.8% on RR) was a
+reference that was not converged near the $s_z = 0$ singularity; it is fixed in the polish, with the threshold unchanged.
 
 ## Pitfalls and checks
 

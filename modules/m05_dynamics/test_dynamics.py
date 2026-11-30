@@ -45,6 +45,10 @@ def test_computed_torque_beats_pd_and_residual_is_first_order_in_dt():
     e2, e1 = (V.computed_torque('ct_implicit', False, duration=2.5, timestep=dt)[1]['rms_rad'] for dt in (0.002, 0.001))
     assert naive > 3 * e2                                   # implicit damping: most of the naive error
     assert V.check('ct_error_order_in_dt', np.log(e2 / e1) / np.log(2))
+    # the discretisation-aware controller: below the threshold of the naive one, second order in dt
+    d2, d1 = (V.computed_torque('ct_discrete', False, duration=2.5, timestep=dt)[1]['rms_rad'] for dt in (0.002, 0.001))
+    assert V.check('ct_rms_no_friction_rad', d2) and d2 < naive / 100
+    assert V.check('ct_discrete_error_order_in_dt', np.log(d2 / d1) / np.log(2))
 
 
 def test_free_flight_matches_mujoco_integrator():

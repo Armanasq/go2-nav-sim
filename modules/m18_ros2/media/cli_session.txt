@@ -48,7 +48,7 @@ Node name: mujoco_bridge
 Node namespace: /
 Topic type: sensor_msgs/msg/Imu
 Endpoint type: PUBLISHER
-GID: 01.10.30.b4.d8.77.93.e4.b3.a6.39.d9.00.00.15.03.00.00.00.00.00.00.00.00
+GID: 01.10.3b.12.e9.9c.9f.6d.79.2e.84.2e.00.00.15.03.00.00.00.00.00.00.00.00
 QoS profile:
   Reliability: BEST_EFFORT
   History (Depth): KEEP_LAST (5)
@@ -64,7 +64,7 @@ Node name: bridge_probe
 Node namespace: /
 Topic type: sensor_msgs/msg/Imu
 Endpoint type: SUBSCRIPTION
-GID: 01.10.d9.f0.5d.62.28.51.3b.a2.e4.86.00.00.16.04.00.00.00.00.00.00.00.00
+GID: 01.10.ef.02.a8.2c.36.93.bd.27.08.96.00.00.16.04.00.00.00.00.00.00.00.00
 QoS profile:
   Reliability: BEST_EFFORT
   History (Depth): KEEP_LAST (5)
@@ -78,7 +78,7 @@ Node name: bridge_probe
 Node namespace: /
 Topic type: sensor_msgs/msg/Imu
 Endpoint type: SUBSCRIPTION
-GID: 01.10.d9.f0.5d.62.28.51.3b.a2.e4.86.00.00.1a.04.00.00.00.00.00.00.00.00
+GID: 01.10.ef.02.a8.2c.36.93.bd.27.08.96.00.00.1a.04.00.00.00.00.00.00.00.00
 QoS profile:
   Reliability: RELIABLE
   History (Depth): KEEP_LAST (10)
@@ -97,7 +97,7 @@ Node name: bridge_probe
 Node namespace: /
 Topic type: geometry_msgs/msg/Twist
 Endpoint type: PUBLISHER
-GID: 01.10.d9.f0.5d.62.28.51.3b.a2.e4.86.00.00.1b.03.00.00.00.00.00.00.00.00
+GID: 01.10.ef.02.a8.2c.36.93.bd.27.08.96.00.00.1b.03.00.00.00.00.00.00.00.00
 QoS profile:
   Reliability: RELIABLE
   History (Depth): KEEP_LAST (10)
@@ -113,7 +113,7 @@ Node name: mujoco_bridge
 Node namespace: /
 Topic type: geometry_msgs/msg/Twist
 Endpoint type: SUBSCRIPTION
-GID: 01.10.30.b4.d8.77.93.e4.b3.a6.39.d9.00.00.1a.04.00.00.00.00.00.00.00.00
+GID: 01.10.3b.12.e9.9c.9f.6d.79.2e.84.2e.00.00.1a.04.00.00.00.00.00.00.00.00
 QoS profile:
   Reliability: BEST_EFFORT
   History (Depth): KEEP_LAST (1)
@@ -133,20 +133,20 @@ $ ros2 topic echo --once /odom_gt --no-daemon
 header:
   stamp:
     sec: 14
-    nanosec: 664000000
+    nanosec: 176000000
   frame_id: odom
 child_frame_id: base_link
 pose:
   pose:
     position:
-      x: -0.004867230574110833
-      y: 0.00031148439780044206
-      z: 0.29664737417159726
+      x: -0.00554340780256468
+      y: 0.0006822988943587286
+      z: 0.30184056521712793
     orientation:
-      x: -0.000515446324507882
-      y: 0.008847127789573094
-      z: -0.0017893936983142005
-      w: 0.9999591295223791
+      x: -0.0018169997961399271
+      y: 0.011818104128054199
+      z: -0.0017163076774667882
+      w: 0.9999270399456724
   covariance:
   - 0.0
   - 0.0
@@ -187,13 +187,13 @@ pose:
 twist:
   twist:
     linear:
-      x: 0.0027756598300788865
-      y: -0.0132243380988208
-      z: -0.007619045014691025
+      x: 0.011609953038483226
+      y: 0.0021358319606358464
+      z: -0.056926691886020946
     angular:
-      x: 0.12071283792949238
-      y: 0.07405978127922605
-      z: 0.015295942508844407
+      x: 0.004069283924256839
+      y: -0.18926042963747655
+      z: -0.00846691023965006
   covariance:
   - 0.0
   - 0.0
@@ -234,32 +234,34 @@ twist:
 ---
 
 $ ros2 topic hz /imu/data -w 1000
-average rate: 250.028
-	min: 0.003s max: 0.005s std dev: 0.00022s window: 252
-average rate: 250.013
-	min: 0.003s max: 0.005s std dev: 0.00021s window: 502
-average rate: 250.015
-	min: 0.002s max: 0.006s std dev: 0.00032s window: 753
-average rate: 250.004
-	min: 0.002s max: 0.006s std dev: 0.00032s window: 1000
-average rate: 250.007
-	min: 0.002s max: 0.006s std dev: 0.00031s window: 1000
-average rate: 250.005
-	min: 0.002s max: 0.006s std dev: 0.00033s window: 1000
-average rate: 249.990
-	min: 0.003s max: 0.006s std dev: 0.00032s window: 1000
+average rate: 250.084
+	min: 0.003s max: 0.005s std dev: 0.00016s window: 251
+average rate: 250.048
+	min: 0.003s max: 0.005s std dev: 0.00015s window: 502
+average rate: 250.032
+	min: 0.003s max: 0.007s std dev: 0.00023s window: 752
 average rate: 250.002
-	min: 0.003s max: 0.006s std dev: 0.00031s window: 1000
-average rate: 249.955
-	min: 0.002s max: 0.015s std dev: 0.00097s window: 1000
+	min: 0.003s max: 0.007s std dev: 0.00022s window: 1000
+average rate: 249.992
+	min: 0.003s max: 0.007s std dev: 0.00021s window: 1000
+average rate: 250.014
+	min: 0.003s max: 0.007s std dev: 0.00021s window: 1000
+average rate: 250.003
+	min: 0.004s max: 0.005s std dev: 0.00014s window: 1000
+average rate: 249.994
+	min: 0.004s max: 0.005s std dev: 0.00014s window: 1000
+average rate: 250.007
+	min: 0.003s max: 0.005s std dev: 0.00014s window: 1000
 
 $ ros2 topic bw /joint_states
 Subscribed to [/joint_states]
-71.72 KB/s from 100 messages
+71.66 KB/s from 100 messages
 	Message size mean: 0.57 KB min: 0.57 KB max: 0.57 KB
-71.76 KB/s from 100 messages
+71.64 KB/s from 100 messages
 	Message size mean: 0.57 KB min: 0.57 KB max: 0.57 KB
-71.74 KB/s from 100 messages
+71.68 KB/s from 100 messages
 	Message size mean: 0.57 KB min: 0.57 KB max: 0.57 KB
-71.84 KB/s from 100 messages
+71.67 KB/s from 100 messages
+	Message size mean: 0.57 KB min: 0.57 KB max: 0.57 KB
+71.66 KB/s from 100 messages
 	Message size mean: 0.57 KB min: 0.57 KB max: 0.57 KB

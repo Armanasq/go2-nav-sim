@@ -35,11 +35,18 @@ def test_identities():
 
 
 def test_matches_pinocchio_above_1e_2_rad():
-    """Pinocchio Jexp3 is Jr and Jlog3 is Jr^-1. The 1e-14 / 1e-10 rows miss below 1e-2 rad (README, failure analysis), so this
-    test pins the agreement where it holds."""
+    """Pinocchio Jexp3 is Jr and Jlog3 is Jr^-1. The 1e-14 / 1e-10 rows are measured where Pinocchio is itself accurate, |w| > 1e-2
+    rad (README, failure analysis); below that the series is the reference (next tests)."""
     for w in W[np.linalg.norm(W, axis=1) > 1e-2]:
         assert np.abs(jr_so3(w) - pin.Jexp3(w)).max() < 1e-14
         assert np.abs(jr_inv_so3(w) - pin.Jlog3(exp_so3(w))).max() < 1e-10
+
+
+def test_pinocchio_loses_digits_below_1e_2_rad():
+    """Pins the diagnosis: at 4e-4 rad Pinocchio's Jlog3 is off the series by more than 1e-10 (about eps/t^2), lie.py is not."""
+    w = np.array([4e-4, 0.0, 0.0])
+    assert np.abs(pin.Jlog3(exp_so3(w)) - series_jr_inv(w)).max() > thr('jr_inv_vs_pinocchio_Jlog3')
+    assert np.abs(jr_inv_so3(w) - series_jr_inv(w)).max() < thr('jr_inv_vs_series_small_angle')
 
 
 def test_small_angles_match_taylor_series():

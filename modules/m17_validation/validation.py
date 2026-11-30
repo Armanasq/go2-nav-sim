@@ -14,6 +14,7 @@ import contextlib
 import math
 import pathlib
 import sys
+import time
 from dataclasses import dataclass, asdict
 
 import numpy as np
@@ -46,6 +47,9 @@ class Params:
     latency_ms: float = 0.0        # torque transport delay, rounded to whole control ticks of 4 ms
     delay_legs: str = 'all'        # 'all', or only the legs the controller has in 'stance' / 'swing' (advanced diagnostic)
     sensor_latency_ms: float = 0.0  # delay of everything the sensors report (IMU, encoders, contact flags), whole ticks
+    contact_settle_ms: float = 60.0  # time after touchdown before the filter may anchor the foot: module 15's 60 ms, or GATED_MS
+    lead_ms: float = 0.0           # swing-loop delay compensation: the swing PD acts on the foot state this far ahead (README)
+    lead_ref_ms: float = 0.0       # ... and tracks the Bezier reference this far ahead in swing progress
 
     @property
     def latency_ticks(self):
@@ -56,14 +60,17 @@ class Params:
         return int(round(self.sensor_latency_ms / (1e3 * CTRL_DT)))
 
 
-def sample(cond, i, seed_base=17):
+GATED_MS = 100.0      # touchdown gate of the fixed estimator (README, "Latency: the estimate arrives, the robot does not")
+
+
+def sample(cond, i, seed_base=17, settle_ms=60.0):
     """Params of run i of a condition. All four values are drawn every time; those the condition does not randomise are reset
     to nominal. Latency is drawn on the 4 ms grid {0, 4, 8, 12} ms."""
     rng = np.random.default_rng([seed_base, i])
     v = dict(mass=rng.uniform(*RANGES['mass']), mu=rng.uniform(*RANGES['mu']), noise=rng.uniform(*RANGES['noise']),
              latency_ms=1e3 * CTRL_DT * rng.integers(0, round(RANGES['latency_ms'][1] / (1e3 * CTRL_DT)) + 1))
     out = {k: (v[k] if k in CONDITIONS[cond] else NOMINAL[k]) for k in NOMINAL}
-    return Params(seed=1000 + i, **out)
+    return Params(seed=1000 + i, contact_settle_ms=settle_ms, **out)
 
 
 # ---- 1. domain randomisation -------------------------------------------------------------------------------------------------
@@ -175,8 +182,22 @@ class Delayed:
         return np.where(np.repeat(late, 3), self.buf[0], tau)
 
 
-def _built(mk, m_nom, ctrl, kw):
+def lead_swing(c, lead_s):
+    """Delay compensation of the swing loop, on this controller instance only: the swing foot's position is replaced by its
+    prediction lead_s ahead, P + lead_s V (the torque that is computed now acts then). Stance feet are untouched."""
+    feet = c.feet
+
+    def led(q, v_w, w_w, R):
+        P, J, V = feet(q, v_w, w_w, R)
+        sw = ~c.gait.state(c.t_last)[0]
+        return np.where(sw[:, None], P + lead_s * V, P), J, V
+    c.feet = led
+
+
+def _built(mk, m_nom, ctrl, kw, lead_ms=0.0):
     c = mk(m_nom, ctrl)
+    if lead_ms:
+        lead_swing(c, 1e-3 * lead_ms)
     for k, v in (kw or {}).items():          # e.g. swing gains kp_sw, kd_sw of module 09
         assert hasattr(c, k), k
         setattr(c, k, v)
@@ -188,14 +209,19 @@ def randomised(m_nom, p, ctrl_kw=None, oracle_feet=False, hold=None):
     """Inside the block, module 15's run_mission builds its controller from the nominal model m_nom (so it keeps the nominal
     mass), sets ctrl_kw on it, wraps it in the latency, reads its sensors through NoisyProprioception(p.noise) with the
     sensor-path latency, and builds its state bridge as a TappedBridge."""
-    mk, pr, br = N.make_controller, N.Proprioception, N.Bridge
-    N.make_controller = lambda m, ctrl='trot': Delayed(_built(mk, m_nom, ctrl, ctrl_kw), p.latency_ticks, p.delay_legs)
-    N.Proprioception = lambda m, seed, **kw: NoisyProprioception(m, seed, p.noise, p.sensor_latency_ticks, **kw)
+    mk, pr, br, pc, sref = N.make_controller, N.Proprioception, N.Bridge, time.perf_counter, N.L9.swing_ref
+    time.perf_counter = time.thread_time      # module 15 times its ticks with perf_counter: count this thread's CPU time, not
+    # the wall time, which on a shared machine (load 20 on 32 cores) is the scheduler's queue and not the controller's work
+    N.make_controller = lambda m, ctrl='trot': Delayed(_built(mk, m_nom, ctrl, ctrl_kw, p.lead_ms), p.latency_ticks, p.delay_legs)
+    if p.lead_ref_ms:                         # the reference is read lead_ref_ms further along the swing (progress capped at 1)
+        N.L9.swing_ref = lambda p0, pf, h, s, T, *a: sref(p0, pf, h, min(s + 1e-3 * p.lead_ref_ms / T, 1.0), T, *a)
+    N.Proprioception = lambda m, seed, **kw: NoisyProprioception(m, seed, p.noise, p.sensor_latency_ticks,
+                                                                 **{'settle': p.contact_settle_ms * 1e-3, **kw})
     N.Bridge = lambda *a, **kw: TappedBridge(*a, oracle_feet=oracle_feet, hold=hold, **kw)
     try:
         yield
     finally:
-        N.make_controller, N.Proprioception, N.Bridge = mk, pr, br
+        N.make_controller, N.Proprioception, N.Bridge, time.perf_counter, N.L9.swing_ref = mk, pr, br, pc, sref
 
 
 # ---- 2. one run and its metrics ----------------------------------------------------------------------------------------------

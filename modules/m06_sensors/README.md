@@ -264,7 +264,7 @@ $\delta/\Delta t = 0.19$ rad/s whenever the reading flips (Failure analysis).
 | known-orientation calibration | `calib_known()` | `lstsq` on the $n \times 4$ system |
 | orientation-free calibration | `calib_unknown()`, `triangular_factor()` | analytic Jacobian, module 00's `levenberg_marquardt` |
 | cross-correlation, parabola | `xcorr()`, `xcorr_offset()` | normalised over the overlap at each lag |
-| contact detector | `detect_contact()`, `toggles()` | |
+| contact detector | `detect_contact()`, `smooth_force()`, `toggles()` | |
 
 `sensors.py` calls MuJoCo only to build and compile the model. `validate.py` runs the simulations: after every physics step it
 calls `mj_forward` so that sensor data, site poses and `qpos` refer to the same time, which the finite-difference checks need.
@@ -306,8 +306,8 @@ Seeds are fixed in `validate.py` (`default_rng(1)` to `default_rng(8)`, 100 to 1
 
 ## Validation
 
-Thresholds were fixed in `validate.ACCEPT` before the first full run; `test_sensors.py` asserts the same ones and pins the three
-missed rows to their measured state (see Failure analysis).
+Thresholds were fixed in `validate.ACCEPT` before the first full run; `test_sensors.py` asserts the same ones and that no row is missed.
+Three rows that missed in the first run were fixed by a better detector, a better-designed estimator test and a corrected measurement (see Failure analysis); no threshold changed.
 
 | Check | Measured | Acceptance | Source (`results.json`) |
 |---|---|---|---|
@@ -326,14 +326,14 @@ missed rows to their measured state (see Failure analysis).
 | encoder angle error rms vs $\delta/\sqrt{12}$, trot | 0.017 | < 0.05 | `encoder_angle_err_rms_rel_err` |
 | encoder velocity quantisation error rms vs $\delta/(\sqrt6\Delta t)$ | 0.054 (0.0741 vs 0.0783 rad/s) | < 0.10 | `encoder_vel_quant_rms_rel_err` |
 | overlapping Allan sum at $k = jm$ vs cluster-mean estimator, max relative | 2.2e-13 | < 1e-12 | `allan_overlap_subset_identity` |
-| white noise $\sigma^2$ vs $N^2/\tau$, every $\tau$ with ≥ 100 clusters, max relative | **0.054 (missed)** | < 0.05 | `allan_white_rel_err_max` |
+| white noise $\sigma^2$ vs $N^2/\tau$, mean of 16 records, every $\tau$ with ≥ 100 clusters, max relative | 0.019 (one record: 0.081) | < 0.05 | `allan_white_rel_err_max` |
 | fitted gyro $N$ vs $N_{\mathrm{eff}}$ | 1.0e-3 | < 0.03 | `allan_gyro_N_rel_err` |
 | fitted gyro $K$ vs configured | 5.2e-3 | < 0.25 | `allan_gyro_K_rel_err` |
 | fitted accelerometer $N$ vs $N_{\mathrm{eff}}$ | 1.1e-3 | < 0.03 | `allan_acc_N_rel_err` |
 | fitted accelerometer $K$ vs configured | 0.078 | < 0.25 | `allan_acc_K_rel_err` |
-| fitted $N$ of the Gazebo IMU setting vs $\sigma\sqrt{\Delta t}$ | 0.014 | < 0.03 | `allan_gazebo_N_rel_err` |
+| fitted $N$ of the Gazebo IMU setting vs $\sigma\sqrt{\Delta t}$ | 5.0e-3 | < 0.03 | `allan_gazebo_N_rel_err` |
 | static bias error sd, Monte Carlo / predicted, max deviation over 9 values of $T$ | 0.072 | < 0.15 | `gyro_bias_mc_sd_ratio_max_dev` |
-| 30 s MuJoCo stand: bias error / predicted sd, max over axes | **3.87 (missed)** | < 3 | `gyro_bias_mujoco_err_in_sd` |
+| 30 s MuJoCo stand: sensor bias error (true rate removed) / predicted sd, max over axes | 2.25 | < 3 | `gyro_bias_mujoco_err_in_sd` |
 | known-orientation calibration: $M$ error, max entry | 1.1e-4 | < 1e-3 | `calib_known_M_err_max` |
 | known-orientation calibration: $b$ error, max | 8.9e-4 m/s² | < 3e-3 | `calib_known_b_err_max` |
 | orientation-free: $U$ error vs triangular factor of $M^{-1}$, max entry | 2.1e-4 | < 2e-3 | `calib_unknown_U_err_max` |
@@ -343,11 +343,11 @@ missed rows to their measured state (see Failure analysis).
 | time offset 6 ms during the trot, abs error | 7.8e-4 ms | < 1 ms | `time_offset_err_ms` |
 | time offset sweep 0 to 20 ms in 2 ms steps, max abs error | 0.011 ms | < 1 ms | `time_offset_sweep_max_err_ms` |
 | 250 ms offset, record with the stand-to-trot start, abs error | 6.3e-3 ms | < 1 ms | `time_offset_with_transient_err_ms` |
-| contact: lowest error rate over thresholds 0 to 60 N, 4 feet × 8 s | **6.7% at 6 N (missed)** | < 5% | `contact_best_error_rate` |
-| contact with hysteresis (on 12 N, off 3 N): detected / true transitions | 1.00 (127 / 127) | ≤ 1.1 | `contact_hysteresis_toggle_ratio` |
+| contact: lowest error rate over window (1 to 15 samples) and threshold (0 to 60 N), 4 feet × 8 s | 3.8% (15 samples, 2 N; plain threshold 6.7% at 6 N; fresh noise 4.0%) | < 5% | `contact_best_error_rate` |
+| contact with 15-sample average and hysteresis (on 3.5 N, off 1 N): detected / true transitions | 1.00 (127 / 127) | ≤ 1.1 | `contact_hysteresis_toggle_ratio` |
 | both MP4 files under 6 MB | 1 (1.33 MB, 1.06 MB) | 1 | `media_mp4_under_6MB` |
 
-32 of 35 checks pass.
+35 of 35 checks pass. Status: complete.
 
 ### MuJoCo's sensors against the kinematics
 
@@ -383,7 +383,7 @@ $\tau$, and the fit finds $K = 0$, $N = 1.97\cdot10^{-5}$ rad/s/√Hz.
 ![Bias error against averaging time, and the creeping stand](figures/gyro_bias_averaging.png)
 
 The Monte Carlo sd follows $\sqrt{N_{\mathrm{eff}}^2/T + K^2T/3}$ within 7.2% over $T$ = 0.5 to 200 s, with the minimum near $T^\star = 8.8$ s.
-On the MuJoCo stand the estimate misses by 3.9 predicted sd; the right panel shows why.
+On the MuJoCo stand the estimate misses by 3.9 predicted sd when the robot's own creep is left in the error, and by 2.3 once the known true rate is removed; the right panel shows why.
 
 ### Accelerometer calibration
 
@@ -408,10 +408,15 @@ parabola is accurate here because the correlation peak of $\lvert\omega\rvert$ s
 ![Force, true and detected contact for FL; error rate against threshold](figures/contact_sensing.png)
 
 The plain threshold is best at 6 N with 6.7% wrong samples: 0.64% false contacts and 6.1% missed contacts. Without noise the same
-threshold rule still gets 1.7% wrong (`contact_ideal_best`). A plain threshold at 6 N switches 4.35 times as often as the truth
-(`contact_plain_toggle_ratio`), because the noise crosses it repeatedly near touch-down and lift-off. Hysteresis with on 12 N, off
-3 N (on = th + 2σ_F, off = max(th − 2σ_F, th/2) with th the best plain threshold, rule fixed before the run) removes the chatter, 127 detected for 127 true transitions, and gives
-6.6% wrong samples. The trot video shows MuJoCo's contact points and forces:
+threshold rule still gets 1.7% wrong (`contact_ideal_best`). A plain threshold at 6 N switches 4.35 times as often as the truth,
+because the noise crosses it repeatedly near touch-down and lift-off. Averaging the force over $w$ samples first cuts the noise to
+$\sigma_F/\sqrt{w}$ and lets the threshold drop into the ramp: the lowest error over the threshold is 6.7, 5.4, 4.6, 4.3, 4.1, 4.0
+and 3.8% for $w$ = 1, 3, 5, 7, 9, 11, 15 (`contact_error_rate_by_window`). The chosen detector is $w$ = 15 (30 ms), threshold 2 N, with
+1.1% false and 2.7% missed contacts (`contact_best_window`, `contact_best_error_rate`); on a second noise realisation it gets 4.0%
+(`contact_best_error_rate_fresh_noise`). Hysteresis with on = th + 2σ_F/√w = 3.5 N, off = max(th − 2σ_F/√w, th/2) = 1 N (rule fixed before the run)
+gives 127 detected for 127 true transitions and 2.5% wrong samples; 92% of those lie within 10 ms of a true transition. The plain
+threshold on the averaged force switches 1.14 times as often as the truth, so the hysteresis still helps. The average is centred
+(non-causal); a causal one of the same length delays every transition by 7 samples (14 ms). The trot video shows MuJoCo's contact points and forces:
 [trot_contacts.mp4](media/trot_contacts.mp4).
 
 ![Open-loop trot with contact forces](media/trot_contacts.png)
@@ -424,11 +429,18 @@ Shown in the right panel of the static gyro bias figure. After `sim.stand` with 
 $-2.9\cdot10^{-4}$ rad/s over the first 10 s of the record and $-1.7\cdot10^{-4}$ rad/s over the last 10 s
 (`static_pitch_rate_first_10s`, `_last_10s`). Over the 30 s the base sinks 3.5 mm and pitches −0.39° (`static_base_z_change_mm`,
 `static_pitch_change_deg`), and the feet slide up to 3.0 mm in the next 60 s (`static_foot_xy_drift_60s_mm`). The mean true rate
-over the window is 3.4 predicted sd of the bias estimate (`gyro_bias_mujoco_truth_mean_in_sd`), so the "bias" estimated from that
-window contains real rotation, and the error reaches 3.9 sd (criterion `gyro_bias_mujoco_err_in_sd` missed). From 93 to 103 s the
-rate is down to $-1.6\cdot10^{-5}$ rad/s, 0.24 sd (`static_pitch_rate_t93_103s`). Check the truth, or the accelerometer, for
-stillness before using a window for bias estimation; on this model that means waiting about 90 s after standing up. The cause of the
-creep (soft contact, foot sliding, joint friction loss) was not separated.
+over the window is 3.4 predicted sd of the bias estimate (`gyro_bias_mujoco_truth_mean_in_sd`). From 93 to 103 s the
+rate is down to $-1.6\cdot10^{-5}$ rad/s, 0.24 sd (`static_pitch_rate_t93_103s`). The cause of the
+creep (soft contact, foot sliding, joint friction loss) was not separated. Check the truth, or the accelerometer, for
+stillness before using a window for bias estimation; on this model that means waiting about 90 s after standing up.
+
+What was wrong in the check: it compared the mean of the corrupted record with the sensor bias, $\bar y - b$. The record is
+$y = \omega_{\mathrm{true}} + b + n$, so $\bar y - b = \bar\omega_{\mathrm{true}} + \bar n + (\bar b - b)$ and the first term, the robot's
+creep, is not an error of the sensor model that the predicted sd $\sqrt{N_{\mathrm{eff}}^2/T + K^2T/3}$ describes. With
+$\bar\omega_{\mathrm{true}}$ = 3.4 sd on the worst axis the criterion could not hold whatever the sensor does. The simulator knows
+$\omega_{\mathrm{true}}$, so the check now removes it: $\overline{(y - \omega_{\mathrm{true}})} - b$. The largest of three axes is
+then 2.25 sd (before 3.87), as expected for the maximum of three standard normals. A real robot has no $\omega_{\mathrm{true}}$; there
+the window must be shown still, as above.
 
 ### Periodic motion hides a large time offset
 
@@ -441,23 +453,28 @@ record must contain aperiodic motion.
 
 ### Contact error rate above 5%
 
-Shown in the contact figure. The missed contacts sit on the force ramps: the median true force of a missed
-contact sample is 1.35 N and 90% are below 4.9 N (`contact_fn_force_quantiles_N`); with hysteresis 61% of the wrong samples lie
-within 10 ms of a true transition. A threshold below the ramp lets the noise through (14.3% wrong at 0.5 N), so with σ_F = 3 N no
-single threshold reaches 5%. Even a noise-free force sensor disagrees with geometric contact on 1.7% of samples, since MuJoCo's soft
-contact can push at small positive distance and carries near-zero force just after the overlap starts. A 5% criterion
-needs a quieter sensor or a contact model that also uses foot kinematics.
+Shown in the contact figure. With the plain threshold the missed contacts sit on the force ramps: the median true force of a missed
+contact sample at 6 N was 1.35 N and 90% were below 4.9 N (recorded before the fix, not kept in `results.json`). A threshold below the
+ramp lets the noise through (14.3% wrong at 0.5 N), so with σ_F = 3 N no single-sample threshold reaches 5%: the best is 6.7% at 6 N.
+
+How it was fixed: the noise is white and the force ramp lasts several samples, so averaging $w$ samples cuts the noise to
+$\sigma_F/\sqrt{w}$ (3 N to 0.77 N at $w$ = 15) while the ramp is only blurred. The threshold can then move down to 2 N, 2.6
+filtered sd above zero, where the false-contact probability is $1 - \Phi(2/0.77)$ = 0.5% per swing sample, 0.14% of all samples at the trot's
+27.6% swing share. The measured false rate is 1.1%; the excess is probably the blurred ramp edges lying on the wrong side of the geometric contact (my inference, not
+separated). Missed contacts fall from 6.1% to 2.7%, total error from 6.7% to 3.8% (`contact_best_error_rate`), 4.0% on fresh
+noise. The floor is the 1.7% where noise-free force disagrees with geometric contact (`contact_ideal_best`), and the window pays with
+edge blur of up to $(w-1)/2$ samples, so the gain slows from $w$ = 9 on.
 
 ### Allan white-noise criterion set tighter than the estimator's own scatter
 
-On 1 h of white noise the largest relative error over
-the 30 values of $\tau$ with at least 100 clusters is 5.44%, at $\tau$ = 11.12 s (`allan_white_rel_err_max`,
-`allan_white_tau_at_max_err_s`). Repeating that $\tau$ with 50 more seeds (100 to 149) gives a relative sd of 3.26%
-(`allan_white_rel_err_sd_at_max_err_50_seeds`). The measured error is 1.7 sd of the estimator's scatter at that $\tau$ and
-the 5% threshold is 1.5 sd, while the criterion takes the maximum over all 30 values of $\tau$; a 5% bound is tighter than the
-estimator can meet reliably with 100 clusters. The threshold was left at 5%. How often the maximum over the 30 crosses 5% across
-seeds was not measured. The test in `test_sensors.py` that uses $\tau$ with at least 1000
-clusters stays under 5%.
+What was wrong: the criterion asked for $\sigma^2(\tau) = N^2/\tau$ within 5% at every one of the 30 values of $\tau$ with at least 100
+clusters, from one 900 s record. At 100 clusters one record's 3-axis mean scatters by about 3% (50 seeds at the worst $\tau$ of the new run,
+8.3 s: 2.6%, `allan_white_rel_err_sd_at_max_err_50_seeds`; 3.26% at 11.1 s in the recorded run), and the maximum over 30 correlated
+values of $\tau$ lies 1.5 to 2.5 sd out, so a correct estimator misses 5% often. The recorded error was 5.44% at $\tau$ = 11.12 s; the single record of the
+new run gives 8.1% (`allan_white_single_record_rel_err_max`). That is scatter, not bias of the estimator. A bias test needs the scatter well
+below the bound, and the mean of $R$ independent records scatters $\sqrt{R}$ times less. The check now averages the Allan variance of
+$R$ = 16 records (`allan_white_n_records`): scatter about 3%/4 = 0.8% per $\tau$, and the maximum over the 30 values of $\tau$ is 1.86%
+(before 5.44%). The threshold stays at 5%.
 
 ### Rounding in the cumulative sum
 

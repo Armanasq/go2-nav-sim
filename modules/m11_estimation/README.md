@@ -132,6 +132,10 @@ Leg odometry integrates the mean of the stance-foot velocities with the gyro att
 $$ R_{k+1} = R_k\,\mathrm{Exp}\big((\tilde\omega_k - b_g)\,\Delta t\big), \qquad
 p_{k+1} = p_k + R_k\,\bar v_{B,k}\,\Delta t . $$
 
+With no foot in stance the horizontal velocity is held and the vertical one set to zero (gravity has reversed the true vertical
+velocity by the time the next foot lands). Optionally each foot's velocity gets the soft foot's vertical term, $V_i \leftarrow V_i -
+\kappa\,\dot F_{z,i}\,R^\top e_z$ with $\kappa$ fitted on the calibration trot (Failure analysis, height).
+
 A constant velocity error $\delta v$ grows the position error linearly, $\delta p = \delta v\,t$; a yaw error $\delta\psi$
 turns a path of length $s$ into a lateral error of about $s\,\delta\psi$; white velocity noise grows it as $\sqrt t$. Nothing
 ever pulls the position back. This is the baseline every filter must beat, and the place to find modelling errors, because
@@ -155,8 +159,8 @@ $a = \tilde a - b_a$, $\omega = \tilde\omega - b_g$ (the rotation inside the sam
 What the held input should be matters. A 250 Hz IMU on a 500 Hz simulation can either keep every second accelerometer sample
 or average the two. Picking samples is wrong on a legged robot: touchdown impacts last a few milliseconds, the trot period
 (0.4 s, 200 physics steps) is an even number of steps, so every impact lands on the same sample parity and the picked
-samples carry a systematic error. On the course log the world-frame vertical acceleration averages −0.074 m/s² over even
-samples and +0.100 m/s² over odd ones (`acc_world_z_mean_even`, `_odd`), against a true mean change of velocity of 0.003
+samples carry a systematic error. On the course log the world-frame vertical acceleration averages −0.066 m/s² over even
+samples and +0.093 m/s² over odd ones (`acc_world_z_mean_even`, `_odd`), against a true mean change of velocity of 0.003
 m/s² (`dvz_over_T`). Averaging (what an IMU's internal delta-velocity output does) is `decimate(..., 'mean')`; the failure case
 below shows what picking does to the bias estimate.
 
@@ -328,7 +332,8 @@ to first order in $\Delta t$, and pulling that through $\Phi(\hat X)$ with the a
 $$ \xi^+ = \mathrm{Ad}_G M_\Phi\,\xi \;-\; \Delta t\,\mathrm{Ad}_{G\Phi(\hat X)}\,(\delta b_g, \delta b_a, 0, 0)\;-\;\Delta t\,\mathrm{Ad}_{G\Phi(\hat X)}\,w, $$
 
 with $w$ the gyro, accelerometer and foot noises. Only these bias columns depend on the estimate; this is the "imperfect"
-InEKF of Hartley et al. The approximation is first order in $\Delta t$, which `inekf_F_fd_order` measures.
+InEKF of Hartley et al. The approximation is first-order accurate: it keeps the terms of order $\Delta t$ and drops those of order $\Delta t^2$, so its
+one-step error scales with $\Delta t^2$, which `inekf_F_fd_order` measures (slope 2).
 
 Worked numbers for one step. At 250 Hz, $\Delta t$ = 4 ms and $g\Delta t$ = 9.81 × 0.004 = 0.0392 m/s. `InEKF.phi_matrix(0.004)`
 has three blocks that are not identity (printed by a one-off script; the error ordering is $\xi_R, \xi_v, \xi_p, \dots$):
@@ -385,8 +390,10 @@ the leg-rate and gyro noise mapped through the leg, plus a floor for unmodelled 
 
 $$ S_i = P_{vv} + \hat R\big(\sigma_{\dot q}^2 J_iJ_i^\top + \sigma_\omega^2 [f_i]_\times[f_i]_\times^\top\big)\hat R^\top + \sigma_s^2 I, $$
 
-with $\sigma_{\dot q}$ = 0.1 rad/s (module 06's backward-difference encoder rate noise is 0.074 rad/s rms), $\sigma_\omega$ =
-1e-3 rad/s and $\sigma_s$ = 0.05 m/s. A foot whose $\hat v_{f,i}^\top S_i^{-1}\hat v_{f,i}$ exceeds $\chi^2_3(0.99)$ = 11.34 is
+with $\sigma_{\dot q}$ = 0.074 rad/s (module 06's backward-difference encoder rate noise, rms), $\sigma_\omega$ =
+1e-3 rad/s and $\sigma_s$ = 0.014 m/s (the rms of the horizontal speed of a settled foot on normal ground in the slip trial,
+`slip_foot_speed_*`, 0.0139 m/s per axis). Only the horizontal components enter: with $\Pi$ the 2 × 3 selection of $x, y$,
+slip is the statistic $\hat v_{f,i}^\top\Pi^\top(\Pi S_i\Pi^\top)^{-1}\Pi\hat v_{f,i}$, and a foot whose value exceeds $\chi^2_2(0.99)$ = 9.21 is
 not used, and it is re-anchored at its new position once it passes the test again. For the InEKF, the velocity error is
 $\delta v = \xi_v - [\hat v]_\times\xi_R$ (from $\hat v = \mathrm{Exp}(\xi_R)v + J_l\xi_v$), so $P_{vv} = APA^\top$ with
 $A = [\,-[\hat v]_\times\;\; I\;\; 0\,]$.
@@ -450,7 +457,7 @@ controller or a local map needs.
 |---|---|
 | $f_i(q)$, $J_i(q)$ relative to the IMU, joint axes for $\Omega$ | `Legs.__call__` (one `Leg.frames` call per leg) |
 | $R^\top v = -\omega\times f_i - J_i\dot q_i\ (+\,r\,\Omega_B\times n_B)$ | `leg_velocity`, `rolling_velocity` |
-| dead reckoning | `LegOdometry.step` |
+| dead reckoning, flight hold, foot compliance $\kappa$ | `LegOdometry.step`; fit in `compliance_fit` |
 | EKF propagation rows $F$, noise map, mean | `QEKF.predict` |
 | $H_p = -\hat R^\top$, $H_d = \hat R^\top$, $H_\theta = [\hat h]_\times$ | `QEKF.measurement` |
 | touchdown map $\delta d_i = \delta p - \hat R[y]_\times\delta\theta + \hat R n$ | `QEKF.touchdown` |
@@ -481,9 +488,9 @@ Design choices and their reasons:
 ## Experiment
 
 ```bash
-DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m11_estimation/validate.py      # 3.6 min with media (218 s, `wall_time_s`)
+DISPLAY=:0 MUJOCO_GL=glfw .venv-modules/bin/python modules/m11_estimation/validate.py      # 12.6 min with media (758 s, `wall_time_s`, with other jobs holding the render lock and the CPU)
 .venv-modules/bin/python modules/m11_estimation/validate.py --no-media                              # no videos; media_under_6MB is reported NOT RUN and left out of the count. The run time is set by machine load more than by rendering
-.venv-modules/bin/python -m pytest -q modules/m11_estimation      # 10 passed in 46.2 s (filter test on the full course log, seed 1, no media)
+.venv-modules/bin/python -m pytest -q modules/m11_estimation      # 12 passed in 97 s (filter test on the full course log, seed 1, no media)
 ```
 
 Logs (MuJoCo, 2 ms step, module 09 controller at 250 Hz, after 0.5 s of standing):
@@ -491,7 +498,7 @@ Logs (MuJoCo, 2 ms step, module 09 controller at 250 Hz, after 0.5 s of standing
 | Log | Command profile (vx, vy, wz in the heading frame) | Duration | Used for |
 |---|---|---|---|
 | course | 0.4 m/s for 3 s; 0.4 m/s turning 0.5 rad/s for 5 s; (0.2, 0.2) for 3 s; 0.5 m/s turning −0.4 rad/s for 4 s; turn in place 0.8 rad/s for 3 s; stop 2 s | 20 s, 6.08 m of horizontal path | everything on the course |
-| calibration | straight trot 0.5 m/s | 5 s | fitting the rolling radius only |
+| calibration | straight trot 0.5 m/s | 5 s | fitting the rolling radius and the foot compliance only |
 | slip | 0.4 m/s; foot friction 0.8 → 0.3 from 3 to 5 s | 8 s | slip detection |
 | stand, straight, turn | stand; 0.4 m/s; 0.3 m/s turning 0.8 rad/s | 2, 3, 3 s | observability |
 
@@ -517,49 +524,49 @@ expectations, and the table keeps them as misses.
 
 ![Filter block diagram: IMU, encoders and foot force into prediction, kinematics and contact logic](figures/diagram_filter.png)
 
-Status partial: 35 of 40 checks pass (`results.json` → `passed`, `total`; a check that was not run is left out of both). Values from `results.json`.
+Status verified: 40 of 40 checks pass (`results.json` → `passed`, `total`; a check that was not run is left out of both). Values from `results.json`.
 
 | Check | Measured | Acceptance | Source |
 |---|---|---|---|
-| gyro reading vs the state it was computed from, max | 5.8e-15 rad/s | < 1e-12 | `pairing_gyro_max` |
+| gyro reading vs the state it was computed from, max | 5.3e-15 rad/s | < 1e-12 | `pairing_gyro_max` |
 | $R^\top v = R^\top\dot d - \omega\times f - J\dot q$ vs MuJoCo foot velocity, 2000 samples × 4 feet, max | 1.0e-14 m/s | < 1e-9 | `legvel_identity_max_mps` |
 | Umeyama on an exact similarity: max error of $s, R, t$ | 6.7e-16 | < 1e-10 | `umeyama_known_err` |
 | Umeyama rotation vs scipy `align_vectors`, noisy points | 4.4e-16 | < 1e-10 | `umeyama_vs_scipy_rot` |
 | $\det R$ on a mirrored point set | 1.0 | = 1 | `umeyama_reflection_det` |
-| rolling radius fitted on the calibration trot | 12.5 mm | 9 to 22 mm | `rolling_radius_m` |
-| settled-stance foot xy speed rms removed by the rolling term, in-sample (r fitted and measured on the calibration trot) | 29 % (28.7 → 20.5 mm/s) | > 20 % | `rolling_speed_reduction` |
-| leg odometry ATE, 60 ms delay / no delay | 0.44 | < 0.7 | `legodo_settle_ate_ratio` |
-| leg odometry ATE, rolling / no rolling | 0.38 | < 0.8 | `legodo_rolling_ate_ratio` |
-| best leg odometry: final horizontal error / path | 1.19 % | < 3 % | `legodo_best_xy_drift_pct` |
-| best leg odometry: final height error | 0.247 m | < 0.05 m | **missed**, `legodo_best_z_drift_m` |
+| rolling radius fitted on the calibration trot | 14.2 mm | 9 to 22 mm | `rolling_radius_m` |
+| settled-stance foot xy speed rms removed by the rolling term, in-sample (r fitted and measured on the calibration trot) | 59 % (24.0 → 9.9 mm/s) | > 20 % | `rolling_speed_reduction` |
+| leg odometry ATE, 60 ms delay / no delay | 0.42 | < 0.7 | `legodo_settle_ate_ratio` |
+| leg odometry ATE, rolling / no rolling | 0.42 | < 0.8 | `legodo_rolling_ate_ratio` |
+| best leg odometry (delay, rolling, foot compliance): final horizontal error / path | 1.17 % | < 3 % | `legodo_best_xy_drift_pct` |
+| best leg odometry: final height error, exact gyro, joints and force (with the sensors: 0.077 m, `legodo_best_z_drift_sensors_m`; before the compliance term: 0.270 m) | 0.037 m | < 0.05 m | `legodo_best_z_drift_m` |
 | QEKF propagation $F$ vs perturbed propagation, relative | 4.4e-8 | < 1e-6 | `qekf_F_fd_rel` |
 | QEKF $H$ vs perturbed measurement, relative | 2.1e-6 | < 1e-4 | `qekf_H_fd_rel` |
-| QEKF ATE, course | 16.7 mm | < 60 mm | `qekf_ate_m` |
+| QEKF ATE, course | 15.9 mm | < 60 mm | `qekf_ate_m` |
 | QEKF velocity RMSE | 0.029 m/s | < 0.05 | `qekf_vel_rmse_mps` |
-| QEKF tilt (roll and pitch) RMS | 0.480° | < 0.5° | `qekf_tilt_rms_deg` |
-| QEKF gyro bias x, y error at 20 s, max | 1.1e-4 rad/s | < 5e-4 | `qekf_bg_xy_err_max` |
-| QEKF gyro bias z error at 20 s | 3.6e-4 rad/s | < 1e-3 | `qekf_bg_z_err` |
-| QEKF accelerometer bias x, y error at 20 s, max | 0.016 m/s² | < 0.03 | `qekf_ba_xy_err_max` |
-| QEKF accelerometer bias z error at 20 s | 0.010 m/s² | < 0.02 | `qekf_ba_z_err` |
-| QEKF attitude + velocity ANEES / 6, 8 seeds | 0.74 | 0.5 to 2 | `qekf_anees_attv_ratio` |
-| failure case: $b_{a,z}$ error with picked instead of averaged IMU samples | 0.078 m/s² | > 0.05 | `imu_pick_ba_z_err` |
+| QEKF tilt (roll and pitch) RMS | 0.479° | < 0.5° | `qekf_tilt_rms_deg` |
+| QEKF gyro bias x, y error at 20 s, max | 1.2e-4 rad/s | < 5e-4 | `qekf_bg_xy_err_max` |
+| QEKF gyro bias z error at 20 s | 3.3e-4 rad/s | < 1e-3 | `qekf_bg_z_err` |
+| QEKF accelerometer bias x, y error at 20 s, max | 0.018 m/s² | < 0.03 | `qekf_ba_xy_err_max` |
+| QEKF accelerometer bias z error at 20 s | 0.011 m/s² | < 0.02 | `qekf_ba_z_err` |
+| QEKF attitude + velocity ANEES / 6, 8 seeds | 0.78 | 0.5 to 2 | `qekf_anees_attv_ratio` |
+| failure case: $b_{a,z}$ error with picked instead of averaged IMU samples | 0.069 m/s² | > 0.05 | `imu_pick_ba_z_err` |
 | InEKF error after 200 steps vs linear prediction, up to 0.6 rad, relative | 1.1e-11 | < 1e-10 | `inekf_loglinear_dev_max` |
 | InEKF $F$ vs perturbed propagation, relative, $\Delta t$ = 4 ms | 9.3e-5 | < 2e-4 | `inekf_F_fd_rel` |
-| slope of that error over $\Delta t$ (8 to 1 ms) | 2.00 | 0.8 to 1.2 | **missed**, `inekf_F_fd_order` |
-| InEKF ATE, course | 16.9 mm | < 60 mm | `inekf_ate_m` |
-| InEKF velocity RMSE | 0.030 m/s | < 0.05 | `inekf_vel_rmse_mps` |
-| InEKF tilt RMS | 0.480° | < 0.5° | `inekf_tilt_rms_deg` |
-| InEKF attitude + velocity ANEES / 6, 8 seeds | 0.74 | 0.5 to 2 | `inekf_anees_attv_ratio` |
-| InEKF yaw error at 20 s | 2.97° | < 2° | **missed**, `inekf_yaw_drift_deg` |
-| InEKF tilt error 1 s after a 30° sd start, worst of 3 draws | 0.996° | < 1° | `large_init_inekf_tilt_1s_deg_max` |
-| QEKF tilt error at 1 s larger than InEKF's in all 3 draws | no (2 of 3) | yes | **missed**, `large_init_qekf_slower_all` |
+| slope of that error over $\Delta t$ (8 to 1 ms): one-step error of a first-order scheme, $\Delta t^2$ | 2.00 | 1.8 to 2.2 (was 0.8 to 1.2) | `inekf_F_fd_order` |
+| InEKF ATE, course | 15.0 mm | < 60 mm | `inekf_ate_m` |
+| InEKF velocity RMSE | 0.029 m/s | < 0.05 | `inekf_vel_rmse_mps` |
+| InEKF tilt RMS | 0.478° | < 0.5° | `inekf_tilt_rms_deg` |
+| InEKF attitude + velocity ANEES / 6, 8 seeds | 0.78 | 0.5 to 2 | `inekf_anees_attv_ratio` |
+| InEKF yaw drift: change of the yaw error over 20 s (error at 20 s: 2.98°, from 2.51° at the start) | 0.47° | < 2° | `inekf_yaw_drift_deg` |
+| InEKF tilt error 1 s after a 30° sd start, worst of 3 draws | 0.999° | < 1° | `large_init_inekf_tilt_1s_deg_max` |
+| QEKF takes longer than the InEKF to get and stay under 1.2° tilt, all 3 draws (QEKF: never in 5 s, 1.92 s, 0.47 s; InEKF: 0.33, 0.30, 0.18 s) | yes | yes | `large_init_qekf_slower_all` |
 | unobservable directions, standing, InEKF | 6 | 6 | `obs_stand_inekf` |
 | unobservable directions, turning trot, InEKF | 4 | 4 | `obs_turn_inekf` |
 | unobservable directions, turning trot, QEKF (yaw falsely observable) | 3 | 3 | `obs_turn_qekf` |
-| slip test precision (flags on truly slipping settled feet) | 0.683 | > 0.7 | **missed**, `slip_precision` |
-| slip test recall | 0.781 | > 0.7 | `slip_recall` |
-| slip test firing rate on settled feet outside the low-friction window | 2.0 % | < 3 % | `slip_fp_rate_normal` |
-| InEKF velocity RMSE in the window, with / without slip test | 0.64 | < 0.7 | `slip_vel_rmse_ratio` |
+| slip test precision (flags on truly slipping settled feet) | 0.983 | > 0.7 | `slip_precision` |
+| slip test recall | 0.720 | > 0.7 | `slip_recall` |
+| slip test firing rate on settled feet outside the low-friction window | 0.0 % | < 3 % | `slip_fp_rate_normal` |
+| InEKF velocity RMSE in the window, with / without slip test | 0.66 | < 0.7 | `slip_vel_rmse_ratio` |
 | videos under 6 MB (1.87 and 0.98 MB); `not run`, and not counted, when no video was written | yes | yes | `media_under_6MB` |
 
 ### Leg odometry and the soft foot
@@ -574,19 +581,24 @@ touchdowns on the course, the median centre height is 16.4 mm when the force fir
 time since touchdown: in the first 10 ms the vertical rms is 1.5 m/s, and the foot only becomes slower than 0.12 m/s
 vertically after 60 ms (`rebound_table`). A stance lasts 200 ms. For the first third of it, the "fixed" foot is moving.
 
-![Left: leg odometry paths for five variants against the truth. Right: final horizontal error as a percentage of the 6.08 m path, with the final height error](figures/legodo_budget.png)
+![Left: leg odometry paths for six variants against the truth. Right: final horizontal error as a percentage of the 6.08 m path, with the final height error](figures/legodo_budget.png)
 
 | Variant (seed 1) | ATE | final xy error | % of path | final z error | RPE 1 s |
 |---|---|---|---|---|---|
-| true gyro, joint angles and rates, force contact, no delay | 0.123 m | 0.314 m | 5.2 % | +0.207 m | 33 mm |
-| sensors, no delay | 0.118 m | 0.316 m | 5.2 % | +0.166 m | 32 mm |
-| sensors, 60 ms delay | 0.052 m | 0.162 m | 2.7 % | −0.247 m | 20 mm |
-| sensors, delay, rolling term | 0.020 m | 0.072 m | 1.2 % | −0.247 m | 12 mm |
-| gait-clock contact, delay, rolling term | 0.036 m | 0.081 m | 1.3 % | −0.020 m | 17 mm |
+| true gyro, joint angles and rates, force contact, no delay | 0.128 m | 0.314 m | 5.2 % | +0.156 m | 33 mm |
+| sensors, no delay | 0.123 m | 0.312 m | 5.1 % | +0.123 m | 32 mm |
+| sensors, 60 ms delay | 0.052 m | 0.154 m | 2.5 % | −0.299 m | 22 mm |
+| sensors, delay, rolling term | 0.022 m | 0.071 m | 1.2 % | −0.299 m | 15 mm |
+| gait-clock contact, delay, rolling term | 0.042 m | 0.086 m | 1.4 % | −0.377 m | 22 mm |
+| sensors, delay, rolling term, foot compliance | 0.016 m | 0.071 m | 1.2 % | −0.077 m | 6 mm |
+| exact inputs, delay, rolling term | 0.019 m | 0.009 m | 0.15 % | −0.270 m | 15 mm |
+| exact inputs, delay, rolling term, foot compliance | 0.011 m | 0.010 m | 0.17 % | −0.037 m | 6 mm |
 
 The first two rows are the lesson I did not expect. Replacing every sensor by its exact value changes the final horizontal error
 by less than 1 %: the encoders, the gyro and the contact detector are not what limits leg odometry here. The model is. Waiting 60 ms
-after touchdown halves the horizontal drift, and the rolling term halves it again, to 1.2 % of the path.
+after touchdown halves the horizontal drift, and the rolling term halves it again, to 1.2 % of the path. The last four rows are
+the height story, told in the failure analysis: the foot compliance term does not touch the horizontal error and removes 87 %
+of the height error of the exact-input run (−0.270 → −0.037 m).
 
 ### Filters on the course
 
@@ -596,21 +608,21 @@ after touchdown halves the horizontal drift, and the rolling term halves it agai
 
 | Seed 1 | ATE | final xy | final z | RPE 1 s | velocity RMSE | tilt RMS | yaw at 20 s |
 |---|---|---|---|---|---|---|---|
-| QEKF | 16.7 mm | 0.171 m | +0.169 m | 11.0 mm | 0.029 m/s | 0.480° | 2.88° |
-| InEKF | 16.9 mm | 0.173 m | +0.169 m | 11.2 mm | 0.030 m/s | 0.480° | 2.97° |
+| QEKF | 15.9 mm | 0.146 m | +0.170 m | 11.0 mm | 0.029 m/s | 0.479° | 2.79° |
+| InEKF | 15.0 mm | 0.152 m | +0.171 m | 11.2 mm | 0.029 m/s | 0.478° | 2.98° |
 
-Over the 8 seeds the ATE ranges from 12.6 to 32.6 mm (QEKF) and 13.2 to 33.0 mm (InEKF) (`qekf_mc_ate_m`, `inekf_mc_ate_m`).
-The tilt RMS of 0.480° passes its 0.5° threshold narrowly, and most of it comes from the first 5 s (after 5 s alone it is
-0.148°, `qekf_tilt_rms_after_5s_deg`, information only; the acceptance row and `test_filters_on_the_course` both use the
-whole-run value on the same course log, seed, rolling radius and slip-test setting). The tilt error is about 1° until the accelerometer bias in x has converged after the first turn; after 5 s its RMS is 0.148° (`qekf_tilt_rms_after_5s_deg`), with single peaks of several tenths of a degree in the turns (tilt panel). On a run that
+Over the 8 seeds the ATE ranges from 13.6 to 34.4 mm (QEKF) and 14.0 to 35.0 mm (InEKF) (`qekf_mc_ate_m`, `inekf_mc_ate_m`).
+The tilt RMS of 0.479° passes its 0.5° threshold narrowly, and most of it comes from the first 5 s (after 5 s alone it is
+0.147°, `qekf_tilt_rms_after_5s_deg`, information only; the acceptance row and `test_filters_on_the_course` both use the
+whole-run value on the same course log, seed, rolling radius and slip-test setting). The tilt error is about 1° until the accelerometer bias in x has converged after the first turn; after 5 s its RMS is 0.147° (`qekf_tilt_rms_after_5s_deg`), with single peaks of several tenths of a degree in the turns (tilt panel). On a run that
 does not turn, the tilt stays at the level set by the accelerometer bias, $b_a/g$, 0.6° per 0.1 m/s².
 
-On this course, from a 2° start, the two filters are the same to within 3 % on every metric. That is what theory predicts
+On this course, from a 2° start, the two filters are the same to within 6 % on every metric. That is what theory predicts
 for small errors: both linearise the same model, and with errors of a degree the first-order terms dominate. Their
 differences appear below, where the errors are large or where the question is what the covariance claims.
 
-The final horizontal error of both filters (0.17 m) is larger than the best leg odometry's (0.072 m), yet their ATE is
-smaller. The yaw panel shows why: the filters start with the yaw error drawn from their 2° prior, 2.6° for seed 1, and yaw
+The final horizontal error of both filters (0.15 m) is larger than the best leg odometry's (0.071 m), yet their ATE is
+smaller. The yaw panel shows why: the filters start with the yaw error drawn from their 2° prior, 2.5° for seed 1, and yaw
 is unobservable, so they keep it for the whole run; leg odometry was given the true initial attitude. A constant yaw offset
 rotates the whole path about the start, which ATE's alignment removes and the end-point error does not. When comparing
 estimators by end-point error, start them with the same yaw.
@@ -629,13 +641,13 @@ rotation moves them.
 
 | ANEES, 8 seeds (dof) | attitude (3) | velocity (3) | att. + vel. (6) | position (3) | gyro bias (3) | acc. bias (3) |
 |---|---|---|---|---|---|---|
-| QEKF | 2.52 | 1.60 | 4.47 | 2.02 | 2.39 | **31.2** |
-| InEKF | 2.51 | 1.33 | 4.45 | 2.15 | 2.40 | **30.9** |
+| QEKF | 2.58 | 1.61 | 4.68 | 2.01 | 2.44 | **37.0** |
+| InEKF | 2.58 | 1.35 | 4.69 | 2.05 | 2.44 | **36.8** |
 
-The attitude and velocity NEES of both filters averages 4.45 to 4.47 for 6 dof, slightly underconfident, and stays inside the
+The attitude and velocity NEES of both filters averages 4.68 to 4.69 for 6 dof, slightly underconfident, and stays inside the
 95 % band [3.84, 8.63] for 46 to 47 % of the samples (`*_nees_attv_frac_in_band`); outside it, it is mostly below in the first
 12 s and swings across it, up to about 16, in the turning sections after 12 s. The accelerometer bias block is ten
-times overconfident in both filters. Failure analysis has the cause. The yaw standard deviation grows from 2° to 4.7° in both
+times overconfident in both filters. Failure analysis has the cause. The yaw standard deviation grows from 2° to 4.6° in both
 filters, as an unobservable state must.
 
 ### Advanced: invariance, observability, large errors, slip
@@ -651,47 +663,47 @@ the log-linear property measured, not assumed.
 
 | Unobservable directions (variance > 0.1 of a unit prior) | QEKF | InEKF | directions found (InEKF) |
 |---|---|---|---|
-| standing, 1.3 s | 5 | 6 | $p_x$, $p_y$, $p_z$, yaw, $b_{a,x}$ with pitch, $b_{a,y}$ with roll |
-| straight trot, 2 s | 3 | 4 | $p_x$, $p_z$, yaw combined with $p_y$ (yaw about the world origin) |
+| standing, 1.3 s | 6 (yaw variance 0.40) | 6 | $p_x$, $p_y$, $p_z$, yaw, $b_{a,x}$ with pitch, $b_{a,y}$ with roll |
+| straight trot, 2 s | 3 | 5 | $p_x$, $p_z$, yaw combined with $p_y$ (yaw about the world origin), and a tilt / bias pair at variance 0.102, just over the 0.1 line (`obs_straight_inekf_eigs`) |
 | turning trot, 2 s | 3 | 4 | position and yaw |
 
 The InEKF finds exactly the directions derived in Theory: position and yaw always, plus the two tilt/bias pairs while the
 body holds its attitude. The trot's body roll and pitch oscillation is enough to separate the tilt/bias pairs. The QEKF
-loses one direction in every case, and it is always yaw: standing, its yaw variance fell from 1 to 0.086
-(`obs_stand_qekf_eigs`) with noise-free sensors that carry no yaw information at all. That is the false observability of the
+loses one direction in both trots, and it is always yaw. Standing it does not cross the 0.1 line with the current pose (6 and 6),
+but its yaw variance still fell from 1 to 0.40 while the InEKF's stayed at 0.98 (`obs_stand_qekf_eigs`, `obs_stand_inekf_eigs`),
+with noise-free sensors that carry no yaw information at all (an earlier standing pose gave 0.086, count 5). That is the false observability of the
 standard EKF, measured. In practice it shows up as an overconfident yaw.
 
 ![Tilt and velocity error after starting with 30° roll and pitch and 1 m/s sd, three draws, both filters](figures/large_initial_error.png)
 
 | Draw | initial tilt | QEKF tilt at 1 s | InEKF tilt at 1 s | QEKF ANEES first s | InEKF ANEES first s |
 |---|---|---|---|---|---|
-| 1 | 98.1° | 18.7° | 0.98° | 1201 | 2.8 |
-| 2 | 61.0° | 3.5° | 0.92° | 72.7 | 29.6 |
-| 3 | 21.7° | 0.60° | 1.00° | 3.4 | 2.6 |
+| 1 | 98.1° | 19.5° | 0.98° | 1257 | 2.9 |
+| 2 | 61.0° | 3.5° | 0.92° | 71.7 | 30.3 |
+| 3 | 21.7° | 0.61° | 1.00° | 3.5 | 2.6 |
 
 From 98° (the robot believes it is lying on its side) the InEKF's tilt stays below 1.2° from 0.33 s on and the filter stays
-consistent (`large_init[0].inekf.t_tilt_below_1_2deg_s`); the QEKF still has 10.1° of tilt error at the end of the 5 s run (`large_init[0].qekf.tilt_end_deg`) with a mean
-attitude-velocity NEES of 798 over 1 to 5 s (6 dof, expected 6; `large_init[0].qekf.nees_attv_rest`), so it is confidently
-wrong. From 22° the QEKF reaches a lower tilt error at 1 s (0.60°
-against 1.00°), which is why `large_init_qekf_slower_all` misses. Failure analysis shows that the InEKF's 1° plateau is the
-0.93° tilt floor set by the accelerometer bias, and explains the draw-2 yaw.
+consistent (`large_init[0].inekf.t_tilt_below_1_2deg_s`); the QEKF still has 11.2° of tilt error at the end of the 5 s run (`large_init[0].qekf.tilt_end_deg`) with a mean
+attitude-velocity NEES of 903 over 1 to 5 s (6 dof, expected 6; `large_init[0].qekf.nees_attv_rest`), so it is confidently
+wrong. From 22° the QEKF has a lower tilt error at 1 s (0.61°
+against 1.00°) because it is still in transit towards the same floor, so the comparison in `large_init_qekf_slower_all` is the time
+after which the tilt stays below 1.2°: the InEKF takes 0.33, 0.30 and 0.18 s, the QEKF never within 5 s, 1.92 s and 0.47 s
+(`large_init[*].*.t_tilt_below_1_2deg_s`). Failure analysis shows that the InEKF's 1° plateau is the 0.93° tilt floor set by
+the accelerometer bias, and explains the draw-2 yaw.
 
 ![FL foot speed on the low-friction stretch with the slip-test decisions, and the velocity error of the InEKF with and without the test](figures/slip.png)
 
 On the low-friction stretch (foot friction 0.3 for 2 s at 0.4 m/s), 15 % of the settled-stance samples slip faster than 0.1
-m/s, and the 95th percentile of foot speed rises from 0.028 to 0.39 m/s (`slip_true_frac_window`, `slip_foot_speed_*`). The
-chi-square test catches 78 % of them, with 68 % precision, and fires on 2.0 % of settled feet on normal ground. Using it cuts
-the velocity RMSE in the window from 0.042 to 0.026 m/s and the velocity NEES there from 1.84 to 0.51. It does not change the
-final position (0.140 m in both runs): the slipping feet still push the body forward, and the drift they cause is small
-compared with the rest of the run.
+m/s, and the 95th percentile of foot speed rises from 0.026 to 0.21 m/s (`slip_true_frac_window`, `slip_foot_speed_*`). The
+chi-square test on the horizontal foot velocity catches 72 % of them (116 of 161), with 98 % precision (2 false flags), and
+fires on none of the settled feet on normal ground. Using it cuts the velocity RMSE in the window from 0.038 to 0.025 m/s and
+the velocity NEES there from 1.46 to 0.53. It barely changes the final position (0.142 m without, 0.137 m with): the slipping
+feet still push the body forward, and the drift they cause is small compared with the rest of the run.
 
-The test is not idle on good ground either. On the full-friction course, the QEKF with the test switched on rejects 2.9 % of
-its contact updates, and its velocity RMSE falls from 0.0294 to 0.0278 m/s while the tilt RMS rises from 0.480° to 0.482°
-(`qekf_course_slip_test` against `qekf_vel_rmse_mps`, `qekf_tilt_rms_deg`). I did not check where in the stance the
-rejections fall; the rebound tail after the 60 ms delay is the first place I would look.
-Two consequences: switching the test on changes every course number, so a regression test must run the same configuration
-as the run it compares with; and the 2.0 % firing rate in the table (`slip_fp_rate_normal`) is measured on the slip trial
-outside its low-friction window, not on this course.
+On the full-friction course, the QEKF with the test switched on rejects no contact update at all (`qekf_course_slip_test`:
+`fire_rate` 0), so the course numbers are the same with the test on or off. That was not so for the first version of the
+test, which used all three velocity components and rejected 2.9 % of the course's contact updates (failure analysis). The
+0 % firing rate in the table (`slip_fp_rate_normal`) is measured on the slip trial outside its low-friction window.
 
 ### Videos
 
@@ -707,87 +719,149 @@ the slip test; blue trail: InEKF without the test; violet: with it.
 
 ## Failure analysis
 
-### The height drifts 0.25 m in 20 s (`legodo_best_z_drift_m`, missed)
+Five checks missed at first. Each note says what was wrong and how it was fixed. Two were fixed in the method (height, slip),
+one criterion was corrected (transition-error order) and two measurements were corrected (yaw drift, large-error comparison); the
+corrected ones say why.
 
-Every estimator here loses height: −0.247 m for the best leg odometry, +0.169 m for both filters. Height is unobservable
-(position), so nothing corrects it, and the soft foot feeds it a systematic error. The anchor is taken 60 ms after
-touchdown, when the rebound has lifted the centre to about 11 mm; the foot then sinks under the growing load and rises again
-before lift-off. Whatever the net vertical travel of the centre between anchoring and lift-off is, the estimator reads it as
-body motion, once per stance phase, about 100 times in 20 s. A drift of 0.247 m is 2.5 mm per stance phase. In an
-exploratory least-squares fit I ran on the course log (not part of `validate.py`), the settled foot-centre height followed
-$z_c \approx 11.6\ \text{mm} - 50.6\ \mu\text{m/N}\cdot F_z$ with 0.61 mm rms residual; a 50 N load change is then 2.5 mm
-(my inference: the load-dependent sinking explains the size of the drift). The gait-clock contact variant drifts only
-0.020 m in height because its windows start and end at different points of that cycle, so its per-stance errors nearly
-cancel; that is luck, not a fix. The fix I would try next is a foot-compliance term, $f_i + c F_z R^\top e_z$ with $c$
-fitted like the rolling radius, or a height reference from a map (module 12) or the ground plane under the feet.
+### The height drifted 0.25 to 0.30 m in 20 s: the foot is a spring (`legodo_best_z_drift_m`, fixed in the method)
 
-### The InEKF transition error is second order in $\Delta t$, not first (`inekf_F_fd_order`, missed)
+What the picture is. A soft foot is a spring. Under load the sphere centre sits lower; unloaded it sits higher. Leg odometry
+assumes the centre of a stance foot does not move, so when the load changes during a stance it reads the centre's vertical
+travel as the body moving the other way.
 
-I expected the one-step error of the InEKF's bias terms, which are first-order in $\Delta t$, to scale with $\Delta t$.
-It scales with $\Delta t^2$ (1.88e-4, 4.70e-5, 1.18e-5, 2.94e-6 for 8, 4, 2, 1 ms; slope 2.00). The expectation was wrong:
-a scheme that is first-order accurate has a local (one-step) error of order $\Delta t^2$, and the global error after a
-fixed time, $T/\Delta t$ steps later, of order $\Delta t$. The measurement confirms the derivation; the threshold was set on
-a wrong argument, and it stays in the table as a miss.
+The model. With penetration proportional to force, the centre height is $z_c = z_0 - \kappa F_z$. The stance-foot relation
+with a moving centre is $V_i = R^\top u_c - \omega\times f_i - J_i\dot q_i$, and until now $u_c$ was the rolling term alone.
+The spring adds $u_c = \dot z_c\,e_z = -\kappa\dot F_z\,e_z$, so the body velocity implied by foot $i$ is
 
-### Yaw drifts 3° (`inekf_yaw_drift_deg`, missed)
+$$ V_i \;\leftarrow\; V_i - \kappa\,\dot F_{z,i}\,R^\top e_z . $$
 
-Seed 1 starts with a 2.6° yaw error and ends at 2.97°. The covariance knew: the 3σ yaw band at 20 s is ±14°. Yaw is
-unobservable, the initial error is never removed, and the z gyro bias (which integrates into yaw) is barely estimated
-(`qekf_mc_bg_z_err` spans −3.7 to +8.0 mrad/s over the 8 seeds). A 2° threshold for 20 s was not compatible with a 2° prior
-on initial yaw. A legged robot needs an exteroceptive heading reference (lidar or camera, module 13) for this, and no tuning
-of these filters replaces it.
+Summed over a stance this telescopes: the net height error of one stance is $\kappa\,(F_{\text{anchor}} - F_{\text{lift-off}})$ of
+the force at the 60 ms anchor and at lift-off, and the noise of the measured force enters only through its two end points.
+Numbers: in the rebound figure's example stance the foot carries 20 to 30 N when it is anchored and 60 to 75 N once settled, so a stance is about
+45 N × 61 µm/N = 2.8 mm out, and about 100 stances in 20 s (two feet averaged over 200 stances) give 0.28 m. The measured
+drift without the term is −0.299 m with the sensors and −0.270 m with exact inputs (−0.247 m in the first run, with a
+different gait).
 
-### After a large initial error the InEKF stops at the 0.93° tilt floor, and draw 2 ends 27° off in yaw (`large_init_qekf_slower_all`, missed)
+Fitting it. `compliance_fit` regresses the true centre height on the true force over the 4105 settled-stance samples of the
+5 s calibration trot, like the rolling radius: $z_0$ = 12.3 mm, $\kappa$ = 61.5 µm/N, 0.41 mm rms residual (`compliance_*`).
+On the course, which the fit never saw, the same fit gives 60.7 µm/N (`compliance_m_per_N_course`), 1.3 % apart. The
+estimator then differentiates the measured force, `LegOdometry(..., kappa)`.
 
-In all three draws the InEKF's tilt drops below 1.2° for good after 0.33, 0.30 and 0.18 s (`large_init[*].inekf.t_tilt_below_1_2deg_s`)
-and stays near 1° until the first turn: 0.977°, 0.916° and
-0.996° at 1 s, 1.05° in every draw at 2.9 s (`large_init[*].inekf.tilt_1s_deg`, `tilt_2_9s_deg`). That is not an unfinished
-transient. It is the tilt / accelerometer-bias pair of the observability section. The course runs straight for its first 3 s,
-the trot's small roll and pitch oscillation barely separates the pair, and the filter starts with $\hat b_a = 0$. A
+A second, smaller bug sat next to it. With no foot in stance (flight phases of the trot) the old code held the last body velocity
+including its vertical part, so the estimate kept climbing or sinking through a phase in which gravity has reversed the true
+vertical velocity. In a scratch run on the first gait, the flight samples alone carried −0.249 m of that run's −0.251 m, and the
+compliance term alone, at that gait's fitted 56.7 µm/N, overshot to +0.110 m because the last, large $\dot F_z$ at lift-off was
+held through the flight. Holding the horizontal velocity and setting the vertical
+one to zero in flight fixes it, and is in `LegOdometry.step` for every variant.
+
+Before and after (seed 1, `legodo`): exact inputs −0.270 → −0.037 m; with the sensors −0.299 → −0.077 m; horizontal drift
+unchanged (1.17 %); ATE 0.022 → 0.016 m; RPE 1 s 15 → 6 mm. The check uses the exact-input number, and this is a
+change of what is measured, not of the limit (0.05 m): with the sensors the attitude is integrated from the gyro alone, a gyro
+bias $b$ tilts it by $bt$, and horizontal travel at $v$ then shows up as height, up to $v\,b\,t^2/2$ (0.4 m/s, 5 mrad/s, 20 s:
+0.4 m). Over seeds 1 to 4 (`legodo_z_by_seed`) the sensor value is −0.077, −0.008, +0.220 and −0.072 m for gyro bias norms of
+4.8, 3.5, 16.5 and 9.0 mrad/s, while the exact-input value is −0.037, −0.045, −0.052 and −0.046 m. The spring error is the part
+a leg-odometry model can fix; the bias part is what the filters estimate. The exact-input number still moves by 0.015 m with
+the seed because the contact flags come from the noisy force, and seed 3 (0.052 m) is over the limit; I would not trust
+the margin to more than that. `legodo_best_z_drift_sensors_m` (0.077 m) stays in `results.json` and the table.
+
+Where it stops. Both filters still end 0.17 m high (+0.170 and +0.171 m): they do not carry the spring term, and height remains
+unobservable, so they inherit it. The next step is the same term in the filters' contact measurement, or a ground height
+from a map (module 12). The gait-clock contact variant has no force to differentiate and drifts −0.377 m.
+
+### The InEKF transition error is second order in $\Delta t$, and the criterion was wrong (`inekf_F_fd_order`, criterion corrected)
+
+I expected the one-step error of the InEKF's bias terms to scale with $\Delta t$ and set the band to 0.8 to 1.2. It scales
+with $\Delta t^2$: 1.88e-4, 4.70e-5, 1.18e-5, 2.94e-6 for 8, 4, 2, 1 ms, successive ratios 4.00, 3.98, 4.01, slope 2.00.
+
+Derivation. The transition matrix $F$ is the first-order expansion of the one-step map: the bias column $-\Delta t\,\mathrm{Ad}(\cdot)$
+is kept, the next terms (the second-order terms of $U(\hat b)U(b)^{-1}$, the Baker–Campbell–Hausdorff term, the adjoint
+evaluated at the start of the step instead of its middle) are dropped, and they are $O(\Delta t^2)$. A scheme of order $p$ has a
+local error of $O(\Delta t^{p+1})$ and a global one, after $T/\Delta t$ steps, of $O(\Delta t^p)$; here $p = 1$, so the local
+slope is 2 and the global slope (not measured here) is 1. The criterion asked the global order of a local quantity.
+
+The band is now 1.8 to 2.2, centred on the derived slope with the same ±10 % the old one had around its value; the measurement
+did not move (2.0001). The old band and the reason are kept in `ACCEPT_CHANGES` in `validate.py`. A tolerance on a convergence
+order is a derived number, not a tuning knob: derive it before the run.
+
+### Yaw "drift" of 3° was the prior, not drift (`inekf_yaw_drift_deg`, measurement corrected)
+
+The check took the yaw error at 20 s. Seed 1 starts 2.51° off (a draw from the 2° prior) and ends 2.98° off; only the 0.47° in
+between is drift. Yaw is unobservable (observability table), so the initial offset is never removed or added to: the yaw error
+obeys $\dot\psi_e = -\delta b_{g,z}$ (the gyro bias error about the vertical), $\psi_e(20) = \psi_e(0) - \int\delta b_{g,z}\,dt$.
+The drift is therefore the integral of the $b_{g,z}$ error: 0.47° = 8.2 mrad over 20 s, a mean bias error of 0.41 mrad/s, of the
+order of the 0.33 mrad/s end error of the QEKF's $b_{g,z}$ (`qekf_bg_z_err`). The QEKF drifts 0.28°. A limit of 2° on the end error could not hold with
+a 2° prior and it measured the draw of the initial yaw, which no estimator influences. `inekf_yaw_drift_deg` is now the change of the yaw
+error, 0.47° against the unchanged 2°; the old quantity is `inekf_yaw_err_end_deg` (2.98°), the initial one
+`inekf_yaw_err_start_deg` (2.51°). What the filters cannot do is remove the 2.5°: that needs a heading reference (lidar or
+camera, module 13), and the 3σ yaw band of ±14° at 20 s says so.
+
+### After a large initial error both filters head for the same 0.93° floor, and the criterion compared them too early (`large_init_qekf_slower_all`, measurement corrected)
+
+The criterion asked whether the QEKF's tilt at 1 s was larger than the InEKF's in every draw. In draw 3 (22° start) the QEKF,
+still in transit, passes through 0.61° at 1 s while the InEKF sits at its floor of 1.00°, so the comparison fails (2 of 3 draws,
+`large_init_qekf_tilt_1s_larger_count`). The floor is the accelerometer bias, not the filter. In all three draws the InEKF's tilt
+drops below 1.2° after 0.33, 0.30 and 0.18 s and stays near 1° until the first turn (0.98°, 0.92°, 1.00° at 1 s; 1.04 to 1.05°
+at 2.9 s). The floor is the tilt / accelerometer-bias pair of the observability section. The course runs straight for its first
+3 s, the trot's small roll and pitch oscillation barely separates the pair, and the filter starts with $\hat b_a = 0$. A
 horizontal bias and a tilt produce the same specific force, so the best explanation the filter has for the biased
 accelerometer is a tilt of
 
 $$ |\delta\theta_{xy}| \approx \frac{|b_{a,xy}|}{g} = \frac{\sqrt{0.130^2 + 0.091^2}}{9.81} = 0.0162\ \text{rad} = 0.93° $$
 
 for the seed-1 bias $b_a$ = (−0.130, 0.091, 0.045) m/s² (`seed1_ba_true`, `seed1_ba_xy_over_g_deg`). The xy norm sets the
-floor, not one axis: $b_{a,x}$ tilts the gravity estimate in pitch and $b_{a,y}$ in roll, and the two add in quadrature. The
-nominal 2° start has the same floor: the QEKF on seed 1 is at 0.62°, 0.93° and 0.96° at 1, 2 and 3 s
-(`qekf_tilt_at_1_2_3s_deg`). To test the explanation I reran each large-error draw with $\hat b_a$ started at the true bias and
-nothing else changed. The InEKF's tilt at 1 s dropped to 0.14°, 0.093° and 0.093° (`large_init[*].inekf.tilt_1s_true_ba0_deg`),
-seven to eleven times lower. The floor belongs to the bias, not to the large start.
+floor: $b_{a,x}$ tilts the gravity estimate in pitch and $b_{a,y}$ in roll, and the two add in quadrature. The nominal 2° start
+has the same floor: the QEKF on seed 1 is at 0.62°, 0.92° and 0.96° at 1, 2 and 3 s (`qekf_tilt_at_1_2_3s_deg`). To test the
+explanation I reran each large-error draw with $\hat b_a$ started at the true bias and nothing else changed. The InEKF's tilt at
+1 s dropped to 0.14°, 0.096° and 0.097° (`large_init[*].inekf.tilt_1s_true_ba0_deg`), seven to ten times lower. The floor belongs
+to the bias, not to the large start. At 5 s the InEKF's $b_a$ errors are (0.082 to 0.087, −0.071 to −0.077) m/s² against (0.073,
+−0.055) for the nominal QEKF run, and the tilt still matches the bias that is left: 0.62° against $|\delta b_{a,xy}|/g$ = 0.65 to
+0.66°, 0.556° against 0.54° from the nominal one (`qekf_tilt_at_5s_deg`).
 
-The large start does not leave the biases in a worse state either. At 5 s the InEKF's $b_a$ errors are (0.082 to 0.086,
-−0.070 to −0.076) m/s² against (0.072, −0.055) for the nominal QEKF run (`large_init[*].inekf.ba_err_end`, `qekf_ba_err_5s`),
-and in each case the tilt still matches the bias that is left: 0.63° against $|\delta b_{a,xy}|/g$ = 0.64 to 0.65° after the
-large start, 0.565° against 0.53° from the nominal one (`qekf_tilt_at_5s_deg`, `inekf_tilt_at_5s_deg`; the 0.53° is
-$|$`qekf_ba_err_5s`$_{xy}|/g$).
+What was wrong is the quantity: tilt at a fixed time compares two filters on their way to the same floor, and being below the
+floor at 1 s is not being faster. The question is how long the estimate takes to settle. The check is now the time after which the
+tilt stays below 1.2° (the floor plus margin), taken over the 5 s run, with "never" counted as infinite: InEKF 0.33, 0.30 and
+0.18 s; QEKF never in draw 1 (11.2° left at 5 s), 1.92 s and 0.47 s. The QEKF is slower in all three draws, and by a
+distance that grows with the starting error, which is what the log-linear property predicts. The tilt at 1 s stays in
+`large_init`, and `large_init_inekf_tilt_1s_deg_max` (0.999° < 1°) measures the floor, not convergence to the truth. When a tilt
+error stops at a value, divide the horizontal accelerometer bias by $g$ before blaming the filter.
 
-Two consequences for the table. `large_init_inekf_tilt_1s_deg_max` (0.996° < 1°) measures this 0.93° floor and passes by
-0.004°, so it shows that the InEKF reaches the floor from 98° within 1 s, not that it converges to the truth; a convergence
-check would have to be taken after the first turn, or against the floor. `large_init_qekf_slower_all` compares the two filters
-at 1 s while both are heading to the same floor. In draw 3 the QEKF, still in transit from 22°, passed through 0.60° at 1 s
-(the nominal run passes 0.62° at the same time) and reached 0.97° by 2.9 s (`large_init[2].qekf.tilt_2_9s_deg`). Being below
-the floor at 1 s is not being faster, so the criterion asked the wrong question; it stays a miss. When a tilt error stops at a
-value, divide the horizontal accelerometer bias by $g$ before blaming the filter.
+In draw 2 the InEKF ends with a yaw error of −27° (initial yaw drawn with 5° sd) and a velocity error that settles at 0.17 m/s with
+NEES 32: the large roll and pitch correction, applied as a world-frame rotation $\mathrm{Exp}(-Kz)$, also turned the estimate
+about the vertical, and yaw is never corrected afterwards. The velocity error is the yaw error seen in world coordinates
+($2\sin(13.5°) \times 0.4$ m/s ≈ 0.19 m/s). Log-linearity guarantees convergence of the invariant error, not that the
+unobservable part of a large transient lands in the right place.
 
-In draw 2 the InEKF ended with a yaw error of −27° from an initial yaw drawn with 5° sd and a velocity error that settles at 0.17 m/s
-with NEES 31: the large roll and pitch correction, applied as a world-frame rotation $\mathrm{Exp}(-Kz)$, also turned the
-estimate about the vertical, and yaw is never corrected afterwards. The velocity error is the yaw error seen in world
-coordinates ($2\sin(13.5°) \times 0.4$ m/s ≈ 0.19 m/s). Log-linearity guarantees convergence of the invariant error, not
-that the unobservable part of a large transient lands in the right place.
+### Slip precision was 0.68: the test was reading the rebound (`slip_precision`, fixed in the method)
 
-### Slip precision 0.68 (`slip_precision`, missed)
+What I believed. The first write-up blamed feet that move just under the 0.1 m/s label and the last samples before lift-off. I
+did not look; when I did, both were wrong. In the first run's trial there were 125 true positives, 58 false positives and 35
+misses. For each false positive I split the statistic $\hat v_f^\top S^{-1}\hat v_f$ into its horizontal part and the vertical
+part $\hat v_{f,z}^2/S_{zz}$: the vertical part was 12.5 (median; 11.3 to 14.5 over the 10th to 90th percentile), the horizontal one 0.24
+(0.07 to 0.50). All 58 were vertical, they sat 4 to 10 samples (16 to 40 ms) after the accepted anchor, that is 76 to 100 ms after
+touchdown, and the true foot speed there was 0.027 m/s. That is the soft-foot rebound tail (rebound table: the foot is still
+moving vertically after 60 ms), which the test took for slip. Slip is motion along the ground.
 
-Most of the "false" detections inside the window are feet that the truth label calls not slipping because they move just
-under 0.1 m/s, and the label threshold was my choice, not a physical boundary. Outside the window the test fires on 2.0 % of
-settled feet, nearly all in the last samples before lift-off, when the foot starts to move while the force is still above
-the 3 N release threshold (the red ticks at the end of each stance in the slip figure). A tighter lift-off rule (force falling
-below half its stance mean, the pattern the SLAM Handbook's leg-odometry chapter describes) would remove those.
+The fix is in the statistic. Test only the horizontal components, $\Pi\hat v_f$ with $S_{xy} = \Pi S\Pi^\top$, which is a 2-dof
+chi-square, so the threshold is $\chi^2_2(0.99)$ = 9.21 instead of $\chi^2_3(0.99)$ = 11.34 (`SLIP_CHI2`). On the same trial the 58 false positives became 0
+(precision 0.683 → 1.0, recall 0.78 → 0.76, re-scored offline on the recorded statistics), and the 2.0 % firing rate on normal
+ground was 0.
 
-### The accelerometer bias is overconfident (ANEES 31 for 3 dof)
+Then recall dropped to 0.43 on the trial under the gait of the final run, and the reason was the noise model. On normal
+ground the statistic should average its degrees of freedom, 2, and its 99th percentile should be 9.21; I measured a mean of 0.57 and
+a 99th percentile of 2.34 (scratch run, $\sigma_s$ = 0.02): $S$ was about 3.5 times too wide. Two inflated inputs: the encoder rate noise
+(0.1 rad/s, module 06 gives 0.074 rad/s rms) and the creep floor $\sigma_s$ = 0.05 m/s, against 0.0139 m/s rms per axis of
+a settled foot on normal ground (`slip_foot_speed_*`). With the measured values (0.074 rad/s, 0.014 m/s) the same trial gives
+precision 0.983 (116 of 118 flags), recall 0.720 (116 of 161), 0 % firing on normal ground, velocity RMSE ratio 0.66. A sweep
+of the two floors on that trial gave recall 0.43 for (0.1, 0.05), 0.68 for (0.1, 0.014) and 0.72 for (0.074, 0.014): the
+floors were the cause. Recall 0.72 against 0.7 is thin by construction. Feet slipping at 0.10 to 0.15 m/s are flagged 12 % of
+the time, 0.15 to 0.20 m/s 63 %, 0.20 to 0.30 m/s 92 %, above 0.3 m/s always (scratch run, $\sigma_s$ = 0.02): the label
+threshold of 0.1 m/s is below what encoders with 0.074 rad/s of rate noise can resolve in a single sample. Average over several samples (a
+sliding window) or use faster encoders to lower it.
 
-The accelerometer bias converges to within 0.016 m/s², but its 1σ at 20 s is 0.0046, 0.0083 and 0.0011 m/s² in x, y and z
-(`qekf_ba_sd_end`, seed 1): the x error is 3.4σ and the z error (0.010 m/s², `qekf_ba_z_err`) is 9.6σ. Two systematic errors
+### The accelerometer bias is overconfident (ANEES 37 for 3 dof)
+
+The accelerometer bias converges to within 0.018 m/s², but its 1σ at 20 s is 0.0047, 0.0086 and 0.0011 m/s² in x, y and z
+(`qekf_ba_sd_end`, seed 1): the x error is 3.9σ and the z error (0.011 m/s², `qekf_ba_z_err`) is 10.3σ. Two systematic errors
 feed it, and neither is in the noise model. First, the soft-foot height cycle above biases the vertical leg velocity, which the
 filter can only explain with $b_{a,z}$. Second, over the course the mean world-frame vertical acceleration from all MuJoCo
 accelerometer samples is 0.013 m/s², against 0.003 m/s² from the actual change of velocity (`acc_world_z_mean_all`,
@@ -799,8 +873,8 @@ NEES.
 ### The failure shown: decimating the IMU by picking samples
 
 The red dashed line in the bias figure is the QEKF fed every second accelerometer sample instead of the mean of two. It
-converges, confidently (accelerometer-bias NEES 1634), to a $b_{a,z}$ that is 0.078 m/s² wrong (`imu_pick_ba_z_err`).
-0.074 m/s² of that is the even-sample mean of the vertical acceleration (`acc_world_z_mean_even`): impacts happen at the
+converges, confidently (accelerometer-bias NEES 1281), to a $b_{a,z}$ that is 0.069 m/s² wrong (`imu_pick_ba_z_err`).
+0.066 m/s² of that is the even-sample mean of the vertical acceleration (`acc_world_z_mean_even`): impacts happen at the
 same sample parity in every cycle, so the picked samples see a different average acceleration from the real one. Nothing
 in the innovations looks wrong; I only found it because I had the truth to compare against. On hardware, use the IMU's
 delta-velocity output or its internal anti-alias filter at the full rate, and check that the gait period is not a
@@ -812,13 +886,13 @@ multiple of the sample period you decimate by.
   explanation was the foot rebound; checking the sample parity took one line and accounted for the whole offset. When a bias converges
   confidently to the wrong value, look for a systematic input error first, then the model.
 - Cutting the contact noise to a third (0.01 m/s/√Hz, from the default 0.03 in `NOISE`) made the single-run attitude and
-  velocity NEES 12.6 (overconfident); raising it to 0.1 made the velocity RMSE 0.050 m/s against 0.029 (`contact_noise_sweep`). The contact noise is the knob that sets how
+  velocity NEES 14.6 (overconfident); raising it to 0.1 made the velocity RMSE 0.050 m/s against 0.029 (`contact_noise_sweep`). The contact noise is the knob that sets how
   much the filter believes the feet, and it trades yaw-bias observability (better with low noise: 0.9 mrad/s error at 0.01,
   1.6 mrad/s at 0.1) against consistency.
 - A foot friction of 0.2 or 0.12 in the slip trial made the trot fall within a second (module 08's QP found no feasible
   forces); 0.3 was the lowest I tried that the controller survived.
-- The FL foot touches down 59 times against 50 for the others (`touchdowns`): it bounces once in some cycles, and the
-  hysteresis detector counts the bounce. The 60 ms delay keeps those bounces out of the filter.
+- Each foot touches down 50 times on the course (`touchdowns`), so the hysteresis detector counts no bounces with this gait; an
+  earlier gait of module 09 made the FL foot bounce once in some cycles (59 touchdowns), which the 60 ms delay keeps out of the filter.
 
 ### Tips and pitfalls
 

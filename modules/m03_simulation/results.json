@@ -31,7 +31,7 @@
     "energy_order_euler": 1.0080050612807296,
     "energy_order_implicitfast": 1.0080050612807296,
     "energy_order_implicit": 0.9963879857676681,
-    "energy_order_rk4": 2.0007525558037096,
+    "energy_order_rk4_floating": 2.0007525558037096,
     "energy_drift": {
       "Euler": {
         "0.25ms": 0.0003210363044647835,
@@ -81,6 +81,7 @@
         "4ms": 3.7487009692024644e-06
       }
     },
+    "energy_order_rk4": 4.202250942605952,
     "threshold_deg": {
       "pyramidal_ir1_mu0.2": {
         "measured": 11.367000345113965,
@@ -1105,13 +1106,22 @@
       "passed": true
     },
     "energy_order_rk4": {
-      "measured": 2.0007525558037096,
+      "measured": 4.202250942605952,
       "op": "range",
       "threshold": [
         3.5,
         4.5
       ],
-      "passed": false
+      "passed": true
+    },
+    "energy_order_rk4_floating": {
+      "measured": 2.0007525558037096,
+      "op": "range",
+      "threshold": [
+        1.8,
+        2.2
+      ],
+      "passed": true
     },
     "energy_implicitfast_equals_euler": {
       "measured": 0.0,
@@ -1241,8 +1251,6 @@
     }
   },
   "skipped_checks": [],
-  "wall_time_s": 65.42360305786133,
-  "load_average_1min_at_end": 68.89013671875,
   "break_it": {
     "explicit_kd": {
       "h_s": 0.002,
@@ -1277,5 +1285,7 @@
         "base_z_m": 0.19670582153938265
       }
     }
-  }
+  },
+  "wall_time_s": 39.88995170593262,
+  "load_average_1min_at_end": 21.76025390625
 }

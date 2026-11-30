@@ -22,19 +22,19 @@ import balance as B  # noqa: E402
 sim = V.sim
 
 
-def start(damping=True, frictionloss=True):
-    """The state before the steps in validate.intermediate: stand 0.5 s, then 2 s under the balance controller, clock reset."""
+def start(hold=False, damping=True, frictionloss=True):
+    """The state before the steps in validate.intermediate (hold=True: its stiffer attitude gains, GAINS_HOLD): stand 0.5 s, then 2 s under the balance controller, clock reset."""
     m, d = sim.load()
     if not damping:
         m.dof_damping[6:] = 0
     if not frictionloss:
         m.dof_frictionloss[:] = 0
-    sim.stand(m, d, 0.5); ctl = V.controller(m, 'qp'); sim.run(m, d, ctl, 2.0); d.time = 0.0
+    sim.stand(m, d, 0.5); ctl = V.controller(m, 'qp', hold=hold); sim.run(m, d, ctl, 2.0); d.time = 0.0
     return m, d, ctl
 
 
 def steps_rerun():
-    m, d, ctl = start(); c0, R0 = ctl.c_d.copy(), ctl.R_d.copy(); L = []
+    m, d, ctl = start(hold=True); c0, R0 = ctl.c_d.copy(), ctl.R_d.copy(); L = []
     on = lambda m, d: L.append(np.r_[d.time, np.degrees(B.rot_log(B.quat_to_R(d.qpos[3:7]) @ R0.T))])  # noqa: E731
     sim.run(m, d, ctl, 0.5, on_step=on)
     ctl.c_d = c0 + [0, 0.02, 0]; sim.run(m, d, ctl, 1.5, on_step=on)

@@ -16,9 +16,8 @@ V = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(V)      # i
 import slam as S  # noqa: E402
 import world as Wd  # noqa: E402
 
-# Criteria missed in the recorded run, each explained in README "Failure analysis". A fix that makes one pass must remove it here.
-KNOWN_MISSES = {'loop4_map_iou_over_true', 'robust3_wrong_rejected_frac', 'robust3_right_kept_frac',
-                'robust3_cauchy_ate_over_l2', 'multi_iou_over_true', 'nees_odom_bags'}
+# Criteria missed in the recorded run, each explained in README "Failure analysis". Empty: every row passes.
+KNOWN_MISSES = set()
 
 
 def test_results_json_meets_acceptance():
@@ -81,6 +80,31 @@ def test_cauchy_rejects_injected_closures_least_squares_does_not():
     assert ate['cauchy'] < 0.05 and ate['l2'] > 5 * ate['cauchy']
 
 
+def test_graduated_cauchy_reaches_the_same_optimum_as_plain_cauchy_when_that_works():
+    """Graduation (the kernel starts 64 times wider and narrows over six iterations) changes the path, not the optimum: on a ring
+    where the plain kernel already rejects the 4 false closures, both end at the same poses and the same weights. Where it
+    matters (3 m lidar, a front end without the odometry prior) is validate.robust_natural."""
+    out = {}
+    for grad in (1.0, 64.0):
+        g, P = ring_graph(np.random.default_rng(2), outliers=4); g.x = V.chain(g, P[0])
+        _, w = g.optimize(iters=40, kernel='cauchy', k=V.K_ROBUST, graduate=grad); out[grad] = (g.x.copy(), w, S.ate(g.x, P))
+    assert out[64.0][2] < 0.05 and np.all(out[64.0][1][-4:] < 0.1) and np.abs(out[64.0][0] - out[1.0][0]).max() < 1e-6
+
+
+def test_info_scale_divides_the_information_of_every_edge():
+    """Two sensors' worth of scans of a 6 x 4 m room: the same run with info_scale = 4 has exactly a quarter of the information."""
+    rng = np.random.default_rng(6)
+
+    def scan(p):
+        a = np.linspace(-math.pi, math.pi, 600, endpoint=False) + p[2]; d = np.c_[np.cos(a), np.sin(a)]
+        t = np.min(np.where(np.abs(d) > 1e-9, (np.sign(d) * np.array([3.0, 2.0]) - p[:2]) / np.where(np.abs(d) > 1e-9, d, 1), np.inf), 1)
+        r = t + rng.normal(0, 0.01, len(t)); a0 = a - p[2]
+        return np.c_[r * np.cos(a0), r * np.sin(a0)]
+    poses = [np.array([0.1 * k, 0.0, 0.0]) for k in range(8)]; scans = [scan(p) for p in poses]; t = np.arange(8.0)
+    Om = {c: S.run(scans, t, None, loops=False, kf_dist=0.25, info_scale=c).g.edges[0][3] for c in (1.0, 4.0)}
+    assert np.allclose(Om[4.0], Om[1.0] / 4.0)
+
+
 def test_hit_push_puts_wall_hits_in_the_wall_cell():
     """Wall surface on the cell boundary x = 1.0 m, 20 scans from different poses with 1 cm range noise. Without the push the
     cell in front of the wall is occupied too (the wall doubles); with a push of res/2 the hits stay in the wall's first cell;
@@ -120,3 +144,35 @@ def test_mujoco_lidar_range_to_the_west_wall():
     m, d = Wd.arena_model()
     r = Wd.lidar(m, d, np.array([*Wd.MA.A, 0.0]), 0.3)
     assert abs(r[0] - (Wd.MA.A[0] + Wd.MA.HALF_X - Wd.MA.WALL_T / 2)) < 1e-9
+
+
+def test_hit_miss_grid_is_thinner_than_log_odds_under_pose_noise():
+    """Same wall as the push test, but each pose is perturbed by 1 cm (a fifth of a cell). The hits then straddle the cell
+    boundary; the hit/miss fraction marks only the wall column and the one behind it, never the cell in front, and fewer cells than the log-odds grid."""
+    rng = np.random.default_rng(3); scans, poses, noisy = [], [], []
+    for _ in range(40):
+        p = np.array([rng.uniform(-0.8, 0.2), rng.uniform(-0.3, 0.3), 0.0]); a = np.linspace(-0.6, 0.6, 150)
+        r = (1.0 - p[0]) / np.cos(a) + rng.normal(0, 0.01, len(a)); scans.append(np.c_[r * np.cos(a), r * np.sin(a)]); poses.append(p)
+        noisy.append(p + [rng.normal(0, 0.01), rng.normal(0, 0.01), 0.0])
+    origin = (-1.5, -1.5); col_wall = int(round((1.0 - origin[0]) / 0.05))
+    Hc, Fc = S.hit_miss_grid(scans, noisy, (60, 60), origin=origin); c = S.classify_counts(Hc, Fc)
+    cols = np.nonzero(c == 1)[1]; n_log = (S.classify(S.occupancy_grid(scans, noisy, (60, 60), origin=origin)) == 1).sum()
+    assert len(cols) > 0 and set(cols) <= {col_wall, col_wall + 1} and (c == 1).sum() < n_log       # nothing in front; thinner than log-odds
+    assert (c == -1).sum() > 0 and (c[Hc + Fc == 0] == -1).all()                  # cells no ray touched stay unknown
+
+
+def test_degeneracy_ratio_and_gate_switch_off_a_wall_slide():
+    """A closure whose information sees one wall (translation covariance ratio in the thousands) and that is 0.4 m off is given
+    weight 0 when the gate is on; a closure that sees a corner (ratio 1) is kept at its own weight. Without the gate the same
+    slide is only down-weighted by the kernel."""
+    Om = np.array([np.diag([1e6, 1e6, 1e5]), np.diag([1e6, 1e2, 1e5])]); ratio = S.PoseGraph.degeneracy(Om)
+    assert ratio[0] < 1.01 and ratio[1] > 1e3
+    for gate, expect in ((400.0, 0.0), (None, 1.0)):
+        g = S.PoseGraph()
+        for k in range(4):
+            g.add_node(np.array([float(k), 0.0, 0.0]))
+        for k in range(3):
+            g.add_edge(k, k + 1, np.array([1.0, 0.0, 0.0]), np.diag([1e4, 1e4, 1e4]), 'odom')
+        g.add_edge(0, 3, np.array([3.0, 0.4, 0.0]), Om[1], 'loop')
+        _, w = g.optimize(iters=20, kernel='cauchy', k=1.0, gate=gate, graduate=1.0)
+        assert (w[0] == 0.0) if gate else (w[0] > 0.0)

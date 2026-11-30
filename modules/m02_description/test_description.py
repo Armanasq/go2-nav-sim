@@ -62,10 +62,10 @@ def test_inertia_validity(setup):
     assert syn['synthetic_known_cases'] >= thr('synthetic_known_cases')
     assert syn['synthetic_pseudo_vs_triangle_agreement'] >= thr('synthetic_pseudo_vs_triangle_agreement')
     inter, _ = V.intermediate(r, m, pin.buildModelFromMJCF(str(GO2_XML)), parsed, lumped, rng)  # type: ignore[reportAttributeAccessIssue]  # pinocchio: API in a compiled extension, no stubs
-    # ACCEPT['invalid_inertias_all_files'] (<= 0) is missed: the two failures are zero-mass sensor frames of the Unitree URDF
-    # (README, failure analysis). Pin that exact state so a new invalid inertia fails this test.
-    assert sorted(map(tuple, inter['invalid_inertias_list'])) == [('unitree_links', 'imu'), ('unitree_links', 'radar')]
-    assert all(inter['inertia_reports']['unitree_links'][n]['mass'] == 0 for n in ('imu', 'radar'))
+    # massless frames (m = 0, I = 0: the Unitree imu and radar) are the admissible empty body; every massive body must pass
+    assert inter['invalid_inertias_all_files'] <= thr('invalid_inertias_all_files')
+    assert sorted(map(tuple, inter['massless_frames'])) == [('unitree_links', 'imu'), ('unitree_links', 'radar')]
+    assert not D.inertia_report(0.0, np.zeros(3), np.eye(3) * 1e-6)['massless_frame']   # massless with inertia stays flagged
     assert inter['regressor_vs_pinocchio_Nm'] < thr('regressor_vs_pinocchio_Nm')
     assert inter['regressor_vs_mujoco_bias_Nm'] < thr('regressor_vs_mujoco_bias_Nm')
     assert inter['mirror']['gazebo']['FL-FR_calf'][0] > 1e-3 and inter['mirror']['mjcf']['FL-FR_calf'][0] < 1e-12

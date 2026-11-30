@@ -63,7 +63,9 @@ def test_trot_in_place_and_forward():
     rr = V.trot_trial(dur=4.0)
     m = V.metrics(rr, 2.0, 4.0)
     ok('trot_speed_err_mps', abs(m['vx'] - 0.5))
-    ok('trot_force_all_rms_N', V.force_errors(rr, 2.0, 4.0)['fz_rms_all'])
+    f = V.force_errors(rr, 2.0, 4.0)
+    for k, key in (('trot_force_all_rms_N', 'fz_rms_all'), ('trot_force_mid_rms_N', 'fz_rms_mid'), ('trot_contact_agreement', 'contact_agreement')):
+        ok(k, f[key])
 
 
 def test_stand():
@@ -89,4 +91,21 @@ def test_turn_and_arc():
 
 def test_walk_speed():
     r, _ = V.walk_trial(dur=4.4)                                       # 2 walk cycles measured (full run: 5 s window)
-    ok('walk_speed_err_rel', r['walk_speed_err_rel'])
+    ok('walk_speed_err_rel', r['walk_speed_err_rel']); ok('walk_three_down_frac', r['walk_three_down_frac'])
+
+
+def test_swing_end_speeds():
+    """a_lo and a_td set the vertical speeds at lift-off and touchdown, and the apex stays where it was."""
+    p0, pf, h, T = np.array([0, 0, 0.0]), np.array([0.1, 0, -0.01]), 0.07, 0.2
+    for a_lo, a_td in ((0.0, 0.0), (0.02, 0.0), (0.0, 0.015), (0.02, 0.015)):
+        (_, v0), (_, v1) = L.swing_ref(p0, pf, h, 0.0, T, a_lo, a_td), L.swing_ref(p0, pf, h, 1.0, T, a_lo, a_td)
+        assert abs(v0[2] - 5 * a_lo / T) < 1e-12 and abs(v1[2] + 5 * a_td / T) < 1e-12
+        assert abs(L.swing_ref(p0, pf, h, 0.5, T, a_lo, a_td)[0][2] - (0.5 * (p0[2] + pf[2]) + h)) < 1e-12
+
+
+def test_cost_of_transport_net_of_damper():
+    r = V.run(L.gaits()['trot'], V.staircase([0.6], level=4.5), 4.5)
+    m = V.metrics(r, 2.5, 4.5)
+    ok('cot_0.6', m['cot_net'])
+    assert m['cot_net'] < m['cot_pos']                                  # the cancelled damper is real work in the actuator number
+    assert abs(m['cot_pos'] - m['cot_net'] - m['damping_loss'] / (r['mass'] * V.G * m['dist'])) < 0.05

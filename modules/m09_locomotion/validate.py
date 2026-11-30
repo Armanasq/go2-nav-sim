@@ -36,16 +36,20 @@ OTHER_LEVELS = [(-0.2, 0, 0), (-0.4, 0, 0), (0, 0.2, 0), (0, 0.3, 0), (0, -0.2, 
                 (0, 0, 0.5), (0, 0, 1.0), (0, 0, 1.5), (0, 0, -0.5), (0, 0, -1.0), (0, 0, -1.5)]
 TRACK_TOL = (0.05, 0.10)           # |v_achieved - v_cmd| <= 0.05 m/s + 0.10 |v_cmd|, the tracking band
 LIFT = dict(leg=0, h=0.08, t_shift=1.0, t_lift=1.5, T_sw=1.5, shift=0.06, z_td=0.009)  # FL; CoM 6 cm toward the tripod
+OLD_TD = dict(d_st=0.0, a_lo=0.0)                # the controller registered before the touchdown work (README, Failure analysis)
 ABLATIONS = {'default': {}, 'k = 0': dict(k_raibert=0.0), 'k x 3': dict(k_raibert=0.495), 'stroke = 0': dict(stroke=0.0),
              'b = 0': dict(b=0.0), 'b = 1': dict(b=1.0), 'b hips only': dict(b=np.tile([2.0, 0, 0], 4)),
              'no position term': dict(pos_xy=False), 'e_max = inf (no clip)': dict(e_max=1e9),
              'e_max = 5 cm + 0.05 s |v|': dict(e_max_v=0.05)}
-TOUCHDOWN = {'soft swing, z_td = 0': dict(kp_sw=500.0, kd_sw=12.0, z_td=0.0), 'z_td = +9 mm': dict(z_td=0.009),
-             'z_td = 0': dict(z_td=0.0), 'z_td = -10 mm (default)': {}, 'z_td = -20 mm': dict(z_td=-0.02),
-             'z_td = -10 mm, ramp 0.15': dict(ramp=0.15), 'stiff swing (2000, 28), z_td = +9 mm':
-             dict(kp_sw=2000.0, kd_sw=28.0, z_td=0.009),
+TOUCHDOWN = {'soft swing, z_td = 0': dict(kp_sw=500.0, kd_sw=12.0, z_td=0.0, **OLD_TD), 'z_td = +9 mm': dict(z_td=0.009, **OLD_TD),
+             'z_td = 0': dict(z_td=0.0, **OLD_TD), 'z_td = -10 mm (previous default)': dict(**OLD_TD),
+             'z_td = -20 mm': dict(z_td=-0.02, **OLD_TD),
+             'z_td = -10 mm, ramp 0.15': dict(ramp=0.15, **OLD_TD), 'stiff swing (2000, 28), z_td = +9 mm':
+             dict(kp_sw=2000.0, kd_sw=28.0, z_td=0.009, **OLD_TD),
              # added after the pre-registered run, to see whether the ramp breaks the aim trade-off (exploration only)
-             'z_td = 0, ramp 0.15': dict(z_td=0.0, ramp=0.15), 'z_td = -10 mm, ramp 0.3': dict(ramp=0.3)}
+             'z_td = 0, ramp 0.15': dict(z_td=0.0, ramp=0.15, **OLD_TD), 'z_td = -10 mm, ramp 0.3': dict(ramp=0.3, **OLD_TD),
+             # the two changes of the final controller, each alone and together (README, Failure analysis)
+             'foot damper only': dict(a_lo=0.0), 'initial rise only': dict(d_st=0.0), 'z_td = -10 mm (default)': {}}
 TOUCHDOWN_SPEEDS = (0.0, 0.5)      # m/s; trot in place and at the speed of the intermediate trot
 WINDUP_LEVELS = [0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.5, 0.4]   # m/s, staircase for the position-clip (anti-windup) trial
 WINDUP = {'e_max = 5 cm (default)': {}, 'e_max = inf (no clip)': dict(e_max=1e9),
@@ -92,7 +96,7 @@ ACCEPT = {
     'osc_roll_ptp_0.6_deg': ('<', 8.0),
     'osc_pitch_ptp_0.6_deg': ('<', 3.0),
     'power_own_vs_mujoco_max_rel': ('<', 1e-9),       # sum tau dq against actuator_force . actuator_velocity
-    'cot_0.6': ('<', 2.0),                            # positive mechanical work / (m g distance)
+    'cot_0.6': ('<', 2.0),                            # positive work of the net joint torque (tau - b_mjcf dq) / (m g distance); the actuator-work version is cot_0.6_actuator
     'turn90_final_err_deg': ('<', 5.0),
     'arc_radius_err_rel': ('<', 0.10),                # fitted radius against v / wz
     'ablation_damping_force_ratio': ('>', 2.0),       # fx RMS error with b = 0 over b = 2, at 0.8 m/s
@@ -196,8 +200,8 @@ def trial(gait, cmd, dur, kw=None, ctrl_dt=CTRL_DT, mp4=None, still=None, hook=N
     b_mj = m.dof_damping[6:].copy()
     rows, steps = [], []
     # cumulative (J): positive work, |work|, MuJoCo work, damping loss, constraint work (contacts + friction loss), Euler
-    # dissipation 1/2 dv^T M dv, signed work with dq_{k+1}, signed work with dq_k
-    acc = np.zeros(8)
+    # dissipation 1/2 dv^T M dv, signed work with dq_{k+1}, signed work with dq_k, positive work net of the MJCF damper
+    acc = np.zeros(9)
     dq_prev = [d.qvel[6:].copy()]; v_prev = [d.qvel.copy()]
     M_k = np.zeros((m.nv, m.nv))
 
@@ -228,7 +232,7 @@ def trial(gait, cmd, dur, kw=None, ctrl_dt=CTRL_DT, mp4=None, still=None, hook=N
         dv = d.qvel - v_prev[0]; v_prev[0] = d.qvel.copy()
         acc[:] += m.opt.timestep * np.array([max(p_own, 0.0), abs(p_own), p_mj, float(b_mj @ dq ** 2),
                                              float(d.qfrc_constraint @ d.qvel), 0.5 * float(dv @ M_k @ dv) / m.opt.timestep,
-                                             p_own, p_own_k])
+                                             p_own, p_own_k, max(p_own - float(b_mj @ dq ** 2), 0.0)])
         steps.append([d.time - t0, *acc[:4], d.energy[0] + d.energy[1], p_own_k, p_mj, d.qpos[0], d.qpos[1], p_own,
                       *acc[4:]])
         if rec:
@@ -290,7 +294,9 @@ def metrics(r, t1, t2):
                dist=dist, work_pos=float(W[0]), work_abs=float(W[1]), work_mj=float(W[2]), damping_loss=float(W[3]),
                energy_change=float(s[i1, 5] - s[i0, 5]), duration=float(s[i1, 0] - s[i0, 0]),
                tau_sat_frac=float(np.mean(np.abs(r['tau'][w]) >= np.tile([23.7, 23.7, 45.43], 4) - 1e-9)))
+    out['work_net'] = float(s[i1, 15] - s[i0, 15])          # positive part of (tau - b_mjcf dq) . dq, summed over joints
     out['cot_pos'] = out['work_pos'] / (mg * dist) if dist > 0.05 else None
+    out['cot_net'] = out['work_net'] / (mg * dist) if dist > 0.05 else None
     out['cot_abs'] = out['work_abs'] / (mg * dist) if dist > 0.05 else None
     out['power_pos_W'] = out['work_pos'] / out['duration']
     out['damping_W'] = out['damping_loss'] / out['duration']
@@ -350,6 +356,17 @@ def touchdown_timing(r, t1, leg=1):
         z.append(pz[k - 1]); vz.append((pz[k - 1] - pz[k - 2]) / (t[k - 1] - t[k - 2]))
     return dict(contact_lead_ms=1e3 * float(np.mean(lead)), foot_z_at_td_mm=1e3 * float(np.mean(z)),
                 foot_vz_at_td_mps=float(np.mean(vz)), touchdowns=len(z))
+
+
+def touchdown_trace(r, leg=1, ticks=range(-10, 40, 2)):
+    """Average over the touchdowns of `leg` after 2 s of the tick-by-tick commanded and measured normal force of that foot,
+    the foot height (FK point) and the base height, at `ticks` control ticks relative to the scheduled touchdown."""
+    st, t = r['stance'][:, leg], r['t']
+    ks = [k for k in np.flatnonzero(~st[:-1] & st[1:]) + 1 if t[k] > 2.0 and k + 40 < len(t) and k > 10]
+    row = lambda a: [float(np.mean([a[k + j] for k in ks])) for j in ticks]
+    return dict(tick=list(ticks), n=len(ks), ms_per_tick=1e3 * float(t[1] - t[0]), fz_cmd_N=row(r['f_cmd'][:, leg, 2]),
+                fz_meas_N=row(r['f_meas'][:, leg, 2]), foot_z_mm=[1e3 * x for x in row(r['p_feet'][:, leg, 2])],
+                base_z_mm=[1e3 * x for x in row(r['qpos'][:, 2])])
 
 
 # ---- fundamental --------------------------------------------------------------------------------------------------------------
@@ -513,8 +530,8 @@ def lift_trial(mp4=None, still=None):
 
 # ---- intermediate -------------------------------------------------------------------------------------------------------------
 
-def walk_trial(mp4=None, still=None, dur=7.0):
-    r = run(L.gaits()['walk'], staircase([0.15], level=dur), dur, mp4=mp4, still=still, still_at=4.45)
+def walk_trial(mp4=None, still=None, dur=7.0, kw=None):
+    r = run(L.gaits()['walk'], staircase([0.15], level=dur), dur, kw=kw, mp4=mp4, still=still, still_at=4.45)
     m = metrics(r, 2.0, dur)
     w = window(r, 2.0, dur)
     down = (r['f_meas'][w, :, 2] > 1.0).sum(1)
@@ -858,45 +875,49 @@ def fig_osc_cot(rows_vx):
     axs[1].set_xlabel('achieved speed (m/s)'); axs[1].set_ylabel('peak-to-peak (deg)'); axs[1].set_title('attitude'); axs[1].legend()
     mg = rows_vx[0]['_mg']
     cot = np.array([r['cot_pos'] for r in rows_vx]); dmp = np.array([r['damping_loss'] / (mg * r['dist']) for r in rows_vx])
-    axs[2].plot(v, cot, 'o-', color=C['gt'], label='positive joint work')
-    axs[2].plot(v, dmp, 's--', color=C['muted'], label='of which joint damping')
+    net = np.array([r['cot_net'] for r in rows_vx])
+    axs[2].plot(v, net, 'o-', color=C['gt'], label='net of the MJCF damper (checked)')
+    axs[2].plot(v, cot, 's-', mfc='none', color=C['gt'], label='actuator work, damper cancelled')
+    axs[2].plot(v, dmp, '^--', color=C['muted'], label='of which joint damping')
     axs[2].set_xlabel('achieved speed (m/s)'); axs[2].set_ylabel('cost of transport (-)'); axs[2].set_title('energy per weight and distance')
     axs[2].set_ylim(bottom=0); axs[2].legend()
     fs.save(fig, FIG / 'oscillation_cot')
 
 
 def fig_forces(td, traces):
-    fig, axs = plt.subplots(1, 3, figsize=(10.6, 3.3), gridspec_kw=dict(width_ratios=[1.2, 1.2, 1]))
+    fig, axs = plt.subplots(1, 4, figsize=(13.6, 3.3), gridspec_kw=dict(width_ratios=[1.2, 1.2, 1.2, 1]))
     place = td['0.0 m/s']
-    for ax, name in ((axs[0], 'soft swing, z_td = 0'), (axs[1], 'z_td = -10 mm (default)')):
+    for ax, name in ((axs[0], 'soft swing, z_td = 0'), (axs[1], 'z_td = -10 mm (previous default)'), (axs[2], 'z_td = -10 mm (default)')):
         t, fc, fm, st = traces[name]
         ax.plot(t, fc, color=C['plan'], label='commanded (QP)'); ax.plot(t, fm, color=C['gt'], lw=0.9, label='MuJoCo contact')
         ax.set_xlabel('time (s)'); ax.set_ylabel('FR normal force (N)'); ax.set_ylim(-5, 300)
         ax.set_title(f'trot in place, {name}\nfz RMS {place[name]["fz_rms_all"]:.1f} N, peak {place[name]["fz_peak_meas"]:.0f} N',
                      fontsize=8.5)
     axs[0].legend(loc='upper right', fontsize=7.5)
-    ax = axs[2]; mv = td['0.5 m/s']
+    ax = axs[3]; mv = td['0.5 m/s']
     ax.fill_between([0, 15.0], 0.90, 1.0, color=C['fill'], zorder=0); ax.text(6.4, 0.928, 'pass', fontsize=7.5, color=C['muted'])
     ax.axhline(0.90, color=C['bad'], lw=0.8); ax.axvline(15.0, color=C['bad'], lw=0.8)
     labels = {'z_td = +9 mm': ('aim +9 mm', (-50, -3)),
-              'z_td = 0': ('aim 0', (6, -8)), 'z_td = -10 mm (default)': ('aim -10 mm (default)', (-20, -14)),
+              'z_td = 0': ('aim 0', (6, -8)), 'z_td = -10 mm (previous default)': ('aim -10 mm (previous default)', (-40, -14)),
+              'foot damper only': ('damper only', (4, -9)), 'initial rise only': ('rise only', (4, 2)),
+              'z_td = -10 mm (default)': ('default: damper + rise', (4, -3)),
               'z_td = -20 mm': ('aim -20 mm', (7, -3)), 'stiff swing (2000, 28), z_td = +9 mm': ('K 2000, aim +9 mm', (-82, -2)),
               'z_td = -10 mm, ramp 0.15': ('aim -10 mm, ramp 0.15', (-104, 4)),
               'z_td = 0, ramp 0.15': ('aim 0, ramp 0.15', (6, 2)), 'z_td = -10 mm, ramp 0.3': ('aim -10 mm, ramp 0.3', (-8, 9))}
-    aim = ['z_td = +9 mm', 'z_td = 0', 'z_td = -10 mm (default)', 'z_td = -20 mm']
+    aim = ['z_td = +9 mm', 'z_td = 0', 'z_td = -10 mm (previous default)', 'z_td = -20 mm']
     ax.plot([mv[n]['fz_rms_all'] for n in aim], [mv[n]['contact_agreement'] for n in aim], color=C['gt'], lw=0.6, zorder=1)
     for name, (lab, off) in labels.items():
-        f = mv[name]; col = C['plan'] if 'default' in name else C['gt']
+        f = mv[name]; col = C['plan'] if name.endswith('(default)') else C['gt']
         ax.plot(f['fz_rms_all'], f['contact_agreement'], 's' if 'ramp' in name else 'o', color=col,
                 mfc='none' if 'ramp' in name else col)
         ax.annotate(lab, (f['fz_rms_all'], f['contact_agreement']), xytext=off, textcoords='offset points', fontsize=7)
-    a, b = mv['z_td = -10 mm (default)'], mv['z_td = -10 mm, ramp 0.15']
+    a, b = mv['z_td = -10 mm (previous default)'], mv['z_td = -10 mm, ramp 0.15']
     ax.annotate('', (b['fz_rms_all'], b['contact_agreement']), (a['fz_rms_all'], a['contact_agreement']),
                 arrowprops=dict(arrowstyle='->', color=C['muted'], lw=0.8))
     f = mv['soft swing, z_td = 0']
     ax.text(23.7, 0.867, f'K 500, aim 0: {f["fz_rms_all"]:.1f} N, {f["contact_agreement"]:.3f}\n(off scale) $\\rightarrow$',
             fontsize=7, ha='right', va='bottom', color=C['muted'])
-    ax.set_xlim(6, 24); ax.set_ylim(0.865, 0.935)
+    ax.set_xlim(6, 24); ax.set_ylim(0.865, 0.94)
     ax.set_xlabel('fz RMS, whole stance (N)'); ax.set_ylabel('scheduled = measured contact')
     ax.set_title('0.5 m/s: pass needs > 0.90 and < 15 N', fontsize=8.5)
     fs.save(fig, FIG / 'force_tracking')
@@ -991,7 +1012,7 @@ def main():
     t_start = time.time()
     res = dict(load_average_start=os.getloadavg(), ctrl_dt=CTRL_DT, settle=SETTLE, track_tol=TRACK_TOL, lift=LIFT,
                controller_defaults=dict(wn=(6.0, 6.0, 12.0), zeta=1.0, wn_r=15.0, kp_sw=1000.0, kd_sw=20.0, h_sw=0.07,
-                                        z_td=-0.01, b=2.0, e_max=0.05, stroke=0.5))
+                                        z_td=-0.01, b=2.0, e_max=0.05, stroke=0.5, d_st=(0.0, 0.0, 90.0), a_lo=0.02))
     print('fundamental'); fund = {}
     fund.update(scheduler_checks()); bz = bezier_checks(np.random.default_rng(0)); fund.update(bz)
     m_, d_ = sim.load(); c_ = L.Locomotion(m_, L.gaits()['trot'])
@@ -1014,6 +1035,10 @@ def main():
     res['fundamental'] = fund
     print('intermediate'); inter = {}
     w_, r_walk = walk_trial(mp4('walk'), png('walk')); inter.update(w_)
+    for name, kw in (('previous_controller', OLD_TD), ('damper_only', dict(a_lo=0.0)), ('rise_only', dict(d_st=0.0))):
+        wp, _ = walk_trial(kw=kw); inter[f'walk_{name}'] = dict(
+            walk_speed_err_rel=wp['walk_speed_err_rel'], walk_three_down_frac=wp['walk_three_down_frac'],
+            stance_unloaded_frac_per_leg=wp['walk_forces']['stance_unloaded_frac_per_leg'])
     tp, r_place = trot_place_trial(); inter.update(tp)
     r_trot = trot_trial(mp4('trot'), png('trot'))
     mt = metrics(r_trot, 2.0, 8.0); ft = force_errors(r_trot, 2.0, 8.0)
@@ -1032,7 +1057,14 @@ def main():
                  rate_wall_ratio_500_over_250=t500 / t250, rate_load_average=load_rate,
                  rate_forces_500=force_errors(r500, 2.0, 5.0),
                  rate_forces_250=force_errors(r250, 2.0, 5.0))
-    r_ramp = trot_trial(dur=8.0, kw=dict(ramp=0.15))      # exploration after the pre-registered run, not a check
+    r_prev = trot_trial(dur=8.0, kw=OLD_TD)               # the controller before the touchdown work, for the before/after numbers
+    m_p, f_p = metrics(r_prev, 2.0, 8.0), force_errors(r_prev, 2.0, 8.0)
+    inter['trot_previous_controller'] = dict(vx=m_p['vx'], fz_rms_all=f_p['fz_rms_all'], fz_rms_mid=f_p['fz_rms_mid'],
+                                             contact_agreement=f_p['contact_agreement'], fz_peak_meas=f_p['fz_peak_meas'],
+                                             roll_ptp=m_p['roll_ptp'], touchdown=touchdown_timing(r_prev, 2.0))
+    inter['trot_touchdown'] = touchdown_timing(r_trot, 2.0)
+    inter['trot_touchdown_trace'] = dict(default=touchdown_trace(r_trot), previous=touchdown_trace(r_prev))
+    r_ramp = trot_trial(dur=8.0, kw=dict(ramp=0.15, **OLD_TD))      # exploration after the pre-registered run, not a check
     m_r, f_r = metrics(r_ramp, 2.0, 8.0), force_errors(r_ramp, 2.0, 8.0)
     inter['trot_ramp_0.15'] = dict(vx=m_r['vx'], fz_rms_all=f_r['fz_rms_all'], fz_rms_mid=f_r['fz_rms_mid'],
                                    contact_agreement=f_r['contact_agreement'], fz_peak_meas=f_r['fz_peak_meas'])
@@ -1050,7 +1082,7 @@ def main():
     adv['sweep_vx_first_outside_band_mps'] = next((r['cmd'][0] for r in rows_vx if band_excess(r['cmd'][0], r['vx']) > 0), None)
     l06 = next(r for r in rows_vx if abs(r['cmd'][0] - 0.6) < 1e-9)
     adv.update({'osc_height_ptp_0.6_m': l06['z_ptp'], 'osc_roll_ptp_0.6_deg': l06['roll_ptp'],
-                'osc_pitch_ptp_0.6_deg': l06['pitch_ptp'], 'cot_0.6': l06['cot_pos']})
+                'osc_pitch_ptp_0.6_deg': l06['pitch_ptp'], 'cot_0.6': l06['cot_net'], 'cot_0.6_actuator': l06['cot_pos']})
     adv['power_own_vs_mujoco_max_rel'] = inter.pop('power_own_vs_mujoco_max_rel')
     tr, r_turn = turn_trial(mp4('turn'), png('turn')); adv.update(tr)
     print('ablations'); ab = ablations(); adv['ablations'] = ab

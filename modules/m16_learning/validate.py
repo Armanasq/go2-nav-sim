@@ -58,8 +58,13 @@ CEM_SC = [(0.3, (0.6, 0, 0)), (0.3, (0, 0.25, 0.5)), (0.8, (0.6, 0, 0.6))]
 # ES on a residual of the student: fixed training scenarios (common random numbers), held-out test set
 ES_TR = [(0.4, (0.5, 0, 0)), (0.35, (0.3, 0.15, 0.3)), (0.5, (0.7, 0, 0)), (0.8, (0, 0.25, -0.5)), (0.45, (0.2, -0.2, 0)),
          (0.6, (0.6, 0, 0.6))]
+ES_TR_RUN2 = list(ES_TR)    # the six scenarios of runs 1 and 2; the probes that replay those runs keep them
+# run 3: the student falls on commands near the stability edge at low friction (module 09's stance damper moved that edge),
+# and the six scenarios above contain no fall, so the residual never saw the region where a fall costs -10 and ends the episode
+ES_TR = ES_TR + [(0.3, (0.6, 0, 0.3)), (0.3, (0.6, 0.1, 0))]
 ES_TE = [(mu, c) for mu in (0.3, 0.4) for c in ((0.5, 0, 0), (0, 0.25, 0), (0.3, 0, 0.5), (0.7, 0, 0))]
-ES_ITERS, ES_PAIRS, ES_SIGMA, ES_LR, ES_DUR = 15, 6, 0.02, 0.005, 2.5
+ES_ITERS, ES_PAIRS, ES_SIGMA, ES_LR, ES_DUR = 15, 6, 0.02, 0.02, 2.5
+ES_LR_RUN2 = 0.005    # run 2's eta; the probes that replay run 2 (es_eta_x4, es_fresh, es_m09, first attempt) keep it
 
 ACCEPT = {
     # fundamental
@@ -74,6 +79,16 @@ ACCEPT = {
     'video_mb_max': ('<', 6.0),
     # advanced (hybrid): CEM on module 09's gait parameters
     'cem_fitness_ratio': ('>', 1.2), 'cem_sweep_falls_minus_m09': ('<', 0), 'cem_nominal_exy_increase_mps': ('<', 0.02),
+}
+
+# Record of acceptance changes: key -> (old op, old threshold, new op, new threshold, reason). README, "ES: why 20% was
+# unreachable and what replaced it", derives the bound.
+ACCEPT_CHANGES = {
+    'es_train_ratio': ('>', 1.2, '>', 1.05,
+                       'ceiling 625 ticks x 1.5 per tick = 937.5 over the start return 801.9 is 1.169 < 1.2, so 1.2 was '
+                       'unreachable by any residual; 1.05 closes 30% of the 16.9% headroom (1 + 0.3 * 0.169 = 1.051). '
+                       'Restored to > 1.2 when training moved to eight scenarios: start return 673.2, ceiling 937.5 / 673.2 = 1.39, '
+                       'so 1.2 is reachable again, and the run reaches 1.206'),
 }
 
 
@@ -622,7 +637,7 @@ def scenario_draw(rng, n):
     return [(float(rng.uniform(0.35, 0.8)), tuple(rng.uniform(Lr.CMD_LO, Lr.CMD_HI))) for _ in range(n)]
 
 
-def es_run(m, d, net, resid, sigma, lr, iters, pairs, rng, fresh=False, expert_kw=None, train=ES_TR, dur=ES_DUR):
+def es_run(m, d, net, resid, sigma, lr, iters, pairs, rng, fresh=False, expert_kw=None, train=ES_TR_RUN2, dur=ES_DUR):
     """ES as in advanced(), optionally on new random scenarios every iteration (fresh=True), or with module 09 as the
     base controller (expert_kw not None). Logs the return on the fixed `train` set after every step."""
     def F(theta, scen, dur=dur):
@@ -674,13 +689,13 @@ def margin_sweep(m, d, net, resid, who, sigmas, draws, rng, scen=((0.8, (0.5, 0,
 
 def settle_order(m, d, net):
     """Pitfall check for Lr.settled_state: before its fix, the cached start state was settled at whatever foot friction the
-    first reset met. Rebuild that old start for mu = ES_TR[0][0] = 0.4 (what a fresh process running ES met first) and
+    first reset met. Rebuild that old start for mu = ES_TR_RUN2[0][0] = 0.4 (what a fresh process running ES met first) and
     measure the start-state difference and the zero-residual ES training return from each start."""
     rz = Lr.LinearResidual(net, 0.1)
 
     def F0():
         R = []
-        for mu_, c in ES_TR:
+        for mu_, c in ES_TR_RUN2:
             Lr.set_friction(m, mu_)
             R.append(Lr.rollout(m, d, net, Lr.rate_limited([(ES_DUR, c)]), ES_DUR, residual=rz)['rewards'].sum())
         Lr.set_friction(m, Lr.FOOT_MU)
@@ -710,11 +725,46 @@ def es_eta_x4(m, d, net):
     out = dict(sigma=ES_SIGMA, run2_curve=[c['train'] for c in json.loads((HERE / 'results.json').read_text())['es']['curve']])
     for k in (1, 4):
         t0, la0 = time.time(), os.getloadavg()
-        th, curve, F = es_run(m, d, net, Lr.LinearResidual(net, 0.1), ES_SIGMA, k * ES_LR, ES_ITERS, ES_PAIRS, replayed())
-        out[f'eta_x{k}'] = dict(eta=k * ES_LR, n_params=len(th), curve=curve, test0=F(np.zeros_like(th), ES_TE, EVAL_DUR),
+        th, curve, F = es_run(m, d, net, Lr.LinearResidual(net, 0.1), ES_SIGMA, k * ES_LR_RUN2, ES_ITERS, ES_PAIRS, replayed())
+        out[f'eta_x{k}'] = dict(eta=k * ES_LR_RUN2, n_params=len(th), curve=curve, test0=F(np.zeros_like(th), ES_TE, EVAL_DUR),
                                 test1=F(th, ES_TE, EVAL_DUR), train_ratio=curve[-1]['train'] / curve[0]['train'],
                                 t_s=time.time() - t0, load_average_start=la0, load_average_end=os.getloadavg())
     return out
+
+
+def es_six_scenarios(m, d, net):
+    """Run 3's first ES, kept as a probe: advanced()'s CEM draws (they advance the random stream) and ES loop, but on the six
+    training scenarios of runs 1 and 2. Then the held-out scenarios one by one for: no residual, this residual (six) and the
+    saved residual of the module (ES_TR, eight scenarios)."""
+    rng = np.random.default_rng(SEED + 2)
+
+    def F_cem(x):
+        tot = 0.0
+        for mu_, c in CEM_SC:
+            Lr.set_friction(m, mu_)
+            tot += Lr.rollout(m, d, None, Lr.rate_limited([(CEM_DUR, c)]), CEM_DUR, expert=Lr.Expert(m, **gait_kw(x)))['rewards'].sum()
+        Lr.set_friction(m, Lr.FOOT_MU)
+        return tot / len(CEM_SC)
+    Lr.cem(F_cem, CEM_X0.copy(), CEM_SD0.copy(), rng, CEM_ITERS, CEM_POP, CEM_ELITE, sd_min=0.02 * (CEM_HI - CEM_LO), lo=CEM_LO, hi=CEM_HI)
+    resid = Lr.LinearResidual(net, 0.1)
+
+    def rows(theta, scen, dur):
+        out = []
+        for mu_, c in scen:
+            Lr.set_friction(m, mu_)
+            ep = Lr.rollout(m, d, net, Lr.rate_limited([(dur, c)]), dur, residual=resid.set(theta))
+            out.append(dict(mu=mu_, cmd=c, ret=float(ep['rewards'].sum()), fell=bool(ep['fallen']), ticks=len(ep['rewards'])))
+        Lr.set_friction(m, Lr.FOOT_MU)
+        return out
+    F = lambda th, scen, dur: float(np.mean([r['ret'] for r in rows(th, scen, dur)]))   # noqa: E731
+    theta = np.zeros(resid.n_params); opt = Lr.Adam(theta, lr=ES_LR); tr0 = F(theta, ES_TR_RUN2, ES_DUR); curve = [tr0]
+    for it in range(ES_ITERS):
+        g, _, _ = Lr.es_step(theta, lambda th: F(th, ES_TR_RUN2, ES_DUR), rng, ES_PAIRS, ES_SIGMA)
+        opt.step(-g); curve.append(F(theta, ES_TR_RUN2, ES_DUR))
+    z, t8 = np.zeros_like(theta), np.load(HERE / 'es_residual.npy')
+    return dict(train_curve=curve, train_ratio=curve[-1] / curve[0],
+                held_out={k: rows(th, ES_TE, EVAL_DUR) for k, th in (('no_residual', z), ('six_scenarios', theta), ('eight_scenarios', t8))},
+                train_rows={k: rows(th, ES_TR, ES_DUR) for k, th in (('no_residual', z), ('six_scenarios', theta), ('eight_scenarios', t8))})
 
 
 def first_alarm(t, bad):
@@ -793,13 +843,13 @@ def probes():
     # 8. the module's ES settings but new scenarios every iteration (no common random numbers)
     print('probe: ES without common random numbers', flush=True)
     rng = np.random.default_rng(SEED + 11); t0 = time.time()
-    th, curve, F = es_run(m, d, net, Lr.LinearResidual(net, 0.1), ES_SIGMA, ES_LR, ES_ITERS, ES_PAIRS, rng, fresh=True)
+    th, curve, F = es_run(m, d, net, Lr.LinearResidual(net, 0.1), ES_SIGMA, ES_LR_RUN2, ES_ITERS, ES_PAIRS, rng, fresh=True)
     P['es_fresh'] = dict(n_params=len(th), curve=curve, test0=F(np.zeros_like(th), ES_TE), test1=F(th, ES_TE),
                          t_s=time.time() - t0)
     # 9. hybrid: the same bounded residual on module 09 itself (base controller model-based), CEM's scenarios
     print('probe: ES residual on module 09', flush=True)
     rng = np.random.default_rng(SEED + 12); t0 = time.time()
-    th, curve, F = es_run(m, d, net, Lr.LinearResidual(net, 0.1), ES_SIGMA, ES_LR, 6, 4, rng, expert_kw={},
+    th, curve, F = es_run(m, d, net, Lr.LinearResidual(net, 0.1), ES_SIGMA, ES_LR_RUN2, 6, 4, rng, expert_kw={},
                           train=CEM_SC, dur=CEM_DUR)
     P['es_m09'] = dict(n_params=len(th), curve=curve, t_s=time.time() - t0, cem_f0=run2['cem']['f0'],
                        note='residual reads the student normaliser only to scale its inputs')
@@ -895,6 +945,20 @@ def to_json(o):
     return o
 
 
+def advanced_only():
+    """Rerun advanced() (CEM, ES, sweep) on policy_dagger.npz and merge its keys into results.json; the intermediate and
+    media stages are not repeated (the ES residual is not used in the videos). Rebuilds checks and the figures."""
+    t0 = time.time(); res = json.loads((HERE / 'results.json').read_text()); m, d = Lr.make_env()
+    K_DEFAULT[0] = float(Lr.Expert(m).c.k_raibert)
+    advanced(res, m, d, dict(net=Lr.load_mlp(HERE / 'policy_dagger.npz')))
+    res['t_advanced_s'] = time.time() - t0
+    res['checks'] = {k: dict(value=res.get(k), op=op, threshold=thr, passed=bool(check(k, res.get(k))))
+                     for k, (op, thr) in ACCEPT.items()}
+    (HERE / 'results.json').write_text(json.dumps(to_json(res), indent=1)); fig_pipeline(); plots(res)
+    for k, v in res['checks'].items():
+        print(f"{'pass' if v['passed'] else 'MISS'}  {k}: {v['value']} ({v['op']} {v['threshold']})")
+
+
 def main():
     t_all = time.time()
     res = dict(seed=SEED, load_average_start=os.getloadavg(), ctrl_dt=Lr.CTRL_DT, eval_cmds=EVAL_CMDS, mus=MUS)
@@ -918,6 +982,8 @@ def main():
 if __name__ == '__main__':
     if '--plots' in sys.argv:              # redraw the figures from results.json without rerunning the experiment
         fig_pipeline(); plots(json.loads((HERE / 'results.json').read_text()))
+    elif '--advanced' in sys.argv:         # rerun advanced() alone on the saved student, patch results.json (about 9 min)
+        advanced_only()
     elif '--quick' in sys.argv:            # re-measure the acceptance keys from the saved policies, no training
         quick()
     elif '--probes-eta' in sys.argv:       # probes 10 and 11 alone, merged into results_probes.json
@@ -926,6 +992,10 @@ if __name__ == '__main__':
         P_['es_eta_x4'] = to_json(es_eta_x4(m_, d_, net_)); P_['settle_order'] = to_json(settle_order(m_, d_, net_))
         (HERE / 'results_probes.json').write_text(json.dumps(P_, indent=1))
         print({k: round(v['train_ratio'], 4) for k, v in P_['es_eta_x4'].items() if k.startswith('eta_x')})
+    elif '--probes-es6' in sys.argv:       # the six-scenario ES of run 3, per held-out scenario (about 6 min), merged into results_probes.json
+        m_, d_ = Lr.make_env(); K_DEFAULT[0] = float(Lr.Expert(m_).c.k_raibert); P_ = json.loads((HERE / 'results_probes.json').read_text())
+        P_['es_six_scenarios'] = to_json(es_six_scenarios(m_, d_, Lr.load_mlp(HERE / 'policy_dagger.npz')))
+        (HERE / 'results_probes.json').write_text(json.dumps(P_, indent=1)); print(P_['es_six_scenarios']['train_ratio'])
     elif '--probes' in sys.argv:           # the side experiments cited in the README prose
         probes()
     else:

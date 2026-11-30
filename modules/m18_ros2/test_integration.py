@@ -21,8 +21,7 @@ _spec = importlib.util.spec_from_file_location('m18_validate', HERE / 'validate.
 V = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(V)
 
 pytestmark = pytest.mark.skipif(not GO2_XML.exists(), reason='run modules/fetch_go2.sh first')
-KNOWN_MISSES = {'lifecycle_clock_rate_after_activate_max_hz',      # README, Failure analysis 3
-                'e2e_minus_offline_median_ms_limited',            # README, Failure analysis 2 (missed in run 2)
+KNOWN_MISSES = {'e2e_minus_offline_median_ms_limited',            # README, Failure analysis 2 (missed in run 2)
                 'pacing_absolute_rtf_err'}                        # README, Failure analysis 1 (missed at load 13.5)
 
 

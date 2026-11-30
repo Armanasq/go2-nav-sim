@@ -16,7 +16,7 @@ V = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(V)      # i
 import sensors as S  # noqa: E402
 
 # Criteria missed in the recorded run, each explained in README "Failure analysis". A fix that makes one pass must remove it here.
-KNOWN_MISSES = {'allan_white_rel_err_max', 'gyro_bias_mujoco_err_in_sd', 'contact_best_error_rate'}
+KNOWN_MISSES = set()
 
 
 def thr(k):
@@ -116,3 +116,9 @@ def test_pitfalls_density_units_and_coplanar_calibration():
     assert c['rank'] == 3 and c['fit_residual_max'] < 1e-9 and c['held_out_residual_max'] > 1.0
     lag = r['mj_step_sensor_lag']
     assert lag['sensor_minus_qpos_before_rad'] == 0 and lag['sensor_minus_qpos_after_rad'] != 0 and lag['after_mj_forward_rad'] == 0
+
+
+def test_smooth_force_reduces_white_noise_by_sqrt_w():
+    x = np.random.default_rng(0).standard_normal((20000, 2))
+    assert abs(S.smooth_force(x, 9).std() / (1 / 3) - 1) < 0.05
+    assert np.allclose(S.smooth_force(np.ones((10, 1)) * 4.0, 5), 4.0)

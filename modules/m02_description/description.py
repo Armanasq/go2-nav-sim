@@ -286,6 +286,8 @@ def inertia_report(m, c, Ic, geoms=None):
     rep = dict(mass=float(m), eig=d.tolist(), symmetric=bool(np.allclose(Ic, Ic.T, atol=1e-15)), pd=bool(d.min() > 0),
                triangle_margin=triangle_margin(Ic), pseudo_pd=bool(m > 0 and is_pd(pseudo_inertia(m, c, Ic))))
     rep['triangle'] = bool(rep['triangle_margin'] >= 0)
+    # J = 0 (m = 0, I = 0) is positive semi-definite: the empty body, the closure of the physical set. A sensor frame is that.
+    rep['massless_frame'] = bool(m == 0 and not np.any(Ic))
     if geoms and m > 0:
         lo, hi = aabb(geoms)
         corners = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
