@@ -5,27 +5,97 @@
   "metrics": {
     "pairs": 100,
     "walking_pairs": 78,
-    "pair_translation_rmse_m": 0.007029195631562754,
-    "pair_translation_max_m": 0.01996162066639975,
-    "true_step_mean_m": 0.024589628866888143,
-    "chained_drift_m": 0.047515571042197904,
-    "chained_path_m": 1.9902843067292788,
-    "chained_drift_pct": 2.387376058864792,
-    "min_info_per_point": 0.34279641596931515,
+    "pair_translation_rmse_m": 0.007599100431971954,
+    "pair_translation_max_m": 0.017336762596127087,
+    "pair_translation_rmse_latest_tf_m": 0.010441253481666024,
+    "true_step_mean_m": 0.024751041148201054,
+    "chained_drift_m": 0.004487623938044865,
+    "chained_path_m": 1.9909220501386387,
+    "chained_drift_pct": 0.22540430137545403,
+    "min_info_per_point": 0.36051600817397794,
     "degenerate_fraction": 0.0
   },
-  "acceptance": "pair_translation_rmse_m <= 0.01. Basis: walk 8 s at 0.25 m/s; every consecutive pair of clouds (0.1 s apart) registered scan-to-scan as lidar_odom.py does (constant-velocity guess, yaw from the gyro, translation only); RMS of the per-pair translation error against /odom_gt over the pairs recorded while walking",
+  "acceptance": "pair_translation_rmse_m <= 0.01; in each of 5 runs. Basis: walk 8 s at 0.25 m/s; every consecutive pair of clouds (0.1 s apart) registered scan-to-scan as lidar_odom.py does (constant-velocity guess, yaw from the gyro, translation only, each cloud moved into base_footprint with the transform at its own stamp, fix_7_08.AtStamp); RMS of the per-pair translation error against /odom_gt over the pairs recorded while walking",
   "checks": {
     "pair_translation_rmse_m": {
-      "value": 0.007029195631562754,
+      "value": 0.007599100431971954,
       "rule": "<= 0.01",
       "passed": true
     }
   },
+  "runs_passed": 5,
+  "runs_total": 5,
+  "per_run": [
+    {
+      "pairs": 100,
+      "walking_pairs": 77,
+      "pair_translation_rmse_m": 0.007482042976906338,
+      "pair_translation_max_m": 0.01465014544368323,
+      "pair_translation_rmse_latest_tf_m": 0.00987731378368281,
+      "true_step_mean_m": 0.02490512534573016,
+      "chained_drift_m": 0.01556655115676854,
+      "chained_path_m": 2.0173695705410517,
+      "chained_drift_pct": 0.7716261504129679,
+      "min_info_per_point": 0.35755197040209974,
+      "degenerate_fraction": 0.0
+    },
+    {
+      "pairs": 100,
+      "walking_pairs": 78,
+      "pair_translation_rmse_m": 0.007097613007605589,
+      "pair_translation_max_m": 0.02117084089542902,
+      "pair_translation_rmse_latest_tf_m": 0.010350246032970922,
+      "true_step_mean_m": 0.02476536763022216,
+      "chained_drift_m": 0.00774810080349677,
+      "chained_path_m": 2.0065156017984536,
+      "chained_drift_pct": 0.3861470499682183,
+      "min_info_per_point": 0.35968984388255765,
+      "degenerate_fraction": 0.0
+    },
+    {
+      "pairs": 100,
+      "walking_pairs": 77,
+      "pair_translation_rmse_m": 0.006045526020601653,
+      "pair_translation_max_m": 0.016115297657149953,
+      "pair_translation_rmse_latest_tf_m": 0.008331892564555007,
+      "true_step_mean_m": 0.024369631885317246,
+      "chained_drift_m": 0.013314319145043066,
+      "chained_path_m": 1.9609721926608654,
+      "chained_drift_pct": 0.6789652191333073,
+      "min_info_per_point": 0.3580334342755133,
+      "degenerate_fraction": 0.0
+    },
+    {
+      "pairs": 100,
+      "walking_pairs": 78,
+      "pair_translation_rmse_m": 0.007889953150718885,
+      "pair_translation_max_m": 0.021736008071883865,
+      "pair_translation_rmse_latest_tf_m": 0.01031784156609972,
+      "true_step_mean_m": 0.024785669246634192,
+      "chained_drift_m": 0.021995721145877667,
+      "chained_path_m": 2.015155837142296,
+      "chained_drift_pct": 1.0915146481708295,
+      "min_info_per_point": 0.3685203648956191,
+      "degenerate_fraction": 0.0
+    },
+    {
+      "pairs": 100,
+      "walking_pairs": 78,
+      "pair_translation_rmse_m": 0.007599100431971954,
+      "pair_translation_max_m": 0.017336762596127087,
+      "pair_translation_rmse_latest_tf_m": 0.010441253481666024,
+      "true_step_mean_m": 0.024751041148201054,
+      "chained_drift_m": 0.004487623938044865,
+      "chained_path_m": 1.9909220501386387,
+      "chained_drift_pct": 0.22540430137545403,
+      "min_info_per_point": 0.36051600817397794,
+      "degenerate_fraction": 0.0
+    }
+  ],
   "outputs": [
     "figures/7.08_walking_pairs.png"
   ],
   "command": "python3 tasks/s07_state-estimation/run.py 7.08",
   "world": "arena",
-  "wall_s": 29.5
+  "wall_s": 144.2
 }

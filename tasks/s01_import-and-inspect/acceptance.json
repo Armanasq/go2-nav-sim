@@ -30,6 +30,6 @@
     "basis": "box front face 1.5 m ahead of the spawn point; first collision shape to touch it is the hip cylinder, 0.1934 + 0.046 = 0.2394 m ahead of base_link, so the predicted gap base_link to face is 0.2394 m"},
   "1.10": {"title": "Read joint states",
     "checks": {"n_names": {"equals": 12}, "rate_sim_hz_error": {"max": 10}, "position_finite_fraction": {"min": 1.0}, "velocity_finite_fraction": {"min": 1.0}, "effort_finite_fraction": {"min": 1.0}},
-    "basis": "standard stack (sim.launch.py, empty world); controller manager update_rate 250 Hz (ros_control.yaml), rate measured in sim time from header stamps"},
-  "changes": []
+    "basis": "stack of sim.launch.py with one effort state interface per joint added to its description (launch/sim_effort.launch.py), empty world; controller manager update_rate 250 Hz (ros_control.yaml), rate measured in sim time from header stamps"},
+  "changes": [{"task": "1.10", "field": "basis", "old": "standard stack (sim.launch.py, empty world); controller manager update_rate 250 Hz (ros_control.yaml), rate measured in sim time from header stamps", "reason": "upstream <ros2_control> blocks declare no effort interface, so the stock stack cannot satisfy effort_finite_fraction; the description is changed in a launch, no threshold changed"}]
 }

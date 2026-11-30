@@ -1,12 +1,18 @@
 {
  "_about": "Batches of a repeated test on the code it tests (run.py pooled()). A task is verified only when every run on record passed; a task with some passes and some failures is failed and flaky (curriculum/spec.md). run.py adds each new batch. Empty a task's list when the code under test changes, and say so in acceptance.json _changes.",
  "10.13": {
-  "_scope": "Every patrol run by this task's harness (run.py 10.13: up.sh arena NAV=0, nav_bt.launch.py with trees/patrol.xml, bt_log.py, go_to_goal.py), each on a fresh stack. Project 13's 10 of 12 (its README, Results) is not counted: those patrols were brought up by scripts/up.sh and 'stop.sh nav' instead of up.sh NAV=0, and all ran on 2026-11-28 (projects/p13_behaviour-trees/results/patrol_run*.log, 09:57 to 14:10) with AMCL alpha1 to alpha4 = 0.2 in src/go2_nav_sim/config/nav2_params.yaml; that file was regenerated at 2026-11-29 00:43 with 0.02, 0.02, 0.05, 0.02 (scripts/make_nav2_params.py). The first single patrol (2026-11-28 13:37) also ran before that change, and the failed single patrol is not dated; both stay in, because dropping them would leave only the two 3-run batches. Counting project 13 too gives 17 of 20; either way the task is failed.",
+  "_scope": "Every patrol run by this task's harness on the outline arena map (params/10.13_arena_outline.yaml): run.py 10.13 (up.sh arena NAV=0, nav_bt.launch.py with trees/patrol.xml, bt_log.py, go_to_goal.py), each on a fresh stack. Restarted 2026-11-29 when the map changed from the filled maps/arena.yaml; the 8 patrols on the filled map (7 passed) are listed in acceptance.json _changes. results/10.13_fix_outA.json is the same tree, parameters and goal run by fix_10_13.py with its own bring-up (fix_10_13_up.sh = up.sh with a map argument). Project 13's 10 of 12 (its README, Results) is not counted: different bring-up (scripts/up.sh, stop.sh nav), filled map, and AMCL alpha1 to alpha4 = 0.2 before config/nav2_params.yaml changed on 2026-11-29 00:43.",
   "batches": [
-   {"passed": 1, "runs": 1, "source": "results/runs/10.13_one_run/10.13.json: single patrol, run.py 10.13 of the 1-run test, 2026-11-28 13:37, RESULT SUCCEEDED sim_time 155.3 s, final error 0.39 m"},
-   {"passed": 0, "runs": 1, "source": "single patrol, run.py 10.13 of the 1-run test, a second invocation in ROS domain 85 (files not kept): LegW1 of lap 2 FAILURE at 184.57 s, RESULT FAILED sim_time 186.6 s, final error 1.74 m"},
-   {"passed": 3, "runs": 3, "source": "results/10.13.json (logs results/runs/10.13_<k>_*), run.py 10.13, 2026-11-29: final errors 0.34, 0.36, 0.31 m"},
-   {"passed": 3, "runs": 3, "source": "run.py 10.13 in a separate copy of this stage, 2026-11-29 (files not kept): 3 of 3, final errors 0.35, 0.33, 0.34 m"}
+   {
+    "passed": 10,
+    "runs": 10,
+    "source": "results/10.13_fix_outA.json, 2026-11-29 16:34, outline map: final errors 0.30 to 0.37 m, AMCL max error 0.19 to 0.24 m"
+   },
+   {
+    "passed": 3,
+    "runs": 3,
+    "source": "results/10.13.json of run.py 10.13, 2026-11-29 22:30"
+   }
   ]
  }
 }

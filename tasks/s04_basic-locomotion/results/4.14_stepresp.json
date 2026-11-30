@@ -1,0 +1,140 @@
+{
+  "id": "4.14",
+  "title": "Different speeds",
+  "status": "verified",
+  "metrics": {
+    "steps": [
+      {
+        "cmd": 0.05,
+        "speed": [
+          0.052974212527823604
+        ],
+        "error_pct": [
+          5.948425055647202
+        ],
+        "mean_heading_deg": [
+          1.1081789177030885
+        ],
+        "speed_mean": 0.052974212527823604,
+        "error_mean_pct": 5.948425055647202,
+        "error_min_pct": 5.948425055647202,
+        "error_max_pct": 5.948425055647202
+      },
+      {
+        "cmd": 0.1,
+        "speed": [
+          0.10020291077390132
+        ],
+        "error_pct": [
+          0.20291077390131862
+        ],
+        "mean_heading_deg": [
+          -0.10095507961573984
+        ],
+        "speed_mean": 0.10020291077390132,
+        "error_mean_pct": 0.20291077390131862,
+        "error_min_pct": 0.20291077390131862,
+        "error_max_pct": 0.20291077390131862
+      },
+      {
+        "cmd": 0.15,
+        "speed": [
+          0.15371448109183872
+        ],
+        "error_pct": [
+          2.476320727892482
+        ],
+        "mean_heading_deg": [
+          -0.5062384805598531
+        ],
+        "speed_mean": 0.15371448109183872,
+        "error_mean_pct": 2.476320727892482,
+        "error_min_pct": 2.476320727892482,
+        "error_max_pct": 2.476320727892482
+      },
+      {
+        "cmd": 0.2,
+        "speed": [
+          0.20442650277700555
+        ],
+        "error_pct": [
+          2.213251388502771
+        ],
+        "mean_heading_deg": [
+          -0.7814063667744844
+        ],
+        "speed_mean": 0.20442650277700555,
+        "error_mean_pct": 2.213251388502771,
+        "error_min_pct": 2.213251388502771,
+        "error_max_pct": 2.213251388502771
+      },
+      {
+        "cmd": 0.25,
+        "speed": [
+          0.25259452974539676
+        ],
+        "error_pct": [
+          1.0378118981587026
+        ],
+        "mean_heading_deg": [
+          -0.7646463638099125
+        ],
+        "speed_mean": 0.25259452974539676,
+        "error_mean_pct": 1.0378118981587026,
+        "error_min_pct": 1.0378118981587026,
+        "error_max_pct": 1.0378118981587026
+      },
+      {
+        "cmd": 0.3,
+        "speed": [
+          0.2991170701189839
+        ],
+        "error_pct": [
+          -0.29430996033869006
+        ],
+        "mean_heading_deg": [
+          -1.0356112254575645
+        ],
+        "speed_mean": 0.2991170701189839,
+        "error_mean_pct": -0.29430996033869006,
+        "error_min_pct": -0.29430996033869006,
+        "error_max_pct": -0.29430996033869006
+      }
+    ],
+    "max_tracking_error_pct": 5.948425055647202,
+    "runs": 1,
+    "kp": 0.3,
+    "ki": 0.6,
+    "window_s": 0.6,
+    "feedforward": {
+      "cmd": [
+        0.05,
+        0.1,
+        0.15,
+        0.2,
+        0.25,
+        0.3
+      ],
+      "speed": [
+        0.00952919415489137,
+        0.06667464596132859,
+        0.12689643891785887,
+        0.18527838338870986,
+        0.2408944873602372,
+        0.3036398568486198
+      ],
+      "source": "mean speed of the 3 open-loop sweeps results/4.14*.npz (before the fix)"
+    },
+    "feedback": "PI on the speed over the last 0.6 s",
+    "speed": "signed displacement along the mean heading of the window over its duration"
+  },
+  "checks": {
+    "max_tracking_error_pct": {
+      "value": 5.948425055647202,
+      "rule": "max_tracking_error_pct <= 20.0",
+      "passed": true
+    }
+  },
+  "command": "python3 fix_4_14.py run 1",
+  "gait": "default"
+}

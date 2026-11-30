@@ -1,0 +1,12 @@
+# 4.03 walk in place: closed-loop on the trunk x from /odom_gt.
+# creep: measured backward creep of the default gait, m/s, for any small vx (v = vx - creep; probe fits at vx 0.001, 0.02, 0.04, 0.06
+#        gave 0.0409, 0.0412, 0.0422, 0.0394; mean 0.0409). Feedforward: command +creep so the net speed is about zero.
+# kp:    1/s, feedback gain on the trunk x error (time constant 1/kp = 2 s, longer than the 0.5 s stride).
+# vmax:  m/s, command limit.   vmin: m/s, smallest |command|: CHAMP stops stepping at exactly 0.
+creep: 0.0409
+kp: 0.5
+vmax: 0.1
+vmin: 0.001
+# kyaw:  1/s, feedback gain on the heading error (wz = -kyaw * yaw); wmax: rad/s, limit. Open loop the heading wandered by up to 3.3 deg.
+kyaw: 0.5
+wmax: 0.2

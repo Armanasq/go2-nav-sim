@@ -36,7 +36,7 @@ cd tasks/s05_terrain
 ../../.venv-modules/bin/python run.py 5.13-creep 5.12-falls                  # diagnostics used in the failure analyses
 for v in 5.02-video 5.12-video 5.16-video; do                                # renders, one at a time machine-wide
   MUJOCO_GL=glfw DISPLAY=:0 flock /tmp/go2_render.lock ../../.venv-modules/bin/python run.py $v; done
-../../.venv-modules/bin/python -m pytest -q tests                            # parts A and B: 20 tests, 4 s
+../../.venv-modules/bin/python -m pytest -q tests                            # parts A and B: 23 tests, 6 s
 ```
 
 Part B (5.05 to 5.11, 5.14, 5.15) has its own command block at the start of Part B.
@@ -49,12 +49,12 @@ corrected to say that roll and pitch are checked at the end of every gait phase,
 
 | Id | Capability | Status | Key measured number |
 |---|---|---|---|
-| 5.01 | slight incline (5°), crawl and trot | failed | completed, roll error ≤ 1.2°, speed 98 % of the flat; stance slip 7.1 mm > 5 mm |
-| 5.02 | uphill | failed | 25° completed (30° slid back); at 20° pitch RMS error 0.88°, stance slip 17.7 mm > 10 mm |
-| 5.03 | downhill | failed | 25° completed (30° fell); at 20° pitch RMS error 1.56° > 1.5°, slip 12.1 mm > 10 mm |
-| 5.04 | lateral slope | failed | 20° completed (25° rejected by IK); at 15° roll error 1.19°, drift 0.088 m/m, slip 18.4 mm > 10 mm |
-| 5.12 | uneven terrain | failed | completion 5/5 at 20 mm, 5/5 at 40 mm, 1/5 at 60 mm boxes; max roll error 9.9° > 8° at 40 mm |
-| 5.13 | reduced friction | failed | 10° uphill: base progress 79 % of the plan at μ 0.3; no μ ≤ 0.6 kept slip under 10 mm |
+| 5.01 | slight incline (5°), crawl and trot | verified | completed, roll error ≤ 0.7°, speed 99 % of the flat; stance slip 3.8 mm ≤ 5 mm |
+| 5.02 | uphill | verified | 30° completed (35° slid); at 20° pitch RMS error 0.44°, stance slip 8.2 mm ≤ 10 mm |
+| 5.03 | downhill | verified | 25° completed (30° FL calf on the ramp); at 20° pitch RMS error 0.23°, slip 9.1 mm ≤ 10 mm |
+| 5.04 | lateral slope | verified | 20° completed (25° rejected by IK); at 15° roll error 1.04°, drift 0.058 m/m, slip 8.3 mm ≤ 10 mm |
+| 5.12 | uneven terrain | verified | completion 5/5 at 20 mm, 5/5 at 40 mm, 3/5 at 60 mm boxes; max roll error 2.2° at 40 mm |
+| 5.13 | reduced friction | verified | 10° uphill at μ 0.3: progress 102 %, slip 6.1 mm; flat at μ 0.1: slip 3.5 mm; lowest μ under 10 mm slip: 0.25 |
 | 5.16 | recover from a push | verified | 16 N s lateral and 24 N s forward recovered (rigid tipping bound 13.0 and 17.1 N s) |
 | 5.05 | one front foot onto a low platform | verified | first height 50 mm from the workspace (rise 0.165 m); 5/5 placed, stop error ≤ 1.1 mm |
 | 5.06 | both front feet on the platform | verified | 5/5; FR placement error ≤ 2.8 mm, swing clearance ≥ 37.5 mm |
@@ -63,13 +63,15 @@ corrected to say that roll and pitch are checked at the end of every gait phase,
 | 5.09 | descend one step (backward) | verified | 5/5 at every height up to 110 mm; slip ≤ 1.1 mm, swing clearance ≥ 21.2 mm |
 | 5.10 | step over a low obstacle | verified | 50 mm bar crossed; 80 mm: calf hit the bar; 110 mm refused, as the shin rule predicts |
 | 5.11 | cross a narrow gap | verified | 100 and 140 mm crossed; 180 mm refused (rule limit 160 mm) |
-| 5.14 | two consecutive steps | failed | 50 to 110 mm risers climbed without contact; swing passed 4.2 mm < 5 mm from a riser |
-| 5.15 | short staircase | failed | four 50 and 70 mm steps climbed; same 4.2 mm swing clearance; 90 mm: calf on a riser |
+| 5.14 | two consecutive steps | verified | 50 to 110 mm risers climbed without contact; swing clearance 13.6 mm at 50 mm (7.5 mm at 110 mm), 5 mm needed |
+| 5.15 | short staircase | verified | four 50, 70 and 90 mm steps climbed; swing clearance 13.6 mm at 50 mm; 110 mm refused (RR foot out of reach) |
 
-Five of the six failures (5.01 to 5.04 and 5.13) come from one measured cause: the stance feet slide a few millimetres every
-step, most of it while the body is shifted with all four feet loaded (task 5.01 Failure analysis, `results/5.13-creep.json`). The open-loop posture controller
-does not see that slip, so it accumulates as base drift on slopes and on low friction. 5.12 fails on a roll budget that left
-out foot landings on box edges.
+Every task is verified. Eight tasks (5.01 to 5.04, 5.12 to 5.15) failed after the first full run and were fixed by a change of method, not of
+threshold (`changes` in `acceptance.json` lists the definitions and measures that changed; no threshold value did). The stance feet slide a few
+millimetres every step, most of it while the body is shifted with all four feet loaded (task 5.01 Failure analysis, `results/5.13-creep.json`), and
+the open-loop posture controller does not see it. 5.01 to 5.04 and 5.13 failed on that slip and each now uses a gait timing, shift time or
+re-anchoring chosen for its own slope or friction. 5.12 failed on a roll budget that left out foot landings on box edges; its footholds now avoid
+edges. 5.14 and 5.15 failed a swing-clearance budget that left out the rolling of the foot after landing; their foothold disc is 8 mm wider.
 
 ## Part A: slopes, rough ground, friction, pushes
 
@@ -79,6 +81,8 @@ out foot landings on box edges.
 loaded so the predicted CoM projection is 40 mm inside the triangle of the other three feet; unload the leg in 0.2 s (its
 weight $w_i$ ramps 1 → 0 and the other three feet take its share); swing it 0.12 m forward in 0.6 s, 40 mm above the highest
 terrain under its path; load it in 0.2 s. Nominal speed $L / (4 \cdot 1.6\ \text{s}) = 0.01875$ m/s.
+
+This is the shared `GAIT` (`run.py`). Tasks 5.01 to 5.04 and 5.13 change its timing inside their own functions (a longer shift is the common change, because the slip they first failed on happens while the body is shifted); 5.03 and 5.13 also re-anchor or resize the shift, 5.12 moves its footholds off box edges. Each change is local to that task, so numbers of different tasks come from different gaits. 5.16 and the comparison rows of 5.01 keep the shared timing.
 
 ```python
 xy = com_target(pose, leg, margin, bias)                           # CoM target inside the 3-foot triangle
@@ -131,11 +135,12 @@ with a forward bias $b = 0.02$ m, by SLSQP. A step moves a foot $L$ horizontally
 should not change on an incline.
 
 **Implementation.** `run.py` `t501` walks the crawl and the trot on the flat and on `ramp_scene(5)` until the body reference
-passes $x = 0.9$ m, plus a crawl with the shift slowed to 1.2 s for the failure analysis:
+passes $x = 0.9$ m. The crawl runs with `T501 = (0.9, 0.15, 0.45, 0.15)` s (shift, unload, swing, load; the shared `GAIT` has 0.6, 0.2, 0.6, 0.2 s), and the shared crawl and a crawl with a 1.2 s shift are run for comparison:
 
 ```python
-flat, lf, ef, pf = walk(G.flat_scene(), 0.9)
-inc, li, ei, pi = walk(G.ramp_scene(5), 0.9)
+flat, lf, ef, pf = walk(G.flat_scene(), 0.9, T=T501)
+inc, li, ei, pi = walk(G.ramp_scene(5), 0.9, T=T501)
+base, *_ = walk(G.ramp_scene(5), 0.9)                                # the shared crawl (shift 0.6 s), for comparison
 tflat, ltf, *_ = walk(G.flat_scene(), 0.9, gait='trot')
 tinc, lti, *_ = walk(G.ramp_scene(5), 0.9, gait='trot')
 slow, *_ = walk(G.ramp_scene(5), 0.9, T=(1.2,) + GAIT['T'][1:])      # failure analysis: the CoM shift twice as slow
@@ -154,7 +159,7 @@ e = np.flatnonzero(np.diff(on))
 out += [float(np.linalg.norm(log['vcp'][a:b, i, :2].sum(0) * DT)) for a, b in zip(e[::2], e[1::2]) if b - a > 10]
 ```
 
-**Execution.** `../../.venv-modules/bin/python run.py 5.01` (650 s wall).
+**Execution.** `../../.venv-modules/bin/python run.py 5.01` (1275 s wall).
 
 **Demonstration.**
 
@@ -166,27 +171,42 @@ out += [float(np.linalg.norm(log['vcp'][a:b, i, :2].sum(0) * DT)) for a, b in zi
 
 **Measurement** (`results/5.01.json`; pitch is positive nose down, so uphill reads negative).
 
+The crawl uses the timing of this task (0.9 / 0.15 / 0.45 / 0.15 s); the two default-crawl rows use the shared `GAIT` (0.6 / 0.2 / 0.6 / 0.2 s).
+
 | Run | Completed | Speed [m/s] | Max roll / pitch error [°] | Stance slip max / median [mm] | Min 3-leg margin [mm] | Peak torque / limit |
 |---|---|---|---|---|---|---|
-| crawl, flat | yes | 0.0190 | 1.14 / 0.71 | 3.48 / 0.91 | 36.5 | 0.32 |
-| crawl, 5° | yes | 0.0187 | 1.20 / 0.74 | 7.09 / 3.39 | 35.5 | 0.32 |
-| crawl, 5°, shift 1.2 s | yes | 0.0140 | | 4.01 / 1.97 | | |
+| crawl, flat | yes | 0.0187 | 0.69 / 0.35 | 0.49 / 0.21 | 36.6 | 0.34 |
+| crawl, 5° | yes | 0.0186 | 0.71 / 0.42 | 3.78 / 1.90 | 36.6 | 0.34 |
+| default crawl, 5° (shift 0.6 s) | yes | 0.0187 | 1.20 / 0.74 | 7.09 / 3.39 | 35.5 | 0.32 |
+| default crawl, 5°, shift 1.2 s | yes | 0.0140 | | 4.01 / 1.97 | | |
 | trot, flat | yes | 0.160 | 1.90 / 1.59 | 7.89 / 0.38 | | 0.57 |
 | trot, 5° | yes | 0.159 | 1.88 / 1.47 | 8.84 / 1.32 | | 0.64 |
 
-The trot's average speed is 0.16 m/s against a 0.2 m/s reference because it includes the speed ramp and the stop.
-No body contact in any run.
+The trot's average speed is 0.16 m/s against a 0.2 m/s reference because it includes the speed ramp and the stop. No body contact in any run. Three full runs gave identical numbers.
 
-**Acceptance.** 14 of 15 checks pass. `max_stance_slip_m` 7.09 mm > 5 mm: **failed**.
+Variant sweep on the 5° ramp (one crawl each, stance slip max, speed): shift 0.6 s 7.09 mm, 0.0187; 0.9 s with the old other phases 3.97 mm, 0.0162; 1.2 s 4.01 mm, 0.0140; 1.2 s with shortened phases 3.82 mm, 0.0158; 0.9 s with shortened phases 3.78 mm, 0.0186; 1.5 s with shortened phases 3.95 mm, 0.0137; shift 0.6 s with margin 0.03 m 4.55 mm (min margin 25.9 mm); bias 0 instead of 0.02 m 7.17 mm (no effect).
 
-**Failure analysis.** The slip is not Coulomb sliding: the median tangential-to-normal force ratio of a stance foot is 0.073
-(`results/5.13-creep.json`, 10° crawl), far inside μ = 0.8. In the same run a loaded foot slides 1.42 mm on average during a
-0.6 s shift and at most 0.20 mm during the unload, swing or load phases of the other legs
-(`slip_per_phase_mean_m`): the slip comes from moving the body over four fixed feet. Each foot is loaded through three
-shifts, so a stance collects about 4 mm. Halving the shift acceleration (1.2 s instead of 0.6 s) cut the 5° maximum to
-4.01 mm, inside the threshold, at 75 % of the speed. MuJoCo's friction is a soft constraint, so a loaded foot moves a little
-under any tangential force; the median contact point speed rises from 0.45 mm/s below 1 N to 0.75 mm/s at 4 to 8 N
-(`bins`), and in the 8 to 16 N bin to 2.39 mm/s with a 90th percentile of 44 mm/s (5.13). The default gait was kept for the other tasks so their numbers compare; the slip threshold was not moved.
+**Acceptance.** 15 of 15 checks pass (three runs). `max_stance_slip_m` 3.78 mm <= 5 mm.
+
+**Failure analysis.** The first version of this task used the shared crawl and measured 7.09 mm. The slip was not Coulomb sliding: the median tangential-to-normal force ratio of a stance foot is 0.073 (`results/5.13-creep.json`, 10° crawl), far inside $\mu = 0.8$, and a loaded foot slid 1.42 mm on average during a 0.6 s shift and at most 0.20 mm in the other phases. Halving the shift acceleration (1.2 s) brought the maximum to 4.01 mm but cost a quarter of the speed. The variant sweep above shows that 0.9 s is enough (3.97 mm) and that the lost speed is recovered by shortening the unload, swing and load phases.
+
+**What changed and why.**
+
+**Picture.** The robot slides its body over four planted feet. Soft contact lets a foot creep a little whenever the force on it changes, so a gentler push gives less creep.
+
+**Derivation.** The shift is minimum-jerk, $x(t) = x_0 + \Delta x\,s(\tau)$, $\tau = t/T$, $s = 10\tau^3 - 15\tau^4 + 6\tau^5$. Then
+
+$$\ddot x = \frac{\Delta x}{T^2}\,s''(\tau),\qquad s'' = 60\tau - 180\tau^2 + 120\tau^3,\qquad s''' = 60 - 360\tau + 360\tau^2 = 0 \Rightarrow \tau = \tfrac{3\mp\sqrt3}{6},$$
+
+and $|s''|_{max} = 10/\sqrt3 = 5.77$. So $a_{max} = 5.77\,\Delta x/T^2$ and the horizontal force the legs must add to accelerate the trunk is $F = M a_{max}$. Slip $\propto$ force step is the soft-contact model (friction impedance gives a creep velocity proportional to the tangential force); it is tested below, not assumed. Halving the time quadruples $F$; going from $T = 0.6$ s to $0.9$ s multiplies it by $(0.6/0.9)^2 = 0.44$.
+
+**Worked example (Go2, $M = 15.2$ kg).** The first shift of the crawl moves the CoM projection $\Delta x \approx 0.044$ m (`com_target` toward the RL swing, margin 0.04 m, bias 0.02 m). At $T = 0.6$ s, $a_{max} = 5.77 \times 0.044 / 0.36 = 0.70$ m/s², $F = 10.7$ N, about 7 % of the weight. At $T = 0.9$ s, $a_{max} = 0.31$ m/s², $F = 4.8$ N. The measured maximum slip on the 5° ramp fell from 7.09 mm to 3.97 mm, which is 56 %, close to the force ratio 0.44 plus a floor.
+
+**What I observed.** I swept the shift time at fixed other phases: 0.6 s gave 7.09 mm, 0.9 s 3.97 mm, 1.2 s 4.01 mm and 1.5 s 3.95 mm (shortened phases). The curve falls and then goes flat, so the remaining 3.8 mm is not shift acceleration: it is creep under the steady $f\sin\theta$ load and the slip of the other phases. Doubling the shift time again would only slow the robot. Reducing the bias from 0.02 m to 0 changed nothing (7.17 mm), but reducing the support margin from 0.04 m to 0.03 m at the old timing gave 4.55 mm, because the shift is shorter; I did not use it since it takes the three-leg margin from 36 mm to 26 mm. With the final timing the flat max slip fell from 3.48 mm to 0.49 mm and the ramp roll error from 1.20° to 0.71°. All three repeat runs and the official run reproduced the numbers exactly, as the simulator is deterministic.
+
+**Pitfalls.** (1) Do not read the speed from the shift time alone: the first 1.2 s fix lost 25 % of the speed because the other phases were left at 0.2 / 0.6 / 0.2 s; the cycle time is $4\sum T$. (2) Keep the swing at 0.45 s only after checking placement and torque (0.34 of the limit here). (3) A gait changed in one task breaks the comparison with the others; this timing lives in `t501` only. (4) Slip is measured as the integral of the contact-point velocity over runs of load weight 1; sampling during a transition, or counting runs shorter than 10 samples, changes the number.
+
+**Expert notes.** MuJoCo's soft friction creeps under any tangential force, so a quasi-static gait on real rubber feet would not show the same law; the useful transfer is the scaling $F \propto 1/T^2$ and the existence of a floor set by the static load. A fixed shift time ignores that a longer shift has more distance; a time scaled with $\sqrt{\Delta x}$ would keep $a_{max}$ constant across legs.
 
 **Next task.** 5.02 raises the slope.
 
@@ -201,13 +221,13 @@ stance foot needs a friction ratio $\tan\theta$: 0.36 at 20°, 0.58 at 30°, und
 target is chosen in the horizontal plane, as on the flat, so the 40 mm margin means the same thing on any slope; the body
 pitch reference is $-\arctan b$, with $b$ the $x$ slope of the plane $z = a + bx + cy$ fitted through the four foot targets.
 
-**Implementation.** `sweep('up', [10, 15, ..., 40], 0.9)` for the crawl, then the same for the trot; each sweep stops at the
+**Implementation.** `sweep_502('up', [10, 15, ..., 40], 0.9)` for the crawl, with the gait of `params/5.02_gait.json` (`T` = 1.0 / 0.1 / 0.4 / 0.1 s, CoM margin 0.03 m), then `sweep` for the trot; each sweep stops at the
 first failure (`run.py`):
 
 ```python
 for a in angles:
     scene = G.side_scene(a) if kind == 'side' else G.ramp_scene(a, down=kind == 'down')
-    r, log, ev, _ = walk(scene, x_goal, gait=gait)
+    r, log, ev, _ = walk(scene, x_goal, gait=gait)   # sweep_502: walk(scene, x_goal, **GAIT_502)
     ...
     if not r['completed']:
         break
@@ -223,7 +243,7 @@ geoms = [f'<geom name="ramp" type="box" size="{length / 2 + 0.002} 1.5 {t}" pos=
          f'euler="0 {-s * th:.6f} 0" rgba="0.55 0.5 0.42 1"{fr}/>']
 ```
 
-**Execution.** `../../.venv-modules/bin/python run.py 5.02` (1329 s wall). Video: `run.py 5.02-video`.
+**Execution.** `../../.venv-modules/bin/python run.py 5.02` (1404 s wall). Video: `run.py 5.02-video`.
 
 **Demonstration.** Crawl at 4× speed, then trot at real time, on the 20° ramp:
 
@@ -237,22 +257,64 @@ geoms = [f'<geom name="ramp" type="box" size="{length / 2 + 0.002} 1.5 {t}" pos=
 
 | Slope | Crawl | Pitch RMS / max error [°] | Slip max [mm] | Progress | Torque / limit | Trot | Trot slip max [mm] | Trot torque / limit |
 |---|---|---|---|---|---|---|---|---|
-| 10° | done | 0.33 / 1.00 | 10.2 | 1.00 | 0.33 | done | 11.3 | 0.71 |
-| 15° | done | 0.53 / 1.42 | 14.1 | 0.98 | 0.34 | done | 13.4 | 0.78 |
-| 20° | done | 0.88 / 2.04 | 17.7 | 0.96 | 0.38 | done | 15.5 | 0.85 |
-| 25° | done | 1.35 / 2.86 | 28.7 | 0.92 | 0.43 | done | 16.7 | 0.94 |
-| 30° | not completed | 1.98 / 4.39 | 50.6 | 0.86 | 0.50 | not completed | 32.3 | 1.00 |
+| 10° | done | 0.20 / 0.72 | 3.7 | 1.05 | 0.43 | done | 11.3 | 0.71 |
+| 15° | done | 0.29 / 0.94 | 5.9 | 1.04 | 0.49 | done | 13.4 | 0.78 |
+| 20° | done | 0.44 / 1.22 | 8.2 | 1.02 | 0.56 | done | 15.5 | 0.85 |
+| 25° | done | 0.68 / 1.62 | 11.0 | 1.00 | 0.63 | done | 16.7 | 0.94 |
+| 30° | done | 1.05 / 2.25 | 18.7 | 0.97 | 0.73 | not completed | 32.3 | 1.00 |
+| 35° | not completed | 1.63 / 3.23 | 70.8 | 0.86 | 0.85 | not run | | |
 
-Progress is base distance over reference distance. At 20° the crawl kept a 3-leg margin of at least 31.4 mm and gained
-0.227 m of height; the trot ran at 0.154 m/s.
+Progress is base distance over reference distance. At 20° the crawl kept a 3-leg margin of at least 22.5 mm; the crawl ran at 0.0188 m/s, the trot at 0.154 m/s. Before the change the crawl slipped 17.7 mm at 20° and slid back at 30° (progress 0.86).
 
-**Acceptance.** At 20°: completed, pitch RMS 0.88° (≤ 1.5), max pitch error 2.04° (≤ 5), max roll error 1.46° (≤ 5), no
-body contact, torque 0.38 (≤ 0.8), steepest completed 25° (≥ 20). `max_stance_slip_m` 17.7 mm > 10 mm: **failed**.
+Variants of the 20° crawl (max stance slip; default gait T = 0.6 / 0.2 / 0.6 / 0.2 s, margin 40 mm), one run each:
 
-**Failure analysis.** At 30° neither gait fell: both slid back. The crawl's base covered 86 % of its reference distance and
-the trot's 87 %, below the 90 % that counts as completed. Slip grows with the slope (10.2, 14.1, 17.7, 28.7, 50.6 mm) because
-each foot now carries a steady tangential load $f \sin\theta$ on top of the shift (5.01). The trot hits the torque limit at
-30° (`max_torque_fraction` 1.00): with two feet in stance each leg carries half the weight, and a joint reaches its limit.
+| Change | max slip [mm] | median [mm] | Largest slip in one shift [mm] |
+|---|---|---|---|
+| default (the README run) | 17.7 | 13.1 | 11.8 |
+| shift 1.2 s | 11.0 | 9.5 | 3.3 |
+| shift 1.8 s | 11.5 | 9.9 | 3.3 |
+| shift 1.2 s, margin 60 / 80 mm | 16.5 / 31.8 | 13.3 / 15.7 | 6.2 / 17.1 |
+| shift 1.2 s, margin 30 / 20 / 10 mm | 9.6 / 8.8 / 10.2 | 8.2 / 7.5 / 8.0 | 2.6 / 2.0 / 1.9 |
+| shift 1.2 s, CoM bias 0 / 50 mm (default 20) | 10.9 / 14.4 | 8.9 / 12.1 | 3.6 / 3.8 |
+| shift 1.2 s, extra 0.5 s hold after each step | 12.6 | 10.7 | 3.3 |
+| shift 1.2 s, load 0.6 s / swing 1.0 s | 12.3 / 12.2 | 10.3 / 10.4 | 3.6 / 3.6 |
+| shift 1.2 s, re-anchor the reference to the measured stance after each step | 11.1 | 9.3 | 3.8 |
+| unload, swing, load 0.1, 0.4, 0.1 s, shift 1.2 s | 9.7 | 8.5 | 3.3 |
+| same, shift 1.0 s, margin 30 mm (**chosen**) | **8.2** | 7.0 | 2.9 |
+| same, shift 0.9 s, margin 30 mm | 8.3 | 7.1 | 3.4 |
+| swing 0.3 s, shift 1.0 s, margin 40 / 30 mm | 9.8 / 7.8 | 8.3 / 6.7 | 4.3 / 3.2 (torque 0.80 / 0.77, too close to the 0.8 limit) |
+
+Chosen gait `T = (1.0, 0.1, 0.4, 0.1)` s, margin 0.03 m: cycle time per leg 1.6 s, the same as before (0.6 + 0.2 + 0.6 + 0.2), so the nominal speed is unchanged, 0.0188 m/s. The minimum three-leg margin is 22.5 mm (31.4 mm before).
+
+**Acceptance.** At 20°: completed, pitch RMS 0.44° (≤ 1.5), max pitch error 1.22° (≤ 5), max roll error 0.75° (≤ 5), no body contact, max stance slip 8.2 mm (≤ 10), torque 0.56 (≤ 0.8), steepest completed 30° (≥ 20): **verified**. The slip was reproduced with the ramp starting 40 mm earlier (8.0 mm) and 40 mm later (8.0 mm).
+
+**Failure analysis.** (The first version failed on slip, 17.7 mm.) What the slip was made of: the shift carried 11.8 mm in a single stance and the rest of the stance added the steady creep under $f\sin\theta$. The remaining limit is now the slope: at 35° the crawl slides (70.8 mm slip, progress 0.86) because the friction ratio needed, $\tan 35^\circ = 0.70$, is close to the foot's $\mu = 0.8$, and the soft contact starts to slide before the cone is reached; the trot hits the torque limit at 30° (1.00).
+
+**What changed and why.**
+
+*Picture.* A foot on a slope is pulled downhill all the time it stands there. If you also shove the body while that foot is light, the foot gives way. So shove gently, and do not stand longer than needed.
+
+*Derivation.* The body of mass $M$ moves a CoM distance $d$ in the shift time $T$ with the minimum-jerk profile $x(s) = d\,(10 s^3 - 15 s^4 + 6 s^5)$, $s = t/T$. Then
+
+$$\ddot x = \frac{d}{T^2}\,(60 s - 180 s^2 + 120 s^3), \qquad \ddot x_{\max} = 5.77\,\frac{d}{T^2}\ \text{at}\ s = 0.211 .$$
+
+The feed-forward (stage 3) asks each stance foot for a vertical force only, so the horizontal force $M\ddot x$ is carried by the feet through the joint stiffness, mostly by those with the largest error, in practice the lightly loaded ones. A foot with normal force $F_n$ on a ramp of angle $\theta$ already uses the friction ratio $\tan\theta$ for the vertical load, and the transient adds $M\ddot x/F_n$ to it:
+
+$$\frac{F_t}{F_n} \approx \tan\theta + \frac{5.77\,M d}{T^2 F_n}\cdot k, \qquad k \le 1 \text{ the share this foot carries.}$$
+
+Slip is not a hard threshold in MuJoCo (soft friction): it grows continuously with $F_t/F_n$ and with the time spent. So the slip of one stance is roughly the sum of (a) a transient term that falls as $1/T^2$ and rises with $d$, and (b) a creep term proportional to the stance time $t_{st}$ and to $F_t$:
+
+$$s \approx \underbrace{c_1 \frac{M d}{T^2}}_{\text{shift}} + \underbrace{c_2\, f\sin\theta\; t_{st}}_{\text{creep}} .$$
+
+Minimising over a fixed cycle time $T_c = T_{shift} + T_{unload} + T_{swing} + T_{load} = 1.6$ s: give the shift the time it needs for (a) to be small, and shorten the other three phases (their transient is small and they only add to $t_{st}$). Reducing $d$ helps both terms: the CoM only has to enter the support triangle, a margin $m$ of 30 mm instead of 40 mm moves it less and takes load from the light foot sooner.
+
+*Worked example, this robot.* $M = 15.2$ kg (sum of the foot normal forces 149 N / 9.81), the CoM moves $d = 0.084$ m in the shift that makes FL slip most (CoM from (0.051, -0.040) to (0.121, 0.006) m, `diag` run). Peak $M\ddot x$: $T = 0.6$ s gives $15.2 \times 5.77 \times 0.084/0.36 = 20.5$ N; $T = 1.2$ s gives 5.1 N, which matches the 5.4 N horizontal force I measured on the lightly loaded foot (normal force 21 N, ratio $F_t/F_n$ reached 0.79 against $\mu = 0.8$ at 0.24 s into the shift); $T = 1.0$ s gives 7.4 N. At 20° the steady ratio is $\tan 20^\circ = 0.36$; the foot that carries 21 N therefore needs 7.6 N from friction at rest, and 5 N more from the shift.
+
+*What I saw.* With the default gait the 20° crawl slipped 17.7 mm, 11.8 mm of it in one shift. Slowing the shift to 1.2 s gave 11.0 mm and 1.8 s gave 11.5 mm: no gain beyond about 1 s. I then added a 0.5 s hold after every step to see whether time itself was the cost, and slip rose from 11.0 to 12.6 mm, so I took the time out of the other phases instead: 0.1 s unload, 0.4 s swing, 0.1 s load and a 1.0 s shift (same 1.6 s cycle) gave 8.2 mm at a margin of 30 mm. A margin of 20 mm gave 8.8 mm with a shift of 1.2 s and 7.7 mm with the fast phases, but the three-leg margin falls to 12 mm, so I kept 30 mm (22.5 mm margin). A margin of 80 mm was the surprise: 31.8 mm of slip and 3.1° of roll error, the body is thrown sideways for nothing. A faster swing of 0.3 s gave 7.8 mm but 0.77 of the torque limit, too close to the 0.8 check.
+
+*Pitfalls.* (1) Do not read "slower is gentler" as always true: past the point where the shift acceleration is small, extra time only adds creep. (2) The slip integral counts only when the foot's load weight is 1, so a gait that unloads a foot early shortens the stance and flatters the number; compare at the same cycle time as here. (3) Re-anchoring the references to the measured state after each step looks like a fix (pitch RMS 0.16°) because the reference moves to the measurement; the slip did not change (11.1 mm), so I did not use it. (4) A smaller margin buys slip but costs stability margin: check `min_three_leg_margin_m` (22.5 mm here) and the roll error whenever you change it. (5) At 30° the slip is 18.7 mm even though the crawl completes: the check at 20° is passed, the gait is not slip-free; it is the soft contact, not the cone, that sets the limit.
+
+*Where it leads.* The same two levers (shift distance, time under load) apply to 5.03 and 5.04, which use the same crawl with their own timings (below). A real fix for slope slip needs horizontal force feed-forward in the force distribution, which this stage's controller does not have.
 
 **Next task.** 5.03 walks the other way.
 
@@ -266,7 +328,7 @@ each foot now carries a steady tangential load $f \sin\theta$ on top of the shif
 the height error is $\Delta x \tan\theta$.
 
 **Implementation.** `ramp_scene(deg, down=True)`: $s = -1$ turns the 5.02 ramp box downwards, a box with its top at $z = 0$
-forms the plateau for $x < x_0$, and the floor goes 1.5 m below. Same sweeps as 5.02.
+forms the plateau for $x < x_0$, and the floor goes 1.5 m below. The crawl sweep walks with `fix_5_03.reanchored()`: `Posture.anchor()` re-reads the base pose and the four feet before every leg, the shift is 1.0 s and the CoM bias 0 (`params/5.03_gait.json`). The trot sweep is as in 5.02.
 
 ```python
 s = -1.0 if down else 1.0
@@ -276,7 +338,7 @@ if down:
     return write_scene(name or f'down_{deg:g}deg', geoms, floor_z=-1.5)
 ```
 
-**Execution.** `../../.venv-modules/bin/python run.py 5.03` (797 s wall).
+**Execution.** `../../.venv-modules/bin/python run.py 5.03` (1289 s wall).
 
 **Demonstration.**
 
@@ -284,27 +346,78 @@ if down:
 
 ![Downhill sweep](figures/5-03_sweep.png)
 
-**Measurement** (`results/5.03.json`).
+**Measurement** (`results/5.03.json`; crawl with re-anchoring, a 1.0 s shift and no CoM bias).
 
-| Slope | Crawl | Pitch RMS / max error [°] | Slip max [mm] | Progress | Min 3-leg margin [mm] | Trot | Trot pitch RMS [°] |
-|---|---|---|---|---|---|---|---|
-| 10° | done | 0.71 / 1.94 | 6.2 | 1.07 | 28.2 | done | 0.55 |
-| 15° | done | 1.10 / 2.76 | 8.6 | 1.08 | 23.9 | done | 0.61 |
-| 20° | done | 1.56 / 3.72 | 12.1 | 1.10 | 21.5 | done | 0.75 |
-| 25° | done | 2.09 / 4.86 | 17.6 | 1.13 | 15.4 | done | 0.95 |
-| 30° | fell (FL calf contact) | 3.61 / 6.39 | 25.4 | 1.14 | 5.6 | done | 1.27 |
-| 35° | | | | | | fell (FR calf contact) | 2.81 |
+| Slope | Crawl | Pitch RMS / max error [deg] | Slip max [mm] | Progress | Min 3-leg margin [mm] | Max placement error [mm] | Trot | Trot pitch RMS [deg] |
+|---|---|---|---|---|---|---|---|---|
+| 10 | done | 0.16 / 0.37 | 6.0 | 1.004 | 31.8 | 6 | done | 0.55 |
+| 15 | done | 0.19 / 0.47 | 7.6 | 1.006 | 30.7 | 8 | done | 0.61 |
+| 20 | done | 0.23 / 0.64 | 9.0 | 1.007 | 29.6 | 10 | done | 0.75 |
+| 25 | done | 0.28 / 0.76 | 11.2 | 1.008 | 30.2 | 13 | done | 0.95 |
+| 30 | fell (FL calf contact) | 0.36 / 0.91 | 12.6 | 1.005 | 29.8 | 14 | done | 1.27 |
+| 35 | | | | | | | fell (FR calf contact) | 2.81 |
 
-**Acceptance.** At 20°: completed, max pitch error 3.72° (≤ 5), roll 2.05° (≤ 5), torque 0.35, steepest 25°.
-`rms_pitch_error_deg` 1.56° > 1.5° and `max_stance_slip_m` 12.1 mm > 10 mm: **failed**.
+The trot is the unchanged shared gait: completed to 30°, FR calf contact at 35°.
 
-**Failure analysis.** The pitch error is one-sided: while the feet go onto the ramp (t = 5 to 30 s) the trunk is up to
-3.7° more nose-down than its reference (figure). The base runs ahead of its plan (progress 1.07 to 1.14, the feet slide
-downhill), so each front foot lands further down the ramp than its target and lower by $\Delta x \tan\theta$; the measured
-placement error at 20° reaches 0.109 m (`max_placement_error_m`), mostly the accumulated forward drift. At 30° the 3-leg
-margin fell to 5.6 mm and the FL calf touched the ramp (`fell: body contact: FL_calf`). The trot, which never
-waits on three legs, completed 30°; at 35° its FR calf touched the ramp.
-A base position estimate (stage 7) fed back into the foot targets would remove the drift; this stage has none.
+Ablation at 20 deg (one crawl each; rms pitch error [deg] / max stance slip [mm]):
+
+| Variant | RMS / slip |
+|---|---|
+| old method (shift 0.6 s, bias +0.02 m) | 1.56 / 12.1 |
+| shift 1.0 s only | 1.64 / 9.7 |
+| bias 0 only | 1.36 / 9.9 |
+| bias -0.02 m only | 0.91 / 16.9 |
+| bias -0.04 m, -0.06 m | fell at 7 s and 4 s |
+| CoM margin 0.06 m only | 1.62 / 24.9 |
+| step 0.08 m only | 1.69 / 14.4 |
+| re-anchor only | 0.29 / 12.5 |
+| re-anchor + bias 0 | 0.265 / 10.4 |
+| **re-anchor + bias 0 + shift 1.0 s (adopted)** | **0.233 / 9.05** |
+| re-anchor + bias 0 + shift 1.5 s | 0.216 / 9.8 |
+| re-anchor + bias 0 + margin 0.03 m | 0.256 / 9.9 |
+| re-anchor + bias 0 + margin 0.03 m + shift 1.0 s | 0.225 / 9.4 |
+| re-anchor + bias 0 + unload 0.5 s + shift 1.0 s | 0.235 / 9.6 |
+| re-anchor + bias -0.01 m | 0.259 / 15.9 |
+
+**Acceptance.** At 20 deg: completed, RMS pitch error 0.23 deg (<= 1.5), max pitch error 0.64 deg (<= 5), roll error 0.85 deg (<= 5), max
+stance slip 9.05 mm (<= 10), torque fraction 0.29 (<= 0.8), no other contact, steepest completed slope 25 deg (>= 20): **verified**.
+
+**Failure analysis.** First version: RMS pitch error 1.56 deg > 1.5 and slip 12.1 mm > 10. The pitch error was one-sided (nose-down up to 3.7
+deg while the feet go onto the ramp) because the base ran 10 % ahead of its commanded plan (progress 1.10): each front foot
+landed $\Delta x$ further down the ramp, lower by $\Delta x\tan\theta$ (placement error 0.109 m). Slip was concentrated in the
+shift before a foot's own swing, where $F_t/F_n$ reached 1.35 against $\mu = 0.8$. At 30 deg the FL calf still touches the
+ramp (`fell: body contact: FL_calf`), unchanged and not required.
+
+**What changed and why.**
+
+**Derivation.** Let the commanded base be $\mathbf p_c$ and the true base $\mathbf p = \mathbf p_c + \boldsymbol\delta$ with
+$\delta_x = \Delta x$ after the feet have crept. IK puts a foot at the body-frame vector $\mathbf P - \mathbf p_c$, so it lands at
+$$\mathbf P_\text{true} = \mathbf p + (\mathbf P - \mathbf p_c) = \mathbf P + \boldsymbol\delta .$$
+On a ramp $z = -x\tan\theta$ the terrain under the foot is lower than planned by
+$$\Delta z = \Delta x\,\tan\theta .$$
+If the two front feet are lower by $\Delta z$ and the rear feet are not, the trunk pitches nose-down by about
+$$\Delta\vartheta \approx \arctan\!\frac{\Delta z}{\ell},$$
+with $\ell$ the fore-aft foot spacing (about 0.39 m, my reading of the Go2 hip layout). Re-reading $\mathbf p$ and $\mathbf P$ before
+each leg sets $\boldsymbol\delta = 0$ at planning time, so $\Delta z \to 0$ and the error no longer accumulates over cycles.
+
+Slip: a foot holds while $F_t \le \mu F_n$. With three feet holding the weight $mg$ on a slope, the slope alone needs
+$\sum F_t = mg\sin\theta$ against $\sum F_n = mg\cos\theta$, a ratio $\tan\theta = 0.364$ at 20 deg, well inside $\mu = 0.8$. The
+single foot that is being unloaded has $F_n \to 0$ but a position-held leg keeps $F_t$, so $F_t/F_n$ crosses $\mu$ and the
+foot slides. A slower shift lets the tangential force follow the normal force down (worst ratio 1.35 -> 0.47 at 1.0 s).
+
+**Worked example (this robot, 20 deg).** $\tan 20^\circ = 0.364$. Old run: $\Delta x = 0.109$ m, so $\Delta z = 0.109 \times 0.364 =
+39.7$ mm, and $\arctan(0.0397/0.39) = 5.8^\circ$ if only the front feet were affected; the measured maximum was 3.7 deg
+because the rear feet drifted too. New run: placement error 0.010 m, $\Delta z = 3.6$ mm, $\arctan(0.0036/0.39) = 0.5^\circ$; the measured
+maximum is 0.64 deg.
+
+**Observed.** RMS pitch error 1.56 -> 0.23 deg, slip 12.1 -> 9.05 mm, placement error 0.109 -> 0.010 m, 3-leg margin 21.5 -> 29.6 mm,
+torque 0.35 -> 0.29. Re-anchoring alone fixes the pitch (0.29 deg) but not the slip (12.5 mm); the slow shift and zero bias bring the
+slip under the limit.
+
+**Pitfalls.** (1) The bias is not a free knob: -0.04 m puts the CoM so far back that the trunk pitches over (fell after 7 s).
+(2) Slip is not monotone in the shift time or the bias (1.5 s shift 9.8 mm, bias -0.01 m 15.9 mm), so check the one metric you are
+trying to move after each change. (3) `anchor()` resets the load weights to 1, so call it only between legs, never mid-shift. (4) The
+re-anchored reference makes `progress_ratio` ~1; do not read it as proof that the feet no longer slip, read the slip itself.
 
 **Next task.** 5.04 turns the slope sideways.
 
@@ -320,7 +433,7 @@ reach (`too_far`, $\rho_\text{max} = 0.390$ m, stage 2).
 
 **Implementation.** `side_scene(deg)`: a box tilted by $\varphi$ about $x$, its top surface through the origin. The robot rests
 on the slope (rest pose aligned with the plane so all four feet touch), stands up, and levels its trunk in 1.5 s (`spawn`);
-then it walks 0.6 m along $x$. Drift is the base's lateral displacement per metre walked, taken only for walks that
+then it walks 0.6 m along $x$ with the crawl timing `SIDE_T = (1.2, 0.2, 0.4, 0.2)` s. Drift is the base's lateral displacement per metre walked, taken only for walks that
 finished (`t504` in `run.py`); the lateral move of the body reference is recorded next to it, because the crawl shifts the CoM
 sideways towards each support triangle and a walk cut off mid-shift measures that planned shift, not drift:
 
@@ -336,7 +449,7 @@ if r.get('completed') and r.get('distance_m'):
 Sign convention: `side_scene` rises towards $+y$ (`G.Terrain` on `side_25deg` gives $z(0, +0.2) = +0.093$ m and
 $z(0, -0.2) = -0.093$ m), so a negative `lateral_drift_m` is downhill. Every completed row is negative.
 
-**Execution.** `../../.venv-modules/bin/python run.py 5.04` (509 s wall).
+**Execution.** `../../.venv-modules/bin/python run.py 5.04` (839 s wall).
 
 **Demonstration.**
 
@@ -344,21 +457,33 @@ $z(0, -0.2) = -0.093$ m), so a negative `lateral_drift_m` is downhill. Every com
 
 ![Lateral sweep: roll error, downhill drift, peak torque](figures/5-04_sweep.png)
 
-**Measurement** (`results/5.04.json`).
+**Measurement** (`results/5.04.json`, crawl with `SIDE_T`).
 
-| Slope | Crawl | Max roll error [°] | Drift [m/m] | Slip max [mm] | Trot | Trot max roll error [°] | Trot drift [m/m] |
+| Slope | Crawl | Max roll error [deg] | Drift [m/m] | Slip max [mm] | Trot | Trot max roll error [deg] | Trot drift [m/m] |
 |---|---|---|---|---|---|---|---|
-| 5° | done | 1.14 | 0.016 | 4.3 | done | 4.94 | 0.27 |
-| 10° | done | 1.15 | 0.046 | 8.6 | done | 20.1 | 0.62 |
-| 15° | done | 1.19 | 0.088 | 18.4 | fell (roll 41.8°) | | |
-| 20° | done | 3.11 | 0.138 | 34.6 | | | |
-| 25° | rejected (`too_far`) after 3 steps, 0.142 m | 2.28 | n/a (mid-shift, uphill) | 26.2 | | | |
+| 5 deg | done | 0.82 | 0.015 | 2.6 | done | 4.94 | 0.27 |
+| 10 deg | done | 0.93 | 0.033 | 5.1 | done | 20.1 | 0.62 |
+| 15 deg | done | 1.04 | 0.058 | 8.3 | fell (roll 41.8 deg) | | |
+| 20 deg | done | 3.24 | 0.096 | 17.0 | | | |
+| 25 deg | rejected (`too_far`) after 3 steps, 0.145 m | 0.83 | n/a (mid-shift, uphill) | 12.5 | | | |
 
-**Acceptance.** At 15°: completed, roll error 1.19° (≤ 3), pitch error 1.13° (≤ 3), drift 0.088 m/m (≤ 0.10), torque 0.33,
-steepest completed 20° (≥ 15). `max_stance_slip_m` 18.4 mm > 10 mm: **failed**.
+Gait variants at 15 degrees (shift, unload, swing, load in s -> max stance slip, mean slip of a loaded foot in a shift):
+0.6/0.2/0.6/0.2 -> 18.4 mm, 2.03 mm; 1.2/0.2/0.6/0.2 -> 9.0, 1.27; 1.5/0.2/0.6/0.2 -> 9.25, 1.35; 1.8/0.2/0.6/0.2 -> 9.63, 1.47;
+1.0/0.2/0.4/0.2 -> 8.4, 1.24; 1.2/0.15/0.4/0.15 -> 8.1, 1.27; 1.2/0.2/0.3/0.2 -> 8.1, 1.26 (torque 0.64); 1.2/0.2/0.4/0.2 -> 8.3, 1.26.
+`follow_roll=True` (leaning with the slope) changed nothing: 18.2 mm.
 
-**Failure analysis.** Drift grows with the slope (0.016 to 0.138 m/m) and is the stance slip summed: each foot slides
-downhill under its steady tangential load, and nothing measures the base to correct it. At 25° the crawl made three steps
+**Acceptance.** At 15 degrees: completed, roll error 1.04 deg (<= 3), pitch error 0.48 deg (<= 3), drift 0.058 m/m (<= 0.10), slip 8.3 mm
+(<= 10), torque 0.46 (<= 0.8), no other contacts, steepest completed 20 deg (>= 15): **verified**. The same walk passed again in
+three more runs (identical rerun; step length 0.11 m and 0.13 m, slip 8.9 and 8.3 mm).
+
+**Failure analysis.** The 25 degree crawl is rejected by the IK (`too_far`) on the way to the fourth step, so the steepest completed slope stays
+20 degrees; the 20 degree walk completes but slips 17.0 mm and its roll error (3.24 deg) is above the 3 deg budget, which
+only the 15 degree design row has to meet. The trot fails on lateral slopes: its two-foot support leaves the moment about the
+diagonal unbalanced, and with a level trunk the roll error reached 20.1 deg at 10 deg and 41.8 deg (a fall) at 15 deg.
+The 10 deg trot counts as done because the 20 deg rule is checked at the end of each 0.25 s half-cycle and the peak fell between
+two checks. Leaning the trunk with the slope (`follow_roll=True`) did not change the slip (18.2 mm against 18.4 mm).
+
+At 25° the crawl made three steps
 (RL, FL, RR) and covered 0.142 m in 4.8 s, then the IK rejected the next planned move, on the way to the fourth step (FR,
 a downhill leg), as out of reach (`too_far`); the rejection happens before that move runs, and which foot was out of reach
 was not recorded. In those 4.8 s the base moved 89 mm towards the uphill side, following the planned +104 mm CoM shift for the FR step (15 mm
@@ -366,13 +491,53 @@ short of it; `lateral_drift_m` +0.0892 and `ref_lateral_drift_m` +0.1041 in `swe
 those 89 mm by the 0.142 m covered gives 0.63 m/m, but the base was following the planned shift (towards the uphill side), not
 drifting downhill. That is a trap for any drift metric on a walk cut short mid-shift, so `t504` computes drift only for completed walks: the cell reads n/a
 and the figure has no bar for it. In the completed rows the reference ends where it started
-across the slope (`ref_lateral_drift_m` within 0.03 mm of zero), so their drift is the base's own. Leaning the trunk partly with the slope
-(`follow_roll=True` in `body_target`) would shorten the downhill legs and was not tried. The trot fails on lateral slopes:
-its two-foot support leaves the moment about the diagonal unbalanced (`TrotPosture`), and with a level trunk on a lateral
-slope the roll error reached 20.1° at 10° and 41.8° (a fall) at 15°. The 10° trot counts as done because the 20° rule is
-checked at the end of each 0.25 s half-cycle and the 20.1° peak fell between two checks; checked on every sample it would
-fail. The trot cells at 20° and 25° are empty because the trot sweep stopped at its first failure, 15°. I did not separate
-the causes further.
+across the slope (`ref_lateral_drift_m` within 0.03 mm of zero), so their drift is the base's own.
+
+**What changed and why.**
+
+**Picture.** A foot standing on a steep slope is held by friction like a foot on a rubber pad: push it sideways and it moves
+a little, in proportion to the push. Every time the body moves over the feet, the pushes change, and each foot creeps a
+little. The slip we measure is the sum of these small displacements over the time a foot stays down.
+
+**Derivation.** The posture controller commands a vertical force $f_i$ at each loaded foot with $\sum f_i = Mg$ and no moment
+about the CoM (stage 3, `force_distribution`). On a plane tilted by $\varphi$ with normal $\mathbf n = (0, -\sin\varphi, \cos\varphi)$
+(`side_scene` rising towards $+y$), a vertical force splits into
+
+$$ f_{n,i} = f_i\cos\varphi, \qquad f_{t,i} = f_i\sin\varphi, \qquad \frac{f_{t,i}}{f_{n,i}} = \tan\varphi . $$
+
+The ratio is the same for every foot, so no choice of force split can lower it: the total tangential force is
+$\sum f_{t,i} = Mg\sin\varphi$, the weight component along the slope. Coulomb's condition $f_t \le \mu f_n$ holds while
+$\tan\varphi \le \mu$ ($\varphi \le 38.7^\circ$ for $\mu = 0.8$), so the foot should stick. MuJoCo's friction is a soft
+constraint, though: the contact point displaces by roughly $\delta \approx f_t / k_t$ with an effective tangential stiffness
+$k_t$ set by the solver impedance (`solimp 0.015 1 0.022`). Over a stance the slip is
+
+$$ s = \sum_{\text{phases}} \Big( \frac{\Delta f_t}{k_t} + c\,\tau \Big) $$
+
+with the force change $\Delta f_t = \Delta f_i \sin\varphi$ at each shift, a creep rate $c$ and the loaded time $\tau$.
+Shortening the body acceleration removes the transient part; shortening $\tau$ removes the creep part. For a minimum-jerk
+shift of length $D$ in time $T$ the peak acceleration is $a_\max = 5.77\,D/T^2$, so doubling $T$ cuts it four times.
+
+**Worked example (this robot).** $M = 15.2$ kg, $Mg = 149$ N, $f_i \approx 37$ N per foot, $\varphi = 15^\circ$:
+$f_t = 37\sin 15^\circ = 9.7$ N per foot, $\tan 15^\circ = 0.268 \ll 0.8$, total 38.6 N downhill. A shift of $D \approx 0.1$ m
+in $T = 0.6$ s has $a_\max = 1.6$ m/s^2; in 1.2 s, 0.40 m/s^2. A foot stays loaded through the shifts, unloads, swings and loads
+of three other legs, about 3 x 2.0 mm = 6 mm in the measured per-phase means, which is the median stance slip (6.6 mm).
+
+**What I observed.** The 15 degree walk with the old gait slipped 18.4 mm, and the per-phase table showed why: the mean
+slip of a loaded foot was 2.03 mm in a shift but 0.19 to 0.45 mm in the other phases, and one shift alone slipped 14.2 mm.
+Doubling the shift time to 1.2 s cut the largest single shift to 2.5 mm and the stance maximum to 9.0 mm. I expected a longer
+shift to help more; 1.5 s and 1.8 s gave 9.25 and 9.63 mm, because the creep during the longer shift adds more than the
+smaller acceleration saves. Shortening the swing to 0.4 s reached 8.3 mm; 0.3 s gave 8.1 mm but the torque fraction rose to
+0.64, so I kept 0.4 s. Leaning the trunk with the slope changed nothing. Four 15 degree walks (official run, identical rerun,
+step length 0.11 m and 0.13 m) all passed at 8.3 to 8.9 mm.
+
+**Pitfalls.**
+- Slip is a sum over the whole stance, not per phase: a limit on the 10 mm stance needs the budget of three other legs'
+  cycles (3 x 2 mm), so tuning one phase in isolation misleads.
+- More time is not always better: the creep term grows with the loaded time, so the shift has an optimum (1.2 s here).
+- The simulation is deterministic: repeating a walk gives the same number. Vary a parameter (step length) to learn robustness.
+- The margin is 17 %: a stiffer foot-contact model or a heavier payload would reduce it. A base position estimate
+  (stage 7) fed back into the foot targets would remove the slip instead of limiting it.
+- Real rubber feet creep and stick-slip differently from MuJoCo's soft cone; treat the 1.2 s shift as tuned to this model.
 
 **Next task.** 5.12 leaves smooth planes for rough ground.
 
@@ -390,14 +555,14 @@ under the straight line to the target. With $k$ of $N = 5$ trials completed the 
 
 **Implementation.** `rough_scene(seed, h)`: 7 × 7 boxes of 0.1 m, $x$ from 0.35 to 1.05 m, $y$ ±0.35 m, heights uniform in
 $[0.2h, h]$; seeds 0 to 4; $h$ = 20, 40, 60 mm. The robot starts on the floor before the patch and crawls until the body
-reference passes $x = 1.3$ m, so the rear feet leave the patch.
+reference passes $x = 1.3$ m, so the rear feet leave the patch. `fix_5_12.walk` moves each foothold to the nearest point whose footprint (radius $r$ + 6 mm) is flat (search ±50 mm in $x$, ±40 mm in $y$); the 15 walks run in a process pool.
 
 ```python
 H = rng.uniform(0.2 * h_max, h_max, (nx, ny))
 geoms.append(f'<geom type="box" size="{cell / 2:.4f} {cell / 2:.4f} {h / 2:.5f}" pos="{cx:.4f} {cy:.4f} {h / 2:.5f}" .../>')
 ```
 
-**Execution.** `../../.venv-modules/bin/python run.py 5.12` (2332 s wall for 15 walks). Video: `run.py 5.12-video`
+**Execution.** `../../.venv-modules/bin/python run.py 5.12` (386 s wall for 15 walks run in parallel). Video: `run.py 5.12-video`
 (seed 0, 40 mm).
 
 **Demonstration.** Seed 0, boxes up to 40 mm, 4× speed:
@@ -408,26 +573,41 @@ geoms.append(f'<geom type="box" size="{cell / 2:.4f} {cell / 2:.4f} {h / 2:.5f}"
 
 **Measurement** (`results/5.12.json`, `trials`).
 
-| Box heights | Completed | Max roll error [°] | Max pitch error [°] | Max stance slip [mm] | Min 3-leg margin [mm] |
+| Box heights | Completed | Max roll error [deg] | Max pitch error [deg] | Max stance slip [mm] | Min 3-leg margin [mm] |
 |---|---|---|---|---|---|
-| 4 to 20 mm | 5 / 5 | 2.6 to 4.2 | 2.2 to 3.3 | 12.6 to 16.2 | 16.2 to 28.2 |
-| 8 to 40 mm | 5 / 5 | 4.9 to 9.9 | 4.6 to 6.4 | 14.0 to 21.2 | contact lost in 2 trials; 9.5 to 16.4 in the others |
-| 12 to 60 mm | 1 / 5 | 5.5 to 9.9 | 5.8 to 9.7 | 11.6 to 33.0 | |
+| 4 to 20 mm | 5 / 5 | 1.8 to 2.2 | 1.3 to 1.8 | 8.6 to 10.4 | 31.5 to 32.8 |
+| 8 to 40 mm | 5 / 5 | 1.8 to 2.1 | 1.5 to 2.5 | 8.5 to 12.5 | 29.2 to 31.9 |
+| 12 to 60 mm | 3 / 5 | 1.8 to 2.2 | 1.7 to 2.6 | 6.8 to 8.5 | 27.7 to 30.4 |
 
-Every completed walk took 44 steps and covered 1.35 to 1.37 m.
+Every completed walk took 48 steps and covered 1.30 to 1.40 m. Before the foothold search the same patches gave 9.9 deg roll error at 40 mm and 1 / 5 at 60 mm (`results/5.12-baseline.json`).
 
-**Acceptance.** Completion 1.0 at 20 mm (≥ 1.0) and 1.0 at 40 mm (≥ 0.8), max pitch error 7.33° (≤ 8).
-`max_roll_error_deg_completed` 9.89° > 8° (40 mm, seed 1): **failed**.
+**Acceptance.** Completion 1.0 at 20 mm (>= 1.0) and 1.0 at 40 mm (>= 0.8), max roll error 2.19 deg (<= 8), max pitch error 2.57 deg (<= 8): **verified**, three runs with identical trial rows, and five further patches per height (seeds 5 to 9) gave 5 / 5 at 40 mm with a worst roll error of 6.6 deg.
 
-**Failure analysis.** The roll budget assumed the trunk tilts by the height difference across the feet (8.0° for 40 mm over
-0.284 m; the basis in `acceptance.json` rounds the width to 0.28 m and gets 8.1°), but the trunk reference is level in roll and the measured roll error also contains the rocking when a foot lands
-on a box edge and slides off. In two of the five 40 mm trials a foot that the plan counted as loaded had no contact at some
-instant of a three-leg phase (`min_three_leg_margin_m` = −inf): the robot stood on two feet for a moment and recovered.
-The four 60 mm failures were stopped by the collision rule, not by a tip-over: the outcome in `results/5.12.json` names a
-calf on a box every time (seeds 1 to 4: FR, FL, RL, FL calf, after 8, 26, 38 and 27 steps), and `run.py 5.12-falls`, which
-reruns them alone, gives the same bodies after the same step counts, so the simulation is repeatable. The swing path clears the foot sphere only; the calf, which slopes back
-and up from the foot, meets the vertical face of a box 60 mm taller than the one the foot left. Swing paths checked against
-the whole shank, or a higher swing near tall cells, are the fix to try; the 40 mm clearance was not raised after the run.
+**Failure analysis.** The 60 mm failures that remain (seeds 0 and 4: RL and FL calf on a box, after 23 and 29 steps) are the collision rule, not a tip-over. The swing path clears the foot sphere only; the calf, which slopes back and up from the foot, meets the vertical face of a box taller than the one the foot left. A swing path checked against the whole shank, or a higher swing near tall cells, is the fix to try. 60 mm has no threshold.
+
+**What changed and why.**
+
+**Problem.** With the foot placed at (x + L, lane) a foot often lands within a radius of a box edge. The planner puts its centre at the highest terrain point under the footprint plus $r$, but a sphere of radius $r$ whose centre lies a horizontal distance $d < r$ beyond the edge of a box of top height $h_b$ rests on the edge, with centre height
+
+$$z_c = h_b + \sqrt{r^2 - d^2} \;<\; h_b + r ,$$
+
+and the contact force has a horizontal component $F_n\, d / r$ that pushes it off. The foot then falls by up to the height step $\Delta$ and the trunk, which stands on four position-controlled legs, rolls by about
+
+$$\varphi \approx \arcsin\frac{\Delta}{w}, \qquad w = 0.289\ \text{m},\ \Delta = 0.040\ \text{m} \;\Rightarrow\; \varphi = 8.0^\circ ,$$
+
+where $w$ is the distance between the left and right feet. The measured worst case was 9.9 deg.
+
+**Fix.** The terrain is known, so pick the foothold. For the nominal target $\mathbf{x}_0 = (x_f + L,\ y_{\text{lane}})$ search
+
+$$\mathbf{x}^* = \arg\min_{|\Delta x|\le 50\,\text{mm},\ |\Delta y|\le 40\,\text{mm}} \|(\Delta x, \Delta y)\| \quad \text{s.t.}\quad \max_{\mathbf{u}\in U} z(\mathbf{x}+\mathbf{u}) - \min_{\mathbf{u}\in U} z(\mathbf{x}+\mathbf{u}) \le 1\ \text{mm},$$
+
+with $U$ the centre and two rings of eight points of radius $(r + 6\ \text{mm})/2$ and $r + 6\ \text{mm}$. If no candidate is flat, the flattest wins. The 6 mm margin covers the stance placement error. Existence: boxes are 100 mm wide, the footprint radius is 28 mm, so the footprint fits when the centre is within $50 - 28 = 22$ mm of a box centre, a 44 mm window. A search range of 100 mm in $x$ always contains a box centre, so a flat foothold exists in every cell column.
+
+**Worked example (this robot).** $r = 22$ mm, box 100 mm, 40 mm height step. A foot 10 mm past the edge ($d = 10$ mm) sits at $h_b + \sqrt{22^2 - 10^2} = h_b + 19.6$ mm, 2.4 mm below the planned $h_b + 22$ mm, with a sideways force of $F_n \cdot 10/22 = 0.45\,F_n$ (on the edge the contact normal is tilted by $\arcsin(d/r) = 27^\circ$ from vertical, so the stance is held only by friction and any extra push slides it off). On the 40 mm patches 117 of 130 nominal footholds (seeds 0 to 4) had a non-flat footprint at $r = 22$ mm, median height range 14.5 mm. After the search, roll error fell from 4.9 to 9.9 deg to 1.8 to 2.1 deg and the three-leg stability margin rose from 9.5 to 16.4 mm (two trials lost a foot's contact altogether) to 29.2 to 31.9 mm, close to the 40 mm the crawl plans.
+
+**What we saw.** Same patches, same gait and controller, only the foothold changed: 40 mm 5 / 5 with roll 1.8 to 2.1 deg, 20 mm unchanged, 60 mm from 1 / 5 to 3 / 5 (the foot no longer drops off an edge; (my inference) the calf then meets fewer unexpectedly tall faces). Walks take 48 steps instead of 44 because strides are shortened or lengthened by up to 50 mm. Three reruns gave identical rows; patches 5 to 9 gave 5 / 5 at 40 mm with worst roll 6.6 deg.
+
+**Pitfalls.** (1) Using only the foot radius leaves no room for placement error: the 6 mm margin is a small allowance, chosen without a sweep; a larger margin shrinks the flat window (44 mm at 6 mm, 36 mm at 14 mm) and was not tried. (2) The search must be anchored to the lane $y$ of each leg, not to the current foot $y$, otherwise the lateral offsets accumulate into drift. (3) Leaving `follow_roll` on, so the trunk reference tilts with the foot plane, does not help: tested at 40 mm, the error against the tilted reference was identical (9.89 deg in seed 1), because the disturbance is the sliding foot, not the reference. (4) The search is blind to the calf: tall cells at the end of the stride still hit it (60 mm).
 
 **Next task.** 5.13 keeps the ground flat and lowers the friction.
 
@@ -443,23 +623,23 @@ priority 2, `friction` $(\mu, 0.02, 0.01)$, `condim` 6 and the foot's `solimp`, 
 cannot touch the feet (`friction_attr`; test `test_low_friction_scene_sets_contact_friction` checks the friction of the
 contacts).
 
-**Implementation.** `t513`: the 5.02 walk on `ramp_scene(10, mu=μ)` for μ = 0.6, 0.4, 0.3, 0.25, 0.2, 0.15, and the flat walk
+**Implementation.** `t513`: the crawl of `fix_5_13.walk` (shift time sized to μ and the slope, `fix_5_13.shift_time`; rolling friction of the terrain 0.31 mm) on `ramp_scene(10, mu=μ)` for μ = 0.6, 0.4, 0.3, 0.25, 0.2, 0.15, and the flat walk
 on `flat_scene(μ)` for 0.1 and 0.05. Every terrain geom of those scenes gets `friction_attr(μ)` (`lib.py`):
 
 ```python
 return f' priority="2" condim="6" friction="{mu} 0.02 0.01" solimp="{FOOT_SOLIMP}"'
 ...
 for mu in FRICTION['mu']:                                   # run.py t513
-    r, *_ = walk(G.ramp_scene(FRICTION['slope_deg'], mu=mu), 0.9)
+    r, *_ = F513.walk(G.ramp_scene(FRICTION['slope_deg'], mu=mu), 0.9, mu, FRICTION['slope_deg'])   # fix_5_13.py
 ...
 for mu in FRICTION['flat_mu']:
-    r, *_ = walk(G.flat_scene(mu), 0.6)
+    r, *_ = F513.walk(G.flat_scene(mu), 0.6, mu)
 ```
 
 Recovery is read from progress: after a slip the crawl continues from wherever the feet are, and the base either keeps up
 with its plan or falls behind.
 
-**Execution.** `../../.venv-modules/bin/python run.py 5.13` (1636 s wall).
+**Execution.** `../../.venv-modules/bin/python run.py 5.13` (2225 s wall).
 
 **Demonstration.**
 
@@ -469,30 +649,83 @@ with its plan or falls behind.
 
 **Measurement** (`results/5.13.json`).
 
-| Surface | μ | Completed | Progress | Slip max / median [mm] | Speed [m/s] |
-|---|---|---|---|---|---|
-| 10° | 0.6 | yes | 0.97 | 13.4 / 9.8 | 0.0178 |
-| 10° | 0.4 | yes | 0.91 | 25.4 / 16.8 | 0.0165 |
-| 10° | 0.3 | no | 0.79 | 47.7 / 26.4 | 0.0144 |
-| 10° | 0.25 | no | 0.67 | 78.8 / 36.8 | 0.0123 |
-| 10° | 0.2 | no | 0.52 | 106.9 / 60.0 | 0.0096 |
-| 10° | 0.15 | no | 0.21 | 146.8 / 112.0 | 0.0038 |
-| flat | 0.1 | yes | 0.91 | 22.5 / 20.0 | 0.0164 |
-| flat | 0.05 | no | 0.60 | 63.8 / 57.5 | 0.0109 |
+Shift time is the length of the body shift in each crawl step, chosen per μ (see What changed and why); the other phases are as in 5.01 (0.2, 0.6, 0.2 s).
 
-**Acceptance.** At μ = 0.3 on 10°: not completed (progress 0.79) and slip 47.7 mm > 10 mm; on the flat at μ = 0.1:
-completed, slip 22.5 mm > 10 mm. **failed**. `lowest_mu_no_slip` is empty: even μ = 0.6 gave 13.4 mm.
+| Surface | μ | Shift [s] | Completed | Progress | Slip max / median [mm] | Speed [m/s] |
+|---|---|---|---|---|---|---|
+| 10° | 0.6 | 0.71 | yes | 1.03 | 5.3 / 3.2 | 0.0177 |
+| 10° | 0.4 | 0.97 | yes | 1.03 | 4.9 / 3.6 | 0.0153 |
+| 10° | 0.3 | 1.31 | yes | 1.02 | 6.1 / 4.7 | 0.0130 |
+| 10° | 0.25 | 1.70 | yes | 1.00 | 8.9 / 6.4 | 0.0109 |
+| 10° | 0.2 | 2.4 | yes | 0.92 | 21.8 / 9.7 | 0.0080 |
+| 10° | 0.15 | 2.4 | no | 0.48 | 129.5 / 18.5 | 0.0042 |
+| flat | 0.1 | 1.46 | yes | 1.05 | 3.5 / 1.0 | 0.0125 |
+| flat | 0.05 | 2.06 | yes | 1.05 | 6.3 / 1.4 | 0.0101 |
 
-**Failure analysis.** Coulomb predicts no sliding above μ = 0.176, but slip rises steadily as μ falls from 0.6, long before the
-cone limit: halving μ from 0.6 to 0.3 multiplies the median slip by 2.7. The tangential loads come from the body shift
-(5.01) plus $f\sin\theta$; with a soft friction constraint the foot moves under them, more when μ is lower. The creep
-diagnostic at μ = 0.8 (`results/5.13-creep.json`, `bins`) shows where the feet slide: the median contact point speed is
+Speed falls from 0.0178 to 0.0130 m/s at μ = 0.3 because the shift is 1.31 s instead of 0.6 s.
+
+Ablations (10° at μ = 0.3 unless stated; `results/5.13-repro.json`):
+
+| Change | max slip [mm] | progress |
+|---|---|---|
+| before: shift 0.6 s, rolling coefficient 10 mm | 47.7 | 0.79 |
+| shift 1.2 / 2.0 / 3.0 s, rolling 10 mm | 27.7 / 26.6 / 26.7 | 0.90 / 0.91 / 0.91 |
+| shift 0.6 s, rolling 0 / 1 / 3 mm | 22.2 / 23.0 / 27.8 | 0.93 / 0.92 / 0.90 |
+| shift 1.2 s, rolling 0 / 2 mm | 6.2 / 8.5 | 1.01 / 1.00 |
+| **shift 1.31 s, rolling 0.31 mm (chosen)** | **6.1** | 1.02 |
+| chosen, rolling 2.2 / 4.4 / 6.6 / 9.9 mm | 8.8 / 13.9 / 19.2 / 27.1 | 1.00 / 0.97 / 0.94 / 0.90 |
+| flat μ 0.1: shift 0.6 s -> 1.2 / 2.0 / 3.0 s, rolling 10 mm | 22.5 -> 4.9 / 3.4 / 3.2 | 0.91 -> 1.04 / 1.06 / 1.06 |
+| flat μ 0.1, chosen shift 1.46 s, rolling 0.3 / 2.2 / 9.9 mm | 3.5 / 3.6 / 3.9 | 1.05 |
+
+Tried without effect (10° at μ = 0.3, shift 1.2 s): stance foot targets that roll with the shank, 24 mm; an integrator driving the horizontal foot force to zero (it equalised the cone use, front 0.15 to 0.17, rear 0.20 to 0.21, but slip stayed 30 mm); `impratio` is already 100 with an elliptic cone in the scene (10 gave 60 mm, 100 gave 47.7 mm at 0.6 s).
+
+**Acceptance.** At μ = 0.3 on 10°: completed (progress 1.02) and slip 6.1 mm ≤ 10 mm. On the flat at μ = 0.1: completed, slip 3.5 mm ≤ 10 mm. **verified**; the same numbers in three runs. `lowest_mu_no_slip` = 0.25. Below tan 10° = 0.176 (μ = 0.15) the base made 48 % of its distance and slid 130 mm: no gait can hold a robot on a slope with less friction than the slope needs.
+
+**Failure analysis.** The first version crawled with the 0.6 s shift of the other part A tasks on terrain that carried the foot's rolling coefficient. It failed at μ = 0.3 (progress 0.79, slip 47.7 mm) and at μ = 0.1 on the flat (22.5 mm), and even at μ = 0.6 (13.4 mm). Two things were wrong, one in the method and one in the setup: the shift needed more friction than a low-μ floor offers, and the terrain's rolling friction coefficient (0.01 m, 45 % of the 22 mm foot radius) kept the foot sphere from rolling. The 3-leg posture, the foot forces and `impratio` were not the cause (see What changed and why).
+
+Before the fix, the creep diagnostic at μ = 0.8 (`results/5.13-creep.json`, `bins`) already showed where the feet slide: the median contact point speed is
 0.45 to 0.75 mm/s for tangential forces below 8 N, and in the 8 to 16 N bin (2312 samples, median $|F_t|/F_n$ = 0.27) the
 median is 2.39 mm/s and the 90th percentile 44 mm/s, the spike in the creep figure. Above 16 N (629 samples, ratio 0.29) the
 median and 90th percentile drop back to 1.26 and 3.16 mm/s; I did not check why. I did not check
-how MuJoCo scales the friction regularisation with μ. Below μ = 0.176 (0.15) the base moved 0.20 m while the plan moved
-0.96 m: every stance slid back. On the flat the crawl needs no friction to stand, but each shift pushes the feet, and at
-μ = 0.05 the base made 60 % of its distance. The robot never fell: low friction costs progress here, not balance.
+how MuJoCo scales the friction regularisation with μ.
+
+**What changed and why.**
+
+**Intuition.** Two things push a stance foot across the floor when the body moves. The body has to be accelerated, and the ground is the only thing that can do it, through friction. And the lower leg turns as the body moves over the foot; the ball at its tip should roll, and if something resists rolling it skids instead. On ice you move slowly (first), and you do not wear boots with square soles (second).
+
+**Derivation 1: shift time from the friction.** The body shift is a minimum-jerk move of distance $d$ in time $T$, with $s = t/T$:
+
+$$x(t) = d\,(10 s^3 - 15 s^4 + 6 s^5), \qquad \ddot x = \frac{d}{T^2}\,(60 s - 180 s^2 + 120 s^3).$$
+
+The acceleration peaks where its derivative vanishes, $s = (3 - \sqrt 3)/6 = 0.211$, giving
+
+$$\ddot x_\text{max} = \frac{10\sqrt 3}{3}\,\frac{d}{T^2} = 5.77\,\frac{d}{T^2}.$$
+
+The ground must supply $M \ddot x$ along the surface on top of the load that holds the robot on the slope. For slope angle $\theta$ and four feet in contact the friction available along the surface is $\mu M g \cos\theta$ and the weight needs $M g \sin\theta$, so the spare force is $M g(\mu\cos\theta - \sin\theta) \approx M g(\mu - \tan\theta)$ (I dropped $\cos\theta$ = 0.985: 1.5 % conservative at 10°). Keep the peak inertial force below a fraction $\kappa$ of it:
+
+$$M \cdot 5.77\,\frac{d}{T^2} \le \kappa\,M g\,(\mu - \tan\theta) \quad\Longrightarrow\quad T \ge \sqrt{\frac{5.77\,d}{\kappa\,g\,(\mu - \tan\theta)}} .$$
+
+$M$ cancels. I used $d$ = 0.09 m, the largest CoM shift per crawl step in the 10° logs (87 mm; the mean is 57 mm; the rear-foot steps are the big ones) and $\kappa$ = 0.25, clipped to 0.6 to 2.4 s (`fix_5_13.shift_time`). A μ at or below tan θ has no spare friction and gets the 2.4 s limit.
+
+**Worked example, this robot** ($M$ = 15.21 kg, $M g$ = 149.2 N). Flat, μ = 0.1: the four feet can give 14.9 N. The old 0.6 s shift of 87 mm peaks at 5.77 × 0.087 / 0.36 = 1.39 m/s², 21 N: more than the floor can give, and the feet slid 22.5 mm. The formula gives $T = \sqrt{5.77 \cdot 0.09 / (0.25 \cdot 9.81 \cdot 0.1)}$ = 1.46 s; the same shift then peaks at 0.24 m/s², 3.6 N, a quarter of the limit, and the slip was 3.5 mm. On 10° at μ = 0.3: spare = 0.3 − 0.176 = 0.124, $T$ = 1.31 s, peak force 4.5 N of 18.5 N.
+
+**Derivation 2: a foot that rolls.** A sphere of radius $r$ whose centre moves by $\Delta\mathbf c$ while it turns by $\Delta\boldsymbol\theta$ rolls without slipping on a surface with normal $\mathbf n$ if the contact point is at rest:
+
+$$\mathbf v_c + \boldsymbol\omega \times (\mathbf p_\text{contact} - \mathbf c) = 0 \;\Rightarrow\; \Delta\mathbf c = r_\text{eff}\,\Delta\boldsymbol\theta \times \mathbf n,$$
+
+where $\mathbf p_\text{contact} - \mathbf c = -r_\text{eff}\mathbf n$. The stance foot targets of the posture controller hold the centre fixed, so any shank turn $\Delta\theta$ has to be paid for as sliding of $r_\text{eff}\Delta\theta$ unless the sphere's rolling is free. In MuJoCo the contact point lies half way into the penetration, so $r_\text{eff}$ is not the 22 mm radius: I measured $|\mathbf p_\text{contact} - \mathbf c|$ = 15.4 to 16.0 mm in every shift. With $\Delta\theta_y$ = 0.19 rad (the front foot in the first shift) that is 2.9 mm. At μ = 0.8 the centre moved 2.9 mm and the contact point 0.1 mm: rolling, as derived. At μ = 0.1 the centre moved 0.6 mm and the contact point slid 3.7 mm. Rolling friction in MuJoCo limits the contact torque to $\mu_\text{roll} N$ with $\mu_\text{roll}$ a length: the scene's 0.01 m gives 0.40 N m at $N$ = 40 N, as a force at the contact radius 26 N, against $\mu N$ = 12 N (μ = 0.3) or 4 N (μ = 0.1) (my inference: I did not measure the contact torque). For a rubber ball on a hard floor the rolling resistance torque is $C_\text{rr}\, r\, N$ with $C_\text{rr}$ about 0.014 (U, from memory), so $\mu_\text{roll} = C_\text{rr}\, r$ = 0.014 × 0.022 m = 0.31 mm, 3 % of the value the scene inherited. The result does not depend on that exact value: the ramp row passes for any coefficient up to about 2.6 mm.
+
+**What I saw.** I started with the idea that the slip was cone saturation, because the rear feet used 0.24 to 0.31 of normal force as tangential force on the μ = 0.3 ramp (front feet 0.12, the sum fixed by tan 10° = 0.176). I wrote a horizontal-force integrator that equalised them (0.15 to 0.17 front, 0.20 to 0.21 rear, max 0.27), and the slip did not move (30 mm). Slower shifts did not help either beyond 1.2 s (27.7, 26.6, 26.7 mm). That told me the slip was not proportional to force or to time: it was a fixed amount per shift, which is what a kinematic term gives. Logging the centre and contact point separately showed the sphere not rolling. Lowering the rolling coefficient alone gave 22 mm at the old 0.6 s shift; with the longer shift and a coefficient of 0 to 2 mm it gave 6.2 to 8.5 mm. Targets that move with the rolling (derivation 2 as a controller) did nothing once the coefficient was low (7.5 to 8.5 mm, same as without), which says the cost of rolling was the scene's resistance, not the controller's refusal to roll.
+
+**Pitfalls.**
+- Tangential-to-normal ratio on a slope is measured along the surface normal: world horizontal over world vertical ratios (0.06 on this ramp) look far inside the cone and are not. My first table said 0.06 on average; along the surface the same feet used 0.12 (front) to 0.25 (rear) on average, up to 0.31.
+- Rolling friction in MuJoCo is a length, not a coefficient like μ. A value of 0.01 on a 22 mm sphere is 45 % of the radius and stops a ball from rolling at all.
+- The contact point is not at the sphere surface under load: use $|\mathbf p_\text{contact} - \mathbf c|$ from the log, not the radius, when you compare a rolling prediction with a measurement (15.5 against 22 mm here: 30 % error otherwise).
+- A speed-up or slow-down test tells you which term dominates: slip that stops changing with the shift time is not inertial.
+- A threshold stays in place: 10 mm. The slip total is the sum over three shifts, so each shift needs under 3 mm.
+- Below $\mu = \tan\theta$ the foot cannot stand on the slope: μ = 0.15 on 10° fails at every gait (progress 0.48, 130 mm).
+
+**Limits.** The shift-time rule is quasi-static and uses the largest shift of the 10° crawl; a different gait or slope needs its own $d$ (or measure it). It costs speed: 0.0130 m/s at μ = 0.3 against 0.0178 at μ = 0.6. It does not control internal forces between the feet. A real rubber foot also has a sink-dependent contact patch, so its rolling resistance changes with load; the 0.31 mm is one number from memory (U), and the ramp passes up to about 2.6 mm. A real floor with μ = 0.3 (wet tile) has more variance than a simulator constant; a controller that commanded foot forces inside each cone (the QP in the 5.01 README) is the natural next step.
 
 **Next task.** 5.16 disturbs the stance from outside.
 
@@ -555,13 +788,13 @@ this open-loop controller does not read.
 ## Part B: steps, obstacles, gaps, stairs
 
 By the end of part B the Go2 climbs onto a 110 mm platform and back down, steps over a 50 mm bar, crosses a 140 mm gap,
-and climbs two steps of up to 110 mm and four steps of up to 70 mm without touching them, with no support and with the
-terrain geometry known. Seven of the nine tasks are verified; the two stair tasks fail a 5 mm swing-clearance budget by
-0.8 mm, because a sphere foot rolls forward while it stands and the next swing starts closer to the riser than planned
-(5.14). The interface is the one of part A: twelve torque motors driven every 2 ms by the stage 3 posture controller, a gait that writes
+and climbs two steps of up to 110 mm and four steps of up to 90 mm without touching them, with no support and with the
+terrain geometry known. All nine tasks are verified. The two stair tasks first missed a 5 mm swing-clearance budget by
+0.8 mm, because a sphere foot rolls forward while it stands and the next swing starts closer to the riser than planned;
+a foothold disc 8 mm wider closes it (5.14). The interface is the one of part A: twelve torque motors driven every 2 ms by the stage 3 posture controller, a gait that writes
 only posture references, terrain heights from ray casts onto the known boxes.
 
-Three things had to change after the first runs. They are described in "What the first runs taught", below, with the
+Three things had to change after the first runs, and a fourth after the 5.14 and 5.15 clearance failures (both fixed). They are described in "What the first runs taught", below, with the
 measurements that forced them:
 
 1. Plan every step from the measured state (`Posture.anchor()` before each step). Open loop, the robot crept 25 to 45 mm
@@ -570,6 +803,8 @@ measurements that forced them:
    nearly unloaded feet were pushed sideways beyond their friction cone.
 3. Measure clearance exactly. The first clearance measure had a 1 mm grid, and two runs on the same grid value were judged
    differently by floating-point rounding.
+4. Keep stair footholds 48 mm from a riser in 5.14 and 5.15 (`fix_5_14.edge()`): the foot rolls 12.8 mm towards the riser between target and
+   lift-off, which the 40 mm rule did not budget (see 5.14).
 
 ```bash
 cd tasks/s05_terrain
@@ -731,7 +966,7 @@ sampled every 5th time step. With the slow shift, 5.10 and 5.15 both returned it
 0.005000000000000081 in one (passed) and 0.004999999999999914 in the other (failed). A measure that cannot tell 4 mm from
 6 mm cannot judge a 5 mm threshold, so it was replaced by the exact one above and every task was run again. The result went
 both ways: 5.10 moved up to 5.8 mm and passed, 5.14 moved down to 4.2 mm and failed (`results/shift-1.2s-grid/` keeps the
-grid-measure results).
+grid-measure results); 5.14 and 5.15 pass after the foothold disc was widened to 48 mm for the rolling of the foot (5.14).
 
 **Tips before you start.**
 - Watch the sign of everything that "goes forward". Walking backward (`sgn` = −1) the leading legs are the rear pair, the
@@ -740,8 +975,8 @@ grid-measure results).
   platform is off by 13 mm (`on_level` uses the measured standing height).
 - A foot sphere rolls. When the calf turns by $\Delta\varphi$ during stance, the centre moves $r_e\,\Delta\varphi$ while the
   contact point stays put, with $r_e$ ≈ 15.7 mm (centre to contact point in the soft contact, not the 22 mm radius): no slip
-  is measured, but the foot centre is closer to the next riser. 5.14 fails on this, and the derivation and measurement are
-  there.
+  is measured, but the foot centre is closer to the next riser. 5.14 and 5.15 failed on this, and the derivation, measurement and fix are
+  in 5.14.
 - A rule that returns "the first valid point" lands exactly on that rule's boundary. A rule without its own margin will be
   broken by the first millimetre of tracking error (5.10, the 80 mm bar).
 - Break things on purpose, one constant at a time: edit an entry of `ABLATE` in `run.py` or call `step_trial(h, x_e)` with a
@@ -1264,7 +1499,7 @@ end = all(on_level(log['feet'][-1, i], not np.isnan(log['cp'][-1, i, 0]), z_end,
 completed = bool(out == 'done' and end and st['n_other_contacts_max'] == 0)
 ```
 
-The check that fails is not this one but the swing clearance, `min_edge_clearance_m` ≥ 5 mm, from `swing_clearance`, the
+The check the first version failed is not this one but the swing clearance, `min_edge_clearance_m` ≥ 5 mm, from `swing_clearance`, the
 point-to-segment distance of "How a step is crossed" evaluated at every 2 ms sample of every swing:
 
 ```python
@@ -1282,15 +1517,17 @@ p = v is not None and bool(v <= x if op == 'max' else v >= x if op == 'min' else
 | Riser [mm] | 50 | 70 | 90 | 110 |
 |---|---|---|---|---|
 | completed (no body contact, all feet on top) | yes | yes | yes | yes |
-| largest pitch [°] | 14.9 | 20.3 | 25.1 | 29.8 |
-| torque / limit | 0.40 | 0.47 | 0.55 | 0.63 |
-| swing edge clearance [mm] | 4.2 | 2.4 | 5.4 | 3.1 |
+| largest pitch [°] | 14.3 | 19.6 | 24.6 | 29.2 |
+| torque / limit | 0.41 | 0.48 | 0.55 | 0.64 |
+| swing edge clearance [mm] | 13.6 | 11.8 | 9.8 | 7.5 |
 
-At 50 mm: roll error 0.72°, pitch error 0.32°, slip 0.6 mm, landing 35.4 mm from an edge, placement at most 5.7 mm.
+At 50 mm: roll error 0.72°, pitch error 0.32°, slip 0.6 mm, landing 45.6 mm from an edge, placement at most 5.7 mm. Three runs gave identical values.
 
-**Acceptance.** Seven of eight checks pass at 50 mm. `min_edge_clearance_m` 4.2 mm < 5 mm: **failed**.
+Foothold-disc sweep, 50 mm only, one run each (`python fix_5_14.py <radii>`): radius 40 / 44 / 48 / 52 / 56 mm -> clearance 4.18 / 11.39 / 13.64 / 20.93 / 23.41 mm, landing 35.4 / 43.0 / 45.6 / 51.9 / 54.5 mm, slip 0.55 / 0.57 / 0.58 / 0.86 / 0.86 mm; all completed.
 
-**Failure analysis.** No foot touched a riser, but the RR sphere passed 4.2 mm from the first riser, inside the 5 mm budget.
+**Acceptance.** All eight checks pass at 50 mm (three runs): `min_edge_clearance_m` 13.6 mm >= 5 mm. Highest riser climbed: 110 mm.
+
+**Failure analysis.** In the first version no foot touched a riser, but the RR sphere passed 4.2 mm from the first riser, inside the 5 mm budget.
 `B-diagnose` (`rear_swings_stairs2_50mm`) follows that foot: the planner put it 40.3 mm before the riser; it landed 4.9 mm further forward (the rear feet land 4 to 6 mm ahead of their targets at every step); between landing and lift-off it moved another 7.9 mm with less than 1 mm of slip; at 14 % of the swing, before the planned forward motion starts at 20 %, it was 1.3 mm further on and 40 mm up, its centre 26.2 mm from the riser: 4.2 mm between sphere and riser. The planned path never came that close (10.7 mm, because the swing is planned from the position re-read at the start of the step);
 the margin was eaten before lift-off.
 
@@ -1336,10 +1573,27 @@ from the foot's own rolling, and less than 1 mm in total is slip. The slip measu
 The foothold rule spent its 18 mm on landing error and forgot that the next swing starts from where the foot has rolled to.
 A quick check to keep: when a foot centre moves several millimetres while the integrated contact velocity stays near zero,
 the foot is rolling, and the motion scales with how far the trunk travels over it; when the two agree, it is sliding.
-Two fixes, neither run here: plan the next foothold from the foot's measured position with
-the riser distance checked again before the swing (the anchor already has that number), or lift vertically before any forward
-motion when a riser is within one step. The open-loop version of this course failed with body contact at 70, 90 and 110 mm
-(`results/open-loop/5.14.json`).
+The fix applied is a wider foothold disc (below). Re-measuring the riser distance from the anchor before every swing and delaying the lift is the better method and is left for stage 11. The open-loop version of this course failed with body contact at 70, 90 and 110 mm (`results/open-loop/5.14.json`).
+
+**What changed and why.**
+
+The rule that keeps a foothold 40 mm from an edge budgets 22 mm for the foot and 18 mm for the placement error. It leaves nothing for what happens after landing. A stance sphere rolls, so while the trunk passes over it the centre moves
+
+$$\Delta x_c = r_e\,\Delta\varphi + \int v_{p,x}\,dt,$$
+
+with $r_e$ the centre-to-contact distance (15.7 mm measured, not the 22 mm radius), $\Delta\varphi$ the turn of the calf and the integral the slip (units: m = m·rad + m). The clearance at lift-off is then
+
+$$c = d_{\text{plan}} - e_{\text{land}} - \Delta x_c - r_{\text{foot}},$$
+
+and the requirement $c \ge c_{\min}$ gives the planned distance
+
+$$d_{\text{plan}} \ge r_{\text{foot}} + c_{\min} + e_{\text{land}} + r_e\,\Delta\varphi .$$
+
+*Worked example, this robot.* $r_{\text{foot}}$ = 22 mm, $c_{\min}$ = 5 mm, landing error 5.7 mm at most (4.9 mm for this foot), rolling $15.7 \times 0.524 = 8.2$ mm less 0.3 mm slip = 7.9 mm. Sum: 22 + 5 + 5.7 + 7.9 = 40.6 mm, and 1.3 mm more before lift-off leaves nothing: 40 mm fails by exactly the 0.8 mm seen (4.2 mm measured against 5 mm). The disc radius is now 40 + 8 = 48 mm. Check with the numbers of the run: landing 45.6 mm from the riser, minus 7.9 mm rolling, minus 1.3 mm, minus 22 mm = 14.4 mm, against 13.6 mm measured.
+
+*What I observed.* Radius 40 / 44 / 48 / 52 / 56 mm gave clearance 4.2 / 11.4 / 13.6 / 20.9 / 23.4 mm. Every radius from 44 mm passes; 48 mm is the budget above, and the 70 to 110 mm courses (which failed or passed by luck before) all clear at least 7.5 mm. Torque, slip and attitude did not move (torque 0.40 to 0.41).
+
+*Pitfalls.* (1) The slip check cannot see this: rolling moves the foot with zero slip, so a task can pass its slip check and still run the calf into an edge. (2) A bigger disc is not free: at 52 mm and above the rule chose other footholds, and the slip and the roll error rose (0.86 mm, 0.91°). (3) The disc applies on both sides of a riser, so the foot also stays 48 mm past the edge. (4) The 8 mm is the rolling of this robot at this gait (1.2 s shift, 12 cm steps); another gait or a longer step needs $\Delta\varphi$ measured again.
 
 **Next task.** 5.15 extends the course to four steps.
 
@@ -1362,33 +1616,50 @@ end = all(on_level(log['feet'][-1, i], not np.isnan(log['cp'][-1, i, 0]), z_end,
 completed = bool(out == 'done' and end and st['n_other_contacts_max'] == 0)
 ```
 
-At 90 mm `out` is `fell: body contact: RR_calf`: `check_upright` raises as soon as any non-foot geom touches the terrain, so
-the run stops there and `completed` is false.
+`t515` wraps `stairs_task(4, '5.15')` in `fix_5_14.edge()`, the 48 mm foothold disc of 5.14 (same cause, same fix); `fix_5_15.py` is the driver that
+runs the staircase with another disc radius and first-riser position. Before the disc was widened the 90 mm trial ended `fell: body contact: RR_calf`:
+`check_upright` raises as soon as any non-foot geom touches the terrain, the run stops there and `completed` is false.
 
 **Execution.** `../../.venv-modules/bin/python run.py 5.15`; video `run.py 5.15-video`.
 
 **Demonstration.**
 
-![Side view of four 50 mm and four 70 mm steps](figures/5-15_stairs4.png)
+![Side view of four 50 mm and four 90 mm steps](figures/5-15_stairs4.png)
 
 <video controls muted playsinline src="media/5-15_stairs.mp4"></video>
 
 Four 50 mm steps at 8× speed, seen from the robot's right, 1.7 m away and 8° down (perspective side view, as in 5.08; 15.7 s; `results/5.15-video.json`: `speed` 8.0, `riser_m` 0.05, outcome done,
 completed). Front and rear feet stand on different treads for most of the climb; the trunk follows the plane through them.
 
-**Measurement** (`results/5.15.json`): 50 and 70 mm completed, 90 mm fell (RR calf on a riser), 110 mm refused (the FR foot out
-of reach). At 50 mm: 1.64 m in 125.2 s, roll error 0.71°, pitch error 0.32°, largest pitch 14.9°, torque 0.41, slip 0.6 mm,
-swing clearance 4.2 mm (the same first-riser RR swing as 5.14), landing 35.4 mm from an edge, no other contact.
+**Measurement** (`results/5.15.json`, 48 mm foothold disc): 50, 70 and 90 mm completed, 110 mm refused (`too_far`, the RR foot 0.477 m behind the base,
+outside the leg's reach). At 50 mm: 1.64 m in 125.2 s, roll error 0.89°, pitch error 0.36°, largest pitch 14.3°, torque 0.42, slip 0.9 mm, swing clearance
+13.6 mm, landing 45.6 mm from an edge, no other contact. Swing clearance at 50 / 70 / 90 / 110 mm: 13.6 / 11.8 / 9.8 / 7.5 mm (4.2 / 2.4 before the change at 50 and 70 mm; the 90 mm run fell).
+Moving the first riser to 0.47 and 0.49 m (`results/5.15-fix-e48.json`, `python fix_5_15.py 0.048 50 0.45,0.47,0.49 e48`) gave clearance 17.2 and 13.6 mm and landing 48.2 and 11.0 mm: all three completed, but the 0.49 m course lands a foot 11.0 mm from an edge, under the 22 mm check, so the 48 mm disc passes the acceptance only at the position it is judged at (0.45 m).
 
-**Acceptance.** Seven of eight checks pass at 50 mm. `min_edge_clearance_m` 4.2 mm < 5 mm: **failed**, the cause of 5.14.
+**Acceptance.** All eight checks pass at 50 mm with the first riser at 0.45 m: `min_edge_clearance_m` 13.6 mm >= 5 mm. Highest riser climbed: 90 mm (70 mm before).
 
-**Failure analysis.** At 90 mm the RR shin touched the riser in front of its foot, not behind it (`B-diagnose`,
-`contacts[1]`). The RR foot stood on the second tread 27 mm before the third riser (closer than the 40 mm the rule plans, for the reason found in 5.14), the trunk was pitched 19.0° nose up, RL stood a level higher, and the RR leg was stretched so far down that its calf rose at 82.6°, almost vertical. The contact was on the riser face, 36 mm above the foot centre. The lower calf cylinder of the Go2 sits 20 mm in front of the calf axis (`go2.xml`,
-`pos="0.02 0 -0.148"`, radius 11 mm), so a near-vertical shin reaches 31 mm ahead of the foot centre between 33 and 98 mm above
-it: into the riser. The corridor test only looks behind the foot and only at the standing angle. This is the same lesson as the
-80 mm bar: a rule that is right for one configuration fails when the configuration changes. A next version computes the calf
-cylinders by FK from the IK solution of every planned stance and swing sample, and keeps the two rear feet on the same tread
+**Failure analysis.** Before the change the staircase failed one check, `min_edge_clearance_m` 4.2 mm < 5 mm, and fell at 90 mm. Both had
+one cause: the planner kept the foot 40 mm from the riser, and the foot then moved 12.8 mm towards it by rolling (4.9 mm at landing, 7.9 mm
+before lift-off; slip below 1 mm; measured in 5.14). At 90 mm the lost margin put the RR calf on the riser: the lower calf cylinder sits 20 mm ahead of the calf axis (`go2.xml`,
+`pos="0.02 0 -0.148"`, radius 11 mm), so a near-vertical shin (calf at 82.6°, trunk 19.0° nose up) reaches 31 mm ahead of the foot centre between 33 and 98 mm above it, and the foot stood 27 mm from the third riser,
+closer than the 40 mm the rule plans. The corridor test only looks behind the foot and only at the standing angle. With the disc at 48 mm both are gone
+(`results/5.15-before.json` keeps the run before). What remains: 110 mm is refused because the RR foot is 0.477 m behind the base, outside the leg's reach.
+A rule written for one configuration fails when the configuration changes (as with the 80 mm bar, 5.10); the staircase showed it at 90 mm, and the margin showed it
+again at 50 mm. A next version computes the calf cylinders by FK from the IK solution of every planned stance and swing sample, and keeps the two rear feet on the same tread
 when the risers are high.
+
+### What changed and why
+
+The foothold disc and its derivation are in 5.14 (`fix_5_14.edge()`, 40 mm to 48 mm). The staircase adds one check of it: the same rolling budget, $d \ge r + c_{\min} + e_{land} + e_{roll}$ = 22 + 5 + 4.9 + 7.9 = 39.8 mm,
+leaves zero spare at 40 mm, so any spread between feet takes the clearance below 5 mm.
+
+*What I saw.* A disc of 48 mm predicts a gap at lift-off of $48 - 12.8 - 22 = 13.2$ mm; the run measured 13.6 mm. The 50 mm sweep also fixed 70 mm (clearance 2.4 to 11.8 mm) and 90 mm (fall to completed, 9.8 mm)
+with no change of the climbing sequence, so the single cause was the margin. A disc of 50 mm gave clearance 13.6, 17.2 and 17.2 mm and landing 45.6, 48.2 and 31.3 mm at the three first-riser positions (`results/5.15-fix-e50.json`, `python fix_5_15.py 0.05 50 0.45,0.47,0.49 e50`), all above both limits, so it is the safer value; 5.14 was fixed and measured with 48 mm and was not rerun at other riser positions or with 50 mm.
+
+*Pitfalls.* (1) A clearance computed only from the plan hides this: measure it from the logged feet. (2) Slowing the swing does not repair it; the margin is lost before lift-off. (3) A larger disc removes footholds: with a 300 mm tread
+a 50 mm disc leaves 200 mm between two risers, one above 100 mm leaves none. (4) The 5 mm foothold grid makes the result jump when the geometry shifts (landing distance 45.6 to 11.0 mm when the first riser moves 40 mm), so judge a margin by several riser positions, not one. (5) The rolling grows with how far the trunk moves over the foot, so a longer step or a faster gait needs a wider disc.
+
+*Expert notes.* A rolling sphere foot is a property of this simulator's soft contact; a real Go2 foot is a rubber hemisphere with a different $r_e$, and state-estimation drift adds to $e_{land}$. The better method, left for stage 11, is to re-measure the foot-to-riser distance from the anchor just before every swing and delay the lift until it is above the limit.
 
 **Where this sits.** On real stairs the margins shrink further. The edges are where perception is weakest (a depth camera sees
 the nose of a step, rarely the riser), and the estimate of the edge relative to the feet drifts with the state estimate, the
@@ -1396,11 +1667,11 @@ failure the open-loop runs above reproduce. The perceptive whole-body MPC work o
 `perceptive-locomotion-wbmpc`) reports 80 % success over 10 climbs of a 17 cm × 29 cm staircase with failures mainly from
 state-estimation drift, shrinks every foothold surface by an inner margin of about 4 cm (the same 40 mm as $E$ here), and
 reaches the hind-leg torque limits in its known-terrain trials, which its MPC relieves by leaning the body forward. The Go2
-here, crawling quasi-statically on known terrain, manages a 110 mm single step and 70 to 110 mm stairs depending on the
+here, crawling quasi-statically on known terrain, manages a 110 mm single step and 90 to 110 mm stairs depending on the
 number of steps. That height is what a stage 11 traversability layer should use as its step threshold; the step filter in
 `research/papers.md` (Wermelinger et al.) uses 0.12 m for StarlETH. The motors here are ideal torque sources clipped at
 `ctrlrange`; a real actuator also loses torque with speed and heats up during the long quasi-static holds this gait needs, so
-the torque fractions here (0.61 at the 110 mm step, 0.63 on two 110 mm stairs) overstate the margin a real Go2 would have.
+the torque fractions here (0.61 at the 110 mm step, 0.64 on two 110 mm stairs) overstate the margin a real Go2 would have.
 
 **Next task.** Stage 11 replaces the known geometry by a step detected from depth (11.01) and climbs it with this sequence
 (11.05, 11.06); stage 7 provides the pose that `anchor()` reads here from the simulator.

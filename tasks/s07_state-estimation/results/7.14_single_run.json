@@ -1,0 +1,46 @@
+{
+  "id": "7.14",
+  "title": "Drift after returning to the start",
+  "status": "verified",
+  "metrics": {
+    "final_error_m": 0.0030920113112462813,
+    "final_error_pct_of_path": 0.017940918573135733,
+    "final_yaw_error_deg": 0.010107684934221664,
+    "max_error_m": 0.008373143123698216,
+    "path_m": 17.234409144892833,
+    "true_distance_from_start_m": 0.13193883721059105,
+    "true_yaw_change_deg": 1.8370924503322337,
+    "rtf": 0.6083359891505857,
+    "follower_finished": true,
+    "odom_final_error_m": 0.2786875673704863,
+    "odom_final_error_pct_of_path": 1.59670208100962,
+    "odom_final_yaw_error_deg": 5.838664770155137,
+    "odom_max_error_m": 0.31266529760137796,
+    "lo_final_error_m": 0.27805413785001315,
+    "lo_final_error_pct_of_path": 1.6134426227794219,
+    "lo_final_yaw_error_deg": 5.854342104870787,
+    "lo_max_error_m": 0.2984948283726785
+  },
+  "acceptance": "final_error_pct_of_path <= 2.0; final_yaw_error_deg <= 3.0. Basis: two laps of the 1.8 m square from A by the p03 Follower on /odom, ending on the start pose by odometry. /odom anchored on the start pose against /odom_gt at the end: position error over the true path, and yaw error",
+  "checks": {
+    "final_error_pct_of_path": {
+      "value": 0.017940918573135733,
+      "rule": "<= 2.0",
+      "passed": true
+    },
+    "final_yaw_error_deg": {
+      "value": 0.010107684934221664,
+      "rule": "<= 3.0",
+      "passed": true
+    }
+  },
+  "runs_passed": 1,
+  "runs_total": 1,
+  "per_run": null,
+  "outputs": [
+    "figures/7.14_return.png"
+  ],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.14",
+  "world": "arena",
+  "wall_s": 210.4
+}

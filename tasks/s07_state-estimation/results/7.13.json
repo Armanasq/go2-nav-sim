@@ -3,38 +3,49 @@
   "title": "Compare with ground truth",
   "status": "verified",
   "metrics": {
-    "duration_s": 71.3,
-    "path_m": 12.2,
-    "mean_speed_ms": 0.171,
-    "odom_ate_aligned_cm": 2.5,
-    "odom_ate_anchored_cm": 5.0,
-    "odom_final_err_cm": 10.2,
-    "odom_drift_pct": 0.84,
-    "odom_rpe_1m_pct": 2.09,
-    "amcl_rmse_cm": 11.6,
-    "amcl_max_cm": 17.1,
-    "amcl_updates": 178,
-    "goal_error_m": 0.25,
+    "duration_s": 59.2,
+    "path_m": 11.34,
+    "mean_speed_ms": 0.191,
+    "odom_ate_aligned_cm": 3.0,
+    "odom_ate_anchored_cm": 4.4,
+    "odom_final_err_cm": 7.0,
+    "odom_drift_pct": 0.62,
+    "odom_yaw_rmse_deg": 1.35,
+    "odom_yaw_final_deg": -0.58,
+    "odom_rpe_1m_pct": 2.26,
+    "amcl_rmse_cm": 4.8,
+    "amcl_max_cm": 9.7,
+    "amcl_updates": 163,
+    "amcl_along_mean_cm": -2.28,
+    "amcl_across_mean_cm": 2.48,
+    "amcl_x_mean_cm": -3.03,
+    "amcl_y_mean_cm": 0.25,
+    "amcl_yaw_rmse_deg": 0.9,
+    "amcl_rmse_first2m_cm": 7.2,
+    "goal_error_m": 0.26,
     "goal_tolerance_m": 0.25,
-    "mission": "RESULT SUCCEEDED  sim_time 64.6 s  ground-truth final error 0.25 m  final pos (3.76, 2.93)",
+    "mission": "RESULT SUCCEEDED  sim_time 52.6 s  ground-truth final error 0.26 m  final pos (3.79, 2.84)",
     "nav_attempts": 1,
-    "bag": "/tmp/s07_bags/m713_123933"
+    "bag": "/tmp/s07_bags/m713_224010"
   },
   "acceptance": "odom_ate_aligned_cm <= 5.0; odom_rpe_1m_pct <= 5.0. Basis: the README mission: fresh stack with Nav2, go_to_goal.py from A to B, bag of /odom /odom_gt /amcl_pose /lidar_odom, scored by src/go2_nav_sim/scripts/bag_metrics.py",
   "checks": {
     "odom_ate_aligned_cm": {
-      "value": 2.5,
+      "value": 3.0,
       "rule": "<= 5.0",
       "passed": true
     },
     "odom_rpe_1m_pct": {
-      "value": 2.09,
+      "value": 2.26,
       "rule": "<= 5.0",
       "passed": true
     }
   },
+  "runs_passed": 1,
+  "runs_total": 1,
+  "per_run": null,
   "outputs": [],
   "command": "python3 tasks/s07_state-estimation/run.py 7.13",
   "world": "arena",
-  "wall_s": 153.2
+  "wall_s": 130.8
 }

@@ -4,12 +4,11 @@ At the end of this stage the Go2 in Gazebo finds a step in one depth image to wi
 3.34 mm over ten runs) and 0.7 mm in edge position. It has measured, with 10 blind walks per height in four separate
 sweeps, that its raised trot gets up 3 cm every time and 4 cm 37 times in 40, and it decides with a limit of 3 cm and a
 height error of 3.4 mm that are both frozen, so that the tests built on them do not move between runs. It walks up to a
-step but does not stop where it aims: in three runs of 9 approaches, 7, 6 and 4 ended within 3 cm and 3° (11.04 fails, and
-says why: the odometry over the last 0.75 m, walked blind, and the stop and turn back after it, of comparable size,
-3.1 to 4.7 cm rms against 1.8 to 4.2 cm rms over the three runs). It climbs
+step and holds its heading there within 0.53° in 90 approaches and stops with its front feet within 1.70 cm of the 8 cm it aims for: 10 of 10 runs of 9 approaches pass
+(11.04: the last 0.75 m is walked blind, so the walk is stopped on a gait beat and the simulator's contact model is set so that the same walk goes the same distance in every direction; before that 3 of 6 runs passed). It climbs
 and descends a 2 cm step on its own, and the same perception, handed to the stage 5 MuJoCo crawl, puts that crawl's feet on
 the top too. It steps over a 2 cm bar, walks around a 10 cm one, and crosses a course of bars, blocks and rough ground on a
-2.5D map that it builds and replans every second, without touching what it cannot climb, in 23 of 25 runs (11.10). Where
+2.5D map that it builds and replans every second, without touching what it cannot climb, in 20 of 20 runs of its current clearance band (11.10). Where
 this stops, in numbers: CHAMP's gait is blind, so the decision rule trusts it to 3 cm, while the stage 5 crawl, which
 chooses its footholds, climbs 11 cm on the same robot model.
 
@@ -44,13 +43,13 @@ to its text or to the procedure it checks is listed there under `changes` with t
 | 11.01 | detect a step (depth, lidar) | verified | depth: height within 1.33 mm, edge within 0.47 mm and 0.10° on 4 steps; lidar: 1.45 mm, 4.9 mm, 0.75° (ten runs: depth height 0.65 to 3.34 mm, lidar edge 2.4 to 11.4 mm; $\sigma$ frozen at 3.4 mm) | `terrain.detect_step`, stage 6 `perception.py` |
 | 11.02 | traversable or not | verified | raised gait, 10 trials per height, four sweeps: 2 and 3 cm 10/10 each time, 4 cm 9, 10, 9, 9 of 10, 5 cm 8, 6, 4, 6, 6 cm 0; decision limit 3 cm and $\sigma$ 3.4 mm frozen; 4 decision steps: 2 cm traversable and climbed 10 of 10, 3 of 4 agree with the 10-walk outcome, none unsafe | `run.py ascent_trial`, `terrain.classify`, `terrain.clopper_pearson` |
 | 11.03 | foothold estimate | verified | precision 0.998, recall 0.981, nearest valid cell 3.4 cm from the edge | `terrain.foothold_region` (module 14 `foothold_cost`), `terrain.fill_holes` |
-| 11.04 | approach and align | failed | 9 approaches per run, 3 runs: 7, 6 and 4 of 9 inside both limits; front-foot error worst −4.4, +3.5, +6.1 cm (limit ±3 cm), heading worst 1.10°, 4.12°, 3.90° (limit 3°); the miss is the blind walk's odometry (3.1 to 4.7 cm rms) plus the stop and the turn back (belief error 1.8 to 4.2 cm rms) | `run.py approach`, `final_walk`, project 4 `polar.py` |
+| 11.04 | approach and align | verified | 10 of 10 runs of 9 approaches pass (`results/pooled.json`, new pool of version 10); over the 90 approaches front-foot error mean +0.48 cm, sd 0.66 cm, worst 1.70 cm, 90 inside 3 cm, heading worst 0.53° (version 9: sd 1.76 cm, 51 of 54 inside 3 cm, 3 of 6 runs); the walk is stopped on a gait beat on a simulator with foot `maxVel` 100 and cone friction | `fix_11_04.py approach_v10`, `run.py t1104`, `launch/sim_11_04.launch.py`, project 4 `polar.py` |
 | 11.05 | climb one step | verified | 5 of 5 on a 2 cm step; the stage 5 MuJoCo crawl, planning on the same perception, 5 of 5 | `run.py climb_trial`, `mujoco_path.py` |
 | 11.06 | descend one step | verified | 5 of 5 off a 2 cm platform in each of 3 runs; largest drop error 0.04, 3.3 and 2.2 mm (limit 10 mm) | `terrain.detect_step(down=True)` |
 | 11.07 | step over vs go around | verified | 2 cm bar stepped over, 10 cm bar walked around, both goals within 0.13 m | `run.py navigate`, `terrain.nav_cost`, module 14 `astar` |
 | 11.08 | simple uneven surface | verified | 3 of 3 patches of 2 cm blocks crossed in each of 3 runs, tilt ≤ 7.9°; 6 cm patches refused, and crossed blind 6 of 9 times, at up to 29.9° of tilt | `terrain.local_step` |
 | 11.09 | traversability-aware route | verified | around an 8 cm slab that the 2D scan does not see, without touching it, over a 2.5 cm one; 0.12 m from the goal | `run.py navigate`, `planar_plan`, `route_costs` |
-| 11.10 | mixed-terrain environment | failed | flaky (`results/pooled.json`): bar, rough patch and 15 cm block on one course: 23 of 25 runs reached the goal since the mixed-pixel fix (5-run batches: 3/5, 5/5, 5/5, 5/5, 5/5); both failures were spurious cells that made the goal lethal | `run.py t1110` |
+| 11.10 | mixed-terrain environment | verified | bar, rough patch and 15 cm block on one course: 20 of 20 runs passed with the clearance band widened to 0.55 m and weight 30 (two batches of 10, load average 17 to 46, no contact, at most 2.5 cm under a foot); the band before it passed 9 of 16 under load (6 contacts) | `run.py t1110`, `fix_11_10.py` |
 
 The order is the order of dependence. 11.01 is perception only. 11.02 turns a height into a decision, and it needs a number
 that only an experiment gives: the limit of the gait. 11.03 to 11.06 use one view at a time; 11.07 to 11.10 accumulate views
@@ -554,7 +553,7 @@ first one); while it says the robot is more than 1.5° off the normal, the robot
 (3) the blind walk. In phase 3 the heading reference is the odom heading at the start of the walk plus the direction of the
 detected normal in $F$, and $L$ is measured as progress along that normal on `/odom` from where the walk starts. The walk
 stops $v\tau$ early for the roll-on, the robot stands 1.5 s, and if `/odom` then says the heading is more than 1° off the
-reference, it turns back on the spot.
+reference, it turns back on the spot. That is version 8; versions 9 and 10 (below) replace phase 3, and version 10 is what `run.py 11.04` runs.
 
 *Stopping.* After a zero twist CHAMP rolls on: stage 4 measured 0.04 m from 0.3 m/s (4.18), $\tau = 0.04/0.3 = 0.13$ s if the
 overshoot scales with speed. At 0.12 m/s that is $0.12 \times 0.13 = 16$ mm, so the walk is cut 16 mm short.
@@ -584,12 +583,12 @@ which is 0.16 for $\theta = 3°$ and $A = 3.1°$, before any other error is adde
 seconds `/odom` sees heading changes well: in those 9 walks the heading change measured by `/odom` and the true one agreed
 within 0.95°.
 
-**Implementation.** `run.py`: `approach()` (the three phases), `final_walk()` (phase 3), `go_to_pose()` (project 4's
+**Implementation.** Version 10 (current): `fix_11_04.py` holds `approach_v10` (`approach_v9` with `final_walk_v10` as its last walk), `final_walk_v10`, `JointTap` (the gait beats from `/joint_states` at 250 Hz and the stop sent from its callback), `ensure_sim` (starts the simulator of `launch/sim_11_04.launch.py` with `worlds/s11_arena_11_04.world`, unless it is up) and the experiments of Failure analysis 11 (`walkvar`, `evcount`); the calibration is `params/11.04_walk_cal_v10.yaml`; `launch/fix_11_04.xacro` sets `maxVel` 100 on the foot links, `sim_11_04.launch.py` is `sim_s11.launch.py` with that robot, and the world is `s11_arena.world` with `<friction_model>cone_model</friction_model>`; `run.py t1104` calls `ensure_sim` and `approach_v10`. Version 9: `fix_11_04.py` holds `approach_v9`, `final_walk_v9` and the trunk-yaw helpers `trim_yaw`, `trunk_to`, `untrim` and `iy` (IMU heading), plus the experiments of Failure analysis 8 to 10 (`walkcal2`, `look2`, `lookwalk`, `legtest`, `imuyaw`, `yawtrim`, `task`; results in `results/11.04_fix_*.json`); the walking-time calibration of version 9 is `params/11.04_walk_cal.yaml`; `run.py t1104` returns the trunk to level before every teleport. The experiments of version 9 ran on the course simulator (`SIM=course python3 fix_11_04.py <experiment>`). `run.py approach()` and `final_walk()` are the version 8 code and are still used by 11.05 and later tasks. Version 8: `run.py`: `approach()` (the three phases), `final_walk()` (phase 3), `go_to_pose()` (project 4's
 `polar.GoToPose` on `/odom`), `turn_to()`, `front_foot_error()` (scoring from `/gazebo/link_states`), `blind_walk_stats()`
 (the error budget of the last walk from ground truth, scoring only). Every trial restarts the estimation after putting the
 robot on A, so `/odom` starts at zero. The three trials run three times (`REPEATS_1104`).
 
-**Execution.** `python3 tasks/s11_perceptive-locomotion/run.py 11.04` (9 approaches, about 7 min).
+**Execution.** `python3 tasks/s11_perceptive-locomotion/run.py 11.04` (9 approaches, about 8 min, plus 1 to 2 min to start the simulator of version 10; the marker in `logs/stack.txt` then differs from `raised`, so the next task restarts the course simulator). The ten runs of the pool were made by `python3 tasks/s11_perceptive-locomotion/fix_11_04.py task`, which calls the same `t1104` and `write_result` in a process of its own with its own `logs`, and starts a new simulator for every run.
 
 **Demonstration.**
 
@@ -597,10 +596,52 @@ robot on A, so `/odom` starts at zero. The three trials run three times (`REPEAT
 
 ![Left: front-foot error against heading error for all 9 approaches, with the acceptance box; right: front-foot error against the odometry's distance error over the blind walk](figures/11.04_spread.png)
 
-The right panel is the diagnosis in one picture: the points lie along the grey line $e_\text{front} = -(\text{true} -
-\text{odom})$. When `/odom` reads the walk long, the robot stops short; when it reads it short, the robot walks too far.
+Both figures are run 10 of version 10 (`results/11.04.json`). The right panel is the version 8 diagnosis turned over: with `/odom` read for the distance, the points lay along the grey line $e_\text{front} = -(\text{true} - \text{odom})$ (when `/odom` read the walk long the robot stopped short); in version 10 the walk is counted in gait beats and `/odom` is not read, `/odom` was off over the 90 blind walks by −2.6 to +2.3 cm (0.75 cm rms; version 9: −13.2 to +11.3 cm) and the front-foot error does not follow it.
 
-**Measurement** (`results/11.04.json`, 9 approaches). The last column is the robot's own belief, at the end, of where its
+**Measurement, version 10** (`results/11.04_v10_run1.json` to `run10.json`; `results/11.04.json` is the last of them). Method: project 4's controller to the
+pre-pose 1.0 m before the edge, detect, square up on the detection, then the blind walk stopped on a gait event, a 1.5 s stand, then the trunk turned on its feet to the
+heading reference; on the simulator of `launch/sim_11_04.launch.py` (foot `maxVel` 100, cone friction model). Nine approaches per run, every run a new process and a new
+simulator. Front-foot error is the mean distance of the two front foot centres to the true edge, minus 8 cm (negative: too close).
+
+| Run | Front-foot error, worst of 9 | Heading error, worst | Inside both limits | Contact | Result |
+|---|---|---|---|---|---|
+| 1 | 0.94 cm | 0.31° | 9 of 9 | 0 | pass |
+| 2 | 1.40 cm | 0.32° | 9 of 9 | 0 | pass |
+| 3 | 1.70 cm | 0.35° | 9 of 9 | 0 | pass |
+| 4 | 1.61 cm | 0.48° | 9 of 9 | 0 | pass |
+| 5 | 1.15 cm | 0.49° | 9 of 9 | 0 | pass |
+| 6 | 1.55 cm | 0.39° | 9 of 9 | 0 | pass |
+| 7 | 1.61 cm | 0.51° | 9 of 9 | 0 | pass |
+| 8 | 1.33 cm | 0.39° | 9 of 9 | 0 | pass |
+| 9 | 1.61 cm | 0.40° | 9 of 9 | 0 | pass |
+| 10 | 1.63 cm | 0.53° | 9 of 9 | 0 | pass |
+
+Over the 90 approaches: front-foot error mean +0.48 cm, sd 0.66 cm, rms 0.82 cm, range −0.99 to +1.70 cm; heading error rms 0.27°, worst 0.53°; 90 of 90
+within 3 cm; no foot within its radius of the edge. Version 9, in the same words: sd 1.76 cm, 51 of 54 within 3 cm, worst 6.3 cm. The three calibration
+runs before the pool (`results/11.04_v10_dev3.json` to `dev5.json`) are not pooled; the offset `a` of `params/11.04_walk_cal_v10.yaml` was taken from `dev4` and `dev5`
+(Failure analysis 11), so the first pooled run is the first one that did not take part in any fit.
+
+**Measurement, version 9** (`results/11.04_v9_run4.json` to `run9.json`; `results/11.04.json` was run 9 until version 10). Method: project 4's controller to
+the pre-pose 1.0 m before the edge, detect, square up on the detection, then the blind walk by calibrated time with the heading held on
+the IMU, a 1.5 s stand, then the trunk turned on its feet to the heading reference. Nine approaches per run (three trials, three times).
+Front-foot error is the mean distance of the two front foot centres to the true edge, minus 8 cm (negative: too close).
+
+| Run | Front-foot error, worst of 9 | Heading error, worst | Inside both limits | Contact | Result |
+|---|---|---|---|---|---|
+| 4 | 2.7 cm | 0.23° | 9 of 9 | 0 | pass |
+| 5 | 3.4 cm | 0.15° | 8 of 9 | 0 | fail |
+| 6 | 1.8 cm | 0.28° | 9 of 9 | 0 | pass |
+| 7 | 5.6 cm | 0.16° | 8 of 9 | 1 | fail |
+| 8 | 6.3 cm | 0.16° | 8 of 9 | 1 | fail |
+| 9 | 2.5 cm | 0.25° | 9 of 9 | 0 | pass |
+
+Over the 54 approaches: front-foot error mean −0.54 cm, sd 1.76 cm, rms 1.83 cm (version 8: 2.1 to 3.4 cm rms per run); heading error rms 0.11°, worst
+0.28°; 51 of 54 within 3 cm. The three outliers are the first approach of runs 7 and 8 (15°, 1.8 m: −5.6 and −6.3 cm) and a −12° approach of run 5.
+`/odom` was off over the blind walk by −13.2 to +11.3 cm (6.45 cm rms); the base walked 0.5 cm further than asked on average (sd 1.77 cm,
+−2.4 to +6.5 cm). Runs 1 to 3 of this version (`11.04_v9_run1.json` to `run3.json`) used the offset of a calibration made standing at home; they walked
+4.4 cm too far on average (sd 1.77 cm), failed, and are not pooled (Failure analysis 8).
+
+**Measurement, version 8** (`results/11.04_v8_run1.json`, 9 approaches). The last column is the robot's own belief, at the end, of where its
 front feet are, minus the 8 cm target (`believed_front_dist` − 0.08 m): what it would report if asked. Run $k$ is the
 trial with `"repeat": k − 1` in the result file.
 
@@ -618,7 +659,7 @@ The same code run again does not give the same numbers. Per run, over its 9 appr
 
 | Run | Front-foot error | Heading error, worst | Inside both limits | Belief error | /odom minus truth |
 |---|---|---|---|---|---|
-| `results/11.04.json` | −4.4 to +3.2 cm (2.5 rms) | 1.10° (0.74° rms) | 7 of 9 | −2.0 to +3.7 cm (1.8 rms) | −3.6 to +5.3 cm (3.1 rms) |
+| `results/11.04_v8_run1.json` | −4.4 to +3.2 cm (2.5 rms) | 1.10° (0.74° rms) | 7 of 9 | −2.0 to +3.7 cm (1.8 rms) | −3.6 to +5.3 cm (3.1 rms) |
 | domain-85 run, `results/11.04_domain85.json` | −2.3 to +3.5 cm (2.1 rms) | **4.12°** (1.76° rms) | 6 of 9 | −2.1 to **+7.6** cm (3.8 rms) | −5.8 to +2.6 cm (3.3 rms) |
 | frozen-sigma rerun, `results/11.04_rerun_frozen_sigma.json` | −3.9 to **+6.1** cm (3.4 rms) | **3.90°** (2.17° rms) | 4 of 9 | −1.8 to **+10.2** cm (4.2 rms) | **−8.8** to +4.4 cm (4.7 rms) |
 
@@ -665,18 +706,27 @@ back above). The roll-on closes the gap and the turn back opens it again, so the
 
 $$f - d_\text{stop} = 1.6\ \text{cm} - r + s .$$
 
-Example, the 10 cm, +8° approach of run 1 (`"repeat": 0` in `results/11.04.json`): the walk trace gives $r$ = 0.8 cm (ground truth over the 1.5 s stand), and
+Example, the 10 cm, +8° approach of run 1 (`"repeat": 0` in `results/11.04_v8_run1.json`): the walk trace gives $r$ = 0.8 cm (ground truth over the 1.5 s stand), and
 the turn back moved the base $s$ = 3.2 cm backwards, so $1.6 - 0.8 + 3.2 = +4.0$ cm, outside the ±3 cm limit with no
 odometry error at all. From the traces
 that is 0.0 to +4.0 cm in the first run, −0.4 to +6.2 cm in the domain-85 run and −0.6 to +4.1 cm in the frozen-sigma rerun: a failure in all
 three, from the stop and the turn back alone.
 
-**Acceptance.** Heading ≤ 3° in all 9 (worst 1.10°), no contact, 9 of 9 finished, but front-foot error 4.44 cm > 3 cm
+**Acceptance.** Version 10, 10 runs of 9 approaches (the thresholds are unchanged: front-foot error at most 3 cm, heading at most 3°, no contact, 9 of 9 approaches done; `acceptance.json` changes only the description of the method and keeps the old one as `basis_v9`): 10 of 10 runs passed on all four checks, worst front-foot error 1.70 cm, worst heading error 0.53°, no contact, 9 of 9 approaches done in every run. The task is judged on every run on record (`results/pooled.json`, a new pool for the new method; the pool of version 9 is kept in `results/11.04_pooled_v9.json`): 10 of 10, Clopper-Pearson 95 % interval 0.69 to 1.00, **verified**; `results/11.04.json` says `"status": "verified"`, `pooled_passed` 10, `pooled_runs` 10. With an sd of 0.66 cm the 3 cm limit is 4.5 sd from the mean error; the limit is the same as before and the miss is 57 % of it at worst.
+
+Version 9, six runs of 9 approaches (the thresholds are unchanged, `acceptance.json` changes): heading at most 3° in all 9 approaches,
+met in all six runs (worst 0.28°); no contact, met in four of six; front-foot error at most 3 cm in all 9, met in three of six. A run passes only
+when all four checks hold, and the task was judged on every run on record (`results/pooled.json`, since moved to `results/11.04_pooled_v9.json`): 3 of 6, **failed (flaky)**; `results/11.04.json` then said
+`"status": "failed"`, `pooled_passed` 3, `pooled_runs` 6. A run of 9 passes with probability about 0.4 to 0.75 depending on which sd is right, and three in a row with 0.07 to 0.42, so a pass of the
+test as written is not reproducible with open-loop walking. No threshold change is made: the 3 cm limit comes from the stage 5 stop budget and 11.05 does not need it (it walks
+0.5 m past the edge either way), but a limit chosen to make a task pass is not a physical reason, and even 5 cm would have been exceeded in two of the 54 approaches.
+
+Version 8: heading ≤ 3° in all 9 (worst 1.10°), no contact, 9 of 9 finished, but front-foot error 4.44 cm > 3 cm
 (and 3.2 cm in a second approach): **failed**. The domain-85 run failed on both counts (front feet 3.5 cm, heading
 4.12°), and so did the frozen-sigma rerun (6.1 cm, 3.90°). The causes are measured: the odometry over a 0.75 m walk from standing, which this camera cannot avoid, and, of
 the same size, the stop and the turn back after it.
 
-**Failure analysis.** This task took eight versions. The first three are from the first day; the others came after
+**Failure analysis.** This task took ten versions. The first three are from the first day; the others came after
 two further runs of version 3 failed (front feet 4.70 cm and heading 3.56°; heading 4.89°; files not kept).
 
 | Version | What changed | Approaches | Worst front-foot error | Worst heading | Result file |
@@ -688,7 +738,10 @@ two further runs of version 3 failed (front feet 4.70 cm and heading 3.56°; hea
 | 5 | walk along the detected normal, goal placed with the odom pose of the image | 3 + 9 | 18.4 cm | 3.42° | `11.04_v5_normal_ref.json`, `11.04_v5_image_anchor_9runs.json` |
 | 6 | version 5 at 0.20 m/s | 3 | 8.5 cm | 6.39° | `11.04_v6_speed020.json` |
 | 7 | heading and distance relative to the start of the walk | 9 | 4.1 cm | 4.52° | `11.04_v7_walk_relative_9runs.json` |
-| 8 | version 7 plus a turn back after the stop | 9 | 4.4 cm | 1.10° | `11.04.json` |
+| 8 | version 7 plus a turn back after the stop | 9 | 4.4 cm | 1.10° | `11.04_v8_run1.json`, `11.04_domain85.json`, `11.04_rerun_frozen_sigma.json` |
+| 9a | walk by calibrated time (calibration from standing at home), heading held and corrected on the IMU, trunk turned on its feet | 27 (3 runs) | 6.9 cm (mean −4.4 cm) | 0.25° | `11.04_v9_run1.json` to `run3.json` |
+| 9b | version 9a with the offset of the calibration taken from the approaches themselves | 54 (6 runs) | 6.3 cm (sd 1.76 cm) | 0.28° | `11.04_v9_run4.json` to `run9.json` |
+| 10 | the walk counted in gait beats and stopped on a beat; simulator with foot `maxVel` 100 and the cone friction model | 90 (10 runs) | 1.70 cm (sd 0.66 cm) | 0.53° | `11.04_v10_run1.json` to `run10.json` |
 
 1. Versions 1 and 2 (first day). Version 1 turned to a normal 40° off because, from the side, the camera saw the box's side
    face as well as its front face and one line was fitted through both; a RANSAC fit restricted to faces that look at the
@@ -718,16 +771,39 @@ two further runs of version 3 failed (front feet 4.70 cm and heading 3.56°; hea
    measure of that turn, and the turn itself moves the base backwards by up to 5.9 cm (Measurement). It traded part of the
    heading error for a distance error.
 
-What would make it pass, and what I would try next: two things, and both are needed. The odometry over the blind walk:
-with this camera $L \ge 0.63$ m (Theory), so it would need to stay within about 1.5 cm over 0.63 m from standing, leaving
-the other half of the 3 cm to the stop; it was 3.1 to 3.3 cm rms here. And the end of the walk: correct the heading while
-walking, before the stop, or measure the backwards slide of the turn on `/odom` and walk it back, which needs a walk of a
-few centimetres, close to CHAMP's dead zone (below about 0.07 m/s it does not walk, stage 10). A camera or ranging sensor
-that sees the edge from the goal would remove both. Leg odometry is not an alternative on this stack: CHAMP's `/odom/raw`
-does not move and the stance legs read 13.7 % slow (stage 7, 7.03).
+8. Version 9a took the distance out of `/odom` and put it in a walking time, and the heading out of `/odom` and put it in the IMU. The heading
+   worked at once: 0.25° worst against 4.12°. The distance missed by −4.4 cm on average. I had calibrated the time from a standing start on
+   spot A, with the estimation just restarted; in the approach, after the turns and the detection, the same walk of 8 s went 3.9 cm further
+   (about 10.0 cm/s against 9.4 cm/s). The 15° approaches were the worst (−6.3, −6.4, −6.6 cm in run 1), as if the over-walk grew with the walking time.
+9. Version 9b moved the offset by +3.9 cm (the mean of the 27 approaches of version 9a; the slope stays that of the clean calibration). The mean
+   went to −0.5 cm and the sd is 1.76 cm. Fitting on one run of 9a and testing on the other two predicted 1.5 to 1.7 cm sd and 1 to 2 of 18 approaches outside 3 cm: the
+   scatter of the walk itself, not the calibration, decides.
+10. What I tried on the way and dropped, all in `results/11.04_fix_*.json`:
+    - A nose-down look to see the edge from closer. Pitching the trunk by 0.35 to 0.45 rad lets the detector see the riser from c = 0.55 m (offset within 1 mm of the truth at 0.549 to 0.637 m, `11.04_fix_look2.json`),
+      not from 0.52 m, so the blind walk shrinks from 0.75 m to about 0.3 m only. It does not help: a pitched trunk is not a stable stance here. The base crept forward 0.3 to 19.9 cm in the 16
+      look2 grid points and 1.8 to 7.3 cm in `11.04_fix_lookwalk.json`; walking pitched the front-foot distance fitted with 4.05 cm sd (12 walks) against 1.25 cm level; levelling the trunk
+      again slides the base by 10 cm and turns it 6 to 9° (`11.04_fix_unpitch.json`), and over 12 s it still leaves 2.5 cm (`11.04_fix_ramp.json`).
+    - Leg odometry from the stage 7 model (rolling foot, stance diagonal). It read 3 to 10 % short in 8 walks (ratio to the true front-foot displacement 0.895 to 0.968,
+      `11.04_fix_legtest.json`). The scale can be calibrated; the scatter (sd 0.02 of the walk, 1.5 cm over 0.75 m) cannot, so it is no better than timing the walk, and it costs 4 ms of Python per
+      250 Hz sample, about the real-time budget.
+    - Walking time with the heading on `/odom`: front-foot error −5.3 to +0.8 cm in the first 9 approaches, heading worst 2.57°, because `/odom` missed the heading change of the walk (file not kept).
+    - Slowing down. The walk displacement against time is not a constant: slopes of 10.5, 9.7 (heading on `/odom`), 9.25 and 9.41 cm/s (heading on the IMU) in four calibration sessions, 5 to 10 % apart,
+      which is 4 to 8 cm over 0.8 m. CHAMP does not walk below about 0.07 m/s (stage 10), so the last 0.1 m cannot be made gentler.
+
+What I thought would make it pass, in version 9: a sensor on the front of the robot that sees the edge from the goal, or a stance that does not creep when the trunk is pitched. Neither was needed. The three outliers of version 9 were start and stop effects, and they were measurable once the walk was taken out of the approach (item 11). Leg odometry is still not an alternative on this stack: CHAMP's `/odom/raw` does not move (stage 7, 7.03).
+
+11. Version 10. The scatter of version 9 (sd 1.76 cm) was in the actuation, not in the estimation or in the control, and I found it by measuring the walk alone (`walkvar`) instead of
+    the approach. The measurements, in order, are under *What changed in version 10, and why*. The runs on the way, all in `results/`:
+    - `11.04_v10_dev1.json`: the walk stopped on a gait event, planned from the time of the event (`a`, `b` of a time calibration from standing at home), with `maxVel` 100 and the pyramid friction of the course arena.
+      The pre-pose was reached only 0.1 to 0.7 m short (the second detection said 1.12 to 1.70 m instead of 1.0 m), and the front feet stopped 4.2 to 7.3 cm short (mean 5.8, sd 1.06 cm).
+    - `dev2`: the same, counted in events (`c`, `a` from standing starts): mean +2.16 cm, sd 1.03 cm; the pre-pose was still reached 0.1 to 0.9 m short (second detection 1.09 to 1.92 m).
+    - `dev3`: the cone friction model, the thigh angle 1.25 rad: mean +1.54 cm, sd 1.00 cm. (A first run of this set-up is not kept: two estimation processes had been left on the simulator, see the pitfalls.) The pre-pose was
+      reached to within 0.04 to 0.12 m from here on.
+    - `dev4`: the thigh angle 1.15 rad and a refractory time (item 8 of *What changed in version 10, and why*): +1.86 cm, sd 0.72 cm. `dev5`, after moving `a` by −1.5 cm: +0.74 cm, sd 0.40 cm. These two fixed `a`.
+    - the pool: ten runs, `11.04_v10_run1.json` to `run10.json`, 10 of 10 runs passed; 90 of 90 approaches within 3 cm, front-foot error mean +0.48 cm, sd 0.66 cm, worst 1.70 cm; heading worst 0.53°.
 
 Tips: anchor the final move to the latest observation, and use odometry only as a relative measure over the shortest
-possible stretch, starting when the robot starts to move. Log the believed and the true distance separately
+possible stretch, starting when the robot starts to move (version 9 goes further and does not read it for the distance at all). Log the believed and the true distance separately
 (`believed_front_dist` against `front_dist`), and the odometry's own error over the walk (`blind_walk`): if believed and true
 agree, the controller is wrong; if they disagree by the odometry error, the estimate is; if they disagree by more, a frame
 moved under you. Before you tune a heading controller, take the spectrum of the heading: here the wobble was at the trot
@@ -735,7 +811,137 @@ frequency and barely changed when I lowered the gain from 1.5 to 0.8 1/s (rms 2.
 problem. And run a test more than once before
 you publish it.
 
-**Next task.** 11.05 walks on, up the step. The climb tolerates the 4 cm miss of this task: it walks 0.5 m past the edge
+**What changed in version 9, and why.**
+
+*The picture.* Walking is a conveyor belt with a slightly random speed. If you cannot see where you are going, the only questions are how long you ran the belt
+and how wrong the belt's speed is. Version 8 asked `/odom` how far the belt had moved, and `/odom` is lidar odometry on a scene with one low box in it: it
+has almost nothing to hold on to along the walk, and it was wrong by up to 13 cm. Version 9 does not ask. It runs the belt for a time that was measured beforehand.
+The heading is a different problem: it is cheap to measure (a gyro does it) and cheap to correct (turn the trunk on its feet), as long as you do not
+turn by walking, because walking turns drag the base around.
+
+*Heading.* Let $\psi$ be the base heading, $\psi^\*$ the reference (the IMU heading when the walk starts plus the direction of the detected normal in
+`base_footprint`) and $e = \psi^\* - \psi$. Command a trunk yaw $y$ on the planted feet. I measured the heading change per command
+(`results/11.04_fix_yawtrim.json`, 8 settings from 2.9° to 11.5° of both signs, base displacement under 0.41 cm, 0.4 to 0.6 cm of residual after returning):
+
+$$\Delta\psi = \kappa\,y, \qquad \kappa = 1.07\text{ to }1.09 .$$
+
+Iterate $y_{k+1} = y_k + e_k/\hat\kappa$ with $\hat\kappa = 1.07$. The error after one step is
+
+$$e_{k+1} = e_k\left(1 - \frac{\kappa}{\hat\kappa}\right), \qquad \left|1 - \frac{1.09}{1.07}\right| = 1.9\ \%,$$
+
+so a 4° error after the stop becomes 0.08° in one step, and the loop stops at 0.3°. The heading the loop uses is the IMU orientation (in the simulator it agreed with the true
+heading change to 0.004° in three 6 s walks: −1.888 against −1.884°, +0.503 against +0.506°, −3.412 against −3.415°, `results/11.04_fix_imuyaw.json`, while `/odom` was 0.2 to 0.4° off).
+Why this beats the turn back of version 8: the trot wobble is $\psi(t) = \bar\psi + A\sin(2\pi f t + \varphi)$ with $A \approx 3.1°$, and the stop freezes
+a random phase (Theory), so the heading after the stop is off by $A\sin\varphi$; the trunk turn removes exactly that and moves nothing else.
+
+*Distance.* The front feet have to move $D = c - X_f - d_\text{stop}$ along the normal, with $c$ the detected offset, $X_f$ = `FOOT_X` = 0.203 m and $d_\text{stop}$ = 0.08 m.
+I measured the displacement $s$ of the front feet after walking $T$ seconds at 0.12 m/s, a 1.5 s stand and the trunk turn, and fitted
+
+$$s(T) = a + bT \quad\Rightarrow\quad T = \frac{D - a}{b}.$$
+
+The error of the front feet is then $e = \varepsilon_s + \delta a + \delta b\,T$: the random scatter of one walk ($\varepsilon_s$, 1.25 cm sd in a clean calibration, `results/11.04_fix_walkcal2.json`, 10 walks), the error of the
+offset and the error of the speed. The speed term is the dangerous one: $T \approx 8$ s, so 1 % of speed is 0.8 cm, and the four sessions disagreed by 5 to 10 %. With $\varepsilon_s$ alone
+at $\sigma$ = 1.4 cm, one approach is inside $\pm 3$ cm with probability $\operatorname{erf}\left(3/(\sigma\sqrt2)\right) = 0.968$, a run of 9 with $0.968^9 = 0.75$, three runs with 0.42. In the task the sd is 1.76 cm and
+the same arithmetic puts 10 % of approaches outside 3 cm; 51 of 54 inside is what I saw.
+
+*Worked example* (run 4, first approach, 15°, `results/11.04_v9_run4.json`, trial 0): the last detection said $c = 1.0356$ m and $-0.47°$, so
+$D = 1.0356 - 0.203 - 0.08 = 0.7526$ m and $T = (0.7526 - 0.0163)/0.0941 = 7.82$ s. The base then walked 0.7793 m along the true normal
+(2.7 cm too far), the front feet ended 5.28 cm before the edge instead of 8 cm (error −2.7 cm), the trunk was turned by −3.73° on its feet, and the heading ended −0.14° off the normal.
+`/odom` said the walk was 0.8335 m against the true 0.7813 m (+5.2 cm).
+
+*What I saw.* (1) I measured the walk first (`walkcal`: 14 walks of 1 to 3.5 s, 0.9 cm sd about a line of slope 10.5 cm/s) and was pleased; then the real approaches (heading on `/odom`; front-foot error −5.3 to +0.8 cm in 9 approaches, heading worst 2.57°; file not kept) overshot by up to 5 cm and
+the sd of base displacement minus the asked distance was 2.1 cm. In both, the heading was held on `/odom`, which swayed the walk when `/odom` was off by 2 to 3°, and
+the calibration started from standing. (2) With the heading on the IMU the heading error after the trim was 0.15° to 0.28°, but the distance still carried an offset of 3.9 cm that I
+could only find by comparing 27 approaches with the calibration. (3) The three outliers did not look like the rest: −5.6 and −6.3 cm were the first approach of
+a run (a new process), though the first approaches of runs 4, 5, 6 and 9 were −2.7, −0.6, −1.3 and −1.8 cm. I could not explain or remove them.
+
+*Pitfalls.*
+- Turn the trunk back to zero before the next teleport, or the next trial starts with a yawed trunk and `/odom` sees a 4° heading step (`untrim`).
+- A calibration made from a standing start on the floor is not the calibration of a walk that follows a turn and a detection; calibrate in the conditions you use.
+- Never compare two calibrations made at different machine loads; the speed of the walk changed by 5 to 10 % between my sessions.
+- `/odom` reads a trunk yaw on planted feet 1.12 to 1.25 times too large (`results/11.04_fix_yawtrim.json`); closing a trim loop on `/odom` stops short by that fraction. Close it on the IMU.
+- The simulator's IMU has no noise and no bias. A real gyro drifts by $b\,t$; over a 10 s walk a 10°/h bias is 0.03°, but over minutes it is not, so re-reference at the start of every walk, as done here.
+- Check the sign of a pose-yaw command with one test before wiring it into a loop: positive `/body_pose` yaw turned the base counter-clockwise (positive) here.
+
+*Bigger picture.* This is the first place in the stage where the robot has to act on a number it cannot check: everything before it measured, and the climb that follows (11.05) simply
+walks 0.5 m further so the 3 cm does not matter. The open problem is the sensing, not the control: legged robots that climb carry ranging at the feet for this reason (Theory).
+
+**What changed in version 10, and why.**
+
+*The picture.* A walking robot is not a conveyor belt, it is a conveyor belt with teeth. Each foot is planted for 0.25 s, sweeps back under the trunk, lifts and swings forward;
+the trot has two such beats per 0.5 s stride, so the base moves in steps of about 1.7 cm per beat here, not smoothly. Version 9 told the belt to stop at a time. A time is not a place in the
+stride: the stop lands on a random beat phase, and the base slides on by an amount that depends on where the legs were. Version 10 does two things. It counts beats and stops on one, so the
+stop is always at the same place in the stride, and it fixes two things in the simulator that made the same walk go a different distance depending on which way the robot faced. The
+perception, the heading control and the trunk turn are those of version 9.
+
+*What I measured, in the order I measured it.* Every number is in a result file named here.
+
+1. *The error is the base's travel and nothing else.* In the 54 approaches of version 9 the front feet stood 0.2035 m ahead of the base at the end (sd 0.11 cm, range 0.2009 to 0.2055 m: the stance is the same every time)
+   and the front-foot error followed the error of the base's displacement with correlation −0.998 (sd 1.76 cm). The base's steady speed over the walk (ground truth, from 1 s to the stop) was 9.87 cm/s with sd 0.27 cm/s
+   (2.7 %), and the error followed it with correlation −0.83. The six runs had mean speeds of 9.84 to 9.94 cm/s, so it was not a drift of the machine between runs. Over an 8 s walk 2.7 % is 2.1 cm.
+2. *The walk alone, with nothing else around it.* `fix_11_04.py walkvar`: 12 walks of exactly 8.0 s from standing at home, then the 1.5 s stand and the trunk turn. On the course simulator the front feet
+   moved 75.3 cm with sd 1.04 cm; the steady speed was 9.54 cm/s with sd 0.17 cm/s, the start offset (where the steady line cuts t = 0) −2.8 cm with sd 0.68 cm and what the base did after the stop
+   +1.75 cm with sd 0.37 cm (`results/11.04_fix_physics_runs.json`, `wv_base`).
+3. *The foot contact.* ODE pushes two bodies that overlap apart at a speed capped by `maxVel`, 0.01 m/s unless the model says otherwise. Stage 6 had found that this left the calf boxes, not the foot spheres,
+   carrying the trunk, and set `maxVel` to 100 on the four foot links (`tasks/s06_sensors-and-perception/launch/fix_6_01.xacro`). `launch/fix_11_04.xacro` does the same for this stage. The same 12 walks
+   (`wv_fix100`): speed 5.79 cm/s with sd 0.02 cm/s (0.35 %; was 1.8 %), start offset −1.9 cm with sd 0.11 cm (was 0.68 cm). The walk itself became repeatable to 0.2 cm over 8 s. But
+   the front feet still moved with sd 1.05 cm in that session and 1.52 cm in a second one, because the part after the stop went from +1.75 cm to −1.6 cm with sd 1.47 cm.
+4. *The stop is a function of the beat.* 24 walks with the stop time stepped from 8.0 to 8.55 s in 0.05 s steps, twice (`wv_sweep`): what the base did after the stop was −0.2 to +1.0 cm in 19 of the 24 walks and
+   −0.7 to −2.6 cm in the other 5, all at stop times of 8.0, 8.05 and 8.3 s: a narrow band of the 0.25 s beat in which the stop costs up to 2.6 cm.
+5. *Stopping on the beat.* The joint states come at 250 Hz and the left front thigh angle goes 0.97 to 1.05 rad in stance and up to 1.29 rad in swing (a 5 s walk, `results/11.04_fix_wave.json`, recorded by an experiment that `evcount` replaced). A zero twist sent from the joint-state callback when a
+   front thigh angle falls through 1.25 rad (the left and the right front leg alternate, so one event every 0.25 s) left the front feet on a straight line of the walking time, front = −1.91 cm + 5.95 cm/s · t, with
+   residual sd 0.23 cm in 24 walks of 6.4 to 11.4 s (`ps2`, from the experiment `phasestop`, which `evcount` replaced; the left and the right event fell on the same line). Stopping on a time gave 1.5 cm sd in the same simulator.
+6. *Which way the robot faces.* 40 events in a row, from standing, facing 0°, 15°, −12°, 8°, 45° and 90° in the world (`ev_yaw`): the front feet moved 59.5, 57.8, 59.5, 60.0, 56.9 and 60.0 cm. With the foot friction
+   coefficient raised to 2.0 the same four headings 0°, 15°, 45°, 90° gave 55.3, 53.5, 50.0, 55.3 cm (`ev_mu2.0`), and with 0.3 they gave 78.6, 83.3, 90.5, 78.0 cm (`ev_mu0.3`). The walk went 12 cm further
+   at 45° than at 0° with slippery feet: heading changed the traction, by amounts that grew with the slip. That is a property of the simulated ground, not of a robot. The SDF documentation of `friction_model` says
+   that the default, `pyramid_model`, limits the friction force in two directions in proportion to the normal force: a friction cone replaced by a pyramid whose sides lie along fixed axes. I did not read
+   ODE's code, so that the pyramid is the cause is (my inference) from this description and from the pattern above (0° and 90° alike, 45° the extreme; but −12° and 8° gave the 0° value and 15° did not, so it is not a clean function of the angle, and I did not resolve that). `worlds/s11_arena_11_04.world` is the course arena with
+   `<friction_model>cone_model</friction_model>`. 12 walks of 40 events at 0°, 15°, 45°, 90°, −12°, 8° twice: 69.0 to 70.3 cm, sd 0.37 cm (`ev_cone`). The heading dependence is gone.
+7. *Both changes are needed together.* The cone model with the course robot (`maxVel` 0.01): the same 12 walks went −0.37 to +1.59 m and sideways by 0.37 to 1.22 m (`ev_cone_maxvel001`). With `maxVel` 100 and the
+   pyramid, the heading dependence of item 6 remains.
+8. *One in twelve.* In 12 walks of 46 events (`ev_c_noturn`) one stopped after 11.41 s instead of 11.65 s and 1.6 cm short: one beat had been counted twice (my inference: the thigh angle crossed 1.25 rad downwards twice in one swing, which peaks at 1.29 rad, so
+   the threshold sat 0.04 rad below the top; I did not record the angle in that walk). The detector now counts the crossing of 1.15 rad, the middle of the flank, and not more than once per 0.3 s per leg (`JointTap`). 12 walks after a 15° turn and a
+   detection (`ev_c_turn`): 78.6 cm, sd 0.27 cm, every one stopped at 11.44 to 11.48 s.
+9. *The start of the walk in the approach is not the start from standing.* The calibration walks start from standing at home; the walk in the approach starts after turns and a detection. The same walk
+   went about 2 cm shorter in the approach (offset +0.36 cm in the calibration, −1.87 cm in the approaches; version 9a found 3.9 cm in the same way). I took the offset from the approaches themselves, as in version 9b (`params/11.04_walk_cal_v10.yaml`): from `11.04_v10_dev4.json` and
+   `dev5.json` (18 approaches). The pooled runs did not take part in that.
+
+*Derivation.* Let $N$ be the number of beats counted from the first command, $c$ the displacement of the front feet per beat and $a$ the start offset, so that after a stop on beat $N$, a 1.5 s stand and the trunk turn
+
+$$ s(N) = a + c\,N , $$
+
+with $c$ = 1.745 cm (the slope of 24 walks of 20 to 120 beats at four headings, `ev_cone_cal`) and $a$ the offset above. The front feet have to move $D = c_\text{det} - X_f - d_\text{stop}$ with $c_\text{det}$ the detected offset,
+$X_f$ = 0.203 m and $d_\text{stop}$ = 0.08 m. The number of beats is a whole number,
+
+$$ N = \operatorname{round}\frac{D - a}{c}, \qquad \text{error if the speed is left at } V:\ \ \left| a + cN - D \right| \le \frac{c}{2} = 0.87\ \text{cm} . $$
+
+That is the quantisation of a walk counted in beats. If $c$ is proportional to the commanded speed (CHAMP's step length is proportional to the commanded velocity; I did not test the proportionality on its own),
+commanding $V\,(D-a)/(cN)$ instead of $V$ makes the plan exact; the factor is within $\pm c/(2(D-a)) = \pm 1.1$ % for $D$ = 0.8 m (the approaches commanded 0.119 to 0.121 m/s instead of 0.12), and a proportionality that
+is wrong by 10 % leaves 0.09 cm. The error that remains is the sum of the scatter of one walk about the line ($e_s$, 0.22 to 0.34 cm within one heading), a residual heading dependence (±0.3 cm between headings, `ev_cone_cal`), the error of the
+offset $a$ (0.72 cm sd of 9 approaches over $\sqrt 9$ = 0.2 cm) and the detection (under 0.1 cm, 11.01): added in quadrature about 0.5 cm. The 90 approaches of the pool had 0.66 cm. A limit of 3 cm
+is 6 sd away at 0.5 cm and 4 sd at 0.75 cm; 4 sd is $6\times10^{-5}$ per approach and $6\times10^{-3}$ for a pool of 90.
+
+*Worked example* (run 1, first approach, 15°, `results/11.04_v10_run1.json`, trial 0): the last detection said $c_\text{det}$ = 1.0731 m and −0.73°, so $D$ = 1.0731 − 0.203 − 0.080 = 0.7901 m and $N$ = round((0.7901 − (−0.0187))/0.01745) = round(46.35) = 46. The plan is then 0.7840 m, −0.61 cm from $D$, which the speed factor 1.0076 takes up (0.1209 m/s commanded). The zero twist went out at the 46-th beat, 11.46 s after the first command; the front feet ended 7.96 cm before the edge instead of 8 cm (error −0.04 cm), the trunk was turned by −0.76° on its feet and the heading ended +0.28° off the normal. `/odom` said the walk was 0.7921 m against the true 0.7913 m.
+
+*Expert notes.* (1) A calibration is only as good as the conditions it was made in. The slope $c$ came from standing starts and was right to 0.5 cm over 2 m; the offset $a$ moved by 1.9 cm when the walk followed a turn and
+a detection. Calibrate in the conditions you use. (2) Stopping on a phase needs a phase. Here the thigh angle from the joint encoders does it; on a real robot the foot contact sensors give touchdown
+events directly, and the calibration of $c$ and $a$ then belongs to a surface. (3) The cone model is not a better model of rubber on a floor; it is isotropic, and a plain floor is too, so the simulated walk should not
+depend on the compass heading, and with the pyramid it did. (4) On a real robot $c$ and $a$ would be measured on the real floor and would change with the surface; this task assumes that they stay put between the calibration and the use, as they did here. (5) What the
+cone model and `maxVel` do to the other tasks of the stage I did not measure: they run on the course simulator (`run.stack()` restarts it after 11.04, the marker in `logs/stack.txt` is not `raised`).
+
+*Pitfalls.*
+- A second client on one simulator, even a dead one, is not harmless. I started a second experiment process while the first ran. Each process starts its own estimation, two `lidar_odom.py` published the same transform, `/odom` was
+  30 m off (`fails=244` in `logs/est.log`) and the blind walks of the next run stopped on the safety limit after 0.03 to 17.6 s instead of 14 to 30 s. Count `lidar_odom.py` processes (`pgrep -f lidar_odom`) when `/odom` looks insane.
+- A comment in an xacro file with `: ` in it ("version 10: ...") is parsed as YAML when the description becomes a parameter: `Unable to parse the value of parameter robot_description`. Keep the comment plain.
+- One outlier in twelve is not noise. I would have fitted it away; its `walked_s` of 11.41 s against 11.65 s was the clue.
+- Read the stop on the joint-state callback, not in the 20 Hz loop: a loop that sleeps 0.05 s puts the stop up to 0.05 s (0.35 cm, a fifth of a beat) off the event.
+- Do not compare calibrations across two simulator set-ups. Each simulator set-up has its own $c$: 0.0147 m per beat with `maxVel` 100 and the pyramid (`ev1`), 0.01745 m with the cone (`ev_cone_cal`).
+
+*Bigger picture.* The task asked for a stop 8 cm before an edge that no sensor can see from there, and what decided it was not estimation but repeatability of the actuation: the contact model of the simulator and
+the phase of the gait at the stop. Everything before this task measured; this one has to act on a number it cannot check, and for that the actuation has to repeat. Legged robots that have to
+place feet to centimetres carry contact sensing and a look at the ground by the feet; this robot has neither, and what it has instead is a gait that can be counted.
+
+**Next task.** 11.05 walks on, up the step. The climb tolerates the miss of this task (up to 6.3 cm in version 9, 4.4 cm in version 8; 1.70 cm in version 10): it walks 0.5 m past the edge
 either way.
 
 ### 11.05 Climb one step autonomously
@@ -1295,17 +1501,17 @@ sensing and replanning as it goes.
 the terrain types follow each other: a 2.5 cm bar across the lane at 1.2 m, a 0.8 × 0.8 m patch of blocks up to 2 cm at 2.2 m,
 a 15 cm block 0.6 × 1.0 m on the direct line at 3.8 m, goal at 5.5 m.
 
-**Implementation.** `run.py t1110` (course in `MIXED` and `rough_cells(..., seed 7)`), 5 runs (`acceptance.json`
-`11.10.runs`); the map is `navigate()`'s, with `terrain.drop_mixed` on every depth image (Failure analysis 5). Each run's
+**Implementation.** `run.py t1110` (course in `MIXED` and `rough_cells(..., seed 7)`), 10 runs (`acceptance.json`
+`11.10.runs`); the map is `navigate()`'s, planned on `terrain.nav_cost` with the clearance band of `fix_11_10.py` (`INFLATE` 0.25 m, `OUTER` 0.55 m, `W_OUT` 30; `t1110` swaps `T.nav_cost` for the duration of its call, `FIX_11_10_MODE=base` restores the stage's 0.25 m, 0.40 m, weight 3); with `terrain.drop_mixed` on every depth image (Failure analysis 5). Each run's
 map file also keeps the depth-only and lidar-only sums and counts per cell (`sum_depth`, `count_depth`, `sum_lidar`,
 `count_lidar`), the sum of squared heights (`sumsq`) and the odom pose of every view (`views`), so that a wrong cell can be
 traced to the sensor and the view that put it there. `11.10-mixed` is the one-view experiment of Failure analysis 5;
-`11.10-video` records one run.
+`11.10-video` records one run. Per run `t1110` also records `n_false_cells`, `first_contact` (time, ground-truth position, `foot` or `trunk`) and `view_pose` (odom pose against ground truth at each image stamp), and keeps the map and figure of every failed run. `drive_11_10.py <tag> [runs]` runs `t1110` without writing a verdict or touching `pooled.json` (the `results/11.10_fix_*.json` files).
 
 **Execution.**
 
 ```bash
-python3 tasks/s11_perceptive-locomotion/run.py 11.10                                     # 5 runs, about 4 min
+python3 tasks/s11_perceptive-locomotion/run.py 11.10                                     # 10 runs, about 10 min
 python3 tasks/s11_perceptive-locomotion/run.py 11.10-mixed                               # one view: the mixed pixels
 flock /tmp/go2_render.lock python3 tasks/s11_perceptive-locomotion/run.py 11.10-video   # one run, with the video
 ```
@@ -1315,13 +1521,13 @@ flock /tmp/go2_render.lock python3 tasks/s11_perceptive-locomotion/run.py 11.10-
 [![Chase camera, 30 % into the video: the robot has stepped over the bar and walks past the left side of the rough patch, with the red 15 cm block ahead](media/11.10_mixed.png)](media/11.10_mixed.mp4)
 
 The video (`media/11.10_mixed.mp4`, chase camera) is a separate run of the same course by `run.py 11.10-video`
-(2026-11-28, before the unseen-edge rule of 11.09): 38.3 s of
+(2026-11-28, before the unseen-edge rule of 11.09, and with the stage's default clearance band): 38.3 s of
 walking shown at 1.9 times real speed in 19.7 s; its map is `figures/11.10_video_run.png`. In that run the robot also went
 north of the patch and the block. Watch the heading changes: each is a replan after a new view.
 
 ![The mixed course in odom: the bar, the rough patch and the block, the mapped heights, lethal cells and the route](figures/11.10_mixed.png)
 
-**Measurement.** The course has been run 27 times on two versions of the map, each run from A on a fresh estimation:
+**Measurement.** With the stage's default clearance band (0.25 m hard, a soft band to 0.40 m) the course was run 27 times on two versions of the map, each run from A on a fresh estimation (the table that follows; the wider band is measured after it):
 
 | Run(s) | Map | Reached | Notes |
 |---|---|---|---|
@@ -1331,7 +1537,23 @@ north of the patch and the block. Watch the heading changes: each is a replan af
 | batch b, `results/11.10_batch_b.json` (load average 8) | mixed pixels dropped | 5 of 5 | 0.04 to 0.14 m from the goal in 33.8 to 35.3 s, 6.08 to 6.37 m walked, 19 to 20 replans |
 | batch c, `results/11.10_batch_c.json` (load average 88) | mixed pixels dropped | 5 of 5 | 0.01 to 0.13 m from the goal in 37.6 to 87.1 s, 6.56 to 9.59 m walked; 6 depth views skipped for levelling over the 5 runs |
 | `run.py 11.10` in a separate copy of this stage (load average about 17; files not kept) | mixed pixels dropped | 5 of 5 | 0.08 to 0.15 m from the goal in 34.6 to 40.6 s, no view skipped |
-| batch d, `results/11.10.json` (2026-11-29 evening, load average 8) | mixed pixels dropped | 5 of 5 | 0.07 to 0.14 m from the goal in 34.2 to 41.3 s, 6.21 to 7.47 m walked, 20 to 26 replans, tilt at most 7.8°; 1 depth view skipped |
+| batch d, `results/11.10_batch_d.json` (2026-11-29 evening, load average 8; was `results/11.10.json`) | mixed pixels dropped | 5 of 5 | 0.07 to 0.14 m from the goal in 34.2 to 41.3 s, 6.21 to 7.47 m walked, 20 to 26 replans, tilt at most 7.8°; 1 depth view skipped |
+
+The default band failed under load. On the same machine at load average 50 to 90 it passed 9 of 16 runs (`11.10_fix_base5.json`, `base6`, `dg5`: 6 contacts of the trunk or a foot with the 15 cm block, 1 `no path`). Variants and the wider band, same course and checks:
+
+| Batch (`results/`) | Method | Passed | Load average (1, 5, 15 min) | Failures |
+|---|---|---|---|---|
+| `11.10_fix_base5.json` | default band | 4/5 | 90, 73, 49 | 1 contact (trunk) |
+| `11.10_fix_base6.json` | default band | 2/6 | 75, 77, 69 | 3 contacts (2 trunk, 1 foot), 1 `no path` 1.88 m out |
+| `11.10_fix_dg5.json` | default band | 3/5 | 92, 91, 88 | 2 trunk contacts |
+| `11.10_fix_both5.json` | lidar levelled, median cell height | 3/5 | 57, 56, 34 | 2 contacts |
+| `11.10_fix_li6.json` | hard inflation 0.38 m | 2/6 | 111, 95, 84 | lane north of the block closed: 3 `no path`, 1 stop at 0.37 m |
+| `11.10_fix_wo6.json` | band to 0.55 m, weight 10 | 6/6 | 79, 75, 80 | none |
+| `11.10_fix_fin10.json` | band to 0.55 m, weight 10 | 7/10 | 43, 53, 65 | 2 trunk contacts, 1 `no path` 1.84 m out |
+| `11.10_fix_w30.json` | band to 0.55 m, weight 30 | 10/10 | 23, 30, 46 | none |
+| `11.10_fix_final10.json` (`results/11.10.json`) | band to 0.55 m, weight 30 (the code in `run.py`) | 10/10 | 17, 25, 36 | none |
+
+With the weight-30 band (the last two batches, 20 runs): 0.03 to 0.16 m from the goal in 35 to 49 s, 6.3 to 7.9 m walked, tilt at most 9.4°, highest true terrain under a foot 2.5 cm, no contact, no fall, 0 or 1 depth views skipped per run. Routes became shorter than the contact runs of the default band (11 to 14 m) because the robot no longer wanders along the block's edge. The weight-10 and weight-30 rows differ in load as well as in weight (13 of 16 against 20 of 20); I did not separate the two.
 
 In batch b every run stepped over the bar and passed north of the rough patch and of the block; the highest true terrain
 under any foot was 2.5 cm (a foot sample on the bar), no foot or trunk touched the block, the largest tilt was 5.6 to
@@ -1341,14 +1563,12 @@ views showed. Its first run's map (`results/11.10_batch_c_run1_map.npz`) has no 
 than 1.5 cm off the truth.
 
 **Acceptance.** Every run of a batch reached the goal with at most 3 cm under the feet, no fall and no contact with the
-15 cm block (5 runs per batch since 2026-11-29, `acceptance.json` changes). Batches b, c and d and the batch in the
-separate copy: 5 of 5 each. Batch a, on the same code, failed with 3 of 5 (its result file was not written, see
-`results/11.10_batch_a.txt`), so this task is **failed (flaky)**: 23 of the 25 runs since the fix reached the goal (95 %
-interval 0.74 to 0.99), and both failures are the same failure, a few spurious cells near the goal that make its cell
-lethal. `run.py` writes this verdict itself: every batch is listed in `results/pooled.json`, `run.py 11.10` adds its own,
-and `write_result()` writes `verified` only when every run on record passed. Batch d passed all its checks, and
-`results/11.10.json` still says `"status": "failed"`, with `pooled_passed` 23, `pooled_runs` 25 and `flaky` true. At 23
-of 25 (0.92), a 5-run batch passes with probability $0.92^5 = 0.66$.
+15 cm block; thresholds unchanged, 10 runs per batch since 2026-11-30 (`acceptance.json` changes). The task is **verified**: 20 of 20 runs of the current
+method, in two batches of 10 (`results/11.10_fix_w30.json`, `11.10_fix_final10.json`), where the default band passed 9 of 16 under load (above). `run.py` writes the verdict itself: every batch is
+listed in `results/pooled.json`, `run.py 11.10` adds its own, and `write_result()` writes `verified` only when every run on record passed. The method changed (clearance band), so the pool starts again
+with the two batches above; the earlier 25 runs of the default band (23 passed on a quiet machine, batch a failed 3 of 5 on the same code as b, c and d, both failures a few spurious cells near the goal that made its cell lethal)
+are history, not part of this pool. `results/11.10.json` is `11.10_fix_final10.json` with the verdict; the 5-run batch d it replaced is `results/11.10_batch_d.json`.
+Residual risk: the weight-30 band has not been run above a load average of 46.
 
 **Failure analysis.**
 
@@ -1445,6 +1665,45 @@ of 25 (0.92), a 5-run batch passes with probability $0.92^5 = 0.66$.
    frame from the place the robot was. Real RGB-D cameras produce such flying pixels at depth edges too, from the finite
    footprint of each pixel and, in stereo cameras, from matching across the edge; a jump-edge test like this one is a
    cheap first defence, and its threshold has to be checked against the steepest real surface (here the floor at range).
+
+6. Contacts were the main failure under load (6 of the 7 failures of the default band on this machine, 2 of the 3 at weight 10). The planner keeps 0.25 m from a lethal cell and
+   charges a band to 0.40 m, but the contact test uses the whole trunk rectangle (0.70 × 0.31 m), so a robot whose base is 0.40 m from the block can still touch it with a corner while it turns.
+   Logged case (`11.10_fix_fin10.json` run 3): odom pose (3.99, 0.90), yaw −0.85 rad, the block's north face at y = 0.50; the front-right corner is at $(3.99,0.90)+R(-0.85)\,(0.35,-0.155)^\top=(4.105,\,0.535)$,
+   3.5 cm from the face, and the odom to ground-truth gap at the views of that run was 0.01 to 0.10 m. Machine load made it worse: at load 70 to 90 the interval between depth views was a median 4.3 to 4.9 s of simulated time (at most 6.6 s)
+   against 1.7 s (at most 2.3) in batch b, so the route is replanned about a third as often and grows to 11 to 14 m. That is a property of the test machine; I did not change the control loop.
+7. A hard inflation of 0.38 m, the circumscribed radius, closed the lane between the block and the structures north of it (about 1.0 m wide, so $1.0-2\times0.38=0.24$ m of free space): 3 `no path` and a stop at 0.37 m in 6 runs (`11.10_fix_li6.json`).
+8. Levelling the lidar cloud with `terrain.level` and taking the median height per cell did not reduce contacts (3 of 5, both failures contacts; `11.10_fix_t1.json`, `11.10_fix_both5.json`), and the median under-reports thin obstacle cells.
+9. Open. A 15 cm "ghost" `no path` is not explained (2 of the 32 runs with the default band or weight 10, none in the 20 runs at load 46 or less): after the robot walked north of the block the map held cells at 0.148 to 0.150 m on open floor 0.7 to 1.4 m east of the block, covering the goal
+   (`figures/11.10_fix_fin10.png`, `11.10_fix_base6_failed_run3.png`). They are not mid-air depth pixels (`drop_mixed` removes those) and not a pose error (the odom pose was within 0.03 m and 4° of ground truth at every image stamp, `view_pose` in
+   `11.10_fix_fin10.json` and `11.10_fix_dg5.json`); depth and lidar both put 20 to 120 points at exactly the block's height in a 5 cm cell. My guess, not tested: a gait-pitched view whose floor fit is dominated by the block top. The contact test only sees the 15 cm block; the walls are inflated like the block but not scored.
+
+**What changed and why (current method).**
+
+*The robot is not a point.* The A* plans a point. The trunk footprint is $0.70\times0.31$ m, so as the robot turns its corners sweep a circle about the base of radius
+
+$$R_c=\sqrt{0.35^{2}+0.155^{2}}=0.383\ \text{m},$$
+
+and the odom position is off by $\varepsilon$ (0.01 to 0.10 m in these runs, `view_pose`) plus the yaw error times the range (4° at 2.5 m is 0.17 m of where an obstacle sits in the map). A base whose odom position is a distance $d$ from a lethal cell
+is safe in every heading only when $d>R_c+\varepsilon\approx0.48$ m, not when $d>0.25$ m.
+
+*Why not simply inflate to $R_c$.* A hard inflation of $R_c$ on both sides of the 1.0 m lane leaves $1.0-2R_c=0.23$ m, and the map showed it closed (item 7). The point robot passes a gap that the circle cannot, so the margin has to be a preference, not a wall.
+
+*A soft band that the planner takes when there is room.* Between the hard radius $R_i=0.25$ m and $R_o$ the cell cost is $w\,(R_o-d)/(R_o-R_i)$, and a move through a cell of cost $c$ is $(1+c)$ times as long (`step_cost`). Round a convex corner on
+an arc of radius $r\in[R_i,R_o]$ the path costs
+
+$$J(r)=\tfrac{\pi}{2}\,r\Big(1+w\,\tfrac{R_o-r}{R_o-R_i}\Big),\qquad J''(r)=-\pi\,\tfrac{w}{R_o-R_i}<0 .$$
+
+$J$ is concave, so the cheapest arc is at an end of the interval: $J(R_o)=\tfrac{\pi}{2}R_o$ against $J(R_i)=\tfrac{\pi}{2}R_i(1+w)$. The planner keeps the full clearance $R_o$ whenever $R_o<R_i(1+w)$, i.e. $w>R_o/R_i-1$, and falls back to $R_i$
+only where the lane is too narrow to give the margin. With the old values ($R_o=0.40$, $w=3$) the condition is met, but the planned clearance 0.40 m is below 0.48 m. With $R_o=0.55$ m: $w>0.55/0.25-1=1.2$; I used $w=30$ so that no cheaper arc exists between the
+ends on a grid of 4 cm cells either. $R_o=0.55=R_c+0.17$ m covers $\varepsilon$ and the corner cut of a 0.40 m pure-pursuit carrot.
+
+*Worked example.* In run 3 of `11.10_fix_fin10.json` the base was at (3.99, 0.90) with yaw −0.85 rad, 0.40 m from the block's north face. The front-right corner of the trunk is at
+$(3.99,0.90)+R(-0.85)\,(0.35,\,-0.155)^{\top}=(3.99+0.231-0.116,\ 0.90-0.263-0.102)=(4.105,\ 0.535)$, 3.5 cm from the face $y=0.50$, inside the 0.1 m odom error: contact at 35.9 s.
+With $R_o=0.55$ the same corner is planned at 0.55 m or more, and the corner of the trunk stays $0.55-0.383=0.17$ m clear in every heading.
+
+*Pitfalls.* (1) The checks measure the whole footprint, the planner a point: look at which part of the robot touched (`first_contact`: `trunk` or `foot`) before changing the controller. (2) A hard margin equal to the circumscribed radius can close a
+passage that the real robot fits through when it does not turn; keep the margin soft. (3) Load changes the result: the depth-view interval grew from 1.7 s to 4.9 s of simulated time at load 70 to 90, so test at the load the machine really has and report it.
+(4) A fix to the map (median, levelling) can leave the real failure untouched: here three failures were three different mechanisms, and the contact one had nothing to do with false heights.
 
 What this course does not contain, and why: a platform to climb onto and leave. The odometry is planar
 (`two_d_mode` in the EKF), so on top of a 2 cm platform the robot's frame rises with it, the floor beyond reads −2 cm, and the

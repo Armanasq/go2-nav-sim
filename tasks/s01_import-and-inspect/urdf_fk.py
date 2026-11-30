@@ -104,3 +104,16 @@ class Urdf:
                 c = (self.fk(q, link) @ np.append(com, 1))[:3]
                 tau += axis @ np.cross(c - p, m * np.asarray(g, float))
         return -tau
+
+    def contact_force(self, q, joints, foot, tau, g=(0, 0, -9.8), offset=(0, 0, 0)):
+        """Force F (root frame) the ground applies at the foot origin + offset (offset in the root frame), from the efforts tau of the joints above it, leg static:
+        tau_j = holding_j - (a_j x (r - p_j)) . F  (Jacobian transpose; holding_j from holding_effort). Least squares, so a
+        chain with fewer than 3 joints gives the smallest F that explains its efforts."""
+        r = self.fk(q, foot)[:3, 3] + np.asarray(offset, float)
+        A, b = [], []
+        for n, t in zip(joints, tau):
+            T = self.fk(q, self.joints[n]['child'])
+            a = T[:3, :3] @ (self.joints[n]['axis'] / np.linalg.norm(self.joints[n]['axis']))
+            A.append(np.cross(a, r - T[:3, 3]))
+            b.append(self.holding_effort(q, n, g) - t)
+        return np.linalg.lstsq(np.array(A), np.array(b), rcond=None)[0]

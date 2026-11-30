@@ -1,0 +1,138 @@
+{
+  "id": "6.01",
+  "title": "Stationary IMU",
+  "status": "failed",
+  "metrics": {
+    "n_samples": 1995,
+    "imu_rate_hz_sim": 98.75198098256733,
+    "accel_mean_ms2": [
+      0.0445,
+      -0.0002,
+      9.8009
+    ],
+    "accel_std_ms2": [
+      0.3617,
+      0.3223,
+      0.9856
+    ],
+    "accel_norm_ms2": 9.800992946983312,
+    "accel_norm_error_ms2": 0.0009929469833114268,
+    "gyro_bias_rads": [
+      -0.0013450728901928189,
+      -0.003639207496021042,
+      0.00039640617688041225
+    ],
+    "gyro_bias_abs_max_rads": 0.003639207496021042,
+    "gyro_mean_rads": [
+      0.0003313070365723662,
+      0.006617261025849026,
+      -0.0007745970999967316
+    ],
+    "gyro_mean_abs_max_rads": 0.006617261025849026,
+    "gyro_raw_mean_abs_max_rads": 0.0029780535298279853,
+    "gyro_raw_integral_deg": [
+      -1.1096374915870373,
+      3.3993612976315424,
+      -0.4473019784979376
+    ],
+    "gyro_residual_integral_deg": [
+      0.4464993672743452,
+      7.609620059735617,
+      -0.9059107776355853
+    ],
+    "gt_roll_pitch_change_deg": [
+      0.08081570202439617,
+      -0.1661047458966755
+    ],
+    "roll_pitch_from_accel_deg": [
+      -0.0009371265824214669,
+      -0.2602732260647068
+    ],
+    "roll_pitch_gt_deg": [
+      -0.00021791684391310657,
+      -0.2576064501318005
+    ],
+    "tilt_vs_gt_deg": 0.0026667759329063487
+  },
+  "acceptance": "accel_norm_error_ms2 <= 0.1; gyro_mean_abs_max_rads <= 0.005; tilt_vs_gt_deg <= 0.5; imu_rate_hz_sim >= 95; in each of 5 runs, each on a fresh simulator. Basis: 20 s standing at A. |mean a| should be g = 9.8 (world gravity); roll and pitch from the mean accelerometer vector compared with /odom_gt; nominal IMU rate 100 Hz",
+  "checks": {
+    "accel_norm_error_ms2": {
+      "value": 0.0009929469833114268,
+      "rule": "<= 0.1",
+      "passed": true
+    },
+    "gyro_mean_abs_max_rads": {
+      "value": 0.006617261025849026,
+      "rule": "<= 0.005",
+      "passed": false
+    },
+    "tilt_vs_gt_deg": {
+      "value": 0.0026667759329063487,
+      "rule": "<= 0.5",
+      "passed": true
+    },
+    "imu_rate_hz_sim": {
+      "value": 98.75198098256733,
+      "rule": ">= 95",
+      "passed": true
+    }
+  },
+  "runs_passed": 3,
+  "runs_total": 5,
+  "per_run": [
+    {
+      "n_samples": 2002,
+      "imu_rate_hz_sim": 98.6881041625567,
+      "accel_norm_ms2": 9.799641621084538,
+      "accel_norm_error_ms2": 0.0003583789154628647,
+      "gyro_bias_abs_max_rads": 0.004059931906367586,
+      "gyro_mean_abs_max_rads": 0.004923370452967518,
+      "gyro_raw_mean_abs_max_rads": 0.0018464233585824916,
+      "tilt_vs_gt_deg": 0.01427110393095374
+    },
+    {
+      "n_samples": 2003,
+      "imu_rate_hz_sim": 98.9277066758907,
+      "accel_norm_ms2": 9.798698651072986,
+      "accel_norm_error_ms2": 0.0013013489270150558,
+      "gyro_bias_abs_max_rads": 0.00957857482457903,
+      "gyro_mean_abs_max_rads": 0.009402654610872196,
+      "gyro_raw_mean_abs_max_rads": 0.0030209573661976376,
+      "tilt_vs_gt_deg": 0.007106416033933598
+    },
+    {
+      "n_samples": 1990,
+      "imu_rate_hz_sim": 98.40201850294365,
+      "accel_norm_ms2": 9.798784438286706,
+      "accel_norm_error_ms2": 0.0012155617132947327,
+      "gyro_bias_abs_max_rads": 0.002766003450297801,
+      "gyro_mean_abs_max_rads": 0.004507056463267887,
+      "gyro_raw_mean_abs_max_rads": 0.001741053012970085,
+      "tilt_vs_gt_deg": 0.0033136840726180347
+    },
+    {
+      "n_samples": 1999,
+      "imu_rate_hz_sim": 98.64718080379185,
+      "accel_norm_ms2": 9.796537860484952,
+      "accel_norm_error_ms2": 0.003462139515049145,
+      "gyro_bias_abs_max_rads": 0.0010635821955827989,
+      "gyro_mean_abs_max_rads": 0.004964189823077901,
+      "gyro_raw_mean_abs_max_rads": 0.003900607627495099,
+      "tilt_vs_gt_deg": 0.011923779175686582
+    },
+    {
+      "n_samples": 1995,
+      "imu_rate_hz_sim": 98.75198098256733,
+      "accel_norm_ms2": 9.800992946983312,
+      "accel_norm_error_ms2": 0.0009929469833114268,
+      "gyro_bias_abs_max_rads": 0.003639207496021042,
+      "gyro_mean_abs_max_rads": 0.006617261025849026,
+      "gyro_raw_mean_abs_max_rads": 0.0029780535298279853,
+      "tilt_vs_gt_deg": 0.0026667759329063487
+    }
+  ],
+  "outputs": [],
+  "command": "python3 tasks/s06_sensors-and-perception/run.py 6.01",
+  "world": "arena",
+  "wall_s": 348.0
+}

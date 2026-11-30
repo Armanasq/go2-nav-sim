@@ -24,6 +24,7 @@ S04 = ROOT / 'tasks/s04_basic-locomotion'
 sys.path[:0] = [str(HERE), str(HERE / 'worlds'), str(ROOT / 'modules'), str(S04), str(ROOT / 'projects/p04_go-to-pose')]
 
 import numpy as np  # noqa: E402
+import fix_11_10 as FIX  # noqa: E402  (11.10: clearance band, diagnostics)
 import rclpy  # noqa: E402
 import rclpy.duration  # noqa: E402
 import rclpy.time  # noqa: E402
@@ -1004,14 +1005,17 @@ REPEATS_1104 = 3       # the three trials run this many times (acceptance.json c
 
 @task('11.04')
 def t1104(n):
+    import fix_11_04 as F    # the approach of 11.04: the last walk stopped on the gait phase and the trunk turned on its planted feet
+    F.ensure_sim(n)          # the course robot with maxVel 100 on its feet (launch/sim_11_04.launch.py)
     trials = []
     for rep, (h, yd, ahead, side) in [(k, t) for k in range(REPEATS_1104) for t in TRIALS_1104]:
+        F.untrim(n)
         home(n)
         step = place_step_ahead(n, h, yd, ahead, side)
         n.stand(1.0)
         t0 = n.now()
         log = {}
-        a = approach(n, log)
+        a = F.approach_v10(n, log)
         e = front_foot_error(n, step) if a['ok'] else {}
         G = n.gt_since(t0)
         Tow = odom_to_world(n)
@@ -1033,6 +1037,7 @@ def t1104(n):
                front_foot_dist_err_m=[t.get('front_dist_err') for t in trials], yaw_err_deg=[t.get('yaw_err_deg') for t in trials],
                blind_walk_odom_minus_gt_m=[t['blind_walk']['odom_m'] - t['blind_walk']['gt_m'] if t['blind_walk'] else None for t in trials],
                n_within_limits=sum(abs(t['front_dist_err']) <= 0.03 and abs(t['yaw_err_deg']) <= 3.0 and not t['contact'] for t in ok))
+    met.update(n_runs=1, n_runs_passed=int(all(passes(met[c], r) for c, r in ACC['11.04']['checks'].items())))   # one batch of 9 approaches, for results/pooled.json
     return met, [fig1104(trials[:len(TRIALS_1104)]), fig1104_spread(trials)]
 
 
@@ -1053,7 +1058,7 @@ def fig1104_spread(trials):
     x = np.linspace(-8, 8, 2)
     a1.plot(x, -x, color=fs.C['grid'], lw=1)
     a1.set_xlabel('true minus /odom distance of the blind walk [cm]'); a1.set_ylabel('front feet: error from 8 cm [cm]')
-    a1.set_title('the odometry error of the last walk is the miss')
+    a1.set_title('no relation: the walk is counted in gait beats, /odom is not read')
     return save(fig, '11.04_spread')
 
 
@@ -1608,14 +1613,28 @@ def t1110(n, name='11.10_mixed', runs=None):
         boxes += [(cx, cy, 0.10, 0.10, hh, 0.0) for cx, cy, hh in cells]
         n.stand(1.0)
         goal = (g[1] + 5.5, g[2])
-        log = navigate(n, goal, lim, t_max=200.0, video=(MEDIA / '11.10_mixed.mp4') if VIDEO and k == 0 else None)
+        for v in FIX.DIAG.values():
+            v.clear() if isinstance(v, list) else None
+        global map_frame                                       # records view poses (fix_11_10.py)
+        mf0, map_frame = map_frame, lambda *a: FIX.map_frame(globals(), *a)
+        globals()['_map_frame0'] = mf0
+        nc0 = T.nav_cost
+        if 'infl' in FIX.MODE:                                 # wider and steeper sloped band (fix_11_10.OUTER, W_OUT)
+            T.nav_cost = lambda H, res, lim: nc0(H, res, lim, inflate=FIX.INFLATE, outer=FIX.OUTER, w_out=FIX.W_OUT)
+        try:
+            log = navigate(n, goal, lim, t_max=200.0, video=(MEDIA / '11.10_mixed.mp4') if VIDEO and k == 0 else None)
+        finally:
+            map_frame, T.nav_cost = mf0, nc0
         sc = score_nav(log, goal, boxes, high=high)
+        sc['n_false_cells'] = FIX.false_cells(log, boxes, g[1], g[2])
+        sc['view_pose'] = FIX.DIAG['view_pose'][-sc['n_views']:]
+        sc['first_contact'] = FIX.first_contact(log, high) if sc['contacts'] else None
         r = dict(**sc, reached_goal=sc['goal_dist_m'] <= 0.25)
         r['passed'] = r['reached_goal'] and r['max_true_step_on_path_m'] <= lim and not r['fell'] and r['contacts'] == 0   # the checks, per run
         per.append(r)
         print(f"  run {k + 1}/{runs}: {sc['outcome']}, {sc['goal_dist_m']:.2f} m from the goal after {sc['time_s']:.1f} s, "
               f"{sc['n_views_skipped']} views skipped", flush=True)
-        if k == 0 or not r['reached_goal']:
+        if k == 0 or not r['passed']:
             figs.append(fig_nav(log, boxes, name if k == 0 else f'{name}_failed_run{k + 1}',
                                 f'mixed course{"" if k == 0 else f", run {k + 1}"}: {sc["outcome"]} in {sc["time_s"]:.0f} s'))
     home(n, est=False)

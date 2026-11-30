@@ -1,0 +1,56 @@
+{
+  "id": "4.02",
+  "title": "One gait cycle",
+  "status": "verified",
+  "metrics": {
+    "stride_period_s": 0.5,
+    "duty_factor": 0.5599999999999987,
+    "phase_rf": 0.49200253037472097,
+    "phase_lh": 0.5,
+    "phase_rh_wrapped": 0.0,
+    "n_lifts": {
+      "lf": 6,
+      "rf": 6,
+      "lh": 6,
+      "rh": 6
+    },
+    "swing_height_m": 0.08,
+    "lift_threshold_mm": 1.2458005924794366,
+    "air_time_median_s": 0.22000000000000064,
+    "duty_factor_fixed_4mm": 0.5999999999999979
+  },
+  "acceptance": "0.47 <= stride_period_s <= 0.53; 0.42 <= duty_factor <= 0.58; 0.45 <= phase_rf <= 0.55; 0.45 <= phase_lh <= 0.55; |phase_rh_wrapped| <= 0.05",
+  "checks": {
+    "stride_period_s": {
+      "value": 0.5,
+      "rule": "0.47 <= stride_period_s <= 0.53",
+      "passed": true
+    },
+    "duty_factor": {
+      "value": 0.5599999999999987,
+      "rule": "0.42 <= duty_factor <= 0.58",
+      "passed": true
+    },
+    "phase_rf": {
+      "value": 0.49200253037472097,
+      "rule": "0.45 <= phase_rf <= 0.55",
+      "passed": true
+    },
+    "phase_lh": {
+      "value": 0.5,
+      "rule": "0.45 <= phase_lh <= 0.55",
+      "passed": true
+    },
+    "phase_rh_wrapped": {
+      "value": 0.0,
+      "rule": "|phase_rh_wrapped| <= 0.05",
+      "passed": true
+    }
+  },
+  "command": "python3 run.py 4.02",
+  "outputs": [
+    "figures/4.02_gait_cycle.png"
+  ],
+  "gait": "default",
+  "wall_s": 61.5
+}

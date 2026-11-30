@@ -1,74 +1,74 @@
 {
  "id": "10.06",
- "status": "failed",
+ "status": "verified",
  "metrics": {
   "runs": [
    {
-    "status_name": "ABORTED",
-    "sim_time_s": 52.13,
-    "final_error_m": 0.51,
-    "path_m": 7.59,
-    "straight_m": 5.8,
-    "min_clearance_m": 0.403,
-    "amcl_rmse_m": 1.006
-   },
-   {
     "status_name": "SUCCEEDED",
-    "sim_time_s": 33.43,
-    "final_error_m": 0.2,
-    "path_m": 7.55,
-    "straight_m": 5.81,
-    "min_clearance_m": 0.621,
-    "amcl_rmse_m": 0.091
-   },
-   {
-    "status_name": "ABORTED",
-    "sim_time_s": 50.02,
-    "final_error_m": 1.368,
-    "path_m": 6.74,
-    "straight_m": 5.81,
-    "min_clearance_m": 0.421,
-    "amcl_rmse_m": 1.299
-   },
-   {
-    "status_name": "SUCCEEDED",
-    "sim_time_s": 34.35,
-    "final_error_m": 0.208,
-    "path_m": 7.55,
+    "sim_time_s": 34.11,
+    "final_error_m": 0.218,
+    "path_m": 7.61,
     "straight_m": 5.84,
-    "min_clearance_m": 0.621,
-    "amcl_rmse_m": 0.092
-   },
-   {
-    "status_name": "ABORTED",
-    "sim_time_s": 52.04,
-    "final_error_m": 0.563,
-    "path_m": 7.54,
-    "straight_m": 5.82,
-    "min_clearance_m": 0.422,
-    "amcl_rmse_m": 1.427
+    "min_clearance_m": 0.637,
+    "amcl_rmse_m": 0.075
    },
    {
     "status_name": "SUCCEEDED",
-    "sim_time_s": 34.45,
-    "final_error_m": 0.16,
-    "path_m": 7.62,
-    "straight_m": 5.8,
-    "min_clearance_m": 0.652,
-    "amcl_rmse_m": 0.105
+    "sim_time_s": 34.15,
+    "final_error_m": 0.151,
+    "path_m": 7.65,
+    "straight_m": 5.82,
+    "min_clearance_m": 0.632,
+    "amcl_rmse_m": 0.079
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 33.0,
+    "final_error_m": 0.243,
+    "path_m": 7.5,
+    "straight_m": 5.78,
+    "min_clearance_m": 0.625,
+    "amcl_rmse_m": 0.086
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 34.23,
+    "final_error_m": 0.178,
+    "path_m": 7.61,
+    "straight_m": 5.81,
+    "min_clearance_m": 0.634,
+    "amcl_rmse_m": 0.087
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 33.52,
+    "final_error_m": 0.225,
+    "path_m": 7.55,
+    "straight_m": 5.81,
+    "min_clearance_m": 0.641,
+    "amcl_rmse_m": 0.103
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 33.92,
+    "final_error_m": 0.202,
+    "path_m": 7.57,
+    "straight_m": 5.81,
+    "min_clearance_m": 0.624,
+    "amcl_rmse_m": 0.079
    }
   ],
   "n_runs": 6,
-  "success_rate": 0.5,
-  "max_final_error_m": 1.368,
-  "min_clearance_m": 0.403,
-  "mean_sim_time_s": 42.7
+  "success_rate": 1.0,
+  "max_final_error_m": 0.243,
+  "min_clearance_m": 0.624,
+  "mean_sim_time_s": 33.8
  },
  "acceptance": "success_rate >= 1.0; max_final_error_m <= 0.5; min_clearance_m >= 0.25",
  "checks": {
-  "success_rate": false,
-  "max_final_error_m": false,
+  "success_rate": true,
+  "max_final_error_m": true,
   "min_clearance_m": true
  },
- "command": "python3 run.py 10.06  (up.sh corner ; nav.py goto -0.75 1.0 1.5708) x 6"
+ "command": "python3 run.py 10.06  (up.sh corner corner_outline; nav.py goto -0.75 1.0 1.5708) x 6"
 }

@@ -1,112 +1,141 @@
 {
   "id": "6.17",
   "title": "Estimate platform height and edges",
-  "status": "failed",
+  "status": "verified",
   "metrics": {
-    "height_m": 0.11815881683570711,
-    "true_height_m": 0.12,
-    "height_error_m": 0.001841183164292881,
+    "height_m": 0.11792548792307113,
+    "height_error_m": 0.0020745120769288666,
     "edges_est_m": {
-      "near_x": -2.700586265448031,
-      "far_x": -1.716857640488704,
-      "right_y": -4.084322437293131,
-      "left_y": -2.908721553805685
-    },
-    "edges_true_m": {
-      "near_x": -2.7,
-      "far_x": -1.7000000000000002,
-      "right_y": -4.1,
-      "left_y": -2.9
+      "near_x": -2.7008703724542777,
+      "far_x": -1.7055502792690842,
+      "right_y": -4.0832926075233855,
+      "left_y": -2.908573814094957
     },
     "edge_errors_m": {
-      "near_x": -0.0005862654480308649,
-      "far_x": -0.01685764048870375,
-      "right_y": 0.01567756270686882,
-      "left_y": -0.00872155380568529
+      "near_x": -0.0008703724542775682,
+      "far_x": -0.005550279269084024,
+      "right_y": 0.016707392476614125,
+      "left_y": -0.008573814094956944
     },
-    "max_edge_error_m": 0.01685764048870375,
-    "far_x_error_m": -0.01685764048870375,
-    "far_row_spacing_m": 0.08639585531503191,
-    "far_row_points": 116,
-    "floor_camera_height_m": 0.24905252839252662,
-    "camera_height_gt_m": 0.24651526834421675
+    "max_edge_error_m": 0.016707392476614125,
+    "far_x_error_m": -0.005550279269084024,
+    "n_views": 6,
+    "mid_spread_m": 0.023543201488185242,
+    "far_edge_in_every_view_interval": false,
+    "view_intervals": [
+      {
+        "walked_m": 0.00032317974040510094,
+        "lo": -1.787781488812703,
+        "hi": -1.7039537442551396,
+        "width": 0.08382774455756348,
+        "err_mid": -0.04586761653392113
+      },
+      {
+        "walked_m": 0.1776742501190255,
+        "lo": -1.7193821270410259,
+        "hi": -1.6414659874047886,
+        "width": 0.07791613963623734,
+        "err_mid": 0.01957594277709296
+      },
+      {
+        "walked_m": 0.36293435502368543,
+        "lo": -1.7196818403110483,
+        "hi": -1.653162809255237,
+        "width": 0.06651903105581125,
+        "err_mid": 0.013577675216857488
+      },
+      {
+        "walked_m": 0.3653018573302957,
+        "lo": -1.7595526896754061,
+        "hi": -1.6962727952504362,
+        "width": 0.06327989442496995,
+        "err_mid": -0.02791274246292108
+      },
+      {
+        "walked_m": 0.5360477143990583,
+        "lo": -1.7206701973234662,
+        "hi": -1.6638599121843227,
+        "width": 0.056810285139143435,
+        "err_mid": 0.00773494524610574
+      },
+      {
+        "walked_m": 0.5384547166733871,
+        "lo": -1.7284976752104584,
+        "hi": -1.6723220845049829,
+        "width": 0.05617559070547551,
+        "err_mid": -0.0004098798577203411
+      }
+    ],
+    "figure": "figures/6.17_far_edge_intervals.png",
+    "figure_top_view": "figures/6.17_platform_edges.png"
   },
-  "acceptance": "height_error_m <= 0.01; max_edge_error_m <= 0.05; in each of 5 runs, each on a fresh simulator. Basis: height = top plane minus floor plane along the floor normal; edges = 1st and 99th percentiles of the top inliers in world x and y (horizontal pose from /odom_gt); true edges x -2.7, -1.7, y -4.1, -2.9",
+  "acceptance": "height_error_m <= 0.01; max_edge_error_m <= 0.05; in each of 5 runs, each on a fresh simulator. Basis: height = top plane minus floor plane along the floor normal; near, right and left edges = 1st and 99th percentiles of the top inliers in world x and y (horizontal pose from /odom_gt) at A; far edge = mean over up to 6 views (the robot may step up to 0.6 m toward the platform) of the midpoint between the last image row that hits the top and the first that misses; true edges x -2.7, -1.7, y -4.1, -2.9",
   "checks": {
     "height_error_m": {
-      "value": 0.001841183164292881,
+      "value": 0.0020745120769288666,
       "rule": "<= 0.01",
       "passed": true
     },
     "max_edge_error_m": {
-      "value": 0.01685764048870375,
+      "value": 0.016707392476614125,
       "rule": "<= 0.05",
       "passed": true
     }
   },
-  "runs_passed": 3,
+  "runs_passed": 5,
   "runs_total": 5,
   "per_run": [
     {
-      "height_m": 0.11825474992619306,
-      "true_height_m": 0.12,
-      "height_error_m": 0.0017452500738069365,
-      "max_edge_error_m": 0.03343223752880564,
-      "far_x_error_m": -0.03343223752880564,
-      "far_row_spacing_m": 0.09399269945827249,
-      "far_row_points": 233,
-      "floor_camera_height_m": 0.24856965843666515,
-      "camera_height_gt_m": 0.24592399037245888
+      "height_m": 0.11854563409170962,
+      "height_error_m": 0.0014543659082903726,
+      "max_edge_error_m": 0.014400865090804515,
+      "far_x_error_m": -0.009453349939798406,
+      "n_views": 6,
+      "mid_spread_m": 0.015205189575272317,
+      "far_edge_in_every_view_interval": true
     },
     {
-      "height_m": 0.11836607209593569,
-      "true_height_m": 0.12,
-      "height_error_m": 0.0016339279040643029,
-      "max_edge_error_m": 0.06864120482252511,
-      "far_x_error_m": -0.06864120482252511,
-      "far_row_spacing_m": 0.09452816302985356,
-      "far_row_points": 233,
-      "floor_camera_height_m": 0.24685768089083504,
-      "camera_height_gt_m": 0.24519022145879718
+      "height_m": 0.1184770366511543,
+      "height_error_m": 0.0015229633488456906,
+      "max_edge_error_m": 0.01688936626672799,
+      "far_x_error_m": -0.01528318051685762,
+      "n_views": 6,
+      "mid_spread_m": 0.016221808246579286,
+      "far_edge_in_every_view_interval": true
     },
     {
-      "height_m": 0.1183744973622084,
-      "true_height_m": 0.12,
-      "height_error_m": 0.0016255026377915982,
-      "max_edge_error_m": 0.0654055658410706,
-      "far_x_error_m": -0.0654055658410706,
-      "far_row_spacing_m": 0.094352890365202,
-      "far_row_points": 232,
-      "floor_camera_height_m": 0.24849200234211172,
-      "camera_height_gt_m": 0.2464874119058251
+      "height_m": 0.1194507884255342,
+      "height_error_m": 0.0005492115744658022,
+      "max_edge_error_m": 0.013647709550894005,
+      "far_x_error_m": -0.013647709550894005,
+      "n_views": 6,
+      "mid_spread_m": 0.014910051977418681,
+      "far_edge_in_every_view_interval": true
     },
     {
-      "height_m": 0.11825336426900696,
-      "true_height_m": 0.12,
-      "height_error_m": 0.0017466357309930403,
-      "max_edge_error_m": 0.029869182620694268,
-      "far_x_error_m": -0.029869182620694268,
-      "far_row_spacing_m": 0.09723241062371168,
-      "far_row_points": 230,
-      "floor_camera_height_m": 0.24722228189537604,
-      "camera_height_gt_m": 0.2456064187232631
+      "height_m": 0.11764857931553843,
+      "height_error_m": 0.0023514206844615637,
+      "max_edge_error_m": 0.014253849137666919,
+      "far_x_error_m": -0.006196374201218546,
+      "n_views": 6,
+      "mid_spread_m": 0.01858008870843675,
+      "far_edge_in_every_view_interval": true
     },
     {
-      "height_m": 0.11815881683570711,
-      "true_height_m": 0.12,
-      "height_error_m": 0.001841183164292881,
-      "max_edge_error_m": 0.01685764048870375,
-      "far_x_error_m": -0.01685764048870375,
-      "far_row_spacing_m": 0.08639585531503191,
-      "far_row_points": 116,
-      "floor_camera_height_m": 0.24905252839252662,
-      "camera_height_gt_m": 0.24651526834421675
+      "height_m": 0.11792548792307113,
+      "height_error_m": 0.0020745120769288666,
+      "max_edge_error_m": 0.016707392476614125,
+      "far_x_error_m": -0.005550279269084024,
+      "n_views": 6,
+      "mid_spread_m": 0.023543201488185242,
+      "far_edge_in_every_view_interval": false
     }
   ],
   "outputs": [
-    "figures/6.17_platform_edges.png"
+    "figures/6.17_platform_edges.png",
+    "figures/6.17_far_edge_intervals.png"
   ],
   "command": "python3 tasks/s06_sensors-and-perception/run.py 6.17",
   "world": "platform",
-  "wall_s": 94.6
+  "wall_s": 358.9
 }

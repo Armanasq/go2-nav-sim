@@ -1,0 +1,80 @@
+{
+ "id": "9.01",
+ "status": "verified",
+ "metrics": {
+  "timeouts": 0,
+  "sim_time_s": 33.8,
+  "walked_m": 7.22,
+  "slam_rmse_m": 0.0611,
+  "slam_max_m": 0.1073,
+  "slam_end_m": 0.059,
+  "slam_end_deg": 0.58,
+  "odom_end_m": 0.0207,
+  "odom_end_deg": 0.38,
+  "precision_1cell": 0.9443,
+  "recall_1cell": 0.9754,
+  "dist_median_m": 0.0415,
+  "iou_fitted": 0.3816,
+  "fit_shift_m": 0.0204,
+  "fit_failed": false,
+  "map_empty": false,
+  "precision_placed": 0.9652,
+  "recall_placed": 0.9754,
+  "iou_placed": 0.3036,
+  "runs": [
+   {
+    "name": "one_wall",
+    "passed": true,
+    "timeouts": 0,
+    "slam_rmse_m": 0.0523,
+    "slam_end_m": 0.0216,
+    "precision_1cell": 0.9698,
+    "recall_1cell": 0.9754,
+    "fit_shift_m": 0.011
+   },
+   {
+    "name": "one_wall_2",
+    "passed": true,
+    "timeouts": 0,
+    "slam_rmse_m": 0.0611,
+    "slam_end_m": 0.0187,
+    "precision_1cell": 0.9443,
+    "recall_1cell": 1.0,
+    "fit_shift_m": 0.0204
+   },
+   {
+    "name": "one_wall_3",
+    "passed": true,
+    "timeouts": 0,
+    "slam_rmse_m": 0.046,
+    "slam_end_m": 0.059,
+    "precision_1cell": 0.9503,
+    "recall_1cell": 1.0,
+    "fit_shift_m": 0.0079
+   }
+  ],
+  "pass_rate": 1.0,
+  "worst_of_runs": 3,
+  "slam_toolbox_params": "params/9.01_slam.yaml",
+  "with_gt_odom": {
+   "timeouts": 0,
+   "slam_rmse_m": 0.0098,
+   "slam_end_m": 0.0004,
+   "precision_1cell": 1.0,
+   "recall_1cell": 1.0,
+   "fit_shift_m": 0.0146,
+   "fit_failed": false,
+   "map_empty": false
+  }
+ },
+ "acceptance": "timeouts <= 0; slam_rmse_m <= 0.1; slam_end_m <= 0.15; precision_1cell >= 0.9; recall_1cell >= 0.8; fit_shift_m <= 0.1",
+ "checks": {
+  "timeouts": true,
+  "slam_rmse_m": true,
+  "slam_end_m": true,
+  "precision_1cell": true,
+  "recall_1cell": true,
+  "fit_shift_m": true
+ },
+ "command": "python3 run.py 9.01  (fix_9_01_up.sh map one_wall, 3 runs; fix_9_01_rec.py; fix_9_01_map.py)"
+}

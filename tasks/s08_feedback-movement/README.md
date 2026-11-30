@@ -1,8 +1,8 @@
 # Stage 8: feedback movement
 
 At the end of this stage the Go2 reaches a point, a heading and a pose, walks a line, a square, a circle, a figure-eight and a
-list of waypoints, and gets back onto its line after a sideways push. Returning to the start pose (8.11) failed on the
-last run: the position was within 0.10 m, but the heading was 10.1 deg off because `/odom` yaw drifted. Every controller closes
+list of waypoints, and gets back onto its line after a sideways push. Returning to the start pose (8.11) first failed on
+heading (-10.1 deg, limit 6 deg); with yaw from the scans and a settle check it passes (3 of 3 runs). Every controller closes
 the loop on `/odom` (the lidar-inertial odometry and EKF from [chapter 9](../../docs/09-state-estimation.md)), and every
 error below is measured on `/odom_gt`, the simulator's ground truth, in the start frame of the run (origin at the true start
 pose, x forward, y to the left).
@@ -18,7 +18,7 @@ Run everything:
 cd go2-nav-sim
 source env.sh
 cd tasks/s08_feedback-movement
-python3 -m pytest -q tests           # 5 passed: every plan on a perfect robot, no simulator
+python3 -m pytest -q tests           # 7 passed: every plan on a perfect robot, no simulator
 python3 run.py all                   # 14.4 min measured; restarts Gazebo and the estimator before each run
 ```
 
@@ -40,7 +40,7 @@ started. `run.py <id> --keep` uses the stack that is already running; `run.py <i
 | 8.08 | figure-eight | verified | 0.060 m at the crossing | p03 `Follower`, p03 points |
 | 8.09 | waypoints | verified | 0.081 m worst of five | p03 `Follower` |
 | 8.10 | correction after a push | verified | back within 0.05 m in 3.65 s; timed run ends 0.38 m off | `run.py 8.10` |
-| 8.11 | return to start | failed | 0.052 m, -10.1 deg (limit 6 deg) | p04 `GoToPose` |
+| 8.11 | return to start | verified | 0.036 / 0.029 / 0.064 m, -1.76 / -2.13 / +0.16 deg (3 runs) | `run.py 8.11 --runs 3`, p04 `GoToPose` |
 
 Every number is from one `python3 run.py all` on one machine with other simulations running (load average 39 to 68 on 32
 cores, read with `uptime` at the start, middle and end). It took 14.4 min wall clock; 8.10 alone took 4.8 min: it
@@ -401,27 +401,104 @@ moved the standing robot by at most 2 mm); with `duration -1` (forever) it worke
 **Prerequisites.** 8.04.
 
 **Theory.** The controller can only return to where `/odom` says the start is. The true return error is the control error
-on `/odom` plus the drift of `/odom` over the round trip; the controller cannot see the second part.
+on `/odom` plus the drift of `/odom` over the round trip; the controller cannot see the second part. The derivation is
+under "What changed and why".
 
-**Implementation.** `motion.Poses([(2.0, 1.0, 180 deg), (0, 0, 0)])` with p04's `GoToPose`.
+**Implementation.** `motion.Poses([(2.0, 1.0, 180 deg), (0, 0, 0)], retries=3)` with p04's `GoToPose`. After each goal and
+the 1.5 s stand, `Poses` checks the pose on `/odom` against `GoToPose`'s own tolerances (0.05 m, 3 deg) and runs
+`GoToPose` again if it is outside, at most 3 times per goal (`motion.RETRIES`). For this task only, `run.py` starts the
+estimator with `launch/estimation_scan_yaw.launch.py`, which takes yaw from the scans instead of the integrated gyro
+(`ESTIMATION['8.11']`). Every other task keeps the stack's `estimation.launch.py`.
 
-**Execution.** `python3 run.py 8.11`
+**Execution.** `python3 run.py 8.11 --runs 3`. The ablation below: `python3 fix_8_11.py`.
 
 **Demonstration.**
 
 ![8.11 out and back](figures/s8_11.png)
 
-**Measurement.** Back at 0.052 m and -10.1 deg from the true start pose after 35.4 s and 7.1 m of trunk path. At the end
-`/odom` was 0.033 m from the truth in position and its yaw 8.2 deg off (-1.9 deg on `/odom`, -10.1 deg true). At the first
-goal the error was 0.069 m, and the `/odom` yaw was already 3.8 deg off.
+**Measurement.**
+Back at the start pose after about 45 s (44.1-47.1 s, three runs): 0.036, 0.029, 0.064 m and -1.76, -2.13, +0.16 deg
+from the true start pose. `/odom` and the truth differed in yaw by at most 0.11 deg at the end. Without the changes
+described below, the same task ended at 0.088-0.095 m and -4.4 to +0.3 deg (3 runs), and in the earlier failed run at
+0.052 m and -10.1 deg.
 
-**Acceptance.** `final_pos_err_m <= 0.10`, `|final_heading_err_deg| <= 6.0`. Measured 0.052 m, -10.1 deg: failed on
-heading. The run before this one measured 0.076 m, -3.2 deg and passed; the threshold stays at 6 deg.
+Ablation (`results/8.11_ablation.json`, 3 runs per variant, true error at the end):
 
-**Failure analysis.** The controller did its part: it stopped 1.9 deg from the goal heading on `/odom`, inside its 3 deg
-tolerance. The other 8.2 deg is `/odom` yaw drift over the two 180 deg turns and 7.1 m of walking, which no controller on
-`/odom` can see. Position was within the limit (0.052 m) because the position drift was small this time (0.033 m); in the
-previous run it was the other way round (0.074 m position drift, -3.2 deg). Project 4 measured 0.081 m and -5.4 deg after
-10.7 m. Removing the drift needs an absolute reference: AMCL on the map (stage 9) or loop closure.
+| variant | position, m | heading, deg | `/odom` yaw minus true yaw, deg |
+|---|---|---|---|
+| A: stack as it was (gyro yaw), no retry | 0.095, 0.089, 0.088 | -4.36, -3.09, +0.29 | -0.38, -0.05, +0.04 |
+| B: A plus settle retry | 0.037, 0.044, 0.049 | +0.47, -0.80, +3.85 | -0.41, -0.33, -0.13 |
+| C: yaw from the scans, no retry | 0.057, 0.088, 0.058 | -2.06, -0.80, -3.35 | +0.01, +0.05, -0.06 |
+| B + C (accepted) | 0.036, 0.029, 0.064 | -1.76, -2.13, +0.16 | +0.03, -0.02, +0.11 |
+
+The host load average was 70-90 during every run (other simulations on the same machine), so these are not best-case runs.
+`lidar_yaw_drift_deg` in `results/8.11.json` is `null`: `run.py` takes the reference from the first `/lidar_odom` sample and
+none had arrived on the first tick. It is not an acceptance check.
+
+**Acceptance.** `final_pos_err_m <= 0.10`, `|final_heading_err_deg| <= 6.0`. Measured in three runs on a fresh stack each: 0.036 / 0.029 /
+0.064 m and -1.76 / -2.13 / +0.16 deg: verified. The thresholds are unchanged.
+
+**Failure analysis.** The first version failed on heading (-10.1 deg, limit 6). It had two causes. The controller stops when the trunk pose passes
+its tolerance while the legs are still stepping, so the trunk settles up to 5 deg and 0.095 m away from the stopping pose.
+And the stack's yaw is the integrated gyro, which can drift by about 1 deg per 6 s; the failed run lost 8.2 deg of
+`/odom` yaw over two 180 deg turns and 7.1 m. Both are fixed in the method (below), not in the threshold.
+
+**What changed and why.**
+
+**Intuition.** The robot can only return to where its own estimate says the start is. Two things separate that from the
+real start: the estimate itself may have wandered (drift), and the robot may not have stopped exactly where it thought
+it had (settling). Walking back to a point is like parking a car using a clock instead of the kerb: the first fix is a
+better reference (look at the kerb: use the walls), the second is to check again after the car has finished rolling.
+
+**Derivation.** Let $\psi$ be the true heading and $\hat\psi$ the heading on `/odom`, both relative to the start pose, so
+the goal is $\psi^\star = 0$. The controller drives $e_\text{odom} = \hat\psi - \psi^\star = \hat\psi$ to zero. The true
+error is
+
+$$e_\text{true} = \psi - \psi^\star = \hat\psi - (\hat\psi - \psi) = e_\text{odom} - d,\qquad d = \hat\psi - \psi,$$
+
+with $d$ the drift of the estimate, which the controller cannot see. A gyro with a residual bias $\delta b$ and white noise
+integrates to
+
+$$d(T) = \int_0^T \delta b\,dt + \int_0^T n\,dt = \delta b\,T + \sqrt{\sigma_\omega^2 T}\,\xi,$$
+
+so it grows with $T$. Solving the yaw from the scans instead gives $\hat\psi$ as the rotation that aligns the current scan
+with the local map, $\hat\psi = \arg\min_\psi \sum_i \rho(r_i(\psi))$ over the point-to-line residuals $r_i$ (Geman-McClure
+$\rho$ in `registration.py`). Its error is the registration error of one scan against the map, which does not accumulate
+with $T$ as long as the map is locally consistent. That is a statement about this room (flat walls, lidar in range); in
+a corridor the scans do not constrain yaw less, but they constrain sliding along it, so check translation too.
+
+Second, settling. The controller stops at the first sample with $|e_\text{odom}| < \epsilon_\psi$ ($3$ deg) and position
+within $\epsilon_p$ ($0.05$ m) while the legs are still moving. With the legs at rest the pose differs by a random $s$:
+$e_\text{rest} = e_\text{stop} + s$. After the 1.5 s stand the check is repeated. If $|e_\text{rest}| \ge \epsilon_\psi$ or
+the position is $\ge \epsilon_p$ off, `GoToPose` starts again from the standing pose. If one attempt succeeds with
+probability $p$, $n$ independent attempts all fail with probability $(1-p)^n$: with $p = 0.5$ and $n = 3$ that is
+$0.125$. The attempts are not fully independent (the same legs and the same estimate), so I measured it instead.
+
+**Worked example (this robot).** The estimator comment gives about 1 deg of gyro yaw error per 6 s. The run lasts 35 s, so
+the bound is $35/6 \approx 5.8$ deg, enough to eat the whole 6 deg budget on its own. The settling error alone gave
+$-4.36$ deg true at the end in variant A run 1, with a drift of only $-0.38$ deg. Position: $0.095$ m against the $0.05$ m
+controller tolerance. With retries the same pose check brought the end position to $0.037$ m.
+
+**What I observed.** I ran each variant 3 times on a fresh stack. A (the stack as it was): 0.088-0.095 m, -4.36 to +0.29 deg;
+the position was right at the 0.10 m limit. B (retry only): position 0.037-0.049 m, but heading +3.85 deg in one run.
+C (scan yaw only): heading -3.35 deg in one run and 0.088 m in another. Only B+C stayed inside both limits in all three
+runs (largest 0.064 m and 2.13 deg). Retries added about 10 s (35 s to 45 s). In the last run the retry fired once at the
+first goal and three times at the home pose. What surprised me: in my three gyro runs the drift was under 0.4 deg, nowhere
+near the 8.2 deg of the failed run; I do not know what made that run bad, and the retry is the part that does not rely on
+it. Host load was 70-90 throughout.
+
+**Pitfalls.**
+- Judge the pose only after the trunk is still: a check taken while stepping reads the sway, not the pose.
+- A retry loop needs a cap (here 3 per goal) or a goal the legs cannot hold would run for ever; only phase 'done' retries,
+  a timeout does not.
+- Retrying on `/odom` still cannot see drift. It fixes the control error only; the scan yaw fixes the drift. Both logged:
+  compare `yaw` and `gyaw` columns in results/8.11.csv. A healthy log has the two within 0.5 deg at the end.
+- Yaw from scans needs scans that contain structure. Facing open space or a long featureless wall, yaw is unconstrained;
+  keep a gyro prior (the stack keeps the IMU yaw rate in the EKF).
+- Score the run on the truth (`gyaw`), not on `/odom`: the control error on `/odom` alone was 3-5 deg and looked fine
+  against the 6 deg limit in some runs while the truth was worse.
+
+**What it enables.** Stage 9 localises against a map, which bounds drift in the long run; this task shows the part of
+the budget that remains when the reference is good: the legs' own settling error, about 3 deg and 0.05-0.09 m.
 
 **Next task.** 9.08 and 9.09 localise against the map, which bounds this drift.

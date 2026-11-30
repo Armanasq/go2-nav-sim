@@ -104,3 +104,20 @@ def test_a_map_with_no_occupied_cell_scores_zero(tmp_path):
     (tmp_path / 'e.yaml').write_text('image: e.pgm\nresolution: 0.05\norigin: [-1.51, -0.002, 0]\n')
     sm = A.score_map('one_wall', tmp_path / 'e.yaml', np.array([-4.5, -3.5, 0.0]))
     assert sm['map_empty'] and sm['fit_failed'] and sm['placed']['precision_1cell'] == 0.0 and sm['fitted']['recall_1cell'] == 0.0
+
+
+def test_9_11_native_iou_scores_a_perfect_map_one_and_a_map_off_by_one_cell_below_the_limit(tmp_path):
+    """The true outline drawn on a grid that is not aligned with the world scores 1.0; the same map placed 5 cm off scores
+    well under the 0.5 of acceptance.json, so the check still tells a wrong map from a right one."""
+    import compare_9_11 as C
+    pts, res = C.surface_pts('room'), 0.05
+    lo = np.floor(pts.min(0) / res - 2) * res + 0.0137
+    n = np.ceil((pts.max(0) - lo) / res).astype(int) + 2
+    img = np.full((n[1], n[0]), 254, np.uint8)
+    c, r = np.floor((pts - lo) / res).astype(int).T
+    img[r, c] = 0
+    (tmp_path / 'm.pgm').write_bytes(b'P5 %d %d 255\n' % (n[0], n[1]) + img[::-1].tobytes())
+    (tmp_path / 'm.yaml').write_text(f'image: m.pgm\nresolution: {res}\norigin: [{lo[0]}, {lo[1]}, 0]\n')
+    assert C.native_iou('room', tmp_path / 'm.yaml', np.zeros(3), pts)['iou'] == 1.0
+    assert C.native_iou('room', tmp_path / 'm.yaml', np.array([res, 0, 0.0]), pts)['iou'] < run.ACC['9.11']['checks']['min_iou_native']['min']
+    assert C.native_iou('room', tmp_path / 'm.yaml', None)['iou'] == 0.0

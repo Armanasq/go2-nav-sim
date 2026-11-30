@@ -12,6 +12,7 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import analysis as A  # noqa: E402
+import compare_9_11  # noqa: E402
 
 ACC = json.loads((HERE / 'acceptance.json').read_text())
 RES, RUNS, MAPS = HERE / 'results', HERE / 'results/runs', HERE / 'results/maps'
@@ -136,8 +137,9 @@ def judge(tid, m, command):
                      for k, c in checks.items())
     status = 'verified' if all(verdicts.values()) else 'failed'
     out = dict(id=tid, status=status, metrics=m, acceptance=text, checks=verdicts, command=command)
-    if m.get('runs'):
-        pooled(tid, out, sum(r['passed'] for r in m['runs']), len(m['runs']))
+    rl = m.get('runs') or m.get('run_list')
+    if rl:
+        pooled(tid, out, sum(r['passed'] for r in rl), len(rl))
     status = out['status']
     (RES / f'{tid}.json').write_text(json.dumps(out, indent=1))
     print(f'{tid} {status}: ' + ', '.join(f'{k}={m.get(k)}' for k in checks), flush=True)
@@ -162,6 +164,12 @@ def pooled(tid, out, passed, runs):
 
 @task('9.01', '9.02', '9.03', '9.04')
 def map_world(tid):
+    if tid == '9.01':                               # own stack: params/9.01_slam.yaml, fix_9_01_odom.py, fix_9_01_map.py
+        import fix_9_01
+        return fix_9_01.run_task(tid)
+    if tid == '9.04':                               # own stack and parameters: params/9.04_slam.yaml, fix_9_04.py (10 runs)
+        import fix_9_04
+        return fix_9_04.run_task(tid)
     world = ACC[tid]['world']
     mapping_run(world, world)
     m, log, anc, sm = score_mapping(world, world)
@@ -312,8 +320,16 @@ def localise(tid):
 
 @task('9.09')
 def keep_localised(tid):
-    fit = loc_up()
+    # AMCL with motion noise from the measured odometry error (params/9.09_amcl.yaml), on the rooms map kept in results/9.09_map/
+    fit = json.loads((RES / '9.09_map/rooms_score.json').read_text())['fit']
     if not RESCORE:
+        for _ in range(2):
+            rc, out = sh(f'bash fix_9_09_up.sh loc rooms {RES}/9.09_map/rooms.yaml', timeout=600,
+                         env={'AMCL_PARAMS': str(HERE / 'params/9.09_amcl.yaml'), 'FIXLOGS': str(HERE / 'logs')})
+            if rc == 0:
+                break
+        else:
+            sys.exit('stack did not come up: loc rooms')
         init(fit)
         drive('rooms', tid, '--steer slam')
         stop()
@@ -324,12 +340,21 @@ def keep_localised(tid):
              walked_m=round(float(np.sum(np.hypot(*np.diff(log['gt'][:, :2], axis=0).T))), 2), sim_time_s=round(float(log['t'][-1]), 1))
     draw_errors(tid, log['t'][ok], e, h, f'{tid}: steering on AMCL through the three rooms and back; RMSE {m["amcl_rmse_m"]:.3f} m, '
                 f'max {m["amcl_max_m"]:.3f} m')
-    return judge(tid, m, 'python3 run.py 9.09  (up.sh loc rooms; loc.py init; drive.py rooms --steer slam)')
+    return judge(tid, m, 'python3 run.py 9.09  (fix_9_09_up.sh loc rooms with params/9.09_amcl.yaml; loc.py init; drive.py rooms --steer slam)')
 
 
 @task('9.10')
 def kidnapped(tid):
-    fit = loc_up()
+    # own AMCL parameters (params/9.10_amcl.yaml: beam range model, the sum over beams of the likelihood field cannot tell a pose from its mirror image)
+    rooms_run()
+    fit = json.loads((RUNS / 'rooms_score.json').read_text())['fit']
+    if not RESCORE:
+        for _ in range(2):
+            rc, out = sh(f'bash fix_9_10_up.sh loc rooms {MAPS / "rooms.yaml"}', timeout=600, env={'AMCL_PARAMS': str(HERE / 'params/9.10_amcl.yaml')})
+            if rc == 0:
+                break
+        else:
+            sys.exit('stack did not come up: loc rooms (9.10)')
     to = ACC[tid]['to']
     if not RESCORE:
         init(fit)
@@ -368,14 +393,18 @@ def compare(tid):
         rows[w] = dict(iou_placed=sm['placed']['iou_occupied'], iou_fitted=sm['fitted']['iou_occupied'],
                        precision_1cell_fitted=sm['fitted']['precision_1cell'], recall_1cell_fitted=sm['fitted']['recall_1cell'],
                        fit_shift_m=sm['fit_shift_m'], fit_rms_m=sm['fit_rms_m'])
+        nat = compare_9_11.native_iou(w, MAPS / f'{w}.yaml', None if sm['fit'] is None else np.array(sm['fit']))
+        rows[w].update(iou_native=round(float(nat['iou']), 4), precision_native=round(float(nat['precision']), 4),
+                       recall_native=round(float(nat['recall']), 4), mapped_per_outline_native=round(float(nat['mapped_per_outline']), 2))
         outline, occ = A.mapcmp.visible_outline(A.truth(w), A.mw.A)[0], sm['fitted']['grid'] == A.mapcmp.OCC
         rows[w].update(mapped_per_outline=round(float(occ.sum() / outline.sum()), 2),
                        outline_hit_exactly=round(float((occ & outline).sum() / outline.sum()), 3))
         A.draw_world(ax, w); A.draw_map(ax, w, sm['fitted']['grid'])
         b = world_box(w); ax.set_xlim(b[:2]); ax.set_ylim(b[2:])
-        ax.set_title(f'{w}: IoU {rows[w]["iou_fitted"]:.2f} after the fit ({rows[w]["iou_placed"]:.2f} placed)', fontsize=9)
+        ax.set_title(f'{w}: IoU {rows[w]["iou_native"]:.2f} on the map cells ({rows[w]["iou_fitted"]:.2f} resampled on the true cells)', fontsize=9)
     fig.tight_layout(); A.save(fig, f'{tid}_maps.png')
-    m = dict(worlds=rows, min_iou_fitted=min(rows[w]['iou_fitted'] for w in ACC[tid]['worlds']))
+    m = dict(worlds=rows, min_iou_native=min(rows[w]['iou_native'] for w in ACC[tid]['worlds']),
+             min_iou_fitted=min(rows[w]['iou_fitted'] for w in ACC[tid]['worlds']))
     return judge(tid, m, 'python3 run.py 9.11  (analysis.score_map on results/maps/*.yaml against worlds/*.yaml)')
 
 

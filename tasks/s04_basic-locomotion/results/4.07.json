@@ -1,37 +1,89 @@
 {
   "id": "4.07",
   "title": "Walk sideways",
-  "status": "failed",
+  "status": "verified",
   "metrics": {
-    "target_m": 0.5,
-    "along_m": 0.509061386429612,
-    "distance_ratio": 1.018122772859224,
-    "max_cross_track_m": 0.11619409014228632,
-    "cross_track_over_distance": 0.23238818028457264,
-    "heading_change_deg": 1.660079941954276
+    "vx_ff": 0.05049871182717306,
+    "forward_gain_4_04": 0.8626857098654132,
+    "calibration": [
+      {
+        "vx_ff": 0.0,
+        "along_m": 0.5109541805133799,
+        "distance_ratio": 1.0219083610267599,
+        "max_cross_track_m": 0.11818511085520926,
+        "cross_track_over_distance": 0.23637022171041852,
+        "x_end_m": -0.11480395540044225,
+        "heading_change_deg": 2.9679961308594778
+      },
+      {
+        "vx_ff": 0.05323095263435056,
+        "along_m": 0.5145684102982494,
+        "distance_ratio": 1.0291368205964988,
+        "max_cross_track_m": 0.016187764864755615,
+        "cross_track_over_distance": 0.03237552972951123,
+        "x_end_m": 0.0058926627506579315,
+        "heading_change_deg": 2.563456377030529
+      }
+    ],
+    "runs": [
+      {
+        "vx_ff": 0.05049871182717306,
+        "along_m": 0.5132504936820691,
+        "distance_ratio": 1.0265009873641382,
+        "max_cross_track_m": 0.01490864350987526,
+        "cross_track_over_distance": 0.02981728701975052,
+        "x_end_m": 0.013191219379520294,
+        "heading_change_deg": 2.013911512842251
+      },
+      {
+        "vx_ff": 0.05049871182717306,
+        "along_m": 0.5083069356345514,
+        "distance_ratio": 1.0166138712691029,
+        "max_cross_track_m": 0.012578197011068784,
+        "cross_track_over_distance": 0.025156394022137568,
+        "x_end_m": 0.010567595114357661,
+        "heading_change_deg": 2.2089387511857854
+      },
+      {
+        "vx_ff": 0.05049871182717306,
+        "along_m": 0.5086872686819254,
+        "distance_ratio": 1.0173745373638508,
+        "max_cross_track_m": 0.011987559112818166,
+        "cross_track_over_distance": 0.023975118225636333,
+        "x_end_m": 0.010362196322471234,
+        "heading_change_deg": 2.434919594138033
+      }
+    ],
+    "scored": "worst of 3 verification runs",
+    "along_m": 0.5083069356345514,
+    "distance_ratio": 1.0166138712691029,
+    "max_cross_track_m": 0.01490864350987526,
+    "cross_track_over_distance": 0.02981728701975052,
+    "heading_change_deg": 2.434919594138033
   },
   "acceptance": "0.7 <= distance_ratio <= 1.3; cross_track_over_distance <= 0.1; |heading_change_deg| <= 5.0",
   "checks": {
     "distance_ratio": {
-      "value": 1.018122772859224,
+      "value": 1.0166138712691029,
       "rule": "0.7 <= distance_ratio <= 1.3",
       "passed": true
     },
     "cross_track_over_distance": {
-      "value": 0.23238818028457264,
+      "value": 0.02981728701975052,
       "rule": "cross_track_over_distance <= 0.1",
-      "passed": false
+      "passed": true
     },
     "heading_change_deg": {
-      "value": 1.660079941954276,
+      "value": 2.434919594138033,
       "rule": "|heading_change_deg| <= 5.0",
       "passed": true
     }
   },
   "command": "python3 run.py 4.07",
   "outputs": [
+    "figures/4-07_fix.png",
     "figures/4-04_translations.png"
   ],
   "gait": "default",
-  "wall_s": 6.2
+  "wall_s": 36.6
 }

@@ -122,3 +122,25 @@ def test_front_distance_ignores_the_floor_when_levelled():
     body = es.level(np.vstack([wall, floor]), 0.0, -pitch)          # world-levelled points seen from the pitched trunk
     assert abs(es.front_distance(body, 0.0, pitch) - 10.0) < 1e-9
     assert np.allclose(es.level(es.level(wall, 0.1, 0.2), 0.0, 0.0), es.level(wall, 0.1, 0.2))
+
+
+def test_zero_rate_update_zeros_stand_keeps_turn():            # 7.01
+    import fix_7_01
+    t = np.arange(0, 10, 0.01); w = np.full_like(t, -0.008); w[(t >= 2) & (t < 6)] = 0.5
+    r = fix_7_01.zero_rate_update(t, w)
+    assert np.all(r[t < 2] == 0) and np.all(r[(t >= 2) & (t < 6)] == 0.5) and np.all(r[t >= 6.6] == 0)
+
+
+def test_wall_distance_is_independent_of_yaw():                # 7.10: D, not D / cos(yaw)
+    import est_7_10
+    y = np.linspace(-2, 2, 200); D, psi = 8.0, math.radians(5)
+    P = np.stack([D / math.cos(psi) - math.tan(psi) * y, y, np.zeros_like(y) + 0.1], 1)   # wall line rotated by psi, normal distance D
+    assert abs(est_7_10.wall_distance(P, 0.0, 0.0) - D) < 1e-6
+
+
+def test_ins_kf_beats_noisy_scan_with_known_accel():           # 7.10: accelerometer-driven filter follows a ripple the scans alone cannot
+    import est_7_10
+    w = 2 * np.pi * 4; rng = np.random.default_rng(0); ta = np.arange(0, 10, 0.01); ts = np.arange(0, 10.001, 0.1)
+    acc = 1.5 * np.sin(w * ta); p = lambda t: 0.25 * t + 1.5 / w * t - 1.5 / w ** 2 * np.sin(w * t)       # integral of acc, v(0) = 0.25
+    z = p(ts) + rng.normal(0, 0.002, len(ts)); S = est_7_10.run_ins_kf(ts, z, ta, acc, 0.25, 1e-3, 1e-6, 0.002 ** 2)[0]
+    assert np.sqrt(np.mean((S[:, 0] - p(ts)) ** 2)) < 0.9 * np.sqrt(np.mean((z - p(ts)) ** 2))

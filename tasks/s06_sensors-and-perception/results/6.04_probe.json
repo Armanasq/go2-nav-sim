@@ -1,0 +1,56 @@
+{
+  "id": "6.04",
+  "method": "heading integrated from the 1 kHz IMU stream (trapezoid over every sample)",
+  "thresholds": {
+    "turn_heading_error_deg": {
+      "max": 1.0
+    },
+    "standing_drift_deg": {
+      "max": 0.1
+    }
+  },
+  "runs_passed": 0,
+  "runs_total": 1,
+  "runs": [
+    {
+      "metrics": {
+        "turn_heading_error_deg": 0.35618078160291144,
+        "standing_drift_deg": 3.2708544897156115,
+        "true_turns_deg": [
+          90.70962302902463,
+          -6.650096299572514
+        ],
+        "gt_yaw_change_standing_deg": -0.043122559525713436,
+        "fast": {
+          "turn_errors_deg": [
+            0.35618078160291144,
+            -0.3046892888807823
+          ],
+          "standing_drift_deg": 3.2708544897156115,
+          "standing_signed_deg": -3.2708544897156115,
+          "standing_rate_mean_rads": -0.0019396589446541957,
+          "n": 33734,
+          "rate_hz": 735.0518608907871
+        },
+        "raw100": {
+          "turn_errors_deg": [
+            0.5590487703438286,
+            0.298001008817017
+          ],
+          "standing_drift_deg": 2.707869493380406,
+          "standing_signed_deg": -2.707869493380406,
+          "standing_rate_mean_rads": -0.0015846792520407926,
+          "n": 4589,
+          "rate_hz": 100.0
+        },
+        "raw100_turn_heading_error_deg": 0.5590487703438286,
+        "raw100_standing_drift_deg": 2.707869493380406
+      },
+      "checks": {
+        "turn_heading_error_deg": true,
+        "standing_drift_deg": false
+      },
+      "passed": false
+    }
+  ]
+}

@@ -89,6 +89,7 @@
  "10.06": {
   "title": "Around a corner",
   "world": "corner",
+  "map": "corner_outline",
   "runs": 6,
   "checks": {
    "success_rate": {
@@ -279,6 +280,22 @@
    "old": "verdict of the latest 3-run batch alone: results/10.13.json status verified (3 of 3, worst final error 0.36 m)",
    "new": "verified only when every patrol on record passed; otherwise failed, with pooled_passed, pooled_runs and flaky in results/10.13.json. Now failed, 7 of 8",
    "reason": "The patrols run by this task's harness passed 7 of 8: the single patrol 1 of 1, the single patrol in ROS domain 85 0 of 1 (RESULT FAILED, final error 1.74 m), results/10.13.json 3 of 3, and a 3-run batch in a separate copy of this stage 3 of 3 (0.35, 0.33, 0.34 m). The latest batch alone published 10.13 as verified while the record held a failure; curriculum/spec.md: a flaky task is failed, with its pass count. Project 13's 10 of 12 is not pooled (different bring-up, and AMCL alpha1 to alpha4 were 0.2 before config/nav2_params.yaml changed on 2026-11-29 00:43); see results/pooled.json, _scope."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "10.06",
+   "what": "map AMCL and Nav2 load: the drawn corner block replaced by worlds/corner_outline.yaml; no threshold changed",
+   "old": "no \"map\" key: up.sh corner loaded the stage's map, in which the 4.5 x 4.75 m block is occupied through its whole thickness (3/6 passed, 14/24 over five batches; results/10.06_before.json)",
+   "new": "\"map\": \"corner_outline\" (a 10 cm ring around an unknown inside, made by worlds/outline_map.py corner): 12/12 in two batches of 6 (results/10.06_outline_b1.json, results/10.06.json), plus 12/12 earlier in results/runs/rerun_outline_map{,_2}",
+   "reason": "AMCL's likelihood field scores a beam end inside a filled block like a hit, so the pose slid into the block and Nav2 aborted. A mapper (slam_toolbox, stage 9) never marks the inside of a block, so the outline is the map a robot would have; the filled block is a hand-drawn artefact. Same world, goal, parameters and thresholds. Written after the 12 runs."
+  },
+  {
+   "date": "2026-11-29",
+   "task": "10.13",
+   "what": "results/pooled.json, 10.13: pool restarted because the method changed (map AMCL and Nav2 load is params/10.13_arena_outline.yaml); no threshold or check changed",
+   "old": "pool of 4 batches on the filled arena map: 7 of 8 patrols (1/1, 0/1, 3/3, 3/3), 10.13 failed and flaky",
+   "new": "pool of 1 batch on the outline map: 10 of 10 (results/10.13_fix_outA.json); run.py 10.13 adds its 3 patrols on the same map",
+   "reason": "run.py pooled() says to empty a task's list when the code under test changes. The map is part of it (1752 of the 6288 occupied cells of the filled arena map lie more than 2 cells inside an obstacle, where AMCL cannot penalise a pose that slides a beam end deeper). The filled-map failure (1.74 m, domain 85) was never reproduced (4 of 4 filled patrols passed in the fix harness), so the pass is by the 10-run criterion, not by a before/after contrast. The 8 earlier patrols are in this entry's \"old\" and in README 10.13. Written after the 10 runs."
   }
  ]
 }

@@ -1,62 +1,74 @@
 {
   "id": "7.01",
   "title": "Rotation from the gyro",
-  "status": "failed",
+  "status": "verified",
   "metrics": {
     "turns": [
       {
         "commanded_rads": 0.5,
-        "true_deg": 162.33342724785751,
-        "raw_error_deg": -0.8311832151457668,
-        "corrected_error_deg": -1.653004771717518,
-        "tilt_compensated_error_deg": -0.777089603983943
+        "true_deg": 163.19192487650676,
+        "raw_error_deg": -0.7739649106172602,
+        "bias_removed_error_deg": -0.5538289656982183,
+        "tilt_compensated_error_deg": -0.856930852253871,
+        "corrected_error_deg": -0.31526866252902747,
+        "zero_rate_only_error_deg": 0.11798324300010953
       },
       {
         "commanded_rads": -0.5,
-        "true_deg": -164.20286714126948,
-        "raw_error_deg": -0.9732110296075446,
-        "corrected_error_deg": -1.7937563241950658,
-        "tilt_compensated_error_deg": -0.9424572515554516
+        "true_deg": -163.84049358034196,
+        "raw_error_deg": -0.9232200928082837,
+        "bias_removed_error_deg": -0.7021552010923552,
+        "tilt_compensated_error_deg": -0.8775597791424529,
+        "corrected_error_deg": -0.3556977972749966,
+        "zero_rate_only_error_deg": -0.7924596663395944
       }
     ],
-    "gyro_bias_rads": 0.0015910695536380552,
-    "true_standing_rate_rads": -8.176266970900263e-05,
+    "gyro_bias_rads": -0.0004266626364046177,
+    "true_standing_rate_rads": -1.8745750255275427e-06,
     "gyro_minus_true_rads": {
-      "standing": 0.0016979887435965072,
-      "turn +0.5": -0.0016091939868670025,
-      "turn -0.5": -0.001885209409919608
+      "standing": -0.00044396576976581,
+      "turn +0.5": -0.0015000817307245762,
+      "turn -0.5": -0.0017804674408919525
     },
-    "turn_error_deg": 1.7937563241950658,
-    "raw_turn_error_deg": 0.9732110296075446
+    "turn_error_deg": 0.3556977972749966,
+    "raw_turn_error_deg": 0.9232200928082837,
+    "zero_rate_only_turn_error_deg": 0.7924596663395944,
+    "bias_removed_turn_error_deg": 0.7021552010923552
   },
-  "acceptance": "turn_error_deg <= 1.0; in each of 3 runs. Basis: stand 5 s, turn +0.5 rad/s for 6 s, stand 3 s, turn -0.5 rad/s for 6 s, stand 3 s. Gyro z integrated (trapezoid) after subtracting its mean over the first standing window; error = integrated minus /odom_gt yaw change over each turn including the settling stand, worst of the two",
+  "acceptance": "turn_error_deg <= 1.0; in each of 3 runs. Basis: stand 5 s, turn +0.5 rad/s for 6 s, stand 3 s, turn -0.5 rad/s for 6 s, stand 3 s. Gyro z integrated (trapezoid) with the rate set to zero while stationary (every |w_z| below 0.08 rad/s over the trailing 0.5 s, fix_7_01.zero_rate_update) and divided by the calibrated scale factor 1.00266 (fix_7_01.heading_rate); error = integrated minus /odom_gt yaw change over each turn including the settling stand, worst of the two",
   "checks": {
     "turn_error_deg": {
-      "value": 1.7937563241950658,
+      "value": 0.3556977972749966,
       "rule": "<= 1.0",
-      "passed": false
+      "passed": true
     }
   },
-  "runs_passed": 1,
+  "runs_passed": 3,
   "runs_total": 3,
   "per_run": [
     {
-      "gyro_bias_rads": -9.017091925934186e-07,
-      "true_standing_rate_rads": 0.0002005730044164625,
-      "turn_error_deg": 1.299132066101848,
-      "raw_turn_error_deg": 1.2996001431293793
+      "gyro_bias_rads": 0.0008111274045264152,
+      "true_standing_rate_rads": 0.00012026401251030136,
+      "turn_error_deg": 0.30930527596564206,
+      "raw_turn_error_deg": 0.9957014358331764,
+      "zero_rate_only_turn_error_deg": 0.16266620654384445,
+      "bias_removed_turn_error_deg": 1.4160603661357674
     },
     {
-      "gyro_bias_rads": 0.0010615228389879133,
-      "true_standing_rate_rads": -0.00013886646853623853,
-      "turn_error_deg": 0.9026978502727692,
-      "raw_turn_error_deg": 0.35458099415360667
+      "gyro_bias_rads": -0.0004572707276548498,
+      "true_standing_rate_rads": 2.1157874855025237e-05,
+      "turn_error_deg": 0.0840107285620008,
+      "raw_turn_error_deg": 0.6292916599198379,
+      "zero_rate_only_turn_error_deg": 0.5147320163364254,
+      "bias_removed_turn_error_deg": 0.3936517129111389
     },
     {
-      "gyro_bias_rads": 0.0015910695536380552,
-      "true_standing_rate_rads": -8.176266970900263e-05,
-      "turn_error_deg": 1.7937563241950658,
-      "raw_turn_error_deg": 0.9732110296075446
+      "gyro_bias_rads": -0.0004266626364046177,
+      "true_standing_rate_rads": -1.8745750255275427e-06,
+      "turn_error_deg": 0.3556977972749966,
+      "raw_turn_error_deg": 0.9232200928082837,
+      "zero_rate_only_turn_error_deg": 0.7924596663395944,
+      "bias_removed_turn_error_deg": 0.7021552010923552
     }
   ],
   "outputs": [
@@ -64,5 +76,5 @@
   ],
   "command": "python3 tasks/s07_state-estimation/run.py 7.01",
   "world": "arena",
-  "wall_s": 231.5
+  "wall_s": 181.7
 }

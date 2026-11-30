@@ -270,7 +270,7 @@ def patrol(tid):
     runs = []
     for k in range(ACC[tid]['runs']):
         up(*ARENA, nav=False)
-        p = launch_bg(f'ros2 launch {P13}/nav_bt.launch.py bt_xml:={P13}/trees/patrol.xml', LOGS / 'nav_bt.log', 2)
+        p = launch_bg(f'ros2 launch {HERE}/params/10.13_nav_bt.launch.py map:={HERE}/params/10.13_arena_outline.yaml bt_xml:={P13}/trees/patrol.xml', LOGS / 'nav_bt.log', 2)
         bt = open(RUNS / f'{tid}_{k}_bt.log', 'w')
         btp = subprocess.Popen([PY, str(P13 / 'bt_log.py'), '--gt', str(RUNS / f'{tid}_{k}_gt.csv')], cwd=ROOT, stdout=bt,
                                stderr=subprocess.STDOUT, start_new_session=True)
@@ -291,7 +291,7 @@ def patrol(tid):
     errs = [r['final_error_m'] for r in runs if r['final_error_m'] is not None]
     m = dict(runs=runs, n_runs=len(runs), success_rate=round(sum(r['ok'] for r in runs) / len(runs), 3),
              patrol_succeeded=all(r['patrol_succeeded'] for r in runs), final_error_m=max(errs) if len(errs) == len(runs) else None)
-    return judge(tid, m, f'python3 run.py {tid}  (up.sh arena, NAV=0; ros2 launch {P13.relative_to(ROOT)}/nav_bt.launch.py '
+    return judge(tid, m, f'python3 run.py {tid}  (up.sh arena, NAV=0; ros2 launch {HERE.relative_to(ROOT)}/params/10.13_nav_bt.launch.py map:=.../params/10.13_arena_outline.yaml '
                          f'bt_xml:=.../trees/patrol.xml; bt_log.py; go_to_goal.py -4.5 -3.5 -2.03) x {len(runs)}')
 
 

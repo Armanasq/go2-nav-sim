@@ -2,11 +2,16 @@
  "_about": "Batches of a repeated test on the code it tests (run.py pooled()). A task is verified only when every run on record passed; a task with some passes and some failures is failed and flaky (curriculum/spec.md). run.py adds each new batch; --rescore does not. Empty a task's list when the code under test changes, and say so in acceptance.json _changes.",
  "9.04": {
   "batches": [
-   {"passed": 0, "runs": 1, "source": "results/runs/first/9.04.json: single run before the 3-run test, precision_1cell 0.897"},
-   {"passed": 1, "runs": 1, "source": "results/runs/previous/9.04.json: single run on the same code, precision_1cell 0.991"},
-   {"passed": 3, "runs": 3, "source": "results/9.04.json, run.py all 2026-11-29 06:59"},
-   {"passed": 2, "runs": 3, "source": "run.py all in a copy of this stage, 2026-11-29 (files not kept): run 1 precision 0.8745, recall 0.901, fit shift 0.072 m"},
-   {"passed": 3, "runs": 3, "source": "results/runs/rerun/9.04.json, run.py all 2026-11-29 06:19 to 06:41"}
+   {
+    "passed": 10,
+    "runs": 10,
+    "source": "results/9.04.json of run.py 9.04, 2026-11-29: 10 fresh-stack runs on params/9.04_slam.yaml (batches of the stock parameters, 9 of 11, dropped: the code under test changed)"
+   },
+   {
+    "passed": 10,
+    "runs": 10,
+    "source": "results/9.04.json of run.py 9.04, 2026-11-29 23:42"
+   }
   ]
  }
 }

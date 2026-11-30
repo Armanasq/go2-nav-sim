@@ -1,0 +1,58 @@
+{
+  "id": "4.09",
+  "title": "Turn 45 deg",
+  "status": "failed",
+  "metrics": {
+    "runs": [
+      {
+        "final_heading_deg": 38.76923710397263,
+        "heading_error_deg": -6.230762896027372,
+        "position_drift_m": 0.06411742003159554
+      },
+      {
+        "final_heading_deg": 38.28400313340866,
+        "heading_error_deg": -6.71599686659134,
+        "position_drift_m": 0.07007378939332055
+      },
+      {
+        "final_heading_deg": 40.19102101115666,
+        "heading_error_deg": -4.808978988843343,
+        "position_drift_m": 0.0644638003861152
+      }
+    ],
+    "heading_error": {
+      "mean": -5.9185795838206845,
+      "min": -6.71599686659134,
+      "max": -4.808978988843343,
+      "worst": -6.71599686659134
+    },
+    "drift": {
+      "mean": 0.0662183366036771,
+      "min": 0.06411742003159554,
+      "max": 0.07007378939332055,
+      "worst": 0.07007378939332055
+    },
+    "heading_error_deg": -6.71599686659134,
+    "position_drift_m": 0.07007378939332055,
+    "scored": "worst of the repeats"
+  },
+  "acceptance": "|heading_error_deg| <= 5.0; position_drift_m <= 0.15",
+  "checks": {
+    "heading_error_deg": {
+      "value": -6.71599686659134,
+      "rule": "|heading_error_deg| <= 5.0",
+      "passed": false
+    },
+    "position_drift_m": {
+      "value": 0.07007378939332055,
+      "rule": "position_drift_m <= 0.15",
+      "passed": true
+    }
+  },
+  "command": "python3 run.py 4.09",
+  "outputs": [
+    "figures/4-09_turns.png"
+  ],
+  "gait": "default",
+  "wall_s": 16.6
+}

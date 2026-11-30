@@ -37,6 +37,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import make_arena as arena  # noqa: E402
 import shapes  # noqa: E402  (p03: Follower, square_corners)
 import estimation as es  # noqa: E402
+import est_7_10 as e7  # noqa: E402  (7.10: wall plane fit, accelerometer-driven Kalman filter)
 
 PY = '/usr/bin/python3'
 ACC = json.loads((HERE / 'acceptance.json').read_text())
@@ -298,6 +299,7 @@ def overlay(ax, ref, src, pose, title, color):
 # ---- 7.01, 7.02: gyro and commands ------------------------------------------------------------------------------------------
 @task('7.01')
 def t701(n):
+    import fix_7_01 as fix71                                                    # the zero-rate update
     n.start('imu', 'gt')
     s0 = n.stand(5.0); turns = []
     for wz in (0.5, -0.5):
@@ -305,18 +307,21 @@ def t701(n):
     d = n.stop(); I, G = d['imu'], d['gt']
     bias = float(I[(I[:, 0] >= s0[0]) & (I[:, 0] <= s0[1]), 3].mean())
     raw, cor = es.integrate(I[:, 0], I[:, 3]), es.integrate(I[:, 0], I[:, 3] - bias)
+    zu = es.integrate(I[:, 0], fix71.heading_rate(I[:, 0], I[:, 3]))                  # the method: zero-rate update and calibrated scale factor
+    zr = es.integrate(I[:, 0], fix71.zero_rate_update(I[:, 0], I[:, 3]))              # the same without the scale factor
     tilt = es.integrate(I[:, 0], [es.GyroYaw.yaw_rate(r[2], r[3], r[4], r[5]) for r in I])   # lidar_odom.py's Euler-rate yaw
     gyaw = np.unwrap(G[:, 3])
     rows = []
     for a, b, wz in turns:
         true = np.interp(b, G[:, 0], gyaw) - np.interp(a, G[:, 0], gyaw)
-        dr, dc, dt_ = (np.interp(b, I[:, 0], y) - np.interp(a, I[:, 0], y) for y in (raw, cor, tilt))
+        dr, dc, dt_, dz, dq = (np.interp(b, I[:, 0], y) - np.interp(a, I[:, 0], y) for y in (raw, cor, tilt, zu, zr))
         rows.append(dict(commanded_rads=wz, true_deg=math.degrees(true), raw_error_deg=math.degrees(dr - true),
-                         corrected_error_deg=math.degrees(dc - true), tilt_compensated_error_deg=math.degrees(dt_ - true)))
+                         bias_removed_error_deg=math.degrees(dc - true), tilt_compensated_error_deg=math.degrees(dt_ - true),
+                         corrected_error_deg=math.degrees(dz - true), zero_rate_only_error_deg=math.degrees(dq - true)))
     fig, ax = plt.subplots(figsize=(6.4, 3.0)); t0 = G[0, 0]
     ax.plot(G[:, 0] - t0, np.degrees(gyaw - gyaw[0]), color=fs.C['gt'], lw=2.2, label='true yaw (/odom_gt)')
-    ax.plot(I[:, 0] - t0, np.degrees(cor + np.interp(I[0, 0], G[:, 0], gyaw) - gyaw[0]), color=fs.C['est'], lw=1.0,
-            label='integrated gyro, bias removed')
+    ax.plot(I[:, 0] - t0, np.degrees(zu + np.interp(I[0, 0], G[:, 0], gyaw) - gyaw[0]), color=fs.C['est'], lw=1.0,
+            label='integrated gyro, zero-rate update, scale')
     ax.set_xlabel('simulated time [s]'); ax.set_ylabel('yaw change [deg]'); ax.legend(loc='upper right')
     ax.set_title(f'7.01 gyro heading: {rows[0]["corrected_error_deg"]:+.2f} and {rows[1]["corrected_error_deg"]:+.2f} deg off after the turns')
     span = lambda y, tt, a, b: np.interp(b, tt, y) - np.interp(a, tt, y)
@@ -324,7 +329,9 @@ def t701(n):
     gyro_minus_true = {k: (span(raw, I[:, 0], a, b) - span(gyaw, G[:, 0], a, b)) / (b - a) for k, a, b in phases}   # rad/s
     return dict(turns=rows, gyro_bias_rads=bias, true_standing_rate_rads=span(gyaw, G[:, 0], *s0) / (s0[1] - s0[0]),
                 gyro_minus_true_rads=gyro_minus_true, turn_error_deg=max(abs(r['corrected_error_deg']) for r in rows),
-                raw_turn_error_deg=max(abs(r['raw_error_deg']) for r in rows)), [save(fig, '7.01_gyro_heading')]
+                raw_turn_error_deg=max(abs(r['raw_error_deg']) for r in rows),
+                zero_rate_only_turn_error_deg=max(abs(r['zero_rate_only_error_deg']) for r in rows),
+                bias_removed_turn_error_deg=max(abs(r['bias_removed_error_deg']) for r in rows)), [save(fig, '7.01_gyro_heading')]
 
 
 @task('7.02')
@@ -401,10 +408,14 @@ def plot_legs(ax, curves, title):
 
 @task('7.03')
 def t703(n):
-    m, curves = leg_walk(n)
+    import fix_7_03                          # rolling-sphere foot model; leg_walk (centre at rest) stays for 7.04
+    m, (tm, true_f, leg_f, _, old_f) = fix_7_03.walk_metrics(n, sys.modules[__name__])
     fig, ax = plt.subplots(figsize=(6.4, 3.0))
-    plot_legs(ax, curves, f'7.03 leg odometry: {m["leg_speed_error_pct"]:+.1f} % speed error while walking')
-    ax.legend(loc='upper left')
+    ax.plot(tm, true_f, color=fs.C['gt'], lw=2.0, label='ground truth')
+    ax.plot(tm, old_f, color=fs.C['est'], lw=0.8, alpha=0.5, label=f'foot centre at rest ({m["centre_model_speed_error_pct"]:+.1f} %)')
+    ax.plot(tm, leg_f, color=fs.C['est'], lw=1.2, label=f'rolling foot ({m["leg_speed_error_pct"]:+.1f} %)')
+    ax.set_xlabel('simulated time [s]'); ax.set_ylabel('forward velocity [m/s]')
+    ax.set_title('7.03 stance-leg velocity while walking'); ax.legend(loc='upper left', fontsize=7)
     m['leg_speed_error_pct_abs'] = abs(m['leg_speed_error_pct'])
     return m, [save(fig, '7.03_leg_velocity')]
 
@@ -459,8 +470,11 @@ def t706(n):
     dr = es.dead_reckon(C, t2)[-1, 1:]                      # commands integrated from the first scan's frame
     guess = np.array([dr[0], dr[1], gyro_dyaw(I, t1, t2)])
     lmap = es.LineMap(s1)
-    x, matches, rms, ok, _ = es.register(s2, lmap, guess, fix_yaw=True)
-    x0, m0, _, ok0, _ = es.register(s2, lmap, [0.0, 0.0, guess[2]], fix_yaw=True)
+    # yaw is solved too, from the gyro value as its guess: holding it at the gyro's few-tenths-of-a-degree error moved the
+    # translation by that angle times an effective lever of about 3.6 m (results/7.06_before_failed.json)
+    x, matches, rms, ok, _ = es.register(s2, lmap, guess, fix_yaw=False)
+    x0, m0, _, ok0, _ = es.register(s2, lmap, [0.0, 0.0, guess[2]], fix_yaw=False)
+    x_held = es.register(s2, lmap, guess, fix_yaw=True)[0]                        # the previous method: yaw held at the gyro value
     fig, axs = plt.subplots(1, 2, figsize=(8.6, 3.9), sharey=True)
     overlay(axs[0], s1, s2, guess, f'guess from commands: {100 * np.hypot(*(guess[:2] - rel[:2])):.1f} cm off', fs.C['plan'])
     overlay(axs[1], s1, s2, x, f'registered: {100 * np.hypot(*(x[:2] - rel[:2])):.1f} cm off', fs.C['est'])
@@ -468,7 +482,8 @@ def t706(n):
     return dict(true_relative=rel.tolist(), guess=guess.tolist(), guess_error_m=float(np.hypot(*(guess[:2] - rel[:2]))),
                 matches=matches, rms_m=rms, ok=ok, zero_guess=dict(ok=ok0, matches=m0, **reg_result(x0, rel)),
                 zero_guess_x_m=float(x0[0]), zero_guess_error_m=float(np.hypot(*(x0[:2] - rel[:2]))), zero_guess_matches=m0, zero_guess_ok=bool(ok0),
-                true_step_m=float(np.hypot(*rel[:2])), **reg_result(x, rel)), [save(fig, '7.06_translation')]
+                true_step_m=float(np.hypot(*rel[:2])), gyro_yaw_error_deg=abs(math.degrees(guess[2] - rel[2])),
+                held_yaw_error_m=float(np.hypot(*(x_held[:2] - rel[:2]))), **reg_result(x, rel)), [save(fig, '7.06_translation')]
 
 
 @task('7.07')
@@ -516,12 +531,19 @@ def compose(rel_rows, p0):
 
 @task('7.08')
 def t708(n):
-    n.start('gt', 'imu', 'cloud'); n.stand(1.0); w0, w1 = n.drive(0.25, 0.0, 8.0); n.stand(1.0)
-    d = n.stop(); G, I = d['gt'], d['imu']
-    R = scan_pairs(n, d['cloud'], I, G)
+    import fix_7_08 as fix78                                                    # clouds levelled with the transform at their own stamp
+    at = fix78.AtStamp(n); n.spin_for(1.0)
+    try:
+        n.start('gt', 'imu', 'cloud'); n.stand(1.0); w0, w1 = n.drive(0.25, 0.0, 8.0); n.stand(1.0)
+        d = n.stop(); G, I = d['gt'], d['imu']
+        R = scan_pairs(at, d['cloud'], I, G)
+        R_latest = scan_pairs(n, d['cloud'], I, G)                              # the earlier method: latest transform, final standing tilt
+    finally:
+        at.close()
     vfw = np.interp(R[:, 0], G[:, 0], np.hypot(G[:, 5], G[:, 6]))
     walk = (R[:, 0] > w0) & (R[:, 0] < w1) & (vfw > 0.1)
     e = np.hypot(R[:, 1] - R[:, 4], R[:, 2] - R[:, 5])
+    e_latest = np.hypot(R_latest[:, 1] - R_latest[:, 4], R_latest[:, 2] - R_latest[:, 5])
     p0 = gt_at(G, R[0, 0] - 0.1)
     chain = compose(R[:, 1:4], p0); truth = es.interp_pose(G[:, :4], R[:, 0])
     drift = float(np.hypot(*(chain[-1, :2] - truth[-1, 1:3]))); path = es.path_length(truth[:, 1:3])
@@ -533,7 +555,8 @@ def t708(n):
     axs[1].plot(chain[1:, 0], chain[1:, 1], color=fs.C['est'], lw=1.2, label='pairs chained')
     axs[1].set_aspect('equal', adjustable='datalim'); axs[1].legend(); axs[1].set_xlabel('x [m]'); axs[1].set_ylabel('y [m]')
     return dict(pairs=int(len(R)), walking_pairs=int(walk.sum()), pair_translation_rmse_m=float(np.sqrt(np.mean(e[walk] ** 2))),
-                pair_translation_max_m=float(e[walk].max()), true_step_mean_m=float(np.hypot(R[walk, 4], R[walk, 5]).mean()),
+                pair_translation_max_m=float(e[walk].max()), pair_translation_rmse_latest_tf_m=float(np.sqrt(np.mean(e_latest[walk] ** 2))),
+                true_step_mean_m=float(np.hypot(R[walk, 4], R[walk, 5]).mean()),
                 chained_drift_m=drift, chained_path_m=path, chained_drift_pct=100 * drift / path,
                 min_info_per_point=float(R[:, 7].min()), degenerate_fraction=float(np.mean(R[:, 7] < 0.02))), [save(fig, '7.08_walking_pairs')]
 
@@ -598,33 +621,38 @@ def t709(n):
 
 @task('7.11')
 def t711(n):
+    import fix_7_11                          # the EKF of params/7.11_ekf.yaml: lidar_odom_se2 (yaw from the scans) + gyro rate on /odom_711
     p = node_proc('lidar_odom_se2', 'lidar_odom_se2', fix_yaw='false')
-    n.watch('lidar_odom_se2', 'se2')
+    n.watch('lidar_odom_se2', 'se2'); n.watch('odom_711', 'e711')
     n.grab(Odometry, 'lidar_odom_se2', timeout=60)
+    q = fix_7_11.ekf_proc(LOGS)
     try:
-        d = square(n, 1, keys=('gt', 'odom', 'lo', 'imu', 'se2'))
+        n.grab(Odometry, 'odom_711', timeout=60)
+        d = square(n, 1, keys=('gt', 'odom', 'lo', 'imu', 'se2', 'e711'))
     finally:
-        stop_group(p)
-    G, O, L, S, I = d['gt'], d['odom'], d['lo'], d['se2'], d['imu']
-    eo, _, err_o, yo = scored(O, G); el, gl, err_l, yl = scored(L, G); _, _, err_s, ys = scored(S, G)
+        stop_group(q); stop_group(p)
+    G, O, L, S, I, E = d['gt'], d['odom'], d['lo'], d['se2'], d['imu'], d['e711']
+    eo, _, err_o, yo = scored(O, G); el, gl, err_l, yl = scored(L, G); _, _, err_s, ys = scored(S, G); _, _, err_e, ye = scored(E, G)
     gyro = np.column_stack([I[:, 0], np.zeros(len(I)), np.zeros(len(I)), es.integrate(I[:, 0], I[:, 3])])
     _, _, _, yg = scored(gyro, G)
     rms = lambda x: float(np.sqrt(np.mean(x ** 2)))
     jump = np.hypot(*(np.diff(el[:, 1:3], axis=0) - np.diff(gl[:, 1:3], axis=0)).T); j = int(np.argmax(jump))   # as 7.09
     fig, axs = plt.subplots(1, 2, figsize=(8.6, 3.0))
-    for (rows, x, label, c) in ((O, err_o, 'EKF /odom', fs.C['est']), (L, err_l, '/lidar_odom', fs.C['plan']), (S, err_s, 'yaw from scans', fs.C['est2'])):
+    for (rows, x, label, c) in ((E, err_e, 'EKF with scan yaw', fs.C['est']), (S, err_s, 'scan-yaw odometry (its input)', fs.C['est2']),
+                                (O, err_o, 'stack EKF /odom', fs.C['muted']), (L, err_l, '/lidar_odom (gyro yaw)', fs.C['plan'])):
         axs[0].plot(rows[:, 0] - G[0, 0], 100 * x, lw=1.0, color=c, label=label)
-    for (rows, y, label, c) in ((O, yo, 'EKF /odom', fs.C['est']), (S, ys, 'yaw from scans', fs.C['est2']), (I, yg, 'gyro alone', fs.C['muted'])):
+    for (rows, y, label, c) in ((E, ye, 'EKF with scan yaw', fs.C['est']), (O, yo, 'stack EKF /odom', fs.C['muted']), (I, yg, 'gyro alone', fs.C['plan'])):
         axs[1].plot(rows[:, 0] - G[0, 0], y, lw=1.0, color=c, label=label)
-    axs[0].set_ylabel('position error [cm]'); axs[1].set_ylabel('yaw error [deg]'); axs[0].legend(); axs[1].legend()
+    axs[0].set_ylabel('position error [cm]'); axs[1].set_ylabel('yaw error [deg]'); axs[0].legend(fontsize=6); axs[1].legend(fontsize=6)
     for a in axs:
         a.set_xlabel('simulated time [s]')
-    axs[0].set_title(f'7.11 EKF {100 * rms(err_o):.1f} cm, lidar {100 * rms(err_l):.1f} cm RMS')
-    return dict(odom_rate_hz=rate(O), lidar_odom_rate_hz=rate(L), ekf_ate_cm=100 * rms(err_o), lidar_ate_cm=100 * rms(err_l),
-                ekf_minus_lidar_ate_cm=100 * (rms(err_o) - rms(err_l)), scan_yaw_ate_cm=100 * rms(err_s),
-                yaw_rmse_deg=dict(ekf=rms(yo), lidar_odom=rms(yl), scan_yaw=rms(ys), gyro_alone=rms(yg)),
-                final_yaw_error_deg=dict(ekf=float(yo[-1]), scan_yaw=float(ys[-1]), gyro_alone=float(yg[-1])),
-                ekf_yaw_rmse_deg=rms(yo), gyro_yaw_rmse_deg=rms(yg), ekf_final_yaw_error_deg=float(yo[-1]),
+    axs[0].set_title(f'7.11 EKF {100 * rms(err_e):.1f} cm, scan-yaw input {100 * rms(err_s):.1f} cm RMS')
+    return dict(odom_rate_hz=rate(E), lidar_odom_rate_hz=rate(L), ekf_ate_cm=100 * rms(err_e), lidar_ate_cm=100 * rms(err_l),
+                ekf_minus_lidar_ate_cm=100 * (rms(err_e) - rms(err_s)), ekf_minus_gyro_yaw_lidar_ate_cm=100 * (rms(err_e) - rms(err_l)),
+                scan_yaw_ate_cm=100 * rms(err_s), stack_ekf_ate_cm=100 * rms(err_o), stack_odom_rate_hz=rate(O),
+                yaw_rmse_deg=dict(ekf=rms(ye), stack_ekf=rms(yo), lidar_odom=rms(yl), scan_yaw=rms(ys), gyro_alone=rms(yg)),
+                final_yaw_error_deg=dict(ekf=float(ye[-1]), stack_ekf=float(yo[-1]), scan_yaw=float(ys[-1]), gyro_alone=float(yg[-1])),
+                ekf_yaw_rmse_deg=rms(ye), gyro_yaw_rmse_deg=rms(yg), ekf_final_yaw_error_deg=float(ye[-1]),
                 lidar_max_step_cm=100 * float(jump[j]), lidar_max_step_at_s=float(el[j + 1, 0] - G[0, 0]),
                 rtf=d['rtf'], follower_finished=d['finished']), [save(fig, '7.11_fusion')]
 
@@ -661,47 +689,56 @@ def t713(n):
 
 @task('7.14')
 def t714(n):
-    d = square(n, 2); G, O = d['gt'], d['odom']
-    e, g, err, yerr = scored(O, G); path = es.path_length(g[:, 1:3])
-    home = float(np.hypot(*(G[-1, 1:3] - G[0, 1:3])))
-    out = path_fig(G, [(e, '/odom (EKF)', fs.C['est'])], f'7.14 two laps: odometry {100 * err[-1]:.1f} cm off at the end', '7.14_return')
-    return dict(final_error_m=float(err[-1]), path_m=path, final_error_pct_of_path=100 * float(err[-1]) / path,
-                final_yaw_error_deg=float(yerr[-1]), max_error_m=float(err.max()), true_distance_from_start_m=home,
-                true_yaw_change_deg=math.degrees(es.wrap(G[-1, 3] - G[0, 3])), rtf=d['rtf'], follower_finished=d['finished']), [out]
+    import fix_7_14                          # follower and scoring on lidar_odom_se2 (yaw from the scans), the stack /odom scored beside it
+    return fix_7_14.t714(n, sys.modules[__name__])
 
 
 # ---- 7.10: Kalman filter ----------------------------------------------------------------------------------------------------
 @task('7.10')
 def t710(n):
+    acc = []                                                          # raw accelerometer: (stamp, ax, ay, az), 100 Hz
+    sub = n.create_subscription(Imu, 'imu/data', lambda m: acc.append((stamp(m), m.linear_acceleration.x, m.linear_acceleration.y,
+                                                                      m.linear_acceleration.z)), BE)
     n.start('scan', 'gt', 'cloud', 'imu'); s0, s1 = n.stand(2.0); w0, w1 = n.drive(0.25, 0.0, 10.0); n.stand(0.5)
-    d = n.stop(); G, I = d['gt'], d['imu']
+    d = n.stop(); n.destroy_subscription(sub); G, I = d['gt'], d['imu']; acc = np.array(acc)
     rp = lambda tt: (np.interp(tt, I[:, 0], I[:, 4]), np.interp(tt, I[:, 0], I[:, 5]))      # IMU roll, pitch at a stamp
-    Z = np.array([(stamp(m), es.front_distance(n.to_base(m, 'base_link'), *rp(stamp(m)))) for m in d['cloud']])
-    Z = Z[np.isfinite(Z[:, 1])]
+    Z, Zold, g = [], [], None                                      # wall distance (tracked, plane fit) and the old forward-band median
+    for m in d['cloud']:
+        tt = stamp(m); P = n.to_base(m, 'base_link'); dist = e7.wall_distance(P, *rp(tt), guess=g)
+        Zold.append((tt, es.front_distance(P, *rp(tt))))
+        if np.isfinite(dist):
+            Z.append((tt, dist)); g = dist - (0.025 if tt > w0 else 0.0)        # next scan: 0.1 s at the commanded 0.25 m/s closer
+    Z, Zold = np.array(Z), np.array(Zold); Zold = Zold[np.isfinite(Zold[:, 1])]
     B = d['scan']; B = B[np.isfinite(B[:, 1])]                     # the /scan beam straight ahead, for comparison
-    x0 = float(np.interp(s1, G[:, 0], G[:, 1]))
     def series(Z):
         st = Z[(Z[:, 0] >= s0) & (Z[:, 0] <= s1)]
         r0 = float(st[:, 1].mean()); W = Z[(Z[:, 0] >= w0) & (Z[:, 0] <= w1)]
-        return W[:, 0], r0 - W[:, 1], float(st[:, 1].var()), r0
-    t, z, R, r0 = series(Z)
-    tb, zb, _, rb0 = series(B)
+        return W[:, 0], r0 - W[:, 1], float(st[:, 1].var()), r0, float(np.mean(np.interp(st[:, 0], G[:, 0], G[:, 1])))
+    t, z, R, r0, x0 = series(Z)                                    # x0: true position averaged over the same standing scans as r0
+    tb, zb, _, rb0, xb0 = series(B); to, zo, _, _, xo0 = series(Zold)
     truth = np.interp(t, G[:, 0], G[:, 1]) - x0
-    q = 0.1
-    S, D, nis, used = es.run_kf(t, z, v0=0.25, q=q, r=max(R, 1e-6), gate=9.0)
+    ta = acc[:, 0]; a_fwd = e7.forward_accel(acc[:, 1:], np.interp(ta, I[:, 0], I[:, 4]), np.interp(ta, I[:, 0], I[:, 5]))
+    sa = (ta >= s0) & (ta <= s1); b0, sd_a = float(a_fwd[sa].mean()), float(a_fwd[sa].std())
+    qa, qb = sd_a ** 2 * float(np.median(np.diff(ta))), 1e-6        # qa: standing accelerometer variance times the 10 ms sample period
+    S, D, nis, used = e7.run_ins_kf(t, z, ta, a_fwd, v0=0.25, qa=qa, qb=qb, r=max(R, 1e-6), gate=e7.GATE, b0=b0)
     dr = z[0] + 0.25 * (t - t[0])
     rms = lambda x: float(np.sqrt(np.mean(x ** 2)))
+    cv = {}                                                         # the constant-velocity filter of the first version on the same series
+    for qq in (0.1, 0.01):
+        Sc, _, nc, uc = es.run_kf(t, z, v0=0.25, q=qq, r=max(R, 1e-6), gate=9.0)
+        cv[f'cv_q{qq:g}_kf_over_accepted'] = rms(Sc[:, 0] - truth) / rms((z - truth)[uc]); cv[f'cv_q{qq:g}_gated'] = int((~uc).sum())
+        cv[f'cv_q{qq:g}_nis_mean'] = float(nc[1:][uc[1:]].mean())
     last = t >= w1 - 5.0
     true_v = float((truth[last][-1] - truth[last][0]) / (t[last][-1] - t[last][0]))
     kf_v = float(S[last, 1].mean())
-    scan_err = zb - (np.interp(tb, G[:, 0], G[:, 1]) - x0)
+    scan_err = zb - (np.interp(tb, G[:, 0], G[:, 1]) - xb0)
     fig, axs = plt.subplots(1, 2, figsize=(8.6, 3.0))
     tt = t - t[0]
-    axs[0].plot(tt, 100 * (z - truth), '.', ms=3, color=fs.C['muted'], label='levelled lidar distance')
+    axs[0].plot(tt, 100 * (z - truth), '.', ms=3, color=fs.C['muted'], label='wall distance (plane fit)')
     axs[0].plot(tt, 100 * (dr - truth), color=fs.C['plan'], lw=1.2, label='commanded speed')
-    axs[0].plot(tt, 100 * (S[:, 0] - truth), color=fs.C['est'], lw=1.4, label='Kalman filter')
+    axs[0].plot(tt, 100 * (S[:, 0] - truth), color=fs.C['est'], lw=1.4, label='Kalman filter + accelerometer')
     axs[0].set_ylabel('position error [cm]'); axs[0].legend(loc='upper left')
-    axs[0].set_title(f'7.10 RMS: KF {100 * rms(S[:, 0] - truth):.1f} cm, measurement {100 * rms(z - truth):.1f} cm')
+    axs[0].set_title(f'7.10 RMS: KF {100 * rms(S[:, 0] - truth):.2f} cm, measurement {100 * rms(z - truth):.2f} cm')
     axs[1].fill_between(tt, S[:, 1] - 2 * D[:, 1], S[:, 1] + 2 * D[:, 1], color=fs.C['fill'], label='KF 2 sigma')
     axs[1].plot(tt, S[:, 1], color=fs.C['est'], lw=1.2, label='KF velocity')
     tv = np.gradient(G[:, 1], G[:, 0]); gm = (G[:, 0] >= w0) & (G[:, 0] <= w1)
@@ -710,19 +747,20 @@ def t710(n):
     for a in axs:
         a.set_xlabel('time since the walk started [s]')
     off = z - truth; rej = off[~used]
-    sweep = {}                                                      # the same series refiltered with other q (worked example)
-    for qq in (0.001, 0.01, 0.1, 1.0):
-        Sq, _, _, uq = es.run_kf(t, z, v0=0.25, q=qq, r=max(R, 1e-6), gate=9.0)
-        sweep[f'q{qq:g}_kf_over_accepted'] = rms(Sq[:, 0] - truth) / rms(off[uq])
-        sweep[f'q{qq:g}_kf_at_accepted_over_accepted'] = rms((Sq[:, 0] - truth)[uq]) / rms(off[uq])
-        sweep[f'q{qq:g}_gated'] = int((~uq).sum())
-    return dict(**sweep, posterior_sd_over_meas_sd=float(np.median(D[50:][used[50:], 0]) / math.sqrt(max(R, 1e-6))),   # after updates, 2nd half
+    sweep = {}                                                      # the same series refiltered with other qa (worked example)
+    for f_ in (0.1, 1.0, 10.0, 100.0):
+        Sq, _, nq, uq = e7.run_ins_kf(t, z, ta, a_fwd, v0=0.25, qa=qa * f_, qb=qb, r=max(R, 1e-6), gate=e7.GATE, b0=b0)
+        sweep[f'qa_x{f_:g}_kf_over_accepted'] = rms(Sq[:, 0] - truth) / rms(off[uq])
+        sweep[f'qa_x{f_:g}_nis_mean'] = float(nq[1:][uq[1:]].mean()); sweep[f'qa_x{f_:g}_gated'] = int((~uq).sum())
+    return dict(**sweep, **cv, posterior_sd_over_meas_sd=float(np.median(D[50:][used[50:], 0]) / math.sqrt(max(R, 1e-6))),   # after updates, 2nd half
                 kf_rmse_m=rms(S[:, 0] - truth), meas_rmse_m=rms(off), dead_reckoning_rmse_m=rms(dr - truth),
                 kf_rmse_over_meas_rmse=rms(S[:, 0] - truth) / rms(off), accepted_meas_rmse_m=rms(off[used]),
                 kf_rmse_over_accepted_meas_rmse=rms(S[:, 0] - truth) / rms(off[used]), kf_rmse_at_accepted_m=rms((S[:, 0] - truth)[used]), gated_fraction=float(np.mean(~used)),
                 gated_offset_min_m=float(np.abs(rej).min()) if len(rej) else None,
                 gated_offset_max_m=float(np.abs(rej).max()) if len(rej) else None,
-                scan_beam_more_than_1m_off=int(np.sum(np.abs(scan_err) > 1.0)), measurement_sd_m=math.sqrt(R), q=q,
+                old_front_median_rmse_m=rms(zo - (np.interp(to, G[:, 0], G[:, 1]) - xo0)), old_front_median_gt_1m_off=int(np.sum(np.abs(zo - (np.interp(to, G[:, 0], G[:, 1]) - xo0)) > 1.0)),
+                scan_beam_more_than_1m_off=int(np.sum(np.abs(scan_err) > 1.0)), measurement_sd_m=math.sqrt(R), qa=qa, qb=qb,
+                accel_standing_sd_ms2=sd_a, accel_standing_mean_ms2=b0, accel_bias_final_ms2=float(S[-1, 2]), accel_samples=len(ta),
                 kf_speed_ms=kf_v, true_speed_ms=true_v, speed_error_pct_abs=100 * abs(kf_v / true_v - 1),
                 nis_mean_used=float(nis[1:][used[1:]].mean()), gated=int((~used).sum()), updates=len(t), start_distance_m=r0,
                 scan_beam=dict(start_range_m=rb0, rmse_m=rms(scan_err), more_than_1m_off=int(np.sum(np.abs(scan_err) > 1.0)), n=len(zb)),

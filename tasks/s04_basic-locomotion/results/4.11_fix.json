@@ -1,0 +1,76 @@
+{
+ "id": "4.11",
+ "status": "verified",
+ "metrics": {
+  "ff_vx": 0.03925297147553219,
+  "ff_vy": 0.00357061692919966,
+  "runs": [
+   {
+    "final_heading_deg": 172.67575800944311,
+    "heading_error_deg": -7.324241990556885,
+    "position_drift_m": 0.019711025566262596,
+    "body_velocity": [
+     -0.0013112796248343499,
+     0.0007538223750858314,
+     0.4828642999348349
+    ]
+   },
+   {
+    "final_heading_deg": 176.11062190553258,
+    "heading_error_deg": -3.8893780944674177,
+    "position_drift_m": 0.025477219766177714,
+    "body_velocity": [
+     -0.002314860589997593,
+     0.0014432006017302324,
+     0.490570356346815
+    ]
+   },
+   {
+    "final_heading_deg": 175.86555648315073,
+    "heading_error_deg": -4.134443516849274,
+    "position_drift_m": 0.0260947411185956,
+    "body_velocity": [
+     0.0007764808715982076,
+     -0.001052771800935863,
+     0.48770465757212383
+    ]
+   },
+   {
+    "final_heading_deg": 175.96411314702112,
+    "heading_error_deg": -4.0358868529788765,
+    "position_drift_m": 0.0236990903389475,
+    "body_velocity": [
+     -0.0007654682455886326,
+     -0.001083171383437647,
+     0.48310406960262386
+    ]
+   },
+   {
+    "final_heading_deg": 178.16684560138913,
+    "heading_error_deg": -1.8331543986108727,
+    "position_drift_m": 0.023295336423082742,
+    "body_velocity": [
+     0.0005664324741710322,
+     0.001270570073750612,
+     0.4919737352146519
+    ]
+   }
+  ],
+  "heading_error_deg": -7.324241990556885,
+  "position_drift_m": 0.0260947411185956,
+  "scored": "worst of the repeats"
+ },
+ "checks": {
+  "heading_error_deg": {
+   "value": -7.324241990556885,
+   "rule": "|heading_error_deg| <= 18.0",
+   "passed": true
+  },
+  "position_drift_m": {
+   "value": 0.0260947411185956,
+   "rule": "position_drift_m <= 0.15",
+   "passed": true
+  }
+ },
+ "command": "python3 fix_4_11.py run 5"
+}

@@ -1,0 +1,54 @@
+{
+ "id": "9.11",
+ "status": "failed",
+ "metrics": {
+  "worlds": {
+   "room": {
+    "iou_placed": 0.2886,
+    "iou_fitted": 0.3533,
+    "precision_1cell_fitted": 1.0,
+    "recall_1cell_fitted": 1.0,
+    "fit_shift_m": 0.0385,
+    "fit_rms_m": 0.0368,
+    "mapped_per_outline": 1.5,
+    "outline_hit_exactly": 0.652
+   },
+   "rooms": {
+    "iou_placed": 0.2912,
+    "iou_fitted": 0.3287,
+    "precision_1cell_fitted": 0.9755,
+    "recall_1cell_fitted": 0.9832,
+    "fit_shift_m": 0.0469,
+    "fit_rms_m": 0.0399,
+    "mapped_per_outline": 1.53,
+    "outline_hit_exactly": 0.626
+   },
+   "corridor": {
+    "iou_placed": 0.3803,
+    "iou_fitted": 0.3731,
+    "precision_1cell_fitted": 0.9896,
+    "recall_1cell_fitted": 0.9608,
+    "fit_shift_m": 0.0141,
+    "fit_rms_m": 0.0364,
+    "mapped_per_outline": 1.44,
+    "outline_hit_exactly": 0.662
+   },
+   "one_wall": {
+    "iou_placed": 0.0863,
+    "iou_fitted": 0.2302,
+    "precision_1cell_fitted": 0.8788,
+    "recall_1cell_fitted": 0.3361,
+    "fit_shift_m": 0.6485,
+    "fit_rms_m": 0.011,
+    "mapped_per_outline": 0.27,
+    "outline_hit_exactly": 0.238
+   }
+  },
+  "min_iou_fitted": 0.3287
+ },
+ "acceptance": "min_iou_fitted >= 0.5",
+ "checks": {
+  "min_iou_fitted": false
+ },
+ "command": "python3 run.py 9.11  (analysis.score_map on results/maps/*.yaml against worlds/*.yaml)"
+}

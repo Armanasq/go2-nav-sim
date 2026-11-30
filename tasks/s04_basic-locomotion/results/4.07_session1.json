@@ -1,0 +1,87 @@
+{
+  "id": "4.07",
+  "title": "Walk sideways",
+  "status": "verified",
+  "metrics": {
+    "vx_ff": 0.0547510286914007,
+    "forward_gain_4_04": 0.8626857098654132,
+    "calibration": [
+      {
+        "vx_ff": 0.0,
+        "along_m": 0.49505718664242365,
+        "distance_ratio": 0.9901143732848473,
+        "max_cross_track_m": 0.1297397148030609,
+        "cross_track_over_distance": 0.2594794296061218,
+        "x_end_m": -0.1259921483839688,
+        "heading_change_deg": 1.1959080243807627
+      },
+      {
+        "vx_ff": 0.05841856284074752,
+        "along_m": 0.5082855107908063,
+        "distance_ratio": 1.0165710215816126,
+        "max_cross_track_m": 0.01109152710709118,
+        "cross_track_over_distance": 0.02218305421418236,
+        "x_end_m": 0.007909823252712264,
+        "heading_change_deg": 3.2630449816328366
+      }
+    ],
+    "runs": [
+      {
+        "vx_ff": 0.0547510286914007,
+        "along_m": 0.5058130038589745,
+        "distance_ratio": 1.011626007717949,
+        "max_cross_track_m": 0.022653947742764385,
+        "cross_track_over_distance": 0.04530789548552877,
+        "x_end_m": 0.019694000792406158,
+        "heading_change_deg": 0.7042815660106599
+      },
+      {
+        "vx_ff": 0.0547510286914007,
+        "along_m": 0.5040520533210963,
+        "distance_ratio": 1.0081041066421925,
+        "max_cross_track_m": 0.014546252107601285,
+        "cross_track_over_distance": 0.02909250421520257,
+        "x_end_m": 0.014546252107601285,
+        "heading_change_deg": -0.14404241268174775
+      },
+      {
+        "vx_ff": 0.0547510286914007,
+        "along_m": 0.5068328869449209,
+        "distance_ratio": 1.0136657738898418,
+        "max_cross_track_m": 0.011289916904440051,
+        "cross_track_over_distance": 0.022579833808880102,
+        "x_end_m": 0.005073384194003175,
+        "heading_change_deg": 3.4568139291816027
+      }
+    ],
+    "scored": "worst of 3 verification runs",
+    "along_m": 0.5040520533210963,
+    "distance_ratio": 1.0081041066421925,
+    "max_cross_track_m": 0.022653947742764385,
+    "cross_track_over_distance": 0.04530789548552877,
+    "heading_change_deg": 3.4568139291816027
+  },
+  "acceptance": "0.7 <= distance_ratio <= 1.3; cross_track_over_distance <= 0.1; |heading_change_deg| <= 5.0",
+  "checks": {
+    "distance_ratio": {
+      "value": 1.0081041066421925,
+      "rule": "0.7 <= distance_ratio <= 1.3",
+      "passed": true
+    },
+    "cross_track_over_distance": {
+      "value": 0.04530789548552877,
+      "rule": "cross_track_over_distance <= 0.1",
+      "passed": true
+    },
+    "heading_change_deg": {
+      "value": 3.4568139291816027,
+      "rule": "|heading_change_deg| <= 5.0",
+      "passed": true
+    }
+  },
+  "command": "python3 fix_4_07.py",
+  "outputs": [
+    "figures/4.07_fix.png"
+  ],
+  "gait": "default"
+}

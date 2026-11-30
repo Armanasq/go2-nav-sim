@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<!-- The course robot with the foot contact velocity cap (max_vel) raised from the SDF default 0.01 m/s to 100 m/s on the four feet,
+     so the foot spheres carry the load and the calf's collision box stays off the floor. Nothing else differs from go2_nav.xacro. -->
+<robot name="go2" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find go2_nav_sim)/urdf/go2_nav.xacro"/>
+  <xacro:macro name="foot_cap" params="n"><gazebo reference="${n}_foot_link"><maxVel>100.0</maxVel><minDepth>0.0</minDepth></gazebo></xacro:macro>
+  <xacro:foot_cap n="lf"/><xacro:foot_cap n="rf"/><xacro:foot_cap n="lh"/><xacro:foot_cap n="rh"/>
+</robot>

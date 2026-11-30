@@ -1,0 +1,131 @@
+{
+  "id": "7.10",
+  "title": "Simple Kalman filter",
+  "status": "failed",
+  "metrics": {
+    "kf_rmse_m": 0.007327669731433852,
+    "meas_rmse_m": 1.4050820083327709,
+    "dead_reckoning_rmse_m": 0.08757569821615555,
+    "kf_rmse_over_meas_rmse": 0.005215118895535963,
+    "accepted_meas_rmse_m": 0.00600429839903932,
+    "kf_rmse_over_accepted_meas_rmse": 1.2204039913483098,
+    "kf_rmse_at_accepted_m": 0.005802410647988431,
+    "gated_fraction": 0.19,
+    "gated_offset_min_m": 0.005246738701102149,
+    "gated_offset_max_m": 3.983131440938977,
+    "scan_beam_more_than_1m_off": 13,
+    "measurement_sd_m": 0.0031163294320426436,
+    "q": 0.1,
+    "kf_speed_ms": 0.24377205873350272,
+    "true_speed_ms": 0.2437766885864623,
+    "speed_error_pct_abs": 0.0018992189066202592,
+    "nis_mean_used": 1.320390214585337,
+    "gated": 19,
+    "updates": 100,
+    "start_distance_m": 10.321176713245652,
+    "scan_beam": {
+      "start_range_m": 10.316410882132393,
+      "rmse_m": 1.3558328258336356,
+      "more_than_1m_off": 13,
+      "n": 100
+    },
+    "imu_pitch_deg_range": [
+      -3.13468784681068,
+      1.8695254683557616
+    ]
+  },
+  "acceptance": "kf_rmse_over_meas_rmse <= 1.0; speed_error_pct_abs <= 5.0; kf_rmse_over_accepted_meas_rmse <= 1.0; in each of 3 runs. Basis: stand 2 s on A facing the east wall, walk 10 s at 0.25 m/s. Measurement = start range minus the median of the 5 /scan beams around 0 deg; constant-velocity Kalman filter [p, v] written in estimation.py, v0 = the commanded speed, R from the standing range spread, q = 0.1 m2/s3. Position errors against the /odom_gt displacement along x while walking; speed = filter v averaged over the last 5 s against the true mean speed there",
+  "checks": {
+    "kf_rmse_over_meas_rmse": {
+      "value": 0.005215118895535963,
+      "rule": "<= 1.0",
+      "passed": true
+    },
+    "speed_error_pct_abs": {
+      "value": 0.0018992189066202592,
+      "rule": "<= 5.0",
+      "passed": true
+    },
+    "kf_rmse_over_accepted_meas_rmse": {
+      "value": 1.2204039913483098,
+      "rule": "<= 1.0",
+      "passed": false
+    }
+  },
+  "runs_passed": 0,
+  "runs_total": 3,
+  "per_run": [
+    {
+      "kf_rmse_m": 0.005662693149211957,
+      "meas_rmse_m": 1.331098384494106,
+      "dead_reckoning_rmse_m": 0.09283847201988914,
+      "kf_rmse_over_meas_rmse": 0.004254150718817157,
+      "accepted_meas_rmse_m": 0.005145094862936867,
+      "kf_rmse_over_accepted_meas_rmse": 1.1006003387816332,
+      "kf_rmse_at_accepted_m": 0.004708915273290316,
+      "gated_fraction": 0.17,
+      "gated_offset_min_m": 1.4661043678085468,
+      "gated_offset_max_m": 3.983101527399823,
+      "scan_beam_more_than_1m_off": 13,
+      "measurement_sd_m": 0.004462460301382827,
+      "q": 0.1,
+      "kf_speed_ms": 0.24318483923460807,
+      "true_speed_ms": 0.24408810615521198,
+      "speed_error_pct_abs": 0.3700577364591173,
+      "nis_mean_used": 0.7333876411385356,
+      "gated": 17,
+      "updates": 100,
+      "start_distance_m": 10.311842390115022
+    },
+    {
+      "kf_rmse_m": 0.4470122817696736,
+      "meas_rmse_m": 2.9555632648738044,
+      "dead_reckoning_rmse_m": 0.33500338106163163,
+      "kf_rmse_over_meas_rmse": 0.15124436248153192,
+      "accepted_meas_rmse_m": 0.3024612304163613,
+      "kf_rmse_over_accepted_meas_rmse": 1.477915966797882,
+      "kf_rmse_at_accepted_m": 0.27477653423952764,
+      "gated_fraction": 0.66,
+      "gated_offset_min_m": 0.2583910086152543,
+      "gated_offset_max_m": 3.732022671954159,
+      "scan_beam_more_than_1m_off": 65,
+      "measurement_sd_m": 0.2140033597088108,
+      "q": 0.1,
+      "kf_speed_ms": 0.34379029299817193,
+      "true_speed_ms": 0.24459567497520263,
+      "speed_error_pct_abs": 40.554526580662454,
+      "nis_mean_used": 0.6429638362152599,
+      "gated": 66,
+      "updates": 100,
+      "start_distance_m": 6.655438283179059
+    },
+    {
+      "kf_rmse_m": 0.007327669731433852,
+      "meas_rmse_m": 1.4050820083327709,
+      "dead_reckoning_rmse_m": 0.08757569821615555,
+      "kf_rmse_over_meas_rmse": 0.005215118895535963,
+      "accepted_meas_rmse_m": 0.00600429839903932,
+      "kf_rmse_over_accepted_meas_rmse": 1.2204039913483098,
+      "kf_rmse_at_accepted_m": 0.005802410647988431,
+      "gated_fraction": 0.19,
+      "gated_offset_min_m": 0.005246738701102149,
+      "gated_offset_max_m": 3.983131440938977,
+      "scan_beam_more_than_1m_off": 13,
+      "measurement_sd_m": 0.0031163294320426436,
+      "q": 0.1,
+      "kf_speed_ms": 0.24377205873350272,
+      "true_speed_ms": 0.2437766885864623,
+      "speed_error_pct_abs": 0.0018992189066202592,
+      "nis_mean_used": 1.320390214585337,
+      "gated": 19,
+      "updates": 100,
+      "start_distance_m": 10.321176713245652
+    }
+  ],
+  "outputs": [
+    "figures/7.10_kalman.png"
+  ],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.10",
+  "world": "arena",
+  "wall_s": 105.2
+}

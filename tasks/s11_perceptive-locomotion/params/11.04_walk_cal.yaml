@@ -1,0 +1,9 @@
+# 11.04 walk-by-time calibration: displacement of the base (and the two front feet, within 0.3 cm) along the start heading after
+# walking `secs` at 0.12 m/s with the heading held on the IMU (gain 0.8 1/s), a 1.5 s stand and the trunk trim: disp = a + b * secs
+# (metres, seconds).
+# b: slope of the 10 walks from standing on A with 6.5 <= secs <= 8.5 (results/11.04_fix_walkcal2.json, front_trim): 0.09414 m/s,
+#    residual 1.25 cm rms.
+# a: those walks give -0.02269 m, but the same walk after the approach (the 27 approaches of results/11.04_v9_run1..3.json, walked
+#    8.0 to 8.9 s) went 3.9 cm further, so the offset is the one that centres those 27 approaches: a = -0.02269 + 0.0390.
+a: 0.01631
+b: 0.09414

@@ -1,0 +1,6 @@
+{"id": "9.11", "status": "failed", "kept_failed_because": "hard limit of exact-cell IoU against faces on cell borders (notes/9.11.md)",
+ "before": {"room": 0.3533, "corridor": 0.3731, "rooms": 0.3287, "min": 0.3287, "slam_param": "occupancy_threshold 0.1 (shared maps)"},
+ "tried": {"occupancy_threshold 0.4": {"room": [0.3643, 0.3668, 0.4113], "corridor": [0.2005], "rooms": [0.3251]},
+           "occupancy_threshold 0.55": {"room": "map empty (no occupied cell)"}, "occupancy_threshold 0.7": {"room": "map empty"}},
+ "files": ["results/9.11_t4_room.json", "results/9.11_t4b_room.json", "results/9.11_t4_corridor.json", "results/9.11_t4_rooms.json",
+           "results/9.11_t55_room.json", "results/9.11_t7_room.json", "results/9.11_maps/"]}

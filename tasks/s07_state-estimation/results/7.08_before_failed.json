@@ -1,0 +1,34 @@
+{
+  "id": "7.08",
+  "title": "Motion while walking",
+  "status": "failed",
+  "metrics": {
+    "pairs": 98,
+    "walking_pairs": 78,
+    "pair_translation_rmse_m": 0.010797752869091194,
+    "pair_translation_max_m": 0.021129040647125546,
+    "true_step_mean_m": 0.024759299263897645,
+    "chained_drift_m": 0.023599222411104716,
+    "chained_path_m": 2.0041478798812116,
+    "chained_drift_pct": 1.177519016835398,
+    "min_info_per_point": 0.37492258227973446,
+    "degenerate_fraction": 0.0
+  },
+  "acceptance": "pair_translation_rmse_m <= 0.01. Basis: walk 8 s at 0.25 m/s; every consecutive pair of clouds (0.1 s apart) registered scan-to-scan as lidar_odom.py does (constant-velocity guess, yaw from the gyro, translation only); RMS of the per-pair translation error against /odom_gt over the pairs recorded while walking",
+  "checks": {
+    "pair_translation_rmse_m": {
+      "value": 0.010797752869091194,
+      "rule": "<= 0.01",
+      "passed": false
+    }
+  },
+  "runs_passed": 0,
+  "runs_total": 1,
+  "per_run": null,
+  "outputs": [
+    "figures/7.08_walking_pairs.png"
+  ],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.08",
+  "world": "arena",
+  "wall_s": 51.5
+}

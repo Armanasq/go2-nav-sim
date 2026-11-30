@@ -1,0 +1,12 @@
+# 11.04 walk calibration, version 10: displacement of the two front feet along the start heading after the zero twist is sent at the
+# N-th gait event (a front thigh angle falling through 1.15 rad, one event every 0.25 s of simulated time), then a 1.5 s stand and the
+# trunk trim: disp = a + c * N (metres), walking at 0.12 m/s commanded with the heading held on the IMU (gain 0.8 1/s), on the
+# simulator of launch/sim_11_04.launch.py with worlds/s11_arena_11_04.world.
+# c: slope of the 24 walks of N = 20 to 120 from standing at four world headings (results/11.04_fix_physics_runs.json, ev_cone_cal, thigh
+#    angle 1.25 rad): 0.01745 m per event, residual 0.5 cm sd (0.22 to 0.34 cm within one heading).
+# a: the same walk in the approach (after the turns and the detection) goes about 2 cm shorter than the standing start of the
+#    calibration (a = +0.0036 there, -0.0187 here). The offset is the one that centres the 18 approaches of results/11.04_v10_dev4.json
+#    (front-foot error +1.86 cm mean with a = +0.0036 and the 1.15 rad event, sd 0.72 cm) and results/11.04_v10_dev5.json (+0.74 cm
+#    with a = -0.0150, sd 0.40 cm): a = -0.0150 - 0.0037.
+a: -0.0187
+c: 0.01745

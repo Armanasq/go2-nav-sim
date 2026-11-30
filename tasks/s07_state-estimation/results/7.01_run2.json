@@ -1,0 +1,74 @@
+{
+  "id": "7.01",
+  "title": "Rotation from the gyro",
+  "status": "verified",
+  "metrics": {
+    "turns": [
+      {
+        "commanded_rads": 0.5,
+        "true_deg": 167.47989522459753,
+        "raw_error_deg": -0.1740315449230848,
+        "bias_removed_error_deg": 0.3080338145026398,
+        "tilt_compensated_error_deg": -0.15972764452724847,
+        "corrected_error_deg": 0.6057496711044399
+      },
+      {
+        "commanded_rads": -0.5,
+        "true_deg": -165.99248296535092,
+        "raw_error_deg": -0.6563443828824053,
+        "bias_removed_error_deg": -0.1765733024223552,
+        "tilt_compensated_error_deg": -0.6626243985721297,
+        "corrected_error_deg": -0.7406298084636662
+      }
+    ],
+    "gyro_bias_rads": -0.0009312260909562566,
+    "true_standing_rate_rads": -8.484624573144582e-05,
+    "gyro_minus_true_rads": {
+      "standing": -0.0008301364757476871,
+      "turn +0.5": -0.0003361841130315718,
+      "turn -0.5": -0.0012728189453631424
+    },
+    "turn_error_deg": 0.7406298084636662,
+    "raw_turn_error_deg": 0.6563443828824053,
+    "bias_removed_turn_error_deg": 0.3080338145026398
+  },
+  "acceptance": "turn_error_deg <= 1.0; in each of 3 runs. Basis: stand 5 s, turn +0.5 rad/s for 6 s, stand 3 s, turn -0.5 rad/s for 6 s, stand 3 s. Gyro z integrated (trapezoid) after subtracting its mean over the first standing window; error = integrated minus /odom_gt yaw change over each turn including the settling stand, worst of the two",
+  "checks": {
+    "turn_error_deg": {
+      "value": 0.7406298084636662,
+      "rule": "<= 1.0",
+      "passed": true
+    }
+  },
+  "runs_passed": 3,
+  "runs_total": 3,
+  "per_run": [
+    {
+      "gyro_bias_rads": -0.00017675619614835396,
+      "true_standing_rate_rads": -5.946472928488085e-07,
+      "turn_error_deg": 0.5276091239310549,
+      "raw_turn_error_deg": 0.710804880257138,
+      "bias_removed_turn_error_deg": 0.6192229463646968
+    },
+    {
+      "gyro_bias_rads": 0.0012893265819388599,
+      "true_standing_rate_rads": 6.410175042466149e-05,
+      "turn_error_deg": 0.5190706424350039,
+      "raw_turn_error_deg": 0.6893680552227522,
+      "bias_removed_turn_error_deg": 1.357253591088933
+    },
+    {
+      "gyro_bias_rads": -0.0009312260909562566,
+      "true_standing_rate_rads": -8.484624573144582e-05,
+      "turn_error_deg": 0.7406298084636662,
+      "raw_turn_error_deg": 0.6563443828824053,
+      "bias_removed_turn_error_deg": 0.3080338145026398
+    }
+  ],
+  "outputs": [
+    "figures/7.01_gyro_heading.png"
+  ],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.01",
+  "world": "arena",
+  "wall_s": 132.8
+}

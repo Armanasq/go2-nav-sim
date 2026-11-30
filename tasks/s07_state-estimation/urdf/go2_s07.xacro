@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<!-- The stack's Go2 (go2_nav.xacro, unchanged) plus a second IMU on imu_link that samples every physics step (1 kHz), on
+     /imu_fast/data. imu_avg.py averages it into 100 Hz /imu/avg, what a real MEMS IMU reports after its decimation filter.
+     The stack's /imu/data is one instantaneous sample in ten physics steps, and the trunk's vibration above 50 Hz aliases
+     into an offset of about 1e-3 rad/s (README 7.01, "What changed and why").
+     Noise is 2e-4 rad/s and 1.7e-2 m/s^2 per 100 Hz sample in the original, and sqrt(10) times that per 1 kHz sample here,
+     so the 10-sample mean carries the same white noise as /imu/data.
+     No colon followed by a space in this comment, the launch parses the URDF as YAML. -->
+<robot name="go2" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find go2_nav_sim)/urdf/go2_nav.xacro"/>
+  <xacro:property name="gn" value="6.32e-4"/>
+  <xacro:property name="an" value="5.38e-2"/>
+  <gazebo reference="imu_link">
+    <sensor name="imu_fast" type="imu">
+      <always_on>true</always_on>
+      <update_rate>1000</update_rate>
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>${gn}</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>${gn}</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>${gn}</stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>${an}</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>${an}</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>${an}</stddev></noise></z>
+        </linear_acceleration>
+      </imu>
+      <plugin name="imu_fast_plugin" filename="libgazebo_ros_imu_sensor.so">
+        <ros><namespace>imu_fast</namespace><remapping>~/out:=data</remapping></ros>
+        <initial_orientation_as_reference>false</initial_orientation_as_reference>
+      </plugin>
+    </sensor>
+  </gazebo>
+</robot>

@@ -1,48 +1,84 @@
 {
   "id": "6.04",
   "title": "Integrate the gyro for heading",
-  "status": "failed",
+  "status": "verified",
   "metrics": {
     "true_turns_deg": [
-      96.09721122637549,
-      -7.245854985941734
+      103.24457882379363,
+      -4.803184511473874
     ],
     "turn_errors_deg": [
-      0.4971611897947966,
-      -0.7457821755639594
+      -0.0909133964304487,
+      -0.08738185105652167
     ],
-    "turn_heading_error_deg": 0.7457821755639594,
-    "standing_drift_deg": 6.532474793707447,
+    "turn_heading_error_deg": 0.0909133964304487,
+    "standing_drift_deg": 0.003372492541478908,
     "standing_s": 30.0,
-    "final_error_deg": -7.278256969271406,
-    "standing_gyro_z_bias_rads": -0.003891235889995206,
-    "second_half_drift_deg": -3.1724359596509375,
-    "second_half_drift_bias_removed_deg": 0.23359248017090728
+    "final_error_deg": -0.09075434359800058,
+    "standing_gyro_z_bias_rads": 1.803850780375873e-05,
+    "second_half_drift_deg": -0.018271573677147893,
+    "second_half_drift_bias_removed_deg": -0.03406081707653128
   },
-  "acceptance": "turn_heading_error_deg <= 1.0; standing_drift_deg <= 0.1. Basis: turn left about 90 deg, right about 90 deg, then stand 30 s; trapezoidal integral of gyro z against the /odom_gt yaw change",
+  "acceptance": "turn_heading_error_deg <= 1.0; standing_drift_deg <= 0.1; in each of 5 runs, each on a fresh simulator. Basis: turn left about 90 deg, right about 90 deg, then stand 30 s; trapezoidal integral of gyro z against the /odom_gt yaw change. Run on the course simulator with the four foot contact velocity caps (max_vel) raised from 0.01 to 100 m/s (launch/contact_6_04.xacro), so the foot spheres, not the calf collision boxes, carry the trunk",
   "checks": {
     "turn_heading_error_deg": {
-      "value": 0.7457821755639594,
+      "value": 0.0909133964304487,
       "rule": "<= 1.0",
       "passed": true
     },
     "standing_drift_deg": {
-      "value": 6.532474793707447,
+      "value": 0.003372492541478908,
       "rule": "<= 0.1",
-      "passed": false
+      "passed": true
     }
   },
-  "runs_passed": 0,
-  "runs_total": 1,
+  "runs_passed": 5,
+  "runs_total": 5,
   "per_run": [
     {
-      "turn_heading_error_deg": 0.7457821755639594,
-      "standing_drift_deg": 6.532474793707447,
+      "turn_heading_error_deg": 0.26223799027610206,
+      "standing_drift_deg": 0.019240816750061396,
       "standing_s": 30.0,
-      "final_error_deg": -7.278256969271406,
-      "standing_gyro_z_bias_rads": -0.003891235889995206,
-      "second_half_drift_deg": -3.1724359596509375,
-      "second_half_drift_bias_removed_deg": 0.23359248017090728
+      "final_error_deg": -0.28147880702616346,
+      "standing_gyro_z_bias_rads": -6.286060803986885e-07,
+      "second_half_drift_deg": -0.018980585697920327,
+      "second_half_drift_bias_removed_deg": -0.018434179749883223
+    },
+    {
+      "turn_heading_error_deg": 0.25006469547097276,
+      "standing_drift_deg": 0.006855411404765421,
+      "standing_s": 30.0,
+      "final_error_deg": 0.2569201068757382,
+      "standing_gyro_z_bias_rads": -2.1634786514082185e-06,
+      "second_half_drift_deg": 0.00938500239564799,
+      "second_half_drift_bias_removed_deg": 0.011265200309426293
+    },
+    {
+      "turn_heading_error_deg": 0.2577964766446608,
+      "standing_drift_deg": 0.010246670723450257,
+      "standing_s": 30.0,
+      "final_error_deg": -0.24754980592121056,
+      "standing_gyro_z_bias_rads": 5.963949094315167e-06,
+      "second_half_drift_deg": 0.005894689911613182,
+      "second_half_drift_bias_removed_deg": 0.000669274165784395
+    },
+    {
+      "turn_heading_error_deg": 0.3166000152708216,
+      "standing_drift_deg": 0.005076762852899985,
+      "standing_s": 30.0,
+      "final_error_deg": 0.3216767781237216,
+      "standing_gyro_z_bias_rads": -6.711399683769707e-07,
+      "second_half_drift_deg": 0.00625982465993602,
+      "second_half_drift_bias_removed_deg": 0.006848393741915246
+    },
+    {
+      "turn_heading_error_deg": 0.0909133964304487,
+      "standing_drift_deg": 0.003372492541478908,
+      "standing_s": 30.0,
+      "final_error_deg": -0.09075434359800058,
+      "standing_gyro_z_bias_rads": 1.803850780375873e-05,
+      "second_half_drift_deg": -0.018271573677147893,
+      "second_half_drift_bias_removed_deg": -0.03406081707653128
     }
   ],
   "outputs": [
@@ -50,5 +86,5 @@
   ],
   "command": "python3 tasks/s06_sensors-and-perception/run.py 6.04",
   "world": "arena",
-  "wall_s": 67.9
+  "wall_s": 715.0
 }

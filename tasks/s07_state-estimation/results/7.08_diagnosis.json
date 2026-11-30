@@ -1,0 +1,8 @@
+{
+  "id": "7.08",
+  "what": "root-cause measurements before the fix; 'latest' = run.Probe.to_base (latest tf), 'stamp' = fix_7_08.AtStamp, same recording, same registration",
+  "old_method_fresh_runs_rmse_m": [0.0108, 0.0100, 0.0093, 0.0094],
+  "old_method_offline_correlation_with_trunk_tilt_change": {"ey_vs_roll": [-0.76, -0.74, -0.80], "ex_vs_pitch": [0.74, 0.70, 0.64], "autocorr_ey_lag2": [-0.52, -0.52, -0.55], "per_pair_gyro_yaw_error_rms_deg": [0.087, 0.075, 0.077]},
+  "cloud_stamp_offset_sweep_rmse_m": {"offsets_s": [-0.06, -0.04, -0.02, 0.0, 0.02, 0.04, 0.06], "run0": [0.0127, 0.0117, 0.0107, 0.0100, 0.0096, 0.0096, 0.0101], "note": "a stamp offset moves the minimum by 0.0004 m at most; not the cause"},
+  "paired_fresh_runs_rmse_m": [{"latest": 0.0089, "stamp": 0.0069}, {"latest": 0.0104, "stamp": 0.0076}, {"latest": 0.0092, "stamp": 0.0068}, {"latest": 0.0095, "stamp": 0.0068}]
+}

@@ -255,18 +255,12 @@ def t401():
 
 
 def t402():
-    run = drive('4.02', [(4.0, 0.2, 0, 0)])
-    s = g.gait_stats(run['ft'], swings_of(run), 2.0, run['t_end']); assert s is not None
-    met = dict(stride_period_s=s['period'], duty_factor=s['duty'], phase_rf=s['phase']['rf'], phase_lh=s['phase']['lh'],
-               phase_rh_wrapped=g.wrapped_phase(s['phase']['rh']), n_lifts=s['n_lifts'])
-    fig, (a1, a2) = plt.subplots(2, 1, figsize=(6.4, 4.4), sharex=True, gridspec_kw=dict(height_ratios=[2, 1]))
-    clearance_axes(a1, run, 2.0, 3.5); a1.legend(fontsize=7.5, ncol=5); a1.set_xlabel('')
-    a1.set_title(f"4.02 one gait cycle at 0.2 m/s: period {s['period']:.3f} s, duty factor {s['duty']:.2f}")
-    footfall_axes(a2, run, 2.0, 3.5)
-    return met, save(fig, '4-02_gait_cycle')
+    import fix_4_02
+    return fix_4_02.task(sys.modules[__name__])
 
 
 def t403():
+    import fix_4_03                                    # closed loop on the trunk x, tasks/s04_basic-locomotion/fix_4_03.py
     if STATE['gait'] is not None and math.hypot(*node_xy()) > 0.3:
         bring_up()                                   # the side camera looks at marker A
     rec = None
@@ -277,7 +271,7 @@ def t403():
                                 '--topic', '/side/cam/image_raw', '--fps', '20', '--width', '640'], start_new_session=True)
         time.sleep(3)
         try:
-            run = drive('4.03', [(10.0, 0.001, 0, 0)])
+            run = fix_4_03.drive_in_place(sys.modules[__name__], '4.03')       # closed loop on the trunk x: open loop creeps back 0.041 m/s
         finally:                                     # never leave the recorder running (it outlives run.py otherwise)
             rec.send_signal(signal.SIGINT); rec.wait(timeout=60)
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-ss', '6', '-i', str(MEDIA / '4-03_walk_in_place.mp4'),
@@ -287,7 +281,7 @@ def t403():
     met = dict(drift_m=float(math.hypot(run['x'][-1], run['y'][-1])), yaw_change_deg=math.degrees(run['yaw'][-1]),
                min_liftoffs_per_foot=min(n.values()), liftoffs=n)
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(6.4, 4.0), gridspec_kw=dict(height_ratios=[1, 1.4]))
-    footfall_axes(a1, run, 0.5, run['t_end'] + 1); a1.set_title(f'4.03 walk in place, vx 0.001 m/s for 10 s: '
+    footfall_axes(a1, run, 0.5, run['t_end'] + 1); a1.set_title(f'4.03 walk in place, feedback on trunk x, 10 s: '
                                                                f'{min(n.values())}-{max(n.values())} steps per foot')
     a2.plot(run['t'], 100 * run['x'], label='x'); a2.plot(run['t'], 100 * run['y'], label='y')
     a2.set_xlabel('time [s]'); a2.set_ylabel('trunk drift [cm]'); a2.legend(fontsize=7.5)
@@ -308,17 +302,27 @@ TRANS = {'4.04': ('forward 0.5 m', 2.5, 0.2, 0.0), '4.05': ('forward 1 m', 5.0, 
 
 def translation(tid):
     label, T, vx, vy = TRANS[tid]
-    run = drive(tid, [(T, vx, vy, 0)])
+    if tid == '4.07':                  # forward feed-forward against the sideways creep, see fix_4_07.py
+        return __import__('fix_4_07').task(sys.modules[__name__])
+    if tid == '4.08':                  # feedback on the ground-truth pose, see fix_4_08.py
+        import fix_4_08
+        run = fix_4_08.drive_cl(node(), RES, tid)
+    else:
+        run = drive(tid, [(T, vx, vy, 0)])
     v = math.hypot(vx, vy); u = (vx / v, vy / v); d = v * T
     along, cross = g.line_errors(run['x'], run['y'], *u)
     met = dict(target_m=d, along_m=along, distance_ratio=along / d, max_cross_track_m=cross,
                cross_track_over_distance=cross / d, heading_change_deg=math.degrees(run['yaw'][-1]))
+    return met, trans_figure()
+
+
+def trans_figure():
     runs = []
     for k, (lab, Tk, ax_, ay_) in TRANS.items():
         if (RES / f'{k}.npz').exists():
             vk = math.hypot(ax_, ay_)
             runs.append((f'{k} {lab}', load(k), (ax_ / vk, ay_ / vk), vk * Tk))
-    return met, path_figure('4-04_translations', runs, '4.04-4.08 open-loop walks (dotted: commanded)')
+    return path_figure('4-04_translations', runs, '4.04-4.08 walks (dotted: commanded)')
 
 
 TURNS = {'4.09': 45, '4.10': 90, '4.11': 180}
@@ -338,8 +342,9 @@ def turn(tid):
     deg = TURNS[tid]
     T = math.radians(deg) / 0.5
     runs = []
+    ff = json.loads((HERE / 'params/4.11_turn_ff.json').read_text()) if tid == '4.11' else {}   # 4.11: body-frame feed-forward, fix_4_11.py
     for name in rep_names(tid):
-        run = drive(name, [(T, 0, 0, 0.5)])
+        run = drive(name, [(T, ff.get('ff_vx', 0), ff.get('ff_vy', 0), 0.5)])
         runs.append(dict(final_heading_deg=math.degrees(run['yaw'][-1]), heading_error_deg=math.degrees(run['yaw'][-1]) - deg,
                          position_drift_m=float(np.max(np.hypot(run['x'], run['y'])))))
     e, d = spread(runs, 'heading_error_deg'), spread(runs, 'position_drift_m')
@@ -353,29 +358,33 @@ def turn(tid):
                             label=f'{k} turn {dg} deg' if i == 0 else None)
             if i == 0:
                 ax.axhline(dg, color=line.get_color(), ls=':', lw=1)
-    ax.set_xlabel('time [s]'); ax.set_ylabel('heading [deg]'); ax.set_title(f'4.09-4.11 wz 0.5 rad/s for angle / 0.5 s, {REPEATS} runs each (dotted: target)')
+    ax.set_xlabel('time [s]'); ax.set_ylabel('heading [deg]'); ax.set_title(f'4.09-4.11 turns, {REPEATS} runs each (dotted: target)')
     ax.legend(fontsize=7.5)
-    return met, save(fig, '4-09_turns')
+    return met, save(fig, '4-09_turns') + (__import__('fix_4_11').figure(REPEATS) if tid == '4.11' else [])
 
 
 def t412():
-    v, w = 0.2, 0.3
-    T = (math.pi / 2) / w
-    r = v / w
+    import fix_4_12 as f
+    v, w, T, r = f.V, f.W, f.T, f.RAD
     th = np.linspace(0, math.pi / 2, 60)
     fig, ax = plt.subplots(figsize=(4.6, 4.2))
     ax.plot(r * np.sin(th), r - r * np.cos(th), color=fs.C['plan'], ls=':', label='commanded arc, r = 0.667 m')
+    cv, cw, hist = f.calibrate(drive)                      # round 0 walks the uncorrected command; its two runs are the in-session "before"
+    f.write_params(HERE / 'params/4.12_curve_gain.yaml', cv, cw, hist)
+    before = [float(g.arc_deviation(*(load(f'4.12_cal0_{i}')[k] for k in 'xy'), r).max()) for i in range(2)]
     runs = []
-    for i, name in enumerate(rep_names('4.12')):
-        run = drive(name, [(T, v, 0, w)])
+    for i, name in enumerate(rep_names('4.12', 5)):
+        run = drive(name, [(T, cv, 0, cw)])
         dev = g.arc_deviation(run['x'], run['y'], r)
+        va, wa = f.achieved(run)
         runs.append(dict(max_radial_deviation_m=float(dev.max()), rms_radial_deviation_m=float(np.sqrt(np.mean(dev ** 2))),
-                         end_heading_error_deg=math.degrees(run['yaw'][-1]) - 90.0,
+                         end_heading_error_deg=math.degrees(run['yaw'][-1]) - 90.0, v_achieved=va, w_achieved=wa,
                          end_angle_on_arc_deg=math.degrees(math.atan2(run['x'][-1], r - run['y'][-1]))))
-        ax.plot(run['x'], run['y'], color=fs.C['gt'], lw=1.2, label='ground truth, 3 runs' if i == 0 else None)
+        ax.plot(run['x'], run['y'], color=fs.C['gt'], lw=1.2, label='ground truth, corrected command' if i == 0 else None)
     d, h = spread(runs, 'max_radial_deviation_m'), spread(runs, 'end_heading_error_deg')
-    met = dict(radius_m=r, runs=runs, deviation=d, rms=spread(runs, 'rms_radial_deviation_m'), end_heading=h,
-               max_radial_deviation_m=d['max'], end_heading_error_deg=h['worst'], scored='worst of the repeats')
+    met = dict(radius_m=r, command=dict(vx=cv, wz=cw), calibration=hist, uncorrected_max_deviation_m=before, runs=runs, deviation=d,
+               rms=spread(runs, 'rms_radial_deviation_m'), end_heading=h, max_radial_deviation_m=d['max'],
+               end_heading_error_deg=h['worst'], scored='worst of the repeats')
     ax.set_aspect('equal'); ax.set_xlabel('x, start frame [m]'); ax.set_ylabel('y [m]'); ax.legend(fontsize=7.5)
     ax.set_title(f"4.12 curve: max deviation {100 * d['min']:.1f} to {100 * d['max']:.1f} cm")
     return met, save(fig, '4-12_curve')
@@ -414,50 +423,29 @@ def sweep_runs(n=REPEATS):
 
 
 def t414():
-    runs = sweep_runs()
-    rows = []
-    for k, vc in enumerate(SWEEP):
-        sp, hd = [], []
-        for run in runs:
-            ta, tb = run['pre'] + 6.0 * k + 2.0, run['pre'] + 6.0 * (k + 1)
-            i, j = np.searchsorted(run['t'], [ta, tb])
-            v, psi = g.heading_speed(run['t'][i:j], run['x'][i:j], run['y'][i:j], run['yaw'][i:j])
-            sp.append(v); hd.append(math.degrees(psi))
-        err = [100 * (v - vc) / vc for v in sp]
-        rows.append(dict(cmd=vc, speed=sp, error_pct=err, mean_heading_deg=hd, speed_mean=float(np.mean(sp)),
-                         error_mean_pct=float(np.mean(err)), error_min_pct=min(err), error_max_pct=max(err)))
+    import fix_4_14 as f                      # feed-forward table + PI loop on the measured speed (see its docstring)
+    table = f.load_table()
+    runs = [f.sweep(sys.modules[__name__], f'4.14_cl_r{k}', table) for k in range(REPEATS)]
+    rows = f.score_sweeps(runs)
+    old = f.score_sweeps([load(m) for m in rep_names('4.14')])         # the open-loop sweeps measured before the fix
     met = dict(steps=rows, max_tracking_error_pct=max(abs(e) for r in rows for e in r['error_pct']), runs=len(runs),
+               open_loop_max_error_pct=max(abs(e) for r in old for e in r['error_pct']), kp=f.KP, ki=f.KI, window_s=f.W,
+               feedforward=table, feedback='PI on the speed over the last 1.0 s',
                speed='signed displacement along the mean heading of the window over its duration')
     fig, ax = plt.subplots(figsize=(5.2, 3.6))
     ax.plot([0, 0.32], [0, 0.32], color=fs.C['plan'], ls=':', label='speed = command')
     for i in range(len(runs)):
+        ax.plot([r['cmd'] for r in old], [r['speed'][i] for r in old], 'x', ms=4, color=fs.C['bad'],
+                label='open loop (before)' if i == 0 else None)
         ax.plot([r['cmd'] for r in rows], [r['speed'][i] for r in rows], 'o', ms=4, mfc='none', color=fs.C['gt'],
-                label=f'measured, last 4 s of 6 s, {len(runs)} runs' if i == 0 else None)
-    for r in rows:
-        ax.annotate(f"{r['error_mean_pct']:+.0f} %", (r['cmd'], r['speed_mean']), textcoords='offset points', xytext=(6, -10), fontsize=7.5)
-    ax.set_xlabel('commanded vx [m/s]'); ax.set_ylabel('ground-truth speed [m/s]'); ax.legend(fontsize=7.5)
-    ax.set_title('4.14 speed sweep')
+                label=f'feed-forward + PI, last 4 s of 6 s, {len(runs)} runs' if i == 0 else None)
+    ax.set_xlabel('commanded speed [m/s]'); ax.set_ylabel('ground-truth speed [m/s]'); ax.legend(fontsize=7.5)
+    ax.set_title(f'4.14 speed sweep: worst error {met["max_tracking_error_pct"]:.1f} % (before {met["open_loop_max_error_pct"]:.0f} %)', fontsize=9)
     return met, save(fig, '4-14_speeds')
 
 
 def t415():
-    run = sweep_runs(1)[0]
-    sw = swings_of(run)
-    st = {}
-    for k in (0, len(SWEEP) - 1):
-        ta, tb = run['pre'] + 6.0 * k + 2.0, run['pre'] + 6.0 * (k + 1)
-        s = g.gait_stats(run['ft'], sw, ta, tb); assert s is not None
-        st[SWEEP[k]] = dict(period_s=s['period'], duty=s['duty'], phase={f: s['phase'][f] for f in g.FEET}, window=(ta, tb))
-    slow, fast = st[SWEEP[0]], st[SWEEP[-1]]
-    changes = abs(slow['phase']['lh'] - fast['phase']['lh']) > 0.15 or abs(slow['duty'] - fast['duty']) > 0.1
-    met = dict(slow=slow, fast=fast, gait_changes_with_speed=bool(changes),
-               source='phase_generator.h: leg_clocks offsets 0, 0.5, 0.5, 0 of the stride and a fixed 0.25 s swing; no gait-type parameter')
-    fig, axs = plt.subplots(2, 1, figsize=(6.4, 3.8))
-    for ax, s, vc in zip(axs, (slow, fast), (SWEEP[0], SWEEP[-1])):
-        footfall_axes(ax, run, s['window'][0], s['window'][0] + 2.0)
-        ax.set_title(f"vx {vc} m/s: duty factor {s['duty']:.2f}, lh phase {s['phase']['lh']:.2f}", fontsize=9)
-    fig.suptitle('4.15 footfall at the slowest and fastest command: the same trot', fontsize=10)
-    return met, save(fig, '4-15_gait_types')
+    return __import__('fix_4_15').t415()      # speed-scheduled gait: walk below 0.13 m/s, trot above 0.17 m/s (fix_4_15.py)
 
 
 def stride(run):
@@ -610,6 +598,7 @@ def t420():
 TASKS = {'4.01': t401, '4.02': t402, '4.03': t403, **{k: (lambda k=k: translation(k)) for k in TRANS},
          **{k: (lambda k=k: turn(k)) for k in TURNS}, '4.12': t412, '4.13': t413, '4.14': t414, '4.15': t415,
          '4.16': t416, '4.17': t417, '4.18': t418, '4.19': t419, '4.20': t420}
+TASKS['4.09'] = lambda: __import__('fix_4_09').turn_4_09()      # 4.09 closes the turn on the gyro heading (fix_4_09.py)
 ORDER = ['4.03', '4.01', '4.02'] + [k for k in TASKS if k not in ('4.01', '4.02', '4.03')]   # 4.03 first: robot still on marker A
 DONE = set()
 

@@ -50,3 +50,25 @@ def test_holding_effort_pendulum():
 def test_single_root_required():
     with pytest.raises(ValueError):
         Urdf('<robot name="r"><link name="a"/><link name="b"/></robot>')
+
+
+def test_contact_force_inverts_the_jacobian_transpose():
+    u = Urdf(LEG)                                   # one joint about y at (0.2, 0.1, 0); foot 0.3 m below it
+    hold = u.holding_effort({'hip': 0.0}, 'hip')
+    # a push of 1 N along +x at the foot turns the leg about -y with lever 0.3 m: the joint must add 0.3 N m on top of gravity
+    F = u.contact_force({'hip': 0.0}, ['hip'], 'foot', [hold + 0.3])
+    assert np.allclose(F, (1.0, 0, 0))
+
+
+def test_contact_force_round_trip_on_the_go2_leg():
+    u = Urdf((pathlib.Path(__file__).resolve().parents[1] / 'urdf/go2_rig.urdf').read_text())
+    js = ['lf_hip_joint', 'lf_upper_leg_joint', 'lf_lower_leg_joint']
+    q = dict(zip(js, (0.05, 0.8, -1.5)))
+    F = np.array([3.0, -2.0, 37.0])
+    r = u.fk(q, 'lf_foot_link')[:3, 3] + (0, 0, -0.02)
+    tau = []
+    for n in js:
+        T = u.fk(q, u.joints[n]['child'])
+        a = T[:3, :3] @ u.joints[n]['axis']
+        tau.append(u.holding_effort(q, n) - np.cross(a, r - T[:3, 3]) @ F)
+    assert np.allclose(u.contact_force(q, js, 'lf_foot_link', tau, offset=(0, 0, -0.02)), F)

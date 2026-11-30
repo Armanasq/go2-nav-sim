@@ -1,0 +1,112 @@
+{
+  "id": "4.12",
+  "title": "Walk a curve",
+  "status": "verified",
+  "metrics": {
+    "radius_m": 0.6666666666666667,
+    "command": {
+      "vx": 0.2253727765276159,
+      "wz": 0.3
+    },
+    "calibration": [
+      {
+        "cmd_v": 0.2,
+        "cmd_w": 0.3,
+        "v_achieved": 0.16876695223860785,
+        "w_achieved": 0.2977061739877526
+      },
+      {
+        "cmd_v": 0.23701322723092605,
+        "cmd_w": 0.3,
+        "v_achieved": 0.2103299527854766,
+        "w_achieved": 0.3026720169903591
+      }
+    ],
+    "uncorrected_max_deviation_m": [
+      0.1430807232732767,
+      0.11921222325994318
+    ],
+    "runs": [
+      {
+        "max_radial_deviation_m": 0.06175978245891767,
+        "rms_radial_deviation_m": 0.03743985194594353,
+        "end_heading_error_deg": 3.9497304376468207,
+        "v_achieved": 0.19744760019355073,
+        "w_achieved": 0.298701303291232,
+        "end_angle_on_arc_deg": 95.94750804541911
+      },
+      {
+        "max_radial_deviation_m": 0.06906441603216096,
+        "rms_radial_deviation_m": 0.04253357465373836,
+        "end_heading_error_deg": 6.744448441323868,
+        "v_achieved": 0.19587390895810597,
+        "w_achieved": 0.30711240907142734,
+        "end_angle_on_arc_deg": 94.9093761166876
+      },
+      {
+        "max_radial_deviation_m": 0.06804151149553295,
+        "rms_radial_deviation_m": 0.0460958560110345,
+        "end_heading_error_deg": 4.060532830187384,
+        "v_achieved": 0.19516017083231013,
+        "w_achieved": 0.30227671075415424,
+        "end_angle_on_arc_deg": 94.85402330849467
+      },
+      {
+        "max_radial_deviation_m": 0.04749209190034953,
+        "rms_radial_deviation_m": 0.031431150528651884,
+        "end_heading_error_deg": 5.56740989261877,
+        "v_achieved": 0.1998890928027631,
+        "w_achieved": 0.3057429827081905,
+        "end_angle_on_arc_deg": 95.64385805728784
+      },
+      {
+        "max_radial_deviation_m": 0.04892663792698981,
+        "rms_radial_deviation_m": 0.03319523605178531,
+        "end_heading_error_deg": 2.3988196214300928,
+        "v_achieved": 0.19685218401734675,
+        "w_achieved": 0.304082094033552,
+        "end_angle_on_arc_deg": 93.72149481445523
+      }
+    ],
+    "deviation": {
+      "mean": 0.05905688796279018,
+      "min": 0.04749209190034953,
+      "max": 0.06906441603216096,
+      "worst": 0.06906441603216096
+    },
+    "rms": {
+      "mean": 0.03813913383823071,
+      "min": 0.031431150528651884,
+      "max": 0.0460958560110345,
+      "worst": 0.0460958560110345
+    },
+    "end_heading": {
+      "mean": 4.544188244641387,
+      "min": 2.3988196214300928,
+      "max": 6.744448441323868,
+      "worst": 6.744448441323868
+    },
+    "max_radial_deviation_m": 0.06906441603216096,
+    "end_heading_error_deg": 6.744448441323868,
+    "scored": "worst of the repeats"
+  },
+  "acceptance": "max_radial_deviation_m <= 0.1; |end_heading_error_deg| <= 10.0",
+  "checks": {
+    "max_radial_deviation_m": {
+      "value": 0.06906441603216096,
+      "rule": "max_radial_deviation_m <= 0.1",
+      "passed": true
+    },
+    "end_heading_error_deg": {
+      "value": 6.744448441323868,
+      "rule": "|end_heading_error_deg| <= 10.0",
+      "passed": true
+    }
+  },
+  "command": "python3 run.py 4.12",
+  "outputs": [
+    "figures/4-12_curve.png"
+  ],
+  "gait": "default",
+  "wall_s": 93.0
+}

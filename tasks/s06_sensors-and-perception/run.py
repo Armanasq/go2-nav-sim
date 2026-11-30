@@ -256,6 +256,11 @@ def imu_window(n, dur):
 
 @task('6.01', at_a=True)
 def t601(n):
+    """20 s standing at A on the course simulator with the foot contact tuned (fix_6_01.start: maxVel on the feet, so the calf boxes
+    no longer carry the trunk). A fresh simulator is started here, so the next task's ensure() restarts the course one."""
+    import fix_6_01
+    fix_6_01.start(n)
+    share, _ = fix_6_01.calf_share()
     I, G = imu_window(n, 20.0)
     a = I[:, 4:7].mean(0)
     roll, pitch = pc.tilt_from_accel(a)
@@ -266,42 +271,21 @@ def t601(n):
                 gyro_mean_rads=I[:, 1:4].mean(0).tolist(), gyro_mean_abs_max_rads=float(np.abs(I[:, 1:4].mean(0)).max()),
                 roll_pitch_from_accel_deg=[math.degrees(roll), math.degrees(pitch)],
                 roll_pitch_gt_deg=[math.degrees(G[:, 4].mean()), math.degrees(G[:, 5].mean())],
-                tilt_vs_gt_deg=math.degrees(tilt_err)), []
+                tilt_vs_gt_deg=math.degrees(tilt_err), trunk_height_m=float(G[:, 3].mean()), calf_contact_share=share,
+                gyro_std_rads=I[:, 1:4].std(0).tolist()), []
 
 
 @task('6.03', at_a=True)
 def t603(n):
-    I, G = imu_window(n, 60.0)
-    t = I[:, 0]
-    dt = float(np.median(np.diff(t)))
-    taus = np.logspace(np.log10(dt), np.log10((t[-1] - t[0]) / 9), 30)
-    N_cfg_g, N_cfg_a = 2e-4 * math.sqrt(dt), 1.7e-2 * math.sqrt(dt)       # gazebo.xacro noise sigma * sqrt(dt)
-    ad = {k: pc.allan_deviation(I[:, i], dt, taus) for i, k in enumerate(['gx', 'gy', 'gz', 'ax', 'ay', 'az'], 1)}
-    N = {k: float(pc.allan_deviation(I[:, i], dt, [0.1])[0] * math.sqrt(0.1)) for i, k in enumerate(['gx', 'gy', 'gz', 'ax', 'ay', 'az'], 1)}
-    ratios = [N[k] / N_cfg_g for k in ('gx', 'gy', 'gz')]
-    resid = I[:, 3] - np.interp(t, G[:, 0], G[:, 7])                     # gyro z minus true yaw rate
-    fig, ax = plt.subplots(1, 2, figsize=(7.6, 3.2))
-    for k, c in zip(('gx', 'gy', 'gz'), (fs.C['est'], fs.C['est2'], fs.C['plan'])):
-        ax[0].loglog(taus, ad[k], color=c, label=k[1])
-    ax[0].loglog(taus, N_cfg_g / np.sqrt(taus), color=fs.C['gt'], ls='--', label='configured white noise')
-    ax[0].set_xlabel(r'averaging time $\tau$ [s]'); ax[0].set_ylabel(r'Allan deviation [rad/s]'); ax[0].legend()
-    ax[0].set_title('gyro, robot standing 60 s')
-    for k, c in zip(('ax', 'ay', 'az'), (fs.C['est'], fs.C['est2'], fs.C['plan'])):
-        ax[1].loglog(taus, ad[k], color=c, label=k[1])
-    ax[1].loglog(taus, N_cfg_a / np.sqrt(taus), color=fs.C['gt'], ls='--', label='configured white noise')
-    ax[1].set_xlabel(r'averaging time $\tau$ [s]'); ax[1].set_ylabel(r'Allan deviation [m/s$^2$]'); ax[1].legend()
-    ax[1].set_title('accelerometer')
-    out = save(fig, '6.03_allan')
-    gaps = np.diff(t)
-    return dict(duration_s=float(t[-1] - t[0]), n_samples=len(I), dt_s=dt, dropped_samples=int(np.sum(np.round(gaps / dt) - 1)),
-                gyro_bias_rads=I[:, 1:4].mean(0).tolist(), gyro_bias_abs_max_rads=float(np.abs(I[:, 1:4].mean(0)).max()),
-                gyro_std_rads=I[:, 1:4].std(0).tolist(), gyro_N_est=[N[k] for k in ('gx', 'gy', 'gz')],
-                gyro_N_configured=N_cfg_g, gyro_white_noise_ratio=ratios,
-                gyro_white_noise_ratio_min=min(ratios), gyro_white_noise_ratio_max=max(ratios),
-                gyro_z_minus_gt_std_rads=float(resid.std()),
-                accel_bias_ms2=(I[:, 4:7].mean(0) - [0, 0, 9.8]).tolist(), accel_std_ms2=I[:, 4:7].std(0).tolist(),
-                accel_N_est=[N[k] for k in ('ax', 'ay', 'az')], accel_N_configured=N_cfg_a,
-                allan_min_gyro_z=float(ad['gz'].min()), allan_min_tau_gyro_z_s=float(taus[np.argmin(ad['gz'])])), [out]
+    """60 s Allan analysis of a bench IMU (the robot's sensor block on a static box 1 m from A, fix_6_03.py): the robot's own IMU
+    measures the stance vibration of the trunk (6.01), not the sensor. The robot's IMU in the same window is recorded in metrics['robot_imu']."""
+    import fix_6_03
+    sub = fix_6_03.attach(n)
+    try:
+        m = fix_6_03.one(n, '6.03_allan_bench')
+    finally:
+        fix_6_03.detach(n, sub)
+    return m, [m['figure']]
 
 
 def turn_record(n, segments):
@@ -316,6 +300,7 @@ def turn_record(n, segments):
 def t602(n):
     I, G, marks = turn_record(n, [(0, 0, 2), (0, 0.5, 8), (0, 0, 2), (0, -0.5, 8), (0, 0, 3)])
     gz_at_gt = np.interp(G[:, 0], I[:, 0], I[:, 3])
+    block_diff = lambda t_lo, t_hi: pc.block_rate_error(I[:, 0], I[:, 3], G[:, 0], G[:, 6], t_lo, t_hi)   # 1 s block rates, perception.py
     win = []
     for t0, t1, wz in marks:
         if wz == 0:
@@ -327,7 +312,8 @@ def t602(n):
         tilt_term = (np.sin(roll) * I[si, 2] + np.cos(roll) * I[si, 3]) / np.cos(pitch) - I[si, 3]   # 7.01 Euler-rate yaw - gyro z
         win.append(dict(commanded=wz, gt_mean=float(gt_mean), gyro_mean=float(imu_mean),
                         rel_error=float(abs(imu_mean - gt_mean) / abs(gt_mean)),
-                        rms_diff=float(np.sqrt(np.mean((gz_at_gt[s] - G[s, 7]) ** 2))),
+                        rms_diff=float(np.sqrt(np.mean(block_diff(t1 - 5, t1) ** 2))),     # the acceptance metric: 1 s block rates
+                        rms_diff_50hz_samples=float(np.sqrt(np.mean((gz_at_gt[s] - G[s, 7]) ** 2))),     # the earlier metric, kept for reference
                         rms_diff_imu_stamps=float(np.sqrt(np.mean((I[si, 3] - np.interp(I[si, 0], G[:, 0], G[:, 7])) ** 2))),
                         tilt_term_mean=float(tilt_term.mean()), tilt_max_deg=float(np.degrees(np.abs(G[s, 4:6]).max()))))
     # the same residual with no turn: the stands, from 0.5 s after each one starts
@@ -344,8 +330,10 @@ def t602(n):
     ax.set_title('6.02 turn in place at +-0.5 rad/s')
     out = save(fig, '6.02_turn_rate')
     return dict(windows=win, mean_rate_rel_error=max(w['rel_error'] for w in win), rms_rate_diff_rads=max(w['rms_diff'] for w in win),
+                rms_rate_diff_50hz_samples_rads=max(w['rms_diff_50hz_samples'] for w in win),
                 achieved_over_commanded=[w['gt_mean'] / w['commanded'] for w in win],
                 rms_standing_rads=float(np.sqrt(np.mean((gz_at_gt[st] - G[st, 7]) ** 2))),
+                rms_standing_block_rads=float(np.sqrt(np.mean(np.concatenate([block_diff(t0 + 0.5, t1) ** 2 for t0, t1, wz in marks if wz == 0])))),
                 rms_rate_diff_imu_stamps_rads=max(w['rms_diff_imu_stamps'] for w in win),
                 tilt_term_abs_max_rads=max(abs(w['tilt_term_mean']) for w in win),
                 tilt_max_deg=max(w['tilt_max_deg'] for w in win)), [out]
@@ -353,7 +341,21 @@ def t602(n):
 
 @task('6.04')
 def t604(n):
-    """Turn until the integrated gyro says +90 deg, then back to 0, then stand 30 s."""
+    """Turn until the integrated gyro says +90 deg, then back to 0, then stand 30 s. Runs on the course simulator with the foot contact
+    velocity cap raised (launch/contact_6_04.launch.py), so the calf box does not carry the trunk; the stock stack is restarted after."""
+    subprocess.run(['bash', str(ROOT / 'scripts/stop.sh')], check=False)
+    n.tf.clear(); time.sleep(3)
+    (LOGS / 'world.txt').write_text('contact_6_04')            # not a world name: a crash here makes the next task restart the stock stack
+    subprocess.Popen(['ros2', 'launch', str(HERE / 'launch/contact_6_04.launch.py'), f'world:={WORLDS["arena"]}', 'headless:=True'],
+                     stdout=open(LOGS / 'sim_6_04.log', 'w'), stderr=subprocess.STDOUT, start_new_session=True)
+    n.grab(Imu, 'imu/data', timeout=300); n.stand(8.0)
+    try:
+        return _t604(n)
+    finally:
+        n.send(0.0); start_stack(n, 'arena')
+
+
+def _t604(n):
     n.clear(); n.stand(2.0)
     t_turn = []
     for target, wz in ((math.pi / 2, 0.5), (0.0, -0.5)):
@@ -760,34 +762,11 @@ def t616(n):
 
 @task('6.17', world='platform', at_a=True)
 def t617(n):
-    D, P, r, g, K = platform_points(n)
-    nf, df = r['floor']
-    T = pc.ground_frame(P[r['top_mask']], nf, df)
-    _, x, y, z, roll, pitch, yaw, _ = g
-    cxw, cyw = x + CAM[0] * math.cos(yaw), y + CAM[0] * math.sin(yaw)
-    X = cxw + math.cos(yaw) * T[:, 0] - math.sin(yaw) * T[:, 1]
-    Y = cyw + math.sin(yaw) * T[:, 0] + math.cos(yaw) * T[:, 1]
-    px, py, sx, sy, ph = worlds.PLATFORM
-    est = dict(near_x=np.percentile(X, 1), far_x=np.percentile(X, 99), right_y=np.percentile(Y, 1), left_y=np.percentile(Y, 99))
-    true = dict(near_x=px - sx / 2, far_x=px + sx / 2, right_y=py - sy / 2, left_y=py + sy / 2)
-    err = {k: float(est[k] - true[k]) for k in est}
-    ok = np.isfinite(D) & (D > 0) & (D <= 4.0)                  # backproject's mask, row-major like P
-    rows = np.nonzero(ok)[0][r['top_mask']]                     # image row of every top point
-    far = sorted((np.median(X[rows == v]), int((rows == v).sum())) for v in np.unique(rows))[-2:]
-    fig, ax = plt.subplots(figsize=(5.0, 4.0))
-    ax.scatter(X[::5], Y[::5], s=0.5, color=fs.C['plan'], rasterized=True, label='top-plane points (every 5th)')
-    ax.add_patch(plt.Rectangle((true['near_x'], true['right_y']), sx, sy, fill=False, ec=fs.C['gt'], lw=1.5, ls='--', label='true platform'))
-    ax.add_patch(plt.Rectangle((est['near_x'], est['right_y']), est['far_x'] - est['near_x'], est['left_y'] - est['right_y'],
-                               fill=False, ec=fs.C['est'], lw=1.2, label='estimated edges'))
-    ax.plot(cxw, cyw, 'o', color=fs.C['ink'], label='camera')
-    ax.set_aspect('equal'); ax.set_xlim(-4.5, -1.3); ax.set_ylim(-4.6, -2.4); ax.legend(loc='upper left', fontsize=7.5)
-    ax.set_xlabel('world x [m]'); ax.set_ylabel('world y [m]')
-    ax.set_title(f'6.17 height {r["height"] * 100:.1f} cm (true {ph * 100:.0f} cm)')
-    out = save(fig, '6.17_platform_edges')
-    return dict(height_m=r['height'], true_height_m=ph, height_error_m=abs(r['height'] - ph), edges_est_m={k: float(v) for k, v in est.items()},
-                edges_true_m=true, edge_errors_m=err, max_edge_error_m=max(abs(e) for e in err.values()),
-                far_x_error_m=err['far_x'], far_row_spacing_m=float(far[1][0] - far[0][0]), far_row_points=far[1][1],
-                floor_camera_height_m=float(df), camera_height_gt_m=z + CAM[1]), [out]
+    """Height and near/left/right edges from the top-plane points at A; the far edge from the last hit and first miss of the image
+    rows over several views while stepping forward (fix_6_17.py: the row spacing, not the estimator, limits a single view)."""
+    import fix_6_17
+    m = fix_6_17.one(n, '6.17_far_edge_intervals')
+    return m, [m['figure_top_view'], m['figure']]
 
 
 # ---- results ----------------------------------------------------------------------------------------------------------------

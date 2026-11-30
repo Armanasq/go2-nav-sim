@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<robot name="go2" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find go2_nav_sim)/urdf/go2_nav.xacro"/>
+  <xacro:property name="mv" value="$(optenv S1104_MAXVEL 100)"/>
+  <xacro:macro name="foot_contact" params="leg">
+    <gazebo reference="${leg}_foot_link"><maxVel>${mv}</maxVel></gazebo>
+  </xacro:macro>
+  <xacro:foot_contact leg="lf"/><xacro:foot_contact leg="rf"/><xacro:foot_contact leg="lh"/><xacro:foot_contact leg="rh"/>
+</robot>

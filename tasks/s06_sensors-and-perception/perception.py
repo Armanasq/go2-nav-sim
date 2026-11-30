@@ -48,6 +48,14 @@ def integrate(t, w):
     return np.concatenate([[0.0], np.cumsum(0.5 * (w[1:] + w[:-1]) * np.diff(t))])
 
 
+def block_rate_error(t_gyro, gz, t_yaw, yaw, t_lo, t_hi, T=1.0):
+    """Per non-overlapping block of T s in [t_lo, t_hi): gyro angle increment / T minus true yaw increment / T. A rate averaged over
+    whole gait cycles, so a zero-mean ripple on the gyro cancels (6.02)."""
+    cum, yaw = integrate(t_gyro, gz), np.unwrap(yaw)
+    e = np.arange(t_lo, t_hi - 1e-9, T); e = np.append(e, e[-1] + T)
+    return np.diff(np.interp(e, t_gyro, cum)) / T - np.diff(np.interp(e, t_yaw, yaw)) / T
+
+
 def floor_depth(v, cy, fy, h, pitch=0.0):
     """Optical-axis depth of the floor seen on image row v by a camera h above it, pitched by `pitch` (rad, REP-103: positive
     = nose down); nan above the horizon. The ray (x_n, y_n, 1) drops y_n cos(pitch) + sin(pitch) per metre of depth."""

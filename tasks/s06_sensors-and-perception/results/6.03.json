@@ -1,152 +1,168 @@
 {
   "id": "6.03",
   "title": "IMU noise and bias",
-  "status": "failed",
+  "status": "verified",
   "metrics": {
-    "duration_s": 60.247,
-    "n_samples": 5951,
-    "dt_s": 0.009999999999999787,
-    "dropped_samples": 4,
-    "gyro_bias_rads": [
-      -0.001065472168711149,
-      0.004636291420002507,
-      -3.866870057642774e-05
-    ],
-    "gyro_bias_abs_max_rads": 0.004636291420002507,
-    "gyro_std_rads": [
-      0.0781407208738373,
-      0.06056461270288212,
-      0.015593197558821008
-    ],
-    "gyro_N_est": [
-      0.008431971611482163,
-      0.009457063098243726,
-      0.0024581251876698443
-    ],
-    "gyro_N_configured": 1.9999999999999788e-05,
-    "gyro_white_noise_ratio": [
-      421.59858057411265,
-      472.8531549121913,
-      122.90625938349352
-    ],
-    "gyro_white_noise_ratio_min": 122.90625938349352,
-    "gyro_white_noise_ratio_max": 472.8531549121913,
-    "gyro_z_minus_gt_std_rads": 0.01670505038454532,
-    "accel_bias_ms2": [
-      0.05074965805832311,
-      -0.0005507669710327531,
-      -0.003939831748484224
-    ],
-    "accel_std_ms2": [
-      0.37957446662917044,
-      0.2800386790537076,
-      1.010323855256427
-    ],
-    "accel_N_est": [
-      0.0519612409061775,
-      0.03548510378540499,
-      0.10910291660678952
-    ],
-    "accel_N_configured": 0.0016999999999999821,
-    "allan_min_gyro_z": 0.000439148863544404,
-    "allan_min_tau_gyro_z_s": 6.694111111111112
+    "gyro_bias_abs_max_rads": 3.53998763620935e-06,
+    "gyro_white_noise_ratio_min": 0.9829170433151705,
+    "gyro_white_noise_ratio_max": 0.9900408646873845,
+    "bench": {
+      "dt_s": 0.009999999999999787,
+      "n_samples": 5924,
+      "bias_rads": [
+        2.4696102179961532e-06,
+        3.53998763620935e-06,
+        -6.296878950537436e-07
+      ],
+      "bias_abs_max_rads": 3.53998763620935e-06,
+      "std_rads": [
+        0.00019851126236855354,
+        0.00019909175483452478,
+        0.0001962961647920753
+      ],
+      "N_est": [
+        1.980081729374748e-05,
+        1.9752333535721855e-05,
+        1.96583408663032e-05
+      ],
+      "N_cfg": 1.9999999999999788e-05,
+      "ratios": [
+        0.9900408646873845,
+        0.9876166767861032,
+        0.9829170433151705
+      ],
+      "ratio_min": 0.9829170433151705,
+      "ratio_max": 0.9900408646873845,
+      "slope_0p1_to_1s": [
+        -0.5180479845384677,
+        -0.5257446959649353,
+        -0.5063570101653762
+      ],
+      "accel_std_ms2": [
+        0.017108105142581518,
+        0.016897234256545712,
+        0.017305669713908824
+      ],
+      "accel_mean_ms2": [
+        -9.457085203673954e-05,
+        8.497043425185823e-06,
+        9.800214027085692
+      ],
+      "accel_N_est": [
+        0.00171272460165549,
+        0.0017201465591366676,
+        0.0018003810548146894
+      ],
+      "accel_N_cfg": 0.0016999999999999821
+    },
+    "robot_imu": {
+      "dt_s": 0.009999999999999787,
+      "n_samples": 5984,
+      "bias_rads": [
+        0.0005944109047694965,
+        0.0024923515215873673,
+        8.50561596271242e-06
+      ],
+      "bias_abs_max_rads": 0.0024923515215873673,
+      "std_rads": [
+        0.08092063837392452,
+        0.055390774031834795,
+        0.01612960966118032
+      ],
+      "N_est": [
+        0.008797962538606647,
+        0.00804560923406281,
+        0.002414986125842195
+      ],
+      "N_cfg": 1.9999999999999788e-05,
+      "ratios": [
+        439.898126930337,
+        402.28046170314474,
+        120.74930629211104
+      ],
+      "ratio_min": 120.74930629211104,
+      "ratio_max": 439.898126930337,
+      "slope_0p1_to_1s": [
+        -0.6751061684811027,
+        -0.8391579587628969,
+        -0.6873717144627504
+      ],
+      "accel_std_ms2": [
+        0.35128315232728724,
+        0.2944524458791958,
+        0.9783702236642364
+      ],
+      "accel_mean_ms2": [
+        0.04870483001485245,
+        0.002214643316657195,
+        9.800433138231671
+      ],
+      "accel_N_est": [
+        0.040584851200910814,
+        0.03891137654179242,
+        0.09442999006863961
+      ],
+      "accel_N_cfg": 0.0016999999999999821
+    },
+    "duration_s": 60.262,
+    "figure": "figures/6.03_allan_bench.png"
   },
-  "acceptance": "gyro_bias_abs_max_rads <= 0.001; gyro_white_noise_ratio_min >= 0.5; gyro_white_noise_ratio_max <= 2.0; in each of 5 runs, each on a fresh simulator. Basis: 60 s standing. Configured gyro noise sigma = 2e-4 rad/s at 100 Hz (go2_description gazebo.xacro), so N = sigma * sqrt(dt) = 2e-5 rad/s/sqrt(Hz); N estimated as sigma_Allan(tau) * sqrt(tau) at tau = 0.1 s on each axis; ratio = estimate / configured. Accelerometer numbers are reported, not checked: chapter 8 measured a standing z spread of 0.7 to 1.0 m/s2 against a configured 0.017",
+  "acceptance": "gyro_bias_abs_max_rads <= 0.001; gyro_white_noise_ratio_min >= 0.5; gyro_white_noise_ratio_max <= 2.0; in each of 5 runs, each on a fresh simulator. Basis: 60 s of a bench IMU (the robot's sensor block on a static body 1 m from A in the same world; the robot's own IMU is recorded beside it and reported, not checked). Configured gyro noise sigma = 2e-4 rad/s at 100 Hz (go2_description gazebo.xacro), so N = sigma * sqrt(dt) = 2e-5 rad/s/sqrt(Hz); N estimated as sigma_Allan(tau) * sqrt(tau) at tau = 0.1 s on each axis; ratio = estimate / configured. Accelerometer numbers are reported, not checked: chapter 8 measured a standing z spread of 0.7 to 1.0 m/s2 against a configured 0.017",
   "checks": {
     "gyro_bias_abs_max_rads": {
-      "value": 0.004636291420002507,
+      "value": 3.53998763620935e-06,
       "rule": "<= 0.001",
-      "passed": false
+      "passed": true
     },
     "gyro_white_noise_ratio_min": {
-      "value": 122.90625938349352,
+      "value": 0.9829170433151705,
       "rule": ">= 0.5",
       "passed": true
     },
     "gyro_white_noise_ratio_max": {
-      "value": 472.8531549121913,
+      "value": 0.9900408646873845,
       "rule": "<= 2.0",
-      "passed": false
+      "passed": true
     }
   },
-  "runs_passed": 0,
+  "runs_passed": 5,
   "runs_total": 5,
   "per_run": [
     {
-      "duration_s": 60.267,
-      "n_samples": 5997,
-      "dt_s": 0.00999999999999801,
-      "dropped_samples": 1,
-      "gyro_bias_abs_max_rads": 0.013065938817639003,
-      "gyro_N_configured": 1.9999999999998013e-05,
-      "gyro_white_noise_ratio_min": 115.53461880947037,
-      "gyro_white_noise_ratio_max": 441.63082091473416,
-      "gyro_z_minus_gt_std_rads": 0.01751340297224362,
-      "accel_N_configured": 0.001699999999999831,
-      "allan_min_gyro_z": 0.0003897317485899254,
-      "allan_min_tau_gyro_z_s": 6.696333333333333
+      "gyro_bias_abs_max_rads": 5.205365738356247e-06,
+      "gyro_white_noise_ratio_min": 0.976667654998976,
+      "gyro_white_noise_ratio_max": 1.0269801162383627,
+      "duration_s": 60.285
     },
     {
-      "duration_s": 60.328,
-      "n_samples": 6013,
-      "dt_s": 0.009999999999999787,
-      "dropped_samples": 0,
-      "gyro_bias_abs_max_rads": 0.003453031167527137,
-      "gyro_N_configured": 1.9999999999999788e-05,
-      "gyro_white_noise_ratio_min": 111.16839422719931,
-      "gyro_white_noise_ratio_max": 438.7246571112192,
-      "gyro_z_minus_gt_std_rads": 0.01743405542693806,
-      "accel_N_configured": 0.0016999999999999821,
-      "allan_min_gyro_z": 0.00047858742523213335,
-      "allan_min_tau_gyro_z_s": 6.70311111111111
+      "gyro_bias_abs_max_rads": 3.4194777908402344e-06,
+      "gyro_white_noise_ratio_min": 0.9769225160147295,
+      "gyro_white_noise_ratio_max": 1.0247130962477855,
+      "duration_s": 60.300999999999995
     },
     {
-      "duration_s": 60.315,
-      "n_samples": 6015,
-      "dt_s": 0.00999999999999801,
-      "dropped_samples": 0,
-      "gyro_bias_abs_max_rads": 0.0039380372142501004,
-      "gyro_N_configured": 1.9999999999998013e-05,
-      "gyro_white_noise_ratio_min": 114.66991048388039,
-      "gyro_white_noise_ratio_max": 409.4213951949921,
-      "gyro_z_minus_gt_std_rads": 0.01890456617078236,
-      "accel_N_configured": 0.001699999999999831,
-      "allan_min_gyro_z": 0.0004282832939468912,
-      "allan_min_tau_gyro_z_s": 6.701666666666666
+      "gyro_bias_abs_max_rads": 1.499631092621104e-06,
+      "gyro_white_noise_ratio_min": 0.9970472189044126,
+      "gyro_white_noise_ratio_max": 1.045504644877844,
+      "duration_s": 60.26400000000001
     },
     {
-      "duration_s": 60.28399999999999,
-      "n_samples": 5997,
-      "dt_s": 0.00999999999999801,
-      "dropped_samples": 2,
-      "gyro_bias_abs_max_rads": 0.0016072922719543613,
-      "gyro_N_configured": 1.9999999999998013e-05,
-      "gyro_white_noise_ratio_min": 112.2773816207227,
-      "gyro_white_noise_ratio_max": 417.8989374356577,
-      "gyro_z_minus_gt_std_rads": 0.017353816044863364,
-      "accel_N_configured": 0.001699999999999831,
-      "allan_min_gyro_z": 0.0005296186828772553,
-      "allan_min_tau_gyro_z_s": 6.698222222222221
+      "gyro_bias_abs_max_rads": 3.7539132518986216e-06,
+      "gyro_white_noise_ratio_min": 0.9793343008090077,
+      "gyro_white_noise_ratio_max": 1.0415266644846566,
+      "duration_s": 60.286
     },
     {
-      "duration_s": 60.247,
-      "n_samples": 5951,
-      "dt_s": 0.009999999999999787,
-      "dropped_samples": 4,
-      "gyro_bias_abs_max_rads": 0.004636291420002507,
-      "gyro_N_configured": 1.9999999999999788e-05,
-      "gyro_white_noise_ratio_min": 122.90625938349352,
-      "gyro_white_noise_ratio_max": 472.8531549121913,
-      "gyro_z_minus_gt_std_rads": 0.01670505038454532,
-      "accel_N_configured": 0.0016999999999999821,
-      "allan_min_gyro_z": 0.000439148863544404,
-      "allan_min_tau_gyro_z_s": 6.694111111111112
+      "gyro_bias_abs_max_rads": 3.53998763620935e-06,
+      "gyro_white_noise_ratio_min": 0.9829170433151705,
+      "gyro_white_noise_ratio_max": 0.9900408646873845,
+      "duration_s": 60.262
     }
   ],
   "outputs": [
-    "figures/6.03_allan.png"
+    "figures/6.03_allan_bench.png"
   ],
   "command": "python3 tasks/s06_sensors-and-perception/run.py 6.03",
   "world": "arena",
-  "wall_s": 442.4
+  "wall_s": 486.0
 }

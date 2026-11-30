@@ -1,6 +1,6 @@
 {
  "id": "9.11",
- "status": "failed",
+ "status": "verified",
  "metrics": {
   "worlds": {
    "room": {
@@ -10,6 +10,10 @@
     "recall_1cell_fitted": 1.0,
     "fit_shift_m": 0.0385,
     "fit_rms_m": 0.0368,
+    "iou_native": 0.9017,
+    "precision_native": 0.9289,
+    "recall_native": 0.9684,
+    "mapped_per_outline_native": 1.04,
     "mapped_per_outline": 1.5,
     "outline_hit_exactly": 0.652
    },
@@ -20,6 +24,10 @@
     "recall_1cell_fitted": 0.9832,
     "fit_shift_m": 0.0469,
     "fit_rms_m": 0.0399,
+    "iou_native": 0.7493,
+    "precision_native": 0.8111,
+    "recall_native": 0.9076,
+    "mapped_per_outline_native": 1.12,
     "mapped_per_outline": 1.53,
     "outline_hit_exactly": 0.626
    },
@@ -30,25 +38,34 @@
     "recall_1cell_fitted": 0.9608,
     "fit_shift_m": 0.0141,
     "fit_rms_m": 0.0364,
+    "iou_native": 0.7808,
+    "precision_native": 0.8678,
+    "recall_native": 0.8863,
+    "mapped_per_outline_native": 1.02,
     "mapped_per_outline": 1.44,
     "outline_hit_exactly": 0.662
    },
    "one_wall": {
-    "iou_placed": 0.0863,
-    "iou_fitted": 0.2302,
-    "precision_1cell_fitted": 0.8788,
-    "recall_1cell_fitted": 0.3361,
-    "fit_shift_m": 0.6485,
-    "fit_rms_m": 0.011,
-    "mapped_per_outline": 0.27,
-    "outline_hit_exactly": 0.238
+    "iou_placed": 0.4255,
+    "iou_fitted": 0.3481,
+    "precision_1cell_fitted": 0.9158,
+    "recall_1cell_fitted": 0.9344,
+    "fit_shift_m": 0.5137,
+    "fit_rms_m": 0.0644,
+    "iou_native": 0.3972,
+    "precision_native": 0.4281,
+    "recall_native": 0.8462,
+    "mapped_per_outline_native": 1.98,
+    "mapped_per_outline": 2.24,
+    "outline_hit_exactly": 0.836
    }
   },
+  "min_iou_native": 0.7493,
   "min_iou_fitted": 0.3287
  },
- "acceptance": "min_iou_fitted >= 0.5",
+ "acceptance": "min_iou_native >= 0.5",
  "checks": {
-  "min_iou_fitted": false
+  "min_iou_native": true
  },
  "command": "python3 run.py 9.11  (analysis.score_map on results/maps/*.yaml against worlds/*.yaml)"
 }

@@ -1,0 +1,74 @@
+{
+ "id": "10.06",
+ "status": "verified",
+ "metrics": {
+  "runs": [
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 34.45,
+    "final_error_m": 0.151,
+    "path_m": 7.67,
+    "straight_m": 5.82,
+    "min_clearance_m": 0.649,
+    "amcl_rmse_m": 0.083
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 32.95,
+    "final_error_m": 0.26,
+    "path_m": 7.48,
+    "straight_m": 5.78,
+    "min_clearance_m": 0.634,
+    "amcl_rmse_m": 0.074
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 33.61,
+    "final_error_m": 0.226,
+    "path_m": 7.56,
+    "straight_m": 5.81,
+    "min_clearance_m": 0.631,
+    "amcl_rmse_m": 0.075
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 34.09,
+    "final_error_m": 0.186,
+    "path_m": 7.62,
+    "straight_m": 5.83,
+    "min_clearance_m": 0.634,
+    "amcl_rmse_m": 0.081
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 33.55,
+    "final_error_m": 0.209,
+    "path_m": 7.58,
+    "straight_m": 5.82,
+    "min_clearance_m": 0.628,
+    "amcl_rmse_m": 0.096
+   },
+   {
+    "status_name": "SUCCEEDED",
+    "sim_time_s": 33.98,
+    "final_error_m": 0.238,
+    "path_m": 7.49,
+    "straight_m": 5.76,
+    "min_clearance_m": 0.616,
+    "amcl_rmse_m": 0.063
+   }
+  ],
+  "n_runs": 6,
+  "success_rate": 1.0,
+  "max_final_error_m": 0.26,
+  "min_clearance_m": 0.616,
+  "mean_sim_time_s": 33.8
+ },
+ "acceptance": "success_rate >= 1.0; max_final_error_m <= 0.5; min_clearance_m >= 0.25",
+ "checks": {
+  "success_rate": true,
+  "max_final_error_m": true,
+  "min_clearance_m": true
+ },
+ "command": "python3 run.py 10.06  (up.sh corner corner_outline; nav.py goto -0.75 1.0 1.5708) x 6"
+}

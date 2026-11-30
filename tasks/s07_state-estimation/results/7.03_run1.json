@@ -1,0 +1,47 @@
+{
+  "id": "7.03",
+  "title": "Base velocity from stance-leg kinematics",
+  "status": "verified",
+  "metrics": {
+    "foot_radius_m": 0.02,
+    "leg_speed_ms": 0.23212332123894572,
+    "true_speed_ms": 0.2451767269293346,
+    "leg_speed_error_pct": -5.324080247694618,
+    "centre_model_speed_error_pct": -13.652436323780947,
+    "standing_leg_speed_ms": 0.01937833664643963,
+    "leg_distance_m": 2.292002530839414,
+    "true_distance_m": 2.409908289789321,
+    "leg_distance_error_pct": -4.892541324060707,
+    "centre_model_distance_error_pct": -13.23637863266618,
+    "velocity_rmse_ms": 0.05641838632488102,
+    "slip_speed_rms_ms": 0.05790518839120444,
+    "min_base_height_m": 0.20477305293381573,
+    "joint_state_rate_hz": 249.71623155505108,
+    "champ_odom_raw_messages": 1085,
+    "champ_odom_raw_path_m": 0.0,
+    "foot_contacts_publishers": 0,
+    "leg_speed_error_pct_abs": 5.324080247694618
+  },
+  "acceptance": "leg_speed_error_pct_abs <= 10.0; standing_leg_speed_ms <= 0.05. Basis: stand 3 s, walk 10 s at 0.25 m/s. v_b = -w x p_f - dp_f/dt from /joint_states (positions differentiated), the gyro and the URDF; stance = the trot diagonal whose feet are lower (no contact sensing in this simulation). Mean forward speed in 0.1 s bins where the true forward speed > 0.1 m/s, against /odom_gt; standing = mean |dp_f/dt| over the first 3 s",
+  "checks": {
+    "leg_speed_error_pct_abs": {
+      "value": 5.324080247694618,
+      "rule": "<= 10.0",
+      "passed": true
+    },
+    "standing_leg_speed_ms": {
+      "value": 0.01937833664643963,
+      "rule": "<= 0.05",
+      "passed": true
+    }
+  },
+  "runs_passed": 1,
+  "runs_total": 1,
+  "per_run": null,
+  "outputs": [
+    "figures/7.03_leg_velocity.png"
+  ],
+  "command": "python3 tasks/s07_state-estimation/run.py 7.03",
+  "world": "arena",
+  "wall_s": 59.8
+}

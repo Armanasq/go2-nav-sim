@@ -20,6 +20,7 @@ OUT_AND_BACK = [(2.0, 1.0, math.radians(180)), (0.0, 0.0, 0.0)]            # 8.1
 HEADINGS = [90, -90, 0]               # 8.03, deg
 PUSH_LINE = 3.0                       # 8.10: line length, m (the push is in params/push.yaml)
 SETTLE = 1.5                          # s standing still after a goal before its error is taken
+RETRIES = 3                           # 8.11: GoToPose runs again (at most this often per goal) if the settled pose is off
 
 
 def to_start(x, y, yaw, x0, y0, a0):
@@ -40,21 +41,34 @@ class Timed:
 
 
 class Poses:
-    """Project 4's GoToPose to each goal in turn, standing SETTLE s after each one (label settle<k>)."""
-    def __init__(self, goals, timeout=90.0):
+    """Project 4's GoToPose to each goal in turn, standing SETTLE s after each one (label settle<k>).
+    retries > 0 (8.11): at the end of the settle, with the trunk standing still, the pose on /odom is checked again against
+    GoToPose's own tolerances (0.05 m, 3 deg). If it is outside either, GoToPose runs again to the same goal (label
+    retry<k> for one tick), at most retries times per goal. GoToPose alone judges 'done' on the trunk pose while the legs are
+    still stepping, and the trunk then settles up to 2.3 deg and 0.08 m away from that pose (README 8.11)."""
+    def __init__(self, goals, timeout=90.0, retries=0):
         self.goals, self.k, self.ctl, self.t_goal, self.t_done, self.timeout = list(goals), 0, None, None, None, timeout
+        self.retries, self.tries = retries, 0
+
+    def off(self, x, y, yaw):
+        """True if the pose is outside the controller's tolerances for the current goal."""
+        gx, gy, gyaw = self.goals[self.k]
+        return math.hypot(gx - x, gy - y) >= self.ctl.pos_tol or abs(wrap(gyaw - yaw)) >= self.ctl.yaw_tol
 
     def step(self, t, x, y, yaw):
         if self.k == len(self.goals):
             return None
         if self.ctl is None:
-            self.ctl, self.t_goal, self.t_done = polar.GoToPose(self.goals[self.k]), t, None
+            self.ctl, self.t_goal, self.t_done, self.tries = polar.GoToPose(self.goals[self.k]), t, None, 0
         v, w, phase = self.ctl.step(x, y, yaw)
         if phase != 'done' and t - self.t_goal > self.timeout:
             self.ctl.phase, v, w, phase = 'timeout', 0.0, 0.0, 'timeout'
         if phase in ('done', 'timeout'):
             self.t_done = self.t_done or t
             if t - self.t_done >= SETTLE:
+                if phase == 'done' and self.tries < self.retries and self.off(x, y, yaw):
+                    self.ctl, self.t_done, self.tries = polar.GoToPose(self.goals[self.k]), None, self.tries + 1
+                    return 0.0, 0.0, f'retry{self.k}'
                 self.k, self.ctl = self.k + 1, None
             return 0.0, 0.0, f'settle{self.k}'
         return v, w, f'{phase}{self.k}'
@@ -100,7 +114,7 @@ def plan(tid, mode='closed'):
         '8.09': lambda: F(WAYPOINTS),
         '8.10': lambda: F([(PUSH_LINE, 0.0)]) if mode == 'closed' else Timed([(PUSH_LINE / 0.25, 0.25, 0.0, 'walk'),
                                                                               (SETTLE, 0.0, 0.0, 'settle')]),
-        '8.11': lambda: Poses(OUT_AND_BACK),
+        '8.11': lambda: Poses(OUT_AND_BACK, retries=RETRIES),
     }[tid]()
 
 

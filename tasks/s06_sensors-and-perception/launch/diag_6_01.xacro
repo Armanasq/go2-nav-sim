@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+
+<robot name="go2" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find go2_nav_sim)/urdf/go2_nav.xacro"/>
+  <xacro:macro name="axis3" params="sd"><x><noise type="gaussian"><mean>0.0</mean><stddev>${sd}</stddev></noise></x>
+    <y><noise type="gaussian"><mean>0.0</mean><stddev>${sd}</stddev></noise></y>
+    <z><noise type="gaussian"><mean>0.0</mean><stddev>${sd}</stddev></noise></z></xacro:macro>
+  <gazebo reference="imu_link">
+    <sensor name="imu_fast" type="imu">
+      <always_on>true</always_on><update_rate>1000</update_rate>
+      <imu>
+        <angular_velocity><xacro:axis3 sd="6.325e-4"/></angular_velocity>
+        <linear_acceleration><xacro:axis3 sd="5.376e-2"/></linear_acceleration>
+      </imu>
+      <plugin name="imu_fast_plugin" filename="libgazebo_ros_imu_sensor.so">
+        <ros><namespace>imu_fast</namespace><remapping>~/out:=data</remapping></ros>
+        <initial_orientation_as_reference>false</initial_orientation_as_reference>
+      </plugin>
+    </sensor>
+  </gazebo>
+  <gazebo>
+    <plugin name="p3d_fast" filename="libgazebo_ros_p3d.so">
+      <ros><remapping>odom:=odom_gt_fast</remapping></ros>
+      <body_name>base_link</body_name><frame_name>world</frame_name><update_rate>1000.0</update_rate>
+      <xyz_offset>0 0 0</xyz_offset><rpy_offset>0 0 0</rpy_offset><gaussian_noise>0.0</gaussian_noise>
+    </plugin>
+  </gazebo>
+</robot>

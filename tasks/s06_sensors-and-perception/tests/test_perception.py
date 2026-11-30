@@ -88,3 +88,11 @@ def test_floor_depth_with_pitch_matches_rotated_ray():
     z = pc.floor_depth(v, cy, fy, h, p)
     ray = pc.rot(0, p, 0) @ np.array([1.0, 0.0, -(v - cy) / fy])        # body frame: x forward, z up
     assert abs(z * -ray[2] - h) < 1e-12
+
+
+def test_block_rate_error_ignores_zero_mean_ripple():
+    t = np.arange(0, 10, 0.01); rate = 0.5
+    yaw = np.unwrap(rate * t + np.pi)                                   # wraps past pi: must be unwrapped
+    gz = rate + 0.3 * np.sin(2 * np.pi * 4.0 * t) + 0.002                # ripple at 4 Hz (whole cycles per 1 s block) and a 0.002 rad/s bias
+    err = pc.block_rate_error(t, gz, t, np.angle(np.exp(1j * yaw)), 2.0, 7.0)
+    assert len(err) == 5 and np.allclose(err, 0.002, atol=1e-4)

@@ -1,0 +1,102 @@
+{
+  "id": "6.02",
+  "title": "Rotate and measure angular rate",
+  "status": "failed",
+  "metrics": {
+    "windows": [
+      {
+        "commanded": 0.5,
+        "gt_mean": 0.48200044921417284,
+        "gyro_mean": 0.4826736116635399,
+        "rel_error": 0.00139660129044389,
+        "rms_diff": 0.015952215762129646,
+        "rms_diff_imu_stamps": 0.023907673683605055,
+        "tilt_term_mean": -0.000290773975831357,
+        "tilt_max_deg": 3.394529765500411
+      },
+      {
+        "commanded": -0.5,
+        "gt_mean": -0.49376946896506,
+        "gyro_mean": -0.4947154487463897,
+        "rel_error": 0.0019158328750305794,
+        "rms_diff": 0.019036577413316786,
+        "rms_diff_imu_stamps": 0.024078869895704527,
+        "tilt_term_mean": -5.555905140648842e-05,
+        "tilt_max_deg": 2.6568540511764693
+      }
+    ],
+    "mean_rate_rel_error": 0.0019158328750305794,
+    "rms_rate_diff_rads": 0.019036577413316786,
+    "achieved_over_commanded": [
+      0.9640008984283457,
+      0.98753893793012
+    ],
+    "rms_standing_rads": 0.017121883285959174,
+    "rms_rate_diff_imu_stamps_rads": 0.024078869895704527,
+    "tilt_term_abs_max_rads": 0.000290773975831357,
+    "tilt_max_deg": 3.394529765500411
+  },
+  "acceptance": "mean_rate_rel_error <= 0.01; rms_rate_diff_rads <= 0.02; in each of 5 runs, each on a fresh simulator. Basis: turn in place at a commanded 0.5 rad/s for 8 s; gyro z against the /odom_gt angular rate, steady window = last 5 s of the turn, gyro interpolated to the 50 Hz ground-truth stamps",
+  "checks": {
+    "mean_rate_rel_error": {
+      "value": 0.0019158328750305794,
+      "rule": "<= 0.01",
+      "passed": true
+    },
+    "rms_rate_diff_rads": {
+      "value": 0.019036577413316786,
+      "rule": "<= 0.02",
+      "passed": true
+    }
+  },
+  "runs_passed": 4,
+  "runs_total": 5,
+  "per_run": [
+    {
+      "mean_rate_rel_error": 0.0030982480113989,
+      "rms_rate_diff_rads": 0.01892398473598001,
+      "rms_standing_rads": 0.014828345745339628,
+      "rms_rate_diff_imu_stamps_rads": 0.025999596199028495,
+      "tilt_term_abs_max_rads": 0.00033293544459794426,
+      "tilt_max_deg": 3.0583362574508017
+    },
+    {
+      "mean_rate_rel_error": 0.0026901205355633374,
+      "rms_rate_diff_rads": 0.020056973908861818,
+      "rms_standing_rads": 0.01759345119022085,
+      "rms_rate_diff_imu_stamps_rads": 0.026487408774660184,
+      "tilt_term_abs_max_rads": 0.00018318054588873763,
+      "tilt_max_deg": 3.7419237705396324
+    },
+    {
+      "mean_rate_rel_error": 0.005910567251073182,
+      "rms_rate_diff_rads": 0.017925024675917386,
+      "rms_standing_rads": 0.01876299977923821,
+      "rms_rate_diff_imu_stamps_rads": 0.023681563230316113,
+      "tilt_term_abs_max_rads": 0.00014875853240096148,
+      "tilt_max_deg": 3.369315868685405
+    },
+    {
+      "mean_rate_rel_error": 0.0014072540821474888,
+      "rms_rate_diff_rads": 0.016650213046322797,
+      "rms_standing_rads": 0.01621629730804932,
+      "rms_rate_diff_imu_stamps_rads": 0.02434930014955023,
+      "tilt_term_abs_max_rads": 0.00012560951667022833,
+      "tilt_max_deg": 3.7548225226516765
+    },
+    {
+      "mean_rate_rel_error": 0.0019158328750305794,
+      "rms_rate_diff_rads": 0.019036577413316786,
+      "rms_standing_rads": 0.017121883285959174,
+      "rms_rate_diff_imu_stamps_rads": 0.024078869895704527,
+      "tilt_term_abs_max_rads": 0.000290773975831357,
+      "tilt_max_deg": 3.394529765500411
+    }
+  ],
+  "outputs": [
+    "figures/6.02_turn_rate.png"
+  ],
+  "command": "python3 tasks/s06_sensors-and-perception/run.py 6.02",
+  "world": "arena",
+  "wall_s": 256.5
+}

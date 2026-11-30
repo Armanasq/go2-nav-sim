@@ -2,8 +2,8 @@
 
 At the end of this stage you can load the Go2 description, see every link in RViz, name the 12 joints with their axes and
 limits, check that the transforms RViz draws match forward kinematics, change a copy of the URDF (a joint limit, a sensor
-frame), and put the robot into Gazebo on a floor with obstacles. Nine of the ten tasks pass. Task 1.10 fails: `/joint_states`
-on the standard stack has no effort values.
+frame), and put the robot into Gazebo on a floor with obstacles. All ten tasks pass. Task 1.10 needed a changed description: `/joint_states`
+on the standard stack has no effort values, so the task reads them from the same stack with an effort state interface on every joint.
 
 Run everything from the repository root after `source env.sh`:
 
@@ -28,7 +28,7 @@ they need a desktop session. Use `/usr/bin/python3`, the interpreter `rclpy` is 
 | 1.07 | Add a sensor link | verified | `rear_cam_link` at (-0.25, 0, 0.06), error 0 | `urdf/go2_extra.xacro`, [docs/06 Task 4](../../docs/06-import-the-go2.md#task-4-add-a-sensor-link) |
 | 1.08 | Spawn in an empty world | verified | stands at 0.2154 m, tilt 0.008 rad | `worlds/empty.world` |
 | 1.09 | Floor and obstacles | verified | stopped 0.2405 m from the box face, predicted 0.2394 m | `worlds/obstacles.world`, `media/1-09_walk_into_box.mp4` |
-| 1.10 | Read joint states | failed | 248.4 Hz, effort NaN on all 12 joints | `results/1.10.json`, `figures/1-10_effort.png` |
+| 1.10 | Read joint states | verified | 246.4 to 246.6 Hz, effort finite, foot forces sum to 151.2 to 151.6 N for a 147.96 N weight | `results/1.10.json`, `figures/1-10_effort.png`, `launch/sim_effort.launch.py` |
 
 ### 1.01 Import the Go2 model
 
@@ -363,43 +363,66 @@ side of its start line. A box lower than the hips (0.2154 m) would meet the feet
 **Prerequisites.** 1.08.
 
 **Theory.** The rate is counted in sim time: $f=(N-1)/(t_N-t_1)$ over header stamps. The controller manager runs at 250 Hz
-(`ros_control.yaml`). On the rig, a joint holding a pose against gravity must apply
+(`ros_control.yaml`). A joint holding a pose against gravity must apply
 $\tau_j=-\hat a_j\cdot\sum_i (c_i-p_j)\times m_i g$, summed over the links below joint $j$ (`Urdf.holding_effort`).
 
-**Implementation.** `run.py 1.10` records `/joint_states` for 5 s of sim time on the standard stack in the empty world. It then
-starts the 1.06 rig, whose copy declares an effort state interface on every joint, holds a fixed pose and compares the reported
-effort with the gravity torque from the URDF masses.
+A finite number is not yet a torque, so the task checks it against the weight. A leg standing on the ground is static: with joint axis
+$\hat a_j$ (base frame), joint origin $p_j$, foot contact point $r$ and ground force $F$ on the foot,
+
+$$\tau_j=\mathrm{holding}_j-(\hat a_j\times(r-p_j))\cdot F .$$
+
+The second term is $-J^\top F$ for the foot Jacobian column $\partial r/\partial q_j=\hat a_j\times(r-p_j)$. The three joints of a leg give
+three equations for the three components of $F$, $AF=b$ with $A_{j\cdot}=(\hat a_j\times(r-p_j))^\top$ and $b_j=\mathrm{holding}_j-\tau_j$,
+solved by least squares (`Urdf.contact_force`). Rotated into the world with the mean base orientation from `/odom_gt` and summed over
+the four feet, $\sum F_z$ must equal $mg$ for a robot standing still.
+
+**Implementation.** The upstream `<ros2_control>` blocks declare only `position` and `velocity` state interfaces, and
+`gazebo_ros2_control` exports exactly the declared ones. `run.py 1.10` first records `/joint_states` for 5 s of sim time on the stock
+stack (`metrics.stock`). It then writes `urdf/go2_nav_effort.urdf`, the same description with one `<state_interface name="effort"/>`
+per joint (`add_effort_state`, `make_effort_description`), and records the same 5 s on a stack started by
+`launch/sim_effort.launch.py`, a copy of the `sim.launch.py` node list that takes the description as a file. The shared launch and the
+upstream package are not touched. Standing still, `stance_forces` solves the foot forces above from the efforts. The 1.06 rig, whose
+copy declares the same interface through `add_effort_state`, holds a fixed pose and compares the reported effort with the gravity torque.
 
 **Execution.**
 
 ```bash
-ros2 topic echo --once /joint_states --field effort    # with sim.launch.py running
+ros2 topic echo --once /joint_states --field effort    # with sim.launch.py running: all nan
 /usr/bin/python3 tasks/s01_import-and-inspect/run.py 1.10
 ```
 
 **Demonstration.**
 
-From `results/1.10.json`, standard stack:
+From `results/1.10.json`, stock stack (`metrics.stock`) and stack with the effort interface:
 
 ```
-"effort_len": 12,
-"effort_finite_fraction": 0.0,
-"effort_sample": ["nan", "nan", "nan"]
+stock:  "effort_finite_fraction": 0.0, "effort_sample": ["nan", "nan", "nan"]
+effort: "effort_finite_fraction": 1.0, "effort_sample": [3.606, 3.331, 9.510]
 ```
 
 ![Bar chart of holding effort per joint on the rig: measured and predicted bars agree within 0.2 N m for all 12 joints](figures/1-10_effort.png)
 
-**Measurement.** Standard stack: 1249 messages, 12 names, 248.4 Hz in sim time (194.3 Hz wall clock on a loaded machine;
-247.8 Hz, 249.0 Hz and 245.7 Hz in earlier runs), position and
-velocity finite in every message, effort NaN in every message. Rig: effort finite in every message, largest difference from
-the gravity torque 0.199 N m.
+**Measurement.** Stock stack: 1238 messages (1251 in the first run), effort NaN in every message. Stack with the effort interface, 4 runs: 1232 to 1235
+messages per 5 s, 12 names, 246.4 to 246.6 Hz in sim time (error 3.4 to 3.6 Hz), position, velocity and effort finite in every message.
+Standing still, the vertical foot forces solved from the efforts sum to 151.2 to 151.6 N for a model weight of 147.96 N (15.098 kg x 9.8),
++2.2 to +2.5 %; the horizontal sum is 2.6 to 2.9 N. In the last run the feet carry 35.9 N (lf), 36.2 N (rf), 39.7 N (lh) and 39.7 N (rh)
+(`weight.foot_force_world_n`); the hind legs carry about 10 % more than the front, which puts the centre of mass behind the middle of
+the feet (my inference). Per joint the standing effort fluctuates (std 0.26 to 0.29 N m on hips, 0.7 to 1.0 on thighs, 2.8 to 3.4 on
+knees), so use means over seconds. Rig: largest difference from the gravity torque 0.199 N m in all four runs, the joint friction set in
+the URDF (`<dynamics friction="0.2">`). The sim-time rate is about 1.4 % under the 250 Hz update rate; I did not trace the cause. The
+wall-clock rate (149 Hz in the last run, 194 Hz in an earlier one) depends on machine load.
 
-**Acceptance.** 12 names, rate within 10 Hz of 250, position, velocity and effort finite. **Failed**: effort finite fraction 0.0.
+**Acceptance.** 12 names, rate within 10 Hz of 250, position, velocity and effort finite, on the stack whose description declares an
+effort state interface per joint. **Passed** (4 of 4 runs). No threshold changed; the `basis` string in `acceptance.json` now names the
+stack with the effort interface.
 
-**Failure analysis.** The upstream `<ros2_control>` blocks declare only `position` and `velocity` state interfaces, so the
-joint state broadcaster fills `effort` with NaN. The rig shows the fix: one `<state_interface name="effort"/>` per joint makes the
-values appear, and they match gravity to within the 0.2 N m joint friction set in the URDF. Applying it to the standard stack
-means changing the upstream description through `patches/upstream.patch`, which this stage does not do.
+**Failure analysis.** Before the change the standard stack published effort = NaN in every message. NaN means "not exported", not
+"zero torque"; check `effort_finite_fraction` before using the column. The description is data the launch file hands to the stack, so
+the fix is a launch that passes a description with the interface, not a patch to the upstream package (`patches/upstream.patch`).
+Effort has the sign of the joint axis in the URDF. Foot forces use the contact point on the foot sphere, 0.02 m below the foot link
+origin, in the base frame through the measured tilt. The equation assumes static legs and point contact. On the real Go2 the motor
+reports a current-derived torque with its own offset and the hardware plugin must declare the same interface; the simulated column
+hides that calibration.
 
-**Next task.** Stage 2 uses position and velocity from `/joint_states` for tracking error; torque tasks (2.04) need the effort
-interface above or a simulator that reports joint torque.
+**Next task.** Stage 2 uses position and velocity from `/joint_states` for tracking error; torque tasks (2.04) use the effort column
+above, and contact estimation (stage 3) can use the foot forces as a contact signal.

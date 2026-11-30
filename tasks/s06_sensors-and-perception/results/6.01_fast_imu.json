@@ -1,0 +1,242 @@
+{
+  "id": "6.01",
+  "method": "fast IMU 1 kHz, boxcar-10 decimated to 100 Hz",
+  "thresholds": {
+    "accel_norm_error_ms2": {
+      "max": 0.1
+    },
+    "gyro_mean_abs_max_rads": {
+      "max": 0.005
+    },
+    "tilt_vs_gt_deg": {
+      "max": 0.5
+    },
+    "imu_rate_hz_sim": {
+      "min": 95
+    }
+  },
+  "runs_passed": 0,
+  "runs_total": 5,
+  "runs": [
+    {
+      "metrics": {
+        "n_samples": 952,
+        "n_samples_fast": 14870,
+        "imu_rate_hz_sim": 47.14952373279457,
+        "fast_rate_hz_sim": 735.8705335048994,
+        "accel_mean_ms2": [
+          0.08641591747487708,
+          -0.007327300802419844,
+          9.85270811092121
+        ],
+        "accel_norm_error_ms2": 0.05308979554853366,
+        "gyro_mean_rads": [
+          0.00046179661200744504,
+          0.002571614023133294,
+          -0.0002773070587969265
+        ],
+        "gyro_mean_abs_max_rads": 0.002571614023133294,
+        "gyro_mean_abs_max_raw100_rads": 0.00154003623387558,
+        "gyro_mean_abs_max_fast_rads": 0.0017529727001100203,
+        "gyro_std_raw100_rads": [
+          0.08132630645062437,
+          0.06659425836152348,
+          0.017154504735431054
+        ],
+        "gyro_std_decimated_rads": [
+          0.038807032190239475,
+          0.03697041813002241,
+          0.00962818529246666
+        ],
+        "tilt_vs_gt_deg": 0.2677596491932873,
+        "tilt_raw100_vs_gt_deg": 0.005600651639050012,
+        "gt_rate_mean_abs_max_rads": 0.00010971392358594474,
+        "gt_pitch_change_deg": -0.12698012446096812,
+        "raw100_integrated_gyro_y_deg": -0.276571227752135
+      },
+      "checks": {
+        "accel_norm_error_ms2": true,
+        "gyro_mean_abs_max_rads": true,
+        "tilt_vs_gt_deg": true,
+        "imu_rate_hz_sim": false
+      },
+      "passed": false
+    },
+    {
+      "metrics": {
+        "n_samples": 962,
+        "n_samples_fast": 14881,
+        "imu_rate_hz_sim": 47.598868501865645,
+        "fast_rate_hz_sim": 736.3056064129843,
+        "accel_mean_ms2": [
+          0.04986366466513091,
+          0.014574096145652284,
+          9.833162806744006
+        ],
+        "accel_norm_error_ms2": 0.0333000347424548,
+        "gyro_mean_rads": [
+          -0.0023862349244103934,
+          0.004610172989206238,
+          0.0002847367030141824
+        ],
+        "gyro_mean_abs_max_rads": 0.004610172989206238,
+        "gyro_mean_abs_max_raw100_rads": 0.0038107944596685902,
+        "gyro_mean_abs_max_fast_rads": 0.0037334811028659487,
+        "gyro_std_raw100_rads": [
+          0.09083584641562217,
+          0.05645555827622087,
+          0.01732734191104621
+        ],
+        "gyro_std_decimated_rads": [
+          0.03871023050118053,
+          0.035124761283893725,
+          0.009290020907795618
+        ],
+        "tilt_vs_gt_deg": 0.0497443597043497,
+        "tilt_raw100_vs_gt_deg": 0.008202366401106534,
+        "gt_rate_mean_abs_max_rads": 0.00021338933542183213,
+        "gt_pitch_change_deg": -0.24672690175174827,
+        "raw100_integrated_gyro_y_deg": 4.512958840573467
+      },
+      "checks": {
+        "accel_norm_error_ms2": true,
+        "gyro_mean_abs_max_rads": true,
+        "tilt_vs_gt_deg": true,
+        "imu_rate_hz_sim": false
+      },
+      "passed": false
+    },
+    {
+      "metrics": {
+        "n_samples": 1056,
+        "n_samples_fast": 15138,
+        "imu_rate_hz_sim": 52.15012865895355,
+        "fast_rate_hz_sim": 747.0634685618398,
+        "accel_mean_ms2": [
+          0.0830135764410018,
+          0.00757624401065012,
+          9.836200267088207
+        ],
+        "accel_norm_error_ms2": 0.03655347912127915,
+        "gyro_mean_rads": [
+          -0.003944136753934751,
+          0.008139519640113974,
+          0.0006517064135694707
+        ],
+        "gyro_mean_abs_max_rads": 0.008139519640113974,
+        "gyro_mean_abs_max_raw100_rads": 0.009135424906034962,
+        "gyro_mean_abs_max_fast_rads": 0.00898563988093427,
+        "gyro_std_raw100_rads": [
+          0.09727662945830234,
+          0.05127638250224185,
+          0.01774618414397711
+        ],
+        "gyro_std_decimated_rads": [
+          0.040557856602186665,
+          0.03503936011295672,
+          0.008626325149315722
+        ],
+        "tilt_vs_gt_deg": 0.08824462311191139,
+        "tilt_raw100_vs_gt_deg": 0.004592188063031503,
+        "gt_rate_mean_abs_max_rads": 9.334364555027284e-05,
+        "gt_pitch_change_deg": -0.023801653120748126,
+        "raw100_integrated_gyro_y_deg": 10.637037001121413
+      },
+      "checks": {
+        "accel_norm_error_ms2": true,
+        "gyro_mean_abs_max_rads": false,
+        "tilt_vs_gt_deg": true,
+        "imu_rate_hz_sim": false
+      },
+      "passed": false
+    },
+    {
+      "metrics": {
+        "n_samples": 937,
+        "n_samples_fast": 14873,
+        "imu_rate_hz_sim": 46.31243299705874,
+        "fast_rate_hz_sim": 735.0004942176533,
+        "accel_mean_ms2": [
+          0.0616901499268354,
+          -0.0017935714653526998,
+          9.832743090300974
+        ],
+        "accel_norm_error_ms2": 0.032936772468239894,
+        "gyro_mean_rads": [
+          0.0005175482105158327,
+          0.00042643968239182596,
+          -0.0001831816204634982
+        ],
+        "gyro_mean_abs_max_rads": 0.0005175482105158327,
+        "gyro_mean_abs_max_raw100_rads": 0.0007195840207220728,
+        "gyro_mean_abs_max_fast_rads": 0.001013502871011706,
+        "gyro_std_raw100_rads": [
+          0.0676507076205442,
+          0.060587064186253314,
+          0.0155420963378421
+        ],
+        "gyro_std_decimated_rads": [
+          0.0315319367627817,
+          0.034648623683913686,
+          0.008085448436625429
+        ],
+        "tilt_vs_gt_deg": 0.12459674208692738,
+        "tilt_raw100_vs_gt_deg": 0.0076057038248144825,
+        "gt_rate_mean_abs_max_rads": 8.400210874750623e-05,
+        "gt_pitch_change_deg": -0.05296180787090936,
+        "raw100_integrated_gyro_y_deg": -0.7652684047370298
+      },
+      "checks": {
+        "accel_norm_error_ms2": true,
+        "gyro_mean_abs_max_rads": true,
+        "tilt_vs_gt_deg": true,
+        "imu_rate_hz_sim": false
+      },
+      "passed": false
+    },
+    {
+      "metrics": {
+        "n_samples": 1060,
+        "n_samples_fast": 15139,
+        "imu_rate_hz_sim": 52.634885177006254,
+        "fast_rate_hz_sim": 751.9372143850586,
+        "accel_mean_ms2": [
+          0.0597886781202299,
+          0.000892630026153614,
+          9.825972789951125
+        ],
+        "accel_norm_error_ms2": 0.02615472866571622,
+        "gyro_mean_rads": [
+          -0.00016464074424858932,
+          0.004567421131603455,
+          -9.420580041089396e-05
+        ],
+        "gyro_mean_abs_max_rads": 0.004567421131603455,
+        "gyro_mean_abs_max_raw100_rads": 0.0030963420564076834,
+        "gyro_mean_abs_max_fast_rads": 0.0025681472183099858,
+        "gyro_std_raw100_rads": [
+          0.0707015179649148,
+          0.06427844375898704,
+          0.014165993915935976
+        ],
+        "gyro_std_decimated_rads": [
+          0.03443786598055725,
+          0.036535078210477606,
+          0.00797982215947542
+        ],
+        "tilt_vs_gt_deg": 0.020758227635740516,
+        "tilt_raw100_vs_gt_deg": 8.704627157958784e-05,
+        "gt_rate_mean_abs_max_rads": 9.49564468014291e-05,
+        "gt_pitch_change_deg": -0.016879462455695375,
+        "raw100_integrated_gyro_y_deg": 3.6140279964413455
+      },
+      "checks": {
+        "accel_norm_error_ms2": true,
+        "gyro_mean_abs_max_rads": true,
+        "tilt_vs_gt_deg": true,
+        "imu_rate_hz_sim": false
+      },
+      "passed": false
+    }
+  ]
+}

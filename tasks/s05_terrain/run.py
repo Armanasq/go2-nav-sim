@@ -222,27 +222,50 @@ def top_view(name, title, log, events, pose, cycle=2):
 
 @task('5.01')
 def t501():
-    flat, lf, ef, pf = walk(G.flat_scene(), 0.9)
-    inc, li, ei, pi = walk(G.ramp_scene(5), 0.9)
+    T501 = (0.9, 0.15, 0.45, 0.15)       # shift 0.9 s (peak acceleration 0.44 of the 0.6 s shift), the other phases shortened to keep the cycle time
+    flat, lf, ef, pf = walk(G.flat_scene(), 0.9, T=T501)
+    inc, li, ei, pi = walk(G.ramp_scene(5), 0.9, T=T501)
     tflat, ltf, *_ = walk(G.flat_scene(), 0.9, gait='trot')
     tinc, lti, *_ = walk(G.ramp_scene(5), 0.9, gait='trot')
     slow, *_ = walk(G.ramp_scene(5), 0.9, T=(1.2,) + GAIT['T'][1:])      # failure analysis: the CoM shift twice as slow
+    base, *_ = walk(G.ramp_scene(5), 0.9)                                # the shared default crawl (shift 0.6 s), for comparison
+    bflat, *_ = walk(G.flat_scene(), 0.9)
     figs = [top_view('5-01_top_view', '5.01 crawl on the flat: support triangles of the third cycle', lf, ef, pf),
             attitude_figure('5-01_incline', '5.01 crawl from the flat onto a 5 deg incline', li),
             attitude_figure('5-01_trot_incline', '5.01 trot (0.2 m/s) from the flat onto a 5 deg incline', lti)]
     meas = {**{f'flat_{k}': v for k, v in slim(flat).items()}, **slim(inc),
             **{f'trot_flat_{k}': v for k, v in slim(tflat).items()}, **{f'trot_{k}': v for k, v in slim(tinc).items()}}
     meas.update({f'slow_shift_{k}': slow[k] for k in ('completed', 'max_stance_slip_m', 'median_stance_slip_m', 'speed_m_s')})
+    meas.update({f'default_gait_{k}': base[k] for k in ('completed', 'max_stance_slip_m', 'median_stance_slip_m', 'speed_m_s')})
+    meas.update({f'default_gait_flat_{k}': bflat[k] for k in ('max_stance_slip_m', 'speed_m_s')})
+    meas['crawl_T_s'] = list(T501)
     meas['speed_ratio_to_flat'] = inc['speed_m_s'] / flat['speed_m_s']
-    meas['nominal_speed_m_s'] = GAIT['L'] / (4 * sum(GAIT['T']))
+    meas['nominal_speed_m_s'] = GAIT['L'] / (4 * sum(T501))
     meas['trot_nominal_speed_m_s'] = TROT['v']
     return meas, figs
 
 
 # ---- 5.02, 5.03 -------------------------------------------------------------------------------------------------------------
+GAIT_502 = json.loads((HERE / 'params' / '5.02_gait.json').read_text())   # crawl timings and CoM margin for 5.02 (see README 5.02)
+
+
+def sweep_502(kind, angles, x_goal):
+    """sweep() with the 5.02 crawl: a faster unload, swing and load and a 30 mm CoM margin, so a foot spends less time under its
+    tangential load f sin(theta)."""
+    rows, logs = [], {}
+    for a in angles:
+        r, log, ev, _ = walk(G.ramp_scene(a), x_goal, **{**GAIT_502, 'T': tuple(GAIT_502['T'])})
+        rows.append(dict(angle_deg=a, **slim(r)))
+        logs[a] = log
+        print(f'  crawl {kind} {a} deg: {r["outcome"]}', flush=True)
+        if not r['completed']:
+            break
+    return rows, logs
+
+
 @task('5.02')
 def t502():
-    rows, logs = sweep('up', [10, 15, 20, 25, 30, 35, 40], 0.9)
+    rows, logs = sweep_502('up', [10, 15, 20, 25, 30, 35, 40], 0.9)
     trows, tlogs = sweep('up', [10, 15, 20, 25, 30, 35, 40], 0.9, gait='trot')
     figs = []
     if logs.get(20) is not None:
@@ -256,7 +279,17 @@ def t502():
 
 @task('5.03')
 def t503():
-    rows, logs = sweep('down', [10, 15, 20, 25, 30, 35, 40], 0.9)
+    import fix_5_03 as FX3   # crawl that re-reads the stance before every leg, slower shift, no CoM bias (README 5.03)
+    gait = {k: tuple(v) if isinstance(v, list) else v for k, v in FX3.PARAMS.items()}
+    rows, logs = [], {}
+    with FX3.reanchored():
+        for a in [10, 15, 20, 25, 30, 35, 40]:
+            r, log, ev, _ = walk(G.ramp_scene(a, down=True), 0.9, **gait)
+            rows.append(dict(angle_deg=a, **slim(r)))
+            logs[a] = log
+            print(f'  crawl down {a} deg: {r["outcome"]}', flush=True)
+            if not r['completed']:
+                break
     trows, tlogs = sweep('down', [10, 15, 20, 25, 30, 35, 40], 0.9, gait='trot')
     figs = []
     if logs.get(20) is not None:
@@ -270,9 +303,18 @@ def t503():
 
 
 # ---- 5.04 -------------------------------------------------------------------------------------------------------------------
+SIDE_T = (1.2, 0.2, 0.4, 0.2)   # shift, unload, swing, load [s] of the 5.04 crawl (GAIT has 0.6, 0.2, 0.6, 0.2)
+
+
 @task('5.04')
 def t504():
-    rows, logs = sweep('side', [5, 10, 15, 20, 25, 30], 0.6)
+    rows, logs = [], {}                  # crawl with a 1.2 s shift and a 0.4 s swing (SIDE_T): slip is mostly elastic, see README
+    for a in [5, 10, 15, 20, 25, 30]:
+        r, log, _, _ = walk(G.side_scene(a), 0.6, T=SIDE_T)
+        rows.append(dict(angle_deg=a, **slim(r))); logs[a] = log
+        print(f'  crawl side {a} deg: {r["outcome"]}', flush=True)
+        if not r['completed']:
+            break
     trows, tlogs = sweep('side', [5, 10, 15, 20, 25, 30], 0.6, gait='trot')
     for rs, lg in ((rows, logs), (trows, tlogs)):
         for r in rs:
@@ -294,17 +336,22 @@ def t504():
 
 # ---- 5.12 -------------------------------------------------------------------------------------------------------------------
 ROUGH = dict(h=(0.02, 0.04, 0.06), seeds=range(5), x_goal=1.3)
+import fix_5_12 as FX  # noqa: E402  (crawl with flat-footprint footholds, used by 5.12 only)
+
+
+def _rough_trial(h, s):
+    scene, H = G.rough_scene(s, h)
+    r, *_ = FX.walk(scene, ROUGH['x_goal'], GAIT, walk_metrics)   # flat-footprint footholds (fix_5_12.py)
+    return dict(h_max_m=h, seed=s, box_min_m=float(H.min()), box_max_m=float(H.max()), **slim(r))
 
 
 @task('5.12')
 def t512():
-    rows = []
-    for h in ROUGH['h']:
-        for s in ROUGH['seeds']:
-            scene, H = G.rough_scene(s, h)
-            r, log, ev, _ = walk(scene, ROUGH['x_goal'])
-            rows.append(dict(h_max_m=h, seed=s, box_min_m=float(H.min()), box_max_m=float(H.max()), **slim(r)))
-            print(f'  rough {h} m seed {s}: {r["outcome"]}', flush=True)
+    import multiprocessing as mp
+    with mp.get_context('fork').Pool(len(ROUGH['h']) * len(ROUGH['seeds'])) as pool:   # the 15 walks are independent
+        rows = pool.starmap(_rough_trial, [(h, s) for h in ROUGH['h'] for s in ROUGH['seeds']])
+    for r in rows:
+        print(f'  rough {r["h_max_m"]} m seed {r["seed"]}: {r["outcome"]}', flush=True)
     rate = {h: float(np.mean([r['completed'] for r in rows if r['h_max_m'] == h])) for h in ROUGH['h']}
     done = [r for r in rows if r['completed']]
     fig, ax = plt.subplots(1, 3, figsize=(6.4, 2.8))
@@ -327,6 +374,7 @@ def t512():
 
 
 # ---- 5.13 -------------------------------------------------------------------------------------------------------------------
+import fix_5_13 as F513  # noqa: E402  (shift time sized to the friction, rubber rolling resistance; 5.13 only)
 FRICTION = dict(slope_deg=10, mu=(0.6, 0.4, 0.3, 0.25, 0.2, 0.15), flat_mu=(0.1, 0.05))
 
 
@@ -334,12 +382,12 @@ FRICTION = dict(slope_deg=10, mu=(0.6, 0.4, 0.3, 0.25, 0.2, 0.15), flat_mu=(0.1,
 def t513():
     rows = []
     for mu in FRICTION['mu']:
-        r, *_ = walk(G.ramp_scene(FRICTION['slope_deg'], mu=mu), 0.9)
-        rows.append(dict(surface=f'{FRICTION["slope_deg"]} deg', mu=mu, **slim(r)))
+        r, *_ = F513.walk(G.ramp_scene(FRICTION['slope_deg'], mu=mu), 0.9, mu, FRICTION['slope_deg'])   # fix_5_13.py
+        rows.append(dict(surface=f'{FRICTION["slope_deg"]} deg', mu=mu, shift_s=F513.shift_time(mu, FRICTION['slope_deg']), **slim(r)))
         print(f'  10 deg mu {mu}: {r["outcome"]} slip {r.get("max_stance_slip_m")}', flush=True)
     for mu in FRICTION['flat_mu']:
-        r, *_ = walk(G.flat_scene(mu), 0.6)
-        rows.append(dict(surface='flat', mu=mu, **slim(r)))
+        r, *_ = F513.walk(G.flat_scene(mu), 0.6, mu)
+        rows.append(dict(surface='flat', mu=mu, shift_s=F513.shift_time(mu), **slim(r)))
         print(f'  flat mu {mu}: {r["outcome"]} slip {r.get("max_stance_slip_m")}', flush=True)
     slope = [r for r in rows if r['surface'] != 'flat']
     fig, ax = plt.subplots(1, 2, figsize=(6.4, 2.9))
@@ -479,7 +527,7 @@ def falls():
     for t in res:
         if not t['completed']:
             scene, _ = G.rough_scene(t['seed'], t['h_max_m'])
-            r, log, ev, pose = walk(scene, ROUGH['x_goal'])
+            r, log, ev, pose = FX.walk(scene, ROUGH['x_goal'], GAIT, walk_metrics)   # the walk of 5.12 (flat-footprint footholds)
             out.append(dict(h_max_m=t['h_max_m'], seed=t['seed'], outcome=r['outcome'], n_steps=r.get('n_steps'),
                             same_as_5_12=r.get('n_steps') == t['n_steps']))
             print(f'  {t["h_max_m"]} m seed {t["seed"]}: {r["outcome"]}', flush=True)
@@ -495,7 +543,7 @@ def v502():
     """20 deg uphill: the crawl at 4x speed, then the trot at real time, in one file."""
     scene = G.ramp_scene(20)
     rec = G.Lapse(G.model_for(scene), MEDIA / '5-02_uphill_20deg.mp4', speed=4.0, t_skip=SPAWN_S, distance=1.7, azimuth=100, elevation=-12)
-    r, log, ev, pose = walk(scene, 0.9, rec=rec)
+    r, log, ev, pose = walk(scene, 0.9, rec=rec, **{**GAIT_502, 'T': tuple(GAIT_502['T'])})
     rec.still(pose.d, MEDIA / '5-02_uphill_20deg.png')
     rec.segment(SPAWN_S); rec.speed = 1.0
     rt, *_ = walk(scene, 0.9, rec=rec, gait='trot')
@@ -507,7 +555,7 @@ def v502():
 def v512():
     scene, _ = G.rough_scene(0, 0.04)
     rec = G.Lapse(G.model_for(scene), MEDIA / '5-12_rough_40mm.mp4', speed=4.0, t_skip=SPAWN_S, distance=1.5, azimuth=120, elevation=-22)
-    r, log, ev, pose = walk(scene, ROUGH['x_goal'], rec=rec)
+    r, log, ev, pose = FX.walk(scene, ROUGH['x_goal'], GAIT, walk_metrics, rec=rec)
     return G.finish(rec, pose.d, MEDIA / '5-12_rough_40mm.png', HERE, dict(speed=4.0, h_max_m=0.04, seed=0, **slim(r)))
 
 
@@ -1015,12 +1063,16 @@ def stairs_task(n, tid):
 
 @task('5.14')
 def t514():
-    return stairs_task(2, '5.14')
+    import fix_5_14
+    with fix_5_14.edge():                  # foothold disc 48 mm: the rolling of the foot after landing is budgeted (README 5.14, also used by 5.15)
+        return stairs_task(2, '5.14')
 
 
 @task('5.15')
 def t515():
-    return stairs_task(4, '5.15')
+    import fix_5_14
+    with fix_5_14.edge():                  # the same 48 mm foothold disc as 5.14: same cause, same fix (README 5.14)
+        return stairs_task(4, '5.15')
 
 
 # ---- part B diagnostic: change one thing, measure what breaks ---------------------------------------------------------------
@@ -1272,7 +1324,9 @@ def v515():
     h = res['design_value_m']
     scene, _, _ = course_scene('stairs4', h)
     rec = G.Lapse(G.model_for(scene), MEDIA / '5-15_stairs.mp4', speed=8.0, t_skip=SPAWN_S, distance=1.7, azimuth=90, elevation=-8)
-    r, _ = course_trial('stairs4', h, rec=rec)
+    import fix_5_14
+    with fix_5_14.edge():
+        r, _ = course_trial('stairs4', h, rec=rec)
     meas, out = G.finish(rec, None, None, HERE, dict(speed=8.0, riser_m=h, outcome=r['outcome'], completed=r['completed']))
     return meas, out
 

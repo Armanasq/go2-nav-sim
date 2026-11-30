@@ -1,0 +1,125 @@
+{
+ "id": "4.08",
+ "method": "cross-track and along-track P feedback on /odom_gt, kp=1.5 1/s, ka=1.0 1/s, limit 0.12 m/s",
+ "runs": [
+  {
+   "target_m": 0.5,
+   "along_m": 0.4950811810088048,
+   "distance_ratio": 0.9901623620176097,
+   "max_cross_track_m": 0.023377138418178456,
+   "cross_track_over_distance": 0.04675427683635691,
+   "heading_change_deg": 2.074970957981016
+  },
+  {
+   "target_m": 0.5,
+   "along_m": 0.5004325462307206,
+   "distance_ratio": 1.0008650924614413,
+   "max_cross_track_m": 0.021562787667512757,
+   "cross_track_over_distance": 0.043125575335025514,
+   "heading_change_deg": 0.5891142195668159
+  },
+  {
+   "target_m": 0.5,
+   "along_m": 0.4996728262781106,
+   "distance_ratio": 0.9993456525562212,
+   "max_cross_track_m": 0.023188265501729144,
+   "cross_track_over_distance": 0.04637653100345829,
+   "heading_change_deg": -1.5060408489372168
+  },
+  {
+   "target_m": 0.5,
+   "along_m": 0.4947443805018987,
+   "distance_ratio": 0.9894887610037973,
+   "max_cross_track_m": 0.021443230321084153,
+   "cross_track_over_distance": 0.042886460642168306,
+   "heading_change_deg": -1.0440426173580697
+  },
+  {
+   "target_m": 0.5,
+   "along_m": 0.5132264898578645,
+   "distance_ratio": 1.026452979715729,
+   "max_cross_track_m": 0.023245411479123873,
+   "cross_track_over_distance": 0.046490822958247746,
+   "heading_change_deg": 3.1803517538293913
+  },
+  {
+   "target_m": 0.5,
+   "along_m": 0.49775540267912755,
+   "distance_ratio": 0.9955108053582551,
+   "max_cross_track_m": 0.024908206225761804,
+   "cross_track_over_distance": 0.04981641245152361,
+   "heading_change_deg": 0.48467121203609725
+  },
+  {
+   "target_m": 0.5,
+   "along_m": 0.5097857896090441,
+   "distance_ratio": 1.0195715792180882,
+   "max_cross_track_m": 0.026433389428880544,
+   "cross_track_over_distance": 0.05286677885776109,
+   "heading_change_deg": 0.8540889326995226
+  },
+  {
+   "target_m": 0.5,
+   "along_m": 0.5028818090583662,
+   "distance_ratio": 1.0057636181167324,
+   "max_cross_track_m": 0.02109934715087507,
+   "cross_track_over_distance": 0.04219869430175014,
+   "heading_change_deg": -0.5052837461901308
+  }
+ ],
+ "summary": {
+  "along_m": {
+   "min": 0.4947443805018987,
+   "max": 0.5132264898578645,
+   "mean": 0.5016975531529921
+  },
+  "distance_ratio": {
+   "min": 0.9894887610037973,
+   "max": 1.026452979715729,
+   "mean": 1.0033951063059843
+  },
+  "max_cross_track_m": {
+   "min": 0.02109934715087507,
+   "max": 0.026433389428880544,
+   "mean": 0.023157222024143224
+  },
+  "cross_track_over_distance": {
+   "min": 0.04219869430175014,
+   "max": 0.05286677885776109,
+   "mean": 0.04631444404828645
+  },
+  "heading_change_deg": {
+   "min": -1.5060408489372168,
+   "max": 3.1803517538293913,
+   "mean": 0.5159787329534281
+  }
+ },
+ "open_loop_runs": [
+  {
+   "target_m": 0.5,
+   "along_m": 0.4523101067495755,
+   "distance_ratio": 0.904620213499151,
+   "max_cross_track_m": 0.07905128925958407,
+   "cross_track_over_distance": 0.15810257851916815,
+   "heading_change_deg": 2.692300616312641
+  },
+  {
+   "target_m": 0.5,
+   "along_m": 0.4252626771115714,
+   "distance_ratio": 0.8505253542231428,
+   "max_cross_track_m": 0.07575284155222192,
+   "cross_track_over_distance": 0.15150568310444384,
+   "heading_change_deg": 1.504090772438744
+  },
+  {
+   "target_m": 0.5,
+   "along_m": 0.42946530990225174,
+   "distance_ratio": 0.8589306198045035,
+   "max_cross_track_m": 0.07405554381321716,
+   "cross_track_over_distance": 0.14811108762643432,
+   "heading_change_deg": 0.35777961508693507
+  }
+ ],
+ "passed": true,
+ "figure": "figures/4.08_diagonal.png"
+}

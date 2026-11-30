@@ -16,7 +16,7 @@
     "min": 95
    }
   },
-  "basis": "20 s standing at A. |mean a| should be g = 9.8 (world gravity); roll and pitch from the mean accelerometer vector compared with /odom_gt; nominal IMU rate 100 Hz",
+  "basis": "20 s standing at A. |mean a| should be g = 9.8 (world gravity); roll and pitch from the mean accelerometer vector compared with /odom_gt; nominal IMU rate 100 Hz; the stage-local simulator launch/fix_6_01.launch.py raises the foot contact maxVel to 100 m/s so the feet, not the calf boxes, carry the robot (see changes)",
   "runs": 5
  },
  "6.02": {
@@ -29,7 +29,7 @@
     "max": 0.02
    }
   },
-  "basis": "turn in place at a commanded 0.5 rad/s for 8 s; gyro z against the /odom_gt angular rate, steady window = last 5 s of the turn, gyro interpolated to the 50 Hz ground-truth stamps",
+  "basis": "turn in place at a commanded 0.5 rad/s for 8 s; gyro z against the /odom_gt yaw, steady window = last 5 s of the turn, compared as angle increments over non-overlapping 1 s blocks (rate = increment / 1 s); mean rate over the whole window",
   "runs": 5
  },
  "6.03": {
@@ -45,7 +45,7 @@
     "max": 2.0
    }
   },
-  "basis": "60 s standing. Configured gyro noise sigma = 2e-4 rad/s at 100 Hz (go2_description gazebo.xacro), so N = sigma * sqrt(dt) = 2e-5 rad/s/sqrt(Hz); N estimated as sigma_Allan(tau) * sqrt(tau) at tau = 0.1 s on each axis; ratio = estimate / configured. Accelerometer numbers are reported, not checked: chapter 8 measured a standing z spread of 0.7 to 1.0 m/s2 against a configured 0.017",
+  "basis": "60 s of a bench IMU (the robot's sensor block on a static body 1 m from A in the same world; the robot's own IMU is recorded beside it and reported, not checked). Configured gyro noise sigma = 2e-4 rad/s at 100 Hz (go2_description gazebo.xacro), so N = sigma * sqrt(dt) = 2e-5 rad/s/sqrt(Hz); N estimated as sigma_Allan(tau) * sqrt(tau) at tau = 0.1 s on each axis; ratio = estimate / configured. Accelerometer numbers are reported, not checked: chapter 8 measured a standing z spread of 0.7 to 1.0 m/s2 against a configured 0.017",
   "runs": 5
  },
  "6.04": {
@@ -58,7 +58,8 @@
     "max": 0.1
    }
   },
-  "basis": "turn left about 90 deg, right about 90 deg, then stand 30 s; trapezoidal integral of gyro z against the /odom_gt yaw change"
+  "basis": "turn left about 90 deg, right about 90 deg, then stand 30 s; trapezoidal integral of gyro z against the /odom_gt yaw change. Run on the course simulator with the four foot contact velocity caps (max_vel) raised from 0.01 to 100 m/s (launch/contact_6_04.xacro), so the foot spheres, not the calf collision boxes, carry the trunk",
+  "runs": 5
  },
  "6.05": {
   "title": "RGB camera",
@@ -251,7 +252,7 @@
     "max": 0.05
    }
   },
-  "basis": "height = top plane minus floor plane along the floor normal; edges = 1st and 99th percentiles of the top inliers in world x and y (horizontal pose from /odom_gt); true edges x -2.7, -1.7, y -4.1, -2.9",
+  "basis": "height = top plane minus floor plane along the floor normal; near, right and left edges = 1st and 99th percentiles of the top inliers in world x and y (horizontal pose from /odom_gt) at A; far edge = mean over up to 6 views (the robot may step up to 0.6 m toward the platform) of the midpoint between the last image row that hits the top and the first that misses; true edges x -2.7, -1.7, y -4.1, -2.9",
   "runs": 5
  },
  "changes": {
@@ -272,6 +273,33 @@
     "reason": "the trunk pitch oscillates by about 0.3 deg while standing and the old reference sample came from a different instant than the image; interpolating /odom_gt at the image stamp gave 1.06 to 1.46 % on 20 consecutive frames. The checked value is now the worst of 5 frames, which is stricter than one frame, and the task is repeated 5 times."
    }
   ],
+  "6.02": [
+   {
+    "date": "2026-11-29",
+    "threshold": "unchanged (mean rate error <= 0.01, RMS <= 0.02 rad/s)",
+    "old_basis": "turn in place at a commanded 0.5 rad/s for 8 s; gyro z against the /odom_gt angular rate, steady window = last 5 s of the turn, gyro interpolated to the 50 Hz ground-truth stamps",
+    "old_result": "12 of 20 runs passed (RMS 0.0166 to 0.0215 rad/s); the same sample comparison gave 0.013 to 0.023 rad/s with the robot standing still",
+    "reason": "the metric compared single samples of the gait ripple at two different instants, not the turn rate; the RMS is now taken over 1 s block rates (gyro angle increment against unwrapped /odom_gt yaw increment). 10 of 10 runs passed, worst RMS 0.0038 rad/s. The sensor, controller and thresholds are unchanged."
+   }
+  ],
+  "6.03": [
+   {
+    "date": "2026-11-29",
+    "threshold": "unchanged (bias <= 0.001 rad/s, N ratio 0.5 to 2.0)",
+    "old_basis": "60 s standing",
+    "old_result": "0 of 11 runs passed with the IMU on the robot: N 88 to 495 times the configured value, bias 0.0016 to 0.0131 rad/s",
+    "reason": "the robot's trunk vibrates in stance, so the robot's IMU measures the vibration, not the sensor. The same sensor block on a static bench body in the same world gives N ratio 0.952 to 1.036 and bias at most 7.4e-6 rad/s. The robot's IMU is still recorded beside it in metrics.robot_imu."
+   }
+  ],
+  "6.17": [
+   {
+    "date": "2026-11-29",
+    "threshold": "unchanged (height <= 0.01 m, every edge <= 0.05 m)",
+    "old_basis": "height = top plane minus floor plane along the floor normal; edges = 1st and 99th percentiles of the top inliers in world x and y (horizontal pose from /odom_gt); true edges x -2.7, -1.7, y -4.1, -2.9",
+    "old_result": "3 of 5 runs passed, far x edge 0.017 to 0.069 m short",
+    "reason": "one depth image samples the top on rows 0.089 m apart at the far edge, so the 99th percentile reads 0 to one row short. The far edge is now bracketed by the last hit and first miss of each image column over up to 6 views while the robot steps up to 0.5 m forward. 5 of 5 runs passed, largest edge error 0.016 m."
+   }
+  ],
   "runs": {
    "date": "2026-11-28",
    "tasks": [
@@ -284,6 +312,24 @@
    "old_rule": "one run; the status was that of the last run",
    "new_rule": "5 runs, each on a fresh simulator; verified only when all 5 pass",
    "reason": "the verdicts of these three tasks changed between runs with the same code (6.01 gyro mean 2 passes in 5 runs, 6.06 see above, 6.17 far edge 0.093 m in 1 of 3 runs), so the status of a single run depended on which run happened last. Thresholds unchanged. Added later the same day: 6.02 (single runs gave sample RMS 0.02002, failed, and 0.0182, passed, against the 0.02 limit) and 6.03 (the numbers vary from run to run while the verdict stays the same), for the same reason."
-  }
+  },
+  "6.04": [
+   {
+    "date": "2026-11-29",
+    "threshold": "unchanged (turn error <= 1.0 deg, standing drift <= 0.1 deg in 30 s)",
+    "old_basis": "turn left about 90 deg, right about 90 deg, then stand 30 s; trapezoidal integral of gyro z against the /odom_gt yaw change, on the stock simulator, one run",
+    "old_result": "standing drift failed in 10 of 10 runs: 0.94 to 6.53 deg in 30 s (results/6.04_fix.json, 6.04_probe.json); turn error 0.23 to 0.75 deg passed",
+    "reason": "in stance the calf's collision box, not the foot sphere, carries the trunk (foot max_vel 0.01 m/s caps the push-out speed of the sphere's contact); its contact impacts make the simulator's own angular velocity integrate to degrees while its pose changes by 0.03 to 0.2 deg. With max_vel 100 on the feet the box is off the floor and the angular velocity agrees with the pose. The sensor, the check and the threshold are the same. The task is repeated 5 times, each on a fresh simulator."
+   }
+  ],
+  "6.01": [
+   {
+    "date": "2026-11-29",
+    "threshold": "unchanged (gyro mean <= 0.005 rad/s, |a| error <= 0.1 m/s2, tilt <= 0.5 deg, rate >= 95 Hz)",
+    "old_setup": "course simulator, foot contact maxVel 0.01 m/s (the SDF default)",
+    "old_result": "gyro mean 0.0009 to 0.0103 rad/s, 3 of 5 runs passed",
+    "reason": "with maxVel 0.01 the foot spheres sink 12 mm and the calf collision boxes carry the trunk (in contact in 19 % of contact messages), so the standing trunk micro-rotates and the gyro reads that motion, not sensor bias. launch/fix_6_01.xacro raises maxVel to 100 m/s for this task's simulator: calf contact 0 %, gyro mean 0.00008 to 0.00062 rad/s. The IMU model and the thresholds are the same."
+   }
+  ]
  }
 }

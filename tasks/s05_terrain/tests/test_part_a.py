@@ -113,3 +113,28 @@ def test_results_agree_with_acceptance():
             ok = v is not None and (v <= x if op == 'max' else v >= x if op == 'min' else v == x)
             assert c['passed'] == ok and c['rule'] == f'{op} {x}'
         assert r['status'] == ('verified' if all(c['passed'] for c in r['checks'].values()) else 'failed')
+
+
+def test_5_13_shift_time_follows_the_friction():
+    import fix_5_13
+    assert fix_5_13.shift_time(0.1) == pytest.approx(1.46, abs=0.01)           # README 5.13 worked example (flat)
+    assert fix_5_13.shift_time(0.3, 10) == pytest.approx(1.31, abs=0.01)       # 10 deg at mu 0.3
+    assert fix_5_13.shift_time(0.15, 10) == fix_5_13.T_MAX                     # mu below tan 10 deg: no spare friction
+    assert fix_5_13.shift_time(0.8) == fix_5_13.T_MIN                          # clipped to the shared 0.6 s
+
+
+def test_5_12_foothold_footprint_is_flat():
+    import fix_5_12
+    path, H = G.rough_scene(1, 0.04)
+    tr = G.Terrain(G.model_for(path))
+    xy, rg = fix_5_12.flat_foothold(tr, np.array([0.5, 0.0]), 0.0)
+    assert rg <= fix_5_12.FLAT_TOL + 1e-12 and abs(xy[0] - 0.5) <= fix_5_12.DX + 1e-9 and abs(xy[1]) <= fix_5_12.DY + 1e-9
+
+
+def test_5_14_edge_is_restored():
+    import fix_5_14
+    import lib_step
+    old = lib_step.EDGE
+    with fix_5_14.edge():
+        assert lib_step.EDGE == pytest.approx(old + 0.008)
+    assert lib_step.EDGE == old

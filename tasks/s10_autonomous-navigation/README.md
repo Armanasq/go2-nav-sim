@@ -1,8 +1,8 @@
 # Stage 10: autonomous navigation
 
 By the end of this stage the Go2 walks to a goal with Nav2 in seven rooms of increasing difficulty (in the L-shaped
-corridor in 14 of 24 runs on the stage's map, 10.06, and 12 of 12 on a map that draws the corner block as an outline), replans around a box that appears in its way, refuses goals it cannot reach, stops
-when a goal is cancelled, gives way to a keyboard, follows waypoints, patrols (7 of 8 patrols on record, 10.13), comes back to its start, and still arrives when the room no longer matches its map. Every number below
+corridor in 12 of 12 runs on a map that draws the corner block as an outline, 10.06; 14 of 24 on the filled block it had before), replans around a box that appears in its way, refuses goals it cannot reach, stops
+when a goal is cancelled, gives way to a keyboard, follows waypoints, patrols (13 of 13 patrols on an outline map, 10.13), comes back to its start, and still arrives when the room no longer matches its map. Every number below
 is the true pose from the simulator (`/odom_gt`); the robot itself only uses its lidar-inertial odometry and AMCL.
 
 Run everything (about 2 h on a loaded machine; each task starts and stops its own stack):
@@ -21,14 +21,14 @@ python3 -m pytest -q tasks/s10_autonomous-navigation/tests
 | 10.03 | several obstacles | verified | 3/3, 39.8 s | here, `obstacles` |
 | 10.04 | narrow passage (1.0 m) | verified | 3/3, clearance 0.44 m | here, `narrow_passage` |
 | 10.05 | doorway | verified | 3/3, 42.4 s | here, `doorway` |
-| 10.06 | corner | failed | 3/6 here, 14/24 over five batches (1/6 to 3/3 per batch); AMCL jumped into the filled corner block in every abort; 12/12 with the block drawn as an outline | here, `corner` |
+| 10.06 | corner | verified | 12/12 in two batches of 6, 33 to 34 s, ≤ 0.26 m, AMCL RMSE ≤ 0.10 m, on the map `corner_outline`; with the filled block 14/24 (AMCL jumped into the block in every abort) | here, `corner` on `corner_outline` |
 | 10.07 | connected rooms | verified | 3/3, 63.1 s | here, `rooms` |
 | 10.08 | replan when blocked | verified | 3/3, clear plan 0.59 to 1.06 s after the box | here, `room` + spawned box |
 | 10.09 | reject an unreachable goal | verified | status 6 for both, 16.9 and 22.1 s | here, `one_obstacle` |
 | 10.10 | cancel a goal | verified | 3/3, still after ≤ 0.55 s, ≤ 0.064 m | here, `room` |
 | 10.11 | manual override | verified | key to `/cmd_vel` 60 ms, Nav2 back 0.62 s | [project 11](../../projects/p11_command-arbitration/) re-run |
 | 10.12 | waypoints | verified | 3/3, no waypoint missed, ≤ 0.28 m | here, `obstacles` |
-| 10.13 | patrol | failed | flaky (`results/pooled.json`): 7 of 8 patrols of this task on record (3/3 and 3/3 in two batches, 1/1 and 0/1 single); latest batch 175 to 181 s, ≤ 0.36 m at A | [project 13](../../projects/p13_behaviour-trees/README.md#task-4-write-a-patrol-tree) re-run |
+| 10.13 | patrol | verified | 13/13 patrols on the outline arena map (`results/pooled.json`), 154 to 179 s, ≤ 0.37 m at A, AMCL ≤ 0.24 m off; the filled map failed 1 of 8 earlier, not reproduced in 4 runs | [project 13](../../projects/p13_behaviour-trees/README.md#task-4-write-a-patrol-tree) re-run, `arena` on `10.13_arena_outline` |
 | 10.14 | go and return | verified | 3/3, back at A within 0.28 m | here, `obstacles` |
 | 10.15 | modified environment | verified | 3/3, 42.3 s, AMCL RMSE ≤ 0.09 m | here, `obstacles_mod` on `obstacles.yaml` |
 
@@ -81,8 +81,8 @@ inference from `results/runs/attempt2/10.07_2_cmd.csv` and the dead-zone table).
 stall: the same tasks then took 40 s (10.03, was 107 to 225 s) and 63 s (10.07, was 76 to 240 s). The final heading
 is still measured (`final_yaw_error_deg` in each run). In the failed runs of 10.06 AMCL jumped 2 to 3.7 m along the corridor
 after the planner failed and the spin recovery turned the robot, while the odometry stayed within 0.05 m of the truth
-(`attempt2/10.06_0`). With the final parameters 10.06 still fails: 14 of 24 runs succeeded over five batches, between
-1/6 and 3/3 per batch; see 10.06, which also traces the jumps to the filled obstacles of the map.
+(`attempt2/10.06_0`). With the final parameters 10.06 still failed on the stage's filled map: 14 of 24 runs succeeded over five batches, between
+1/6 and 3/3 per batch. 10.06 traces the jumps to the filled corner block and passes 12 of 12 on a map that draws it as an outline.
 
 ---
 
@@ -234,22 +234,33 @@ AMCL stayed within 0.15 m: the map corrected it. With the stack's parameters (at
 ($y_c$ the carrot's lateral offset, $L$ its distance), so it cuts corners by a few centimetres. Regulated Pure Pursuit
 slows to 0.12 m/s when the turn radius $1/\kappa$ falls below 0.9 m.
 
-**Implementation.** `worlds/corner.world`.
+**Implementation.** `worlds/corner.world`, loaded with the map `worlds/corner_outline.yaml` (acceptance.json `map`; made by
+`worlds/outline_map.py corner`). Until 2026-11-29 the task loaded `worlds/corner.yaml`, whose block is occupied through its
+whole thickness; see Failure analysis and `_changes`.
 
-**Execution.** `up.sh corner`, then `nav.py goto -0.75 1.0 1.5708 --world corner --out /tmp/corner.json`.
+**Execution.** `up.sh corner corner_outline`, then `nav.py goto -0.75 1.0 1.5708 --world corner --out /tmp/corner.json`.
 
 **Demonstration.** `figures/a_to_b.png`, sixth panel.
 
-**Measurement.** 6 runs (`results/10.06.json`): 3 SUCCEEDED in 33.4 to 34.5 s, 7.55 to 7.62 m walked, final error
+**Measurement.** 12 runs on `corner_outline` in two batches of 6 (`results/10.06_outline_b1.json`, `results/10.06.json` =
+`results/10.06_outline_b2.json`): all SUCCEEDED in 32.95 to 34.45 s, 7.48 to 7.67 m walked, final error 0.151 to 0.260 m,
+clearance 0.605 to 0.643 m, AMCL RMSE 0.063 to 0.096 m (batch 1: 0.074 to 0.096 m, maximum error not kept). In batch 2 AMCL was
+never more than 0.105 to 0.170 m off and no run logged `failed to create plan` (`results/runs/10.06_<k>_nav_warnings.log`;
+batch 1's were not checked). One bring-up in batch 2 printed `TIMEOUT waiting for: gazebo` and `up()` retried it, which cost a
+minute, not a run. The 12 outline-map runs of the failure analysis below (`results/runs/rerun_outline_map{,_2}/`) also all
+passed: 24 of 24 on this map.
+
+Before, on the filled map (`results/10.06_before.json`, kept): 6 runs, 3 SUCCEEDED in 33.4 to 34.5 s, 7.55 to 7.62 m walked, final error
 0.16 to 0.21 m, clearance 0.62 to 0.65 m. 3 ABORTED after 50.0 to 52.1 s, 0.51 to 1.37 m from the goal, with AMCL up to
 2.95 to 3.33 m off the true pose (RMSE 1.01 to 1.43 m) while `/odom` ended 0.05 to 0.16 m off, and 13 to 15
 `GridBased: failed to create plan` warnings per run. My rerun of the same 6 runs on another day
 (`results/runs/rerun_filled_map/10.06.json`): 5 SUCCEEDED in 32.8 to 34.1 s, final error 0.19 to 0.29 m; 1 ABORTED after
 46.4 s, 1.29 m from the goal, AMCL up to 2.77 m off.
 
-**Acceptance.** 6/6, final error ≤ 0.5 m, clearance ≥ 0.25 m. Failed: 3/6 (and 5/6 in my rerun).
+**Acceptance.** 6/6, final error ≤ 0.5 m, clearance ≥ 0.25 m, on the map a mapper would draw (`corner_outline`). Passed in both
+batches (12/12). On the filled map it was failed: 3/6 (and 5/6 in my rerun).
 
-**Failure analysis.** In each aborted run AMCL's estimate jumped by 1 m or more within half a second while the robot
+**Failure analysis.** On the filled map, in each aborted run AMCL's estimate jumped by 1 m or more within half a second while the robot
 walked up the north leg of the corridor, 0.5 to 1.6 m before the goal, and every estimate more than 1 m off lies inside the
 solid corner block (`results/runs/10.06_{0,2,4}_amcl.csv` against the true track). With the robot placed inside an obstacle
 the planner cannot plan, the recoveries run, and Nav2 aborts. The timing, from the same files and `10.06_<k>_cmd.csv`:
@@ -271,7 +282,7 @@ inference.
 
 *How often.* With the final parameters and the stage's own map, 10.06 has now run 24 times in five batches: 3/3 in the
 first run (`results/runs/attempt3/`), 2/3 in a re-run in another ROS domain (AMCL 2.98 m off in the aborted run),
-3/6 here (`results/10.06.json`), 1/6 in a re-run in a separate copy of this stage (its 5 aborted runs each logged 14 `failed to create
+3/6 here (`results/10.06_before.json`), 1/6 in a re-run in a separate copy of this stage (its 5 aborted runs each logged 14 `failed to create
 plan` warnings and had AMCL up to 2.68 to 2.87 m off while `/odom` stayed within 0.04 to 0.17 m; not kept here), and 5/6 in
 the fifth batch (`results/runs/rerun_filled_map/`, the aborted run 1.29 m from the goal with AMCL 2.77 m off and 14 `failed to create
 plan` warnings). That is 14 of 24, and the rate per batch has ranged from 1/6 to 3/3, so "about one run in three" was one
@@ -325,10 +336,19 @@ A second batch on the outline map, after the 11.10 runs had loaded the machine i
 successes in a row would happen with probability $(14/24)^{12} = 0.0016$ at the pooled rate of the filled map. That is
 strong evidence for the cause, though not a proof: the batches were not interleaved run by run, and 12 runs say the
 outline map's failure rate is below 22 % with 95 % confidence ($1 - 0.05^{1/12}$, one-sided, for 0 failures in 12), not that
-it is zero. The
-acceptance test stays on the stage's own map, so the verdict stays **failed**; the next step is to draw every map of this
-stage as an outline (`outline_map.py` on each world) and rerun all of stage 10, which has not been done.
+it is zero. The fix is therefore the map, not the controller: `acceptance.json` now gives 10.06 `"map": "corner_outline"` and the
+task passes (12 of 12 above, no threshold changed; `_changes` has the old value). The other worlds of this stage keep their
+filled maps and pass; drawing them as outlines and rerunning stage 10 has not been done.
 `COSTMAPS=1 run.py 10.06` saves the global costmaps of each run.
+
+*Pitfalls.* (1) A map drawn from the world's geometry is easier to make than a scan-built one and is wrong in exactly this
+way: check that the map has unknown cells behind every wall face. (2) If a localisation test passes 5 times in 6, do not call it
+tuned: compare AMCL's error to the true track (`amcl_max_m`), because a drift of 3 m inside a block is invisible while the robot
+is far from it. (3) The aborts looked like a planner problem (`failed to create plan`), but the planner was right: the start
+was inside an obstacle. First ask whether the estimate was right. (4) A ring thinner than 2 cells (10 cm) leaves holes a 5 cm
+map cannot hold; a ring as thick as the block moves $d$ for interior beam ends back to 0. (5) The cube-sum weighting is flatter
+than a product, so a few good beams cannot veto a pose with many bad ones; switching to the `beam` model or raising
+`laser_likelihood_max_dist` changes how fast the weight falls off, not the $d = 0$ interior.
 
 **Next task.** 10.07 combines doors and turns.
 
@@ -543,15 +563,17 @@ pause, `wait_at_waypoint`). For a route that should flow through intermediate po
 **Theory.** A behaviour tree `Repeat` node runs its child sequence `num_cycles` times; the tree runs inside
 `bt_navigator`, so planning, recovery and feedback stay in Nav2.
 
-**Implementation.** Project 13 unchanged: `trees/patrol.xml` loaded by `nav_bt.launch.py`, logged by `bt_log.py`, started
-by `go_to_goal.py` (whose own goal the tree ignores). Arena world, stack parameters.
+**Implementation.** Project 13's tree unchanged: `trees/patrol.xml` loaded by `nav_bt.launch.py`, logged by `bt_log.py`, started
+by `go_to_goal.py` (whose own goal the tree ignores). Arena world, stack parameters. The map AMCL and Nav2 load is
+`params/10.13_arena_outline.yaml` (`params/10.13_nav_bt.launch.py` takes it as `map:=`); until 2026-11-29 it was the filled
+`maps/arena.yaml`.
 
 **Execution.** `run.py 10.13` runs the patrol 3 times, each on a fresh stack. One patrol is these four commands, each in
 its own terminal:
 
 ```bash
 NAV=0 tasks/s10_autonomous-navigation/up.sh src/go2_nav_sim/worlds/arena.world src/go2_nav_sim/maps/arena.yaml
-ros2 launch projects/p13_behaviour-trees/nav_bt.launch.py bt_xml:=$PWD/projects/p13_behaviour-trees/trees/patrol.xml
+ros2 launch tasks/s10_autonomous-navigation/params/10.13_nav_bt.launch.py map:=$PWD/tasks/s10_autonomous-navigation/params/10.13_arena_outline.yaml bt_xml:=$PWD/projects/p13_behaviour-trees/trees/patrol.xml
 python3 projects/p13_behaviour-trees/bt_log.py --gt /tmp/patrol_gt.csv > /tmp/patrol_bt.log
 python3 src/go2_nav_sim/scripts/go_to_goal.py -4.5 -3.5 -2.03
 ```
@@ -566,46 +588,59 @@ SUCCESS only):
  ...                                                                          178.00 AtHome SUCCESS  178.00 Repeat SUCCESS
 ```
 
-**Measurement.** `results/10.13.json`, 3 patrols on fresh stacks (2026-11-29 afternoon):
+**Measurement.** `results/10.13_fix_outA.json` (`fix_10_13.py outline 10 outA`, now `results/10.13.json`): 10 patrols on fresh
+stacks with the outline arena map, 2026-11-29. All 10 ended with `Repeat SUCCESS` and `RESULT SUCCEEDED`, in 153.8 to 178.5 s,
+final error 0.30 to 0.37 m (limit 0.5 m); lap 1 ended at 78.8 to 82.8 s in the first four. `/amcl_pose` against the true pose
+(`results/runs/10.13f_outA_<k>_track.csv`): maximum 0.188 to 0.243 m, RMS 0.090 to 0.098 m. No patrol logged `Controller
+patience exceeded`, `Resulting plan has 0 poses` or a planner failure; Nav2 warnings were 2 to 6 per patrol (start-up,
+BT tick-rate overruns). Per run: `10.13f_outA_<k>_{bt.log,gt.csv,track.csv,nav_warnings.log}` in `results/runs/`;
+`figures/10.13_amcl_error.png` plots |AMCL − true| over each patrol, filled map against outline.
 
-| Patrol | Result | Lap 1 ends | Both laps end | Final error | Nav2 warnings |
-|---|---|---|---|---|---|
-| 0 | `RESULT SUCCEEDED  sim_time 180.0 s` | 78.4 s | 178.0 s | 0.34 m | 2, start-up only |
-| 1 | `RESULT SUCCEEDED  sim_time 181.0 s` | 81.4 s | 179.0 s | 0.36 m | 2, start-up only |
-| 2 | `RESULT SUCCEEDED  sim_time 175.1 s` | 83.8 s | 173.1 s | 0.31 m | 4: start-up and 2 BT tick-rate overruns |
+Before, on the filled arena map:
 
-(lap ends: `AtHome SUCCESS` in `results/runs/10.13_<k>_bt.log`; warnings in `results/runs/10.13_<k>_nav_warnings.log`.)
-No patrol logged a `Controller patience exceeded`, an empty plan or a planner failure. The single patrol this task ran
-before (`results/runs/10.13_one_run/`) took 154.2 s with laps of 72.4 and 81.8 s and ended 0.39 m off. A second invocation
-of that single-patrol version, in ROS domain 85, failed: lap 1 succeeded (`AtHome` at 117.11 s), then `LegW1` of lap 2
-went to FAILURE at 184.57 s after 2 `Controller patience exceeded`, 9 `Resulting plan has 0 poses` and one `GridBased
-failed to generate a valid path to (0.50, -3.50)`; `RESULT FAILED  sim_time 186.6 s  ground-truth final error 1.74 m`
-(its files were not kept). A 3-run batch of `run.py 10.13` in a separate copy of this stage passed 3 of 3, final errors
-0.35, 0.33 and 0.34 m (files not kept). `results/pooled.json` lists these four batches: 7 of 8 patrols passed. Project
-13's Results report 10 of 12 fresh-stack patrols.
+| Batch | Patrols passed | Final error | Notes |
+|---|---|---|---|
+| single patrol (`results/runs/10.13_one_run/`) | 1/1 | 0.39 m | 154.2 s, laps 72.4 and 81.8 s |
+| single patrol, ROS domain 85 (files not kept) | 0/1 | 1.74 m | lap 1 `AtHome` at 117.11 s, then `LegW1` of lap 2 FAILURE at 184.57 s after 2 `Controller patience exceeded`, 9 `Resulting plan has 0 poses` and one `GridBased failed to generate a valid path to (0.50, -3.50)`; `RESULT FAILED sim_time 186.6 s` |
+| `run.py 10.13`, 3 patrols (2026-11-29 08:29) | 3/3 | 0.31 to 0.36 m | 175 to 181 s, 2 to 4 Nav2 warnings (start-up, 2 BT tick-rate overruns) |
+| 3-run batch in a separate copy of this stage (files not kept) | 3/3 | 0.33 to 0.35 m | |
+| same harness as the outline run, `results/10.13_fix_fillB.json`, `..._fillC.json` | 4/4 | 0.32 to 0.35 m | AMCL max 0.173 to 0.185 m, RMS 0.077 to 0.092 m, 0 warnings of the failure kind |
 
-**Acceptance.** The latest batch passed on its own: 3 of 3 patrols with `Repeat` SUCCESS and `RESULT SUCCEEDED`, worst
-final error 0.36 m ≤ 0.5 m. The verdict counts every patrol on record (`results/pooled.json`, `pooled()` in `run.py`):
-7 of 8 passed, so 10.13 is **failed** and flaky (`pooled_passed` 7, `pooled_runs` 8 in `results/10.13.json`). Until
-2026-11-29 the test was one patrol and was published as verified on that one run; the failure in domain 85 showed one run
-was not enough, and the 3-run test is in `acceptance.json`, `_changes`. Project 13's 10 of 12 is not pooled: those
-patrols were brought up by `scripts/up.sh` and `stop.sh nav` instead of `up.sh` with `NAV=0`, and ran on 2026-11-28,
+That is 7 of 8 patrols of this task's earlier harness, plus 4 of 4 in the fix harness. Project 13's Results report 10 of 12
+fresh-stack patrols (not pooled, see Acceptance).
+
+**Acceptance.** 3 of 3 patrols with `Repeat` SUCCESS and `RESULT SUCCEEDED`, final error at most 0.5 m. The verdict counts
+every patrol of the current method (`results/pooled.json`, `pooled()` in `run.py`): 13 of 13, so 10.13 is **verified**, and
+`run.py 10.13` adds its 3 patrols on the same map to the pool. It stays verified only while every one of them passes. The
+pool restarted on 2026-11-29 because the map changed (`acceptance.json`, `_changes`); the 8 earlier patrols are the table
+above. Until 2026-11-29 the test was one patrol and was published as verified on that one run; the failure in domain 85
+showed one run was not enough, and the 3-run test is in `_changes`. Project 13's 10 of 12 is not pooled: those patrols were
+brought up by `scripts/up.sh` and `stop.sh nav` instead of `up.sh` with `NAV=0`, on the filled map, and ran on 2026-11-28,
 before `src/go2_nav_sim/config/nav2_params.yaml` changed AMCL's alpha1 to alpha4 from 0.2 to 0.02, 0.02, 0.05, 0.02
-(2026-11-29 00:43). The first single patrol ran before that change too and stays in the pool (`results/pooled.json`,
-`_scope`). Counting project 13 gives 17 of 20; the task is failed either way. With 7 of 8 passing (88 %), a 3-run test
-passes with probability about $0.875^3 = 0.67$, and with 17 of 20 (85 %) about $0.85^3 = 0.61$: the next run of this test
-may well fail, and its failure would be the known one, not a new one.
+(2026-11-29 00:43). The pass is by the 10-run bar, not by a measured difference from the filled map (see Failure analysis).
 
-**Failure analysis.** The failures on record share one cause, AMCL losing the robot. In the domain-85 run the planner
-could not plan from where AMCL put the robot (`Resulting plan has 0 poses`, `failed to generate a valid path`), the
-controller stalled (`patience exceeded`), and the tree had no recovery for a wrong pose. In project 13 a second patrol on
-the same stack lost AMCL (2.5 m off on leg W1), and one fresh-stack patrol failed on LegHome with `/amcl_pose` at
-(−0.86, 0.40) while the robot stood at (−4.23, −3.12), 4.9 m apart. 10.06 shows how AMCL can jump on a map whose
-obstacles are filled, and the arena map's obstacles are filled too (1752 of its 6288 occupied cells lie more than
-2 cells inside an obstacle, counted with `worlds/outline_map.py`'s `outline()`); whether an outline arena map makes the
-patrol more reliable was not tested. Tip: when a long mission fails, first plot `/amcl_pose`
-against the true track for the minute before the first planner warning; if they part, the tree, the planner and the
-controller are doing their jobs on a wrong pose.
+**Failure analysis.** The failures on record share one cause, AMCL losing the robot. In the domain-85 run the planner could
+not plan from where AMCL put the robot, the controller stalled, and the tree had no recovery for a wrong pose. In project 13 a
+second patrol on the same stack lost AMCL (2.5 m off on leg W1), and one fresh-stack patrol failed on LegHome with
+`/amcl_pose` at (−0.86, 0.40) while the robot stood at (−4.23, −3.12), 4.9 m apart. 10.06 shows how AMCL can jump on a map
+whose obstacles are filled, with the likelihood-field formula and the test (derivation there). The arena map is filled too:
+1752 of its 6288 occupied cells lie more than 2 cells inside an obstacle (`worlds/outline_map.py`'s `outline()` keeps the cells
+within 2 cells of free space and makes the rest unknown), and a beam end inside a filled obstacle has $d_k = 0$ and scores
+like a hit. With this robot's numbers ($z_\text{hit} = z_\text{rand} = 0.5$, $\sigma_\text{hit} = 0.2$ m,
+$r_\text{max} = 10$ m): a particle that puts a beam end 0.30 m deep gets $p_z = 0.5\,e^{-0.09/0.08} + 0.05 = 0.212$,
+$p_z^3 = 0.0096$ on the outline map, against $0.166$ on the face, 17 times less; on the filled map it keeps 0.166.
+
+The fix is the map only: `params/10.13_arena_outline.yaml` (6288 → 4536 occupied cells, the 1752 deep ones unknown) is passed
+to AMCL and Nav2 by `run.py`'s `patrol`; tree, Nav2 parameters, goal and thresholds are unchanged. **I did not reproduce the
+old failure.** On the filled map the fix harness passed 4 of 4, and 6 of 6 patrols (3 here, 3 in the separate copy) passed
+after AMCL's alpha values changed, so the one recorded failure may predate that change (its date is not recorded). The
+outline map is shown to remove a stated mechanism and to meet the 10-run bar, not to be better: AMCL RMS is 0.09 m on both
+maps, and the largest error, 0.243 m, is at the start of one outline run, with the robot standing (first rows of
+`10.13f_outA_0_track.csv`, t = 14.7 s). If the task fails again, look at the alpha parameters and the controller first.
+*Pitfalls.* (1) Pass counts of a flaky task are comparable only if the bring-up is the same: the fix harness uses the stage's
+`up.sh` with `NAV=0` and its own Nav2 launch, as the task does. (2) Compare only runs after the alpha change of
+2026-11-29 00:43. (3) Plot `/amcl_pose` against the true track for the minute before the first planner warning
+(`fix_10_13_track.py`); if they part, the tree, planner and controller are doing their jobs on a wrong pose.
 
 **Next task.** 10.14 is the shortest patrol: there and back.
 

@@ -49,3 +49,21 @@ def test_circle_and_recovery_scores():
     rows = [dict(t=t / 10, gy=y) for t, y in enumerate([0, 0, 0.2, 0.1, 0.06, 0.04, 0.0])]
     peak, rec = m.line_recovery(rows, 0.1)
     assert peak == 0.2 and abs(rec - 0.3) < 1e-9
+
+
+def test_poses_retries_when_the_settled_pose_is_off():
+    # A robot that is on the goal but 5 deg off in heading once it has settled: GoToPose stops ('done' needs < 3 deg only
+    # while it is turning), so the retry must start it again, at most `retries` times, and then move on.
+    # The mock reads 1 deg while GoToPose runs (it stops at once) and 5 deg while standing in the settle.
+    ctl = m.Poses([(0.0, 0.0, 0.0)], retries=2)
+    labels, t = [], 0.0
+    while (c := ctl.step(t, 0.0, 0.0, math.radians(5.0 if labels and labels[-1].startswith('settle') else 1.0))) is not None and t < 60:
+        labels.append(c[2])
+        t += 0.05
+    assert labels.count('retry0') == 2 and c is None
+
+
+def test_out_and_back_needs_no_retry_on_a_perfect_robot():
+    rows = end('8.11')
+    assert not any(r['label'].startswith('retry') for r in rows)
+    assert m.dist(rows[-1], (0, 0)) < 0.06 and abs(math.degrees(m.wrap(rows[-1]['gyaw']))) < 3.5

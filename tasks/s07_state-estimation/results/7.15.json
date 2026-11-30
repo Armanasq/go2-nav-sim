@@ -3,38 +3,38 @@
   "title": "Diagnose failure in a feature-poor corridor",
   "status": "verified",
   "metrics": {
-    "true_walked_m": 2.8909907166216247,
+    "true_walked_m": 2.879973620682372,
     "prior": {
-      "along_m": -5.6047208240068045,
-      "across_m": -0.0063656094496788995,
+      "along_m": -2.802935396772389,
+      "across_m": 0.003102535582482524,
       "rejected": 0,
-      "reported_sd_along_m": 0.014182563746648037
+      "reported_sd_along_m": 0.01923380014771286
     },
     "no_prior": {
-      "along_m": -0.8084892227076019,
-      "across_m": 0.04937886177699813,
-      "rejected": 57,
-      "reported_sd_along_m": 0.05822946353564676
+      "along_m": -2.8772024438383044,
+      "across_m": 0.004125648126362069,
+      "rejected": 60,
+      "reported_sd_along_m": 1.0
     },
     "ekf": {
-      "along_m": -5.598140594414135,
-      "across_m": -0.007736826091086613,
+      "along_m": -2.8036851641167395,
+      "across_m": 0.004713109931058668,
       "rejected": 0,
-      "reported_sd_along_m": 0.07696196004301736
+      "reported_sd_along_m": 0.04978172516955201
     },
     "degenerate_fraction": 1.0,
-    "max_min_info_per_point": 0.003980029736708397,
-    "across_error_prior_m": 0.0063656094496788995,
-    "along_error_prior_m": 5.6047208240068045,
-    "along_error_noprior_m": 0.8084892227076019,
-    "across_error_noprior_m": 0.04937886177699813,
-    "along_over_across_ratio": 880.4688487902008,
-    "rejected_noprior": 57,
-    "reported_sd_along_prior_m": 0.014182563746648037,
-    "prior_speed_stand_m_s": 0.0005313373395337083,
-    "prior_speed_walk_first_2s_m_s": -0.01155755698628959,
-    "prior_speed_walk_last_2s_m_s": -0.3049233558856948,
-    "true_speed_walk_m_s": 0.24061512414661876
+    "max_min_info_per_point": 0.00480502675844135,
+    "across_error_prior_m": 0.003102535582482524,
+    "along_error_prior_m": 2.802935396772389,
+    "along_error_noprior_m": 2.8772024438383044,
+    "across_error_noprior_m": 0.004125648126362069,
+    "along_over_across_ratio": 903.433763209121,
+    "rejected_noprior": 60,
+    "reported_sd_along_prior_m": 0.01923380014771286,
+    "prior_speed_stand_m_s": -0.0052216724420050134,
+    "prior_speed_walk_first_2s_m_s": 0.01660142674839964,
+    "prior_speed_walk_last_2s_m_s": -0.034518541971023484,
+    "true_speed_walk_m_s": 0.2394988457947918
   },
   "acceptance": "degenerate_fraction >= 0.9; across_error_prior_m <= 0.05; along_over_across_ratio >= 10.0; in each of 3 runs. Basis: worlds/corridor.world: two flat parallel walls 2 m apart, closed more than 12 m (the lidar_odom.py range crop) from every robot position. Walk 12 s at 0.25 m/s along it. Degenerate = smallest translation information per matched point below 0.02 (the threshold in registration.py), per consecutive cloud pair; errors of /lidar_odom (prior on) and a second lidar_odom.py with trans_prior:=0 against /odom_gt at the end, anchored on the walk start, split along and across the corridor; ratio = along error over across error with the prior",
   "checks": {
@@ -44,12 +44,12 @@
       "passed": true
     },
     "across_error_prior_m": {
-      "value": 0.0063656094496788995,
+      "value": 0.003102535582482524,
       "rule": "<= 0.05",
       "passed": true
     },
     "along_over_across_ratio": {
-      "value": 880.4688487902008,
+      "value": 903.433763209121,
       "rule": ">= 10.0",
       "passed": true
     }
@@ -58,52 +58,52 @@
   "runs_total": 3,
   "per_run": [
     {
-      "true_walked_m": 2.9170959933794354,
+      "true_walked_m": 2.881093055966115,
       "degenerate_fraction": 1.0,
-      "max_min_info_per_point": 0.00496224960107526,
-      "across_error_prior_m": 0.0016242674371631516,
-      "along_error_prior_m": 2.7969997395815422,
-      "along_error_noprior_m": 4.787337224090438,
-      "across_error_noprior_m": 0.2727368323824515,
-      "along_over_across_ratio": 1722.0069032884232,
-      "rejected_noprior": 41,
-      "reported_sd_along_prior_m": 0.013286012332235008,
-      "prior_speed_stand_m_s": 0.012620980651405973,
-      "prior_speed_walk_first_2s_m_s": -0.016427615471165193,
-      "prior_speed_walk_last_2s_m_s": 0.1126124669959658,
-      "true_speed_walk_m_s": 0.24218314598417892
+      "max_min_info_per_point": 0.004949275838349504,
+      "across_error_prior_m": 0.0032886414814408127,
+      "along_error_prior_m": 16.78204347212354,
+      "along_error_noprior_m": 3.6256414210216787,
+      "across_error_noprior_m": 0.008837287874076782,
+      "along_over_across_ratio": 5103.032229822457,
+      "rejected_noprior": 43,
+      "reported_sd_along_prior_m": 0.011792614536299288,
+      "prior_speed_stand_m_s": -0.8001083708262555,
+      "prior_speed_walk_first_2s_m_s": -1.0818043171973357,
+      "prior_speed_walk_last_2s_m_s": -1.0390599384767343,
+      "true_speed_walk_m_s": 0.23969160199385314
     },
     {
-      "true_walked_m": 2.9092928886141243,
+      "true_walked_m": 2.8658180958390904,
       "degenerate_fraction": 1.0,
-      "max_min_info_per_point": 0.005016552570277789,
-      "across_error_prior_m": 0.010264679764663942,
-      "along_error_prior_m": 4.9222776091993214,
-      "along_error_noprior_m": 3.7058774605458167,
-      "across_error_noprior_m": 0.07117277708056502,
-      "along_over_across_ratio": 479.535428484015,
-      "rejected_noprior": 58,
-      "reported_sd_along_prior_m": 0.013255383785688257,
-      "prior_speed_stand_m_s": 0.058746028105494064,
-      "prior_speed_walk_first_2s_m_s": 0.11280100402632674,
-      "prior_speed_walk_last_2s_m_s": -0.5400196743099067,
-      "true_speed_walk_m_s": 0.24234009900992287
+      "max_min_info_per_point": 0.0047831256557118295,
+      "across_error_prior_m": 0.0014454294201091678,
+      "along_error_prior_m": 2.511514204003009,
+      "along_error_noprior_m": 6.796918953388452,
+      "across_error_noprior_m": 0.17396459609580628,
+      "along_over_across_ratio": 1737.5557526795906,
+      "rejected_noprior": 61,
+      "reported_sd_along_prior_m": 0.011735892289975227,
+      "prior_speed_stand_m_s": -0.018767274570518817,
+      "prior_speed_walk_first_2s_m_s": -0.07303716892725032,
+      "prior_speed_walk_last_2s_m_s": 0.08774664388567203,
+      "true_speed_walk_m_s": 0.2384208066421872
     },
     {
-      "true_walked_m": 2.8909907166216247,
+      "true_walked_m": 2.879973620682372,
       "degenerate_fraction": 1.0,
-      "max_min_info_per_point": 0.003980029736708397,
-      "across_error_prior_m": 0.0063656094496788995,
-      "along_error_prior_m": 5.6047208240068045,
-      "along_error_noprior_m": 0.8084892227076019,
-      "across_error_noprior_m": 0.04937886177699813,
-      "along_over_across_ratio": 880.4688487902008,
-      "rejected_noprior": 57,
-      "reported_sd_along_prior_m": 0.014182563746648037,
-      "prior_speed_stand_m_s": 0.0005313373395337083,
-      "prior_speed_walk_first_2s_m_s": -0.01155755698628959,
-      "prior_speed_walk_last_2s_m_s": -0.3049233558856948,
-      "true_speed_walk_m_s": 0.24061512414661876
+      "max_min_info_per_point": 0.00480502675844135,
+      "across_error_prior_m": 0.003102535582482524,
+      "along_error_prior_m": 2.802935396772389,
+      "along_error_noprior_m": 2.8772024438383044,
+      "across_error_noprior_m": 0.004125648126362069,
+      "along_over_across_ratio": 903.433763209121,
+      "rejected_noprior": 60,
+      "reported_sd_along_prior_m": 0.01923380014771286,
+      "prior_speed_stand_m_s": -0.0052216724420050134,
+      "prior_speed_walk_first_2s_m_s": 0.01660142674839964,
+      "prior_speed_walk_last_2s_m_s": -0.034518541971023484,
+      "true_speed_walk_m_s": 0.2394988457947918
     }
   ],
   "outputs": [
@@ -111,5 +111,5 @@
   ],
   "command": "python3 tasks/s07_state-estimation/run.py 7.15",
   "world": "corridor",
-  "wall_s": 168.7
+  "wall_s": 159.2
 }

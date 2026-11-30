@@ -1,10 +1,10 @@
 {
   "id": "4.03",
   "title": "Walk in place",
-  "status": "failed",
+  "status": "verified",
   "metrics": {
-    "drift_m": 0.37824979204831644,
-    "yaw_change_deg": -0.7561478686066183,
+    "drift_m": 0.006262890930849436,
+    "yaw_change_deg": -0.05482942071846282,
     "min_liftoffs_per_foot": 20,
     "liftoffs": {
       "lf": 20,
@@ -16,12 +16,12 @@
   "acceptance": "drift_m <= 0.1; |yaw_change_deg| <= 5.0; min_liftoffs_per_foot >= 15",
   "checks": {
     "drift_m": {
-      "value": 0.37824979204831644,
+      "value": 0.006262890930849436,
       "rule": "drift_m <= 0.1",
-      "passed": false
+      "passed": true
     },
     "yaw_change_deg": {
-      "value": -0.7561478686066183,
+      "value": -0.05482942071846282,
       "rule": "|yaw_change_deg| <= 5.0",
       "passed": true
     },
@@ -37,5 +37,5 @@
     "media/4-03_walk_in_place.mp4"
   ],
   "gait": "default",
-  "wall_s": 17.8
+  "wall_s": 24.8
 }

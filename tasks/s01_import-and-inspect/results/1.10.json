@@ -1,9 +1,9 @@
 {
   "id": "1.10",
   "title": "Read joint states",
-  "status": "failed",
+  "status": "verified",
   "metrics": {
-    "n_messages": 1249,
+    "n_messages": 1252,
     "names": [
       "rf_hip_joint",
       "lf_lower_leg_joint",
@@ -19,20 +19,89 @@
       "lh_lower_leg_joint"
     ],
     "n_names": 12,
-    "rate_sim_hz": 248.40764331210195,
-    "rate_sim_hz_error": 1.5923566878980466,
-    "rate_wall_hz": 194.25404864215474,
+    "rate_sim_hz": 249.60095770151634,
+    "rate_sim_hz_error": 0.3990422984836641,
+    "rate_wall_hz": 212.98416645278576,
     "position_len": 12,
     "velocity_len": 12,
     "effort_len": 12,
     "position_finite_fraction": 1.0,
     "velocity_finite_fraction": 1.0,
-    "effort_finite_fraction": 0.0,
+    "effort_finite_fraction": 1.0,
     "effort_sample": [
-      "nan",
-      "nan",
-      "nan"
+      2.958242780142517,
+      8.57330062334147,
+      9.307908039007412
     ],
+    "description": "urdf/go2_nav_effort.urdf",
+    "effort_interfaces_added": 12,
+    "stock": {
+      "n_messages": 1247,
+      "effort_len": 12,
+      "effort_finite_fraction": 0.0,
+      "effort_sample": [
+        "nan",
+        "nan",
+        "nan"
+      ]
+    },
+    "effort_mean_nm": [
+      -3.0523,
+      0.5186,
+      6.4389,
+      3.24,
+      0.5916,
+      6.4806,
+      -1.6009,
+      0.4628,
+      7.0696,
+      1.4128,
+      0.8869,
+      7.3375
+    ],
+    "effort_std_nm": [
+      0.279,
+      0.7374,
+      2.942,
+      0.2964,
+      0.7502,
+      2.9525,
+      0.3878,
+      1.064,
+      3.5646,
+      0.4204,
+      1.0103,
+      3.554
+    ],
+    "weight": {
+      "model_mass_kg": 15.09805,
+      "weight_n": 147.96089,
+      "foot_force_world_n": {
+        "lf": [
+          -0.984,
+          1.952,
+          36.166
+        ],
+        "rf": [
+          -0.613,
+          -2.806,
+          36.205
+        ],
+        "lh": [
+          -1.323,
+          -5.419,
+          39.505
+        ],
+        "rh": [
+          0.133,
+          6.197,
+          39.783
+        ]
+      },
+      "sum_fz_n": 151.65854899734427,
+      "sum_fz_error_fraction": 0.02499078639865071,
+      "sum_fxy_n": 2.786567580031123
+    },
     "rig": {
       "effort_finite_fraction": 1.0,
       "joints": [
@@ -52,16 +121,16 @@
       "effort_mean_nm": [
         1.2143,
         0.4416,
-        -0.1716,
+        -0.172,
         -1.2281,
-        0.4475,
-        -0.1703,
+        0.4474,
+        -0.1708,
         1.2272,
-        0.3953,
-        -0.1828,
-        -0.8372,
-        0.6107,
-        -0.1823
+        0.3955,
+        -0.1832,
+        -0.8371,
+        0.6105,
+        -0.1822
       ],
       "effort_gravity_predicted_nm": [
         1.0288,
@@ -77,7 +146,7 @@
         0.4116,
         -0.1998
       ],
-      "effort_vs_gravity_max_error_nm": 0.19906293937663383
+      "effort_vs_gravity_max_error_nm": 0.19882777647572386
     }
   },
   "acceptance": "n_names equals 12; rate_sim_hz_error max 10; position_finite_fraction min 1.0; velocity_finite_fraction min 1.0; effort_finite_fraction min 1.0",
@@ -88,7 +157,7 @@
       "passed": true
     },
     "rate_sim_hz_error": {
-      "value": 1.5923566878980466,
+      "value": 0.3990422984836641,
       "rule": "max 10",
       "passed": true
     },
@@ -103,14 +172,15 @@
       "passed": true
     },
     "effort_finite_fraction": {
-      "value": 0.0,
+      "value": 1.0,
       "rule": "min 1.0",
-      "passed": false
+      "passed": true
     }
   },
   "command": "python run.py 1.10",
   "outputs": [
-    "figures/1-10_effort.png"
+    "figures/1-10_effort.png",
+    "urdf/go2_nav_effort.urdf"
   ],
-  "date": "2026-11-28 11:28"
+  "date": "2026-11-29 16:09"
 }

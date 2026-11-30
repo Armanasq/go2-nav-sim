@@ -40,3 +40,22 @@ def test_extra_xacro_adds_rear_cam_once():
 def test_extra_xacro_has_no_colon_space():
     # ros2 run ... -p robot_description:="$(xacro ...)" parses the value as YAML; a ': ' anywhere aborts robot_state_publisher.
     assert ': ' not in (HERE / 'urdf/go2_extra.xacro').read_text()
+
+
+def test_effort_description_declares_effort_on_all_12_joints():
+    # run.py 1.10 writes it; gazebo_ros2_control reads it as a YAML parameter, so no ': ' either
+    text = (HERE / 'urdf/go2_nav_effort.urdf').read_text()
+    root = ET.fromstring(text)
+    joints = [j for rc in root.iter('ros2_control') for j in rc.findall('joint')]
+    assert len(joints) == 12
+    assert all({s.get('name') for s in j.findall('state_interface')} == {'position', 'velocity', 'effort'} for j in joints)
+    assert ': ' not in text
+
+
+def test_effort_launch_mirrors_sim_launch():
+    # launch/sim_effort.launch.py copies sim.launch.py's node list; every literal launch argument of the original must be there
+    import re
+    pairs = lambda p: set(re.findall(r"'(\w+)': '([^']*)'", p.read_text()))
+    sim = pairs(HERE.parents[1] / 'src/go2_nav_sim/launch/sim.launch.py')
+    mine = pairs(HERE / 'launch/sim_effort.launch.py')
+    assert sim and sim <= mine, sim - mine

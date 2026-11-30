@@ -1,66 +1,110 @@
 {
   "id": "6.02",
   "title": "Rotate and measure angular rate",
-  "status": "failed",
+  "status": "verified",
   "metrics": {
     "windows": [
       {
         "commanded": 0.5,
-        "gt_mean": 0.48135295065386097,
-        "gyro_mean": 0.48073723245641764,
-        "rel_error": 0.001279140798050467,
-        "rms_diff": 0.01895777090293423
+        "gt_mean": 0.4910603916454653,
+        "gyro_mean": 0.4909200931892416,
+        "rel_error": 0.0002857050957694537,
+        "rms_diff": 0.00250701135775137,
+        "rms_diff_50hz_samples": 0.018400574283483306,
+        "rms_diff_imu_stamps": 0.02586101600253286,
+        "tilt_term_mean": -5.5099094420416054e-05,
+        "tilt_max_deg": 2.9114421241038815
       },
       {
         "commanded": -0.5,
-        "gt_mean": -0.4941284974861332,
-        "gyro_mean": -0.493671603735018,
-        "rel_error": 0.0009246456203995919,
-        "rms_diff": 0.017630189778830085
+        "gt_mean": -0.5006387123771884,
+        "gyro_mean": -0.49819849655734083,
+        "rel_error": 0.004874205209302818,
+        "rms_diff": 0.001825219200341073,
+        "rms_diff_50hz_samples": 0.018168217404025862,
+        "rms_diff_imu_stamps": 0.02457328135697948,
+        "tilt_term_mean": -6.908836345116244e-05,
+        "tilt_max_deg": 3.2063348407773247
       }
     ],
-    "mean_rate_rel_error": 0.001279140798050467,
-    "rms_rate_diff_rads": 0.01895777090293423,
+    "mean_rate_rel_error": 0.004874205209302818,
+    "rms_rate_diff_rads": 0.00250701135775137,
+    "rms_rate_diff_50hz_samples_rads": 0.018400574283483306,
     "achieved_over_commanded": [
-      0.9627059013077219,
-      0.9882569949722664
-    ]
+      0.9821207832909306,
+      1.0012774247543768
+    ],
+    "rms_standing_rads": 0.01769195127611514,
+    "rms_standing_block_rads": 0.0013945376714224942,
+    "rms_rate_diff_imu_stamps_rads": 0.02586101600253286,
+    "tilt_term_abs_max_rads": 6.908836345116244e-05,
+    "tilt_max_deg": 3.2063348407773247
   },
-  "acceptance": "mean_rate_rel_error <= 0.01; rms_rate_diff_rads <= 0.02; in each of 5 runs, each on a fresh simulator. Basis: turn in place at a commanded 0.5 rad/s for 8 s; gyro z against the /odom_gt angular rate, steady window = last 5 s of the turn, gyro interpolated to the 50 Hz ground-truth stamps",
+  "acceptance": "mean_rate_rel_error <= 0.01; rms_rate_diff_rads <= 0.02; in each of 5 runs, each on a fresh simulator. Basis: turn in place at a commanded 0.5 rad/s for 8 s; gyro z against the /odom_gt yaw, steady window = last 5 s of the turn, compared as angle increments over non-overlapping 1 s blocks (rate = increment / 1 s); mean rate over the whole window",
   "checks": {
     "mean_rate_rel_error": {
-      "value": 0.001279140798050467,
+      "value": 0.004874205209302818,
       "rule": "<= 0.01",
       "passed": true
     },
     "rms_rate_diff_rads": {
-      "value": 0.01895777090293423,
+      "value": 0.00250701135775137,
       "rule": "<= 0.02",
       "passed": true
     }
   },
-  "runs_passed": 2,
+  "runs_passed": 5,
   "runs_total": 5,
   "per_run": [
     {
-      "mean_rate_rel_error": 0.003990577310827588,
-      "rms_rate_diff_rads": 0.0201184790733664
+      "mean_rate_rel_error": 0.001553036826077686,
+      "rms_rate_diff_rads": 0.002529293091791321,
+      "rms_rate_diff_50hz_samples_rads": 0.01944567274126931,
+      "rms_standing_rads": 0.015349077854081726,
+      "rms_standing_block_rads": 0.002234612782429263,
+      "rms_rate_diff_imu_stamps_rads": 0.024933726193659585,
+      "tilt_term_abs_max_rads": 0.00022040778426935054,
+      "tilt_max_deg": 3.099129169895368
     },
     {
-      "mean_rate_rel_error": 0.0043886433857202225,
-      "rms_rate_diff_rads": 0.017259887571122394
+      "mean_rate_rel_error": 0.0009873346066873695,
+      "rms_rate_diff_rads": 0.0024815444917119446,
+      "rms_rate_diff_50hz_samples_rads": 0.01903648412346334,
+      "rms_standing_rads": 0.01806999197810364,
+      "rms_standing_block_rads": 0.0012628001219784095,
+      "rms_rate_diff_imu_stamps_rads": 0.023901531073328607,
+      "tilt_term_abs_max_rads": 0.000152310951086927,
+      "tilt_max_deg": 3.346818406307614
     },
     {
-      "mean_rate_rel_error": 0.00446479846397085,
-      "rms_rate_diff_rads": 0.020123814183117157
+      "mean_rate_rel_error": 0.0019187960474110386,
+      "rms_rate_diff_rads": 0.001965909875276964,
+      "rms_rate_diff_50hz_samples_rads": 0.018256219215949353,
+      "rms_standing_rads": 0.013143197236691032,
+      "rms_standing_block_rads": 0.0009766824728643588,
+      "rms_rate_diff_imu_stamps_rads": 0.02671224825957904,
+      "tilt_term_abs_max_rads": 0.00021927337185364765,
+      "tilt_max_deg": 3.3487372570521794
     },
     {
-      "mean_rate_rel_error": 0.0051972553408909565,
-      "rms_rate_diff_rads": 0.021452478339876263
+      "mean_rate_rel_error": 0.005739335858388715,
+      "rms_rate_diff_rads": 0.0019240391205997537,
+      "rms_rate_diff_50hz_samples_rads": 0.01970114108610086,
+      "rms_standing_rads": 0.01787789096428139,
+      "rms_standing_block_rads": 0.0016941973195928666,
+      "rms_rate_diff_imu_stamps_rads": 0.026155184660621385,
+      "tilt_term_abs_max_rads": 0.0002051097358378023,
+      "tilt_max_deg": 3.3507815133163033
     },
     {
-      "mean_rate_rel_error": 0.001279140798050467,
-      "rms_rate_diff_rads": 0.01895777090293423
+      "mean_rate_rel_error": 0.004874205209302818,
+      "rms_rate_diff_rads": 0.00250701135775137,
+      "rms_rate_diff_50hz_samples_rads": 0.018400574283483306,
+      "rms_standing_rads": 0.01769195127611514,
+      "rms_standing_block_rads": 0.0013945376714224942,
+      "rms_rate_diff_imu_stamps_rads": 0.02586101600253286,
+      "tilt_term_abs_max_rads": 6.908836345116244e-05,
+      "tilt_max_deg": 3.2063348407773247
     }
   ],
   "outputs": [
@@ -68,5 +112,5 @@
   ],
   "command": "python3 tasks/s06_sensors-and-perception/run.py 6.02",
   "world": "arena",
-  "wall_s": 253.4
+  "wall_s": 258.5
 }

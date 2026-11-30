@@ -1,0 +1,69 @@
+{
+  "id": "4.09",
+  "title": "Turn 45 deg",
+  "status": "verified",
+  "metrics": {
+    "runs": [
+      {
+        "final_heading_deg": 44.71736985590184,
+        "heading_error_deg": -0.2826301440981567,
+        "position_drift_m": 0.07378100492919093,
+        "stop_t": 1.8000000000000007,
+        "gyro_deg": 42.33230103147311,
+        "bias": -0.0019137920534448253
+      },
+      {
+        "final_heading_deg": 45.04922242366423,
+        "heading_error_deg": 0.049222423664232906,
+        "position_drift_m": 0.07753066969753558,
+        "stop_t": 1.6999999999999993,
+        "gyro_deg": 42.77401138049528,
+        "bias": -0.001130864220495888
+      },
+      {
+        "final_heading_deg": 46.87345481349157,
+        "heading_error_deg": 1.8734548134915698,
+        "position_drift_m": 0.0661397916922104,
+        "stop_t": 1.7600000000000016,
+        "gyro_deg": 43.69596991979081,
+        "bias": -0.0016505695380484163
+      }
+    ],
+    "heading_error": {
+      "mean": 0.5466823643525487,
+      "min": -0.2826301440981567,
+      "max": 1.8734548134915698,
+      "worst": 1.8734548134915698
+    },
+    "drift": {
+      "mean": 0.07248382210631231,
+      "min": 0.0661397916922104,
+      "max": 0.07753066969753558,
+      "worst": 0.07753066969753558
+    },
+    "heading_error_deg": 1.8734548134915698,
+    "position_drift_m": 0.07753066969753558,
+    "scored": "worst of the repeats",
+    "method": "gyro heading feedback",
+    "lead_deg": 3.5
+  },
+  "acceptance": "|heading_error_deg| <= 5.0; position_drift_m <= 0.15",
+  "checks": {
+    "heading_error_deg": {
+      "value": 1.8734548134915698,
+      "rule": "|heading_error_deg| <= 5.0",
+      "passed": true
+    },
+    "position_drift_m": {
+      "value": 0.07753066969753558,
+      "rule": "position_drift_m <= 0.15",
+      "passed": true
+    }
+  },
+  "command": "python3 run.py 4.09",
+  "outputs": [
+    "figures/4.09_turn_feedback.png"
+  ],
+  "gait": "default",
+  "wall_s": 24.8
+}

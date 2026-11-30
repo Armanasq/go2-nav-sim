@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Stage 8 acceptance tests: timed and feedback movement of the Go2 in Gazebo, scored on /odom_gt.
-usage: python3 run.py <task-id>|all [--keep]        e.g. python3 run.py 8.06
+usage: python3 run.py <task-id>|all [--keep] [--runs N]        e.g. python3 run.py 8.06, python3 run.py 8.11 --runs 10
 Run from any folder after `source env.sh`. Each run restarts Gazebo and the estimator (scripts/stop.sh, sim.launch.py with
 worlds/arena_overhead.world, estimation.launch.py), so the robot starts on marker A with /odom at zero. --keep uses the stack
 that is already running instead. Writes results/<id>.json and .csv, figures/<id>.png; 8.10 also media/8.10_push.mp4."""
@@ -37,6 +37,8 @@ PUSH = cast(dict[str, Any], yaml.safe_load((HERE / 'params/push.yaml').read_text
 RES, FIG, MEDIA = HERE / 'results', HERE / 'figures', HERE / 'media'
 TIMEOUT = 240.0                                   # s of simulated time per run
 RESCORE = False                                   # --rescore: score and draw the logged CSVs again, no simulator
+SCAN_YAW = HERE / 'launch/estimation_scan_yaw.launch.py'   # 8.11: lidar_odom.py takes yaw from the scans (README 8.11)
+ESTIMATION = {'8.11': (str(SCAN_YAW),)}           # task -> ros2 launch arguments; every other task: the stack's estimation.launch.py
 
 
 # ---- bring-up -----------------------------------------------------------------------------------------------------------
@@ -53,20 +55,20 @@ def ok(cmd):
     return subprocess.run(cmd, shell=True, cwd=ROOT, capture_output=True, text=True).returncode == 0
 
 
-def bring_up():
+def bring_up(estimation=('go2_nav_sim', 'estimation.launch.py')):
     """What scripts/up.sh does for sim and estimation (Nav2 is not needed here), with this stage's world and gzserver."""
     env = dict(os.environ, PATH=f"{HERE / 'bin'}:{os.environ['PATH']}")      # bin/gzserver adds /apply_link_wrench
     subprocess.run(['bash', 'scripts/stop.sh'], cwd=ROOT, env=env)
     port = os.environ.get('GAZEBO_MASTER_URI', 'http://localhost:11345').rsplit(':', 1)[1]
     wait_for(lambda: not ok(f'ss -ltn | grep -q ":{port} "'), 40, 'the Gazebo port to be free')
     (ROOT / 'logs').mkdir(exist_ok=True)
-    launch = lambda args, log: subprocess.Popen(['ros2', 'launch', 'go2_nav_sim', *args], cwd=ROOT, env=env,  # noqa: E731
+    launch = lambda args, log: subprocess.Popen(['ros2', 'launch', *args], cwd=ROOT, env=env,  # noqa: E731
                                                 stdout=open(ROOT / 'logs' / log, 'w'), stderr=subprocess.STDOUT,
                                                 start_new_session=True)
-    launch(['sim.launch.py', f"world:={HERE / 'worlds/arena_overhead.world'}"], 's08_sim.log')
+    launch(['go2_nav_sim', 'sim.launch.py', f"world:={HERE / 'worlds/arena_overhead.world'}"], 's08_sim.log')
     wait_for(lambda: ok('timeout 10 gz stats -d 1 | grep -q Factor'), 300, 'gazebo')
     wait_for(lambda: ok('timeout 10 ros2 topic echo --once /imu/data --no-daemon'), 150, '/imu/data')
-    launch(['estimation.launch.py'], 's08_est.log')
+    launch(list(estimation), 's08_est.log')
     wait_for(lambda: ' pose=' in (ROOT / 'logs/s08_est.log').read_text(), 120, 'lidar odometry')
 
 
@@ -84,12 +86,14 @@ class Driver(Node):
         self.ctl, self.push = ctl, push
         self.odom: Optional[tuple[float, float, float, float]] = None   # (x, y, yaw, z) from pose_of
         self.gt: Optional[tuple[float, float, float, float]] = None
+        self.lid: Optional[tuple[float, float, float, float]] = None   # /lidar_odom, logged to split the /odom yaw error
         self.t0: Optional[float] = None
         self.t_push: Optional[float] = None
         self.rows, self.done = [], False
         self.pub = self.create_publisher(Twist, 'cmd_vel', 10)
         self.create_subscription(Odometry, 'odom', lambda msg: setattr(self, 'odom', pose_of(msg)), 10)
         self.create_subscription(Odometry, 'odom_gt', lambda msg: setattr(self, 'gt', pose_of(msg)), 10)
+        self.create_subscription(Odometry, 'lidar_odom', lambda msg: setattr(self, 'lid', pose_of(msg)), 10)
         self.cli = self.create_client(ApplyLinkWrench, 'apply_link_wrench')
         self.create_timer(0.05, self.tick)
 
@@ -109,6 +113,7 @@ class Driver(Node):
         t = self.get_clock().now().nanoseconds * 1e-9
         if self.t0 is None:
             self.t0, self.o0, self.g0 = t, self.odom[:3], self.gt[:3]
+            self.l0 = self.lid[2] if self.lid else None
         x, y, yaw = m.to_start(*self.odom[:3], *self.o0)
         gx, gy, gyaw = m.to_start(*self.gt[:3], *self.g0)
         if self.push and self.t_push is None and x >= PUSH['at_m']:
@@ -120,7 +125,8 @@ class Driver(Node):
         tw = Twist()
         tw.linear.x, tw.angular.z = float(v), float(w)
         self.pub.publish(tw)
-        self.rows.append(dict(t=t - self.t0, label=label, v=v, w=w, x=x, y=y, yaw=yaw, gx=gx, gy=gy, gyaw=gyaw, gz=self.gt[3]))
+        lyaw = m.wrap(self.lid[2] - self.l0) if self.lid and self.l0 is not None else None
+        self.rows.append(dict(t=t - self.t0, label=label, v=v, w=w, x=x, y=y, yaw=yaw, gx=gx, gy=gy, gyaw=gyaw, gz=self.gt[3], lyaw=lyaw))
 
 
 def load(name) -> tuple[list[dict[str, Any]], Any]:
@@ -128,13 +134,13 @@ def load(name) -> tuple[list[dict[str, Any]], Any]:
     return rows, rows[0].get('t_push')
 
 
-def drive(name, ctl, keep, push=False, video=None):
+def drive(name, ctl, keep, push=False, video=None, estimation=None):
     """Fresh stack (unless keep), wait 2 s standing, run the controller to the end, log to results/<name>.csv.
     With --rescore nothing is driven: the rows come from the CSV of an earlier run."""
     if RESCORE:
         return load(name)
     if not keep:
-        bring_up()
+        bring_up(*([estimation] if estimation else []))
     node = Driver(m.Timed([(2.0, 0.0, 0.0, 'wait')]))
     while not node.done:
         rclpy.spin_once(node, timeout_sec=0.1)
@@ -241,12 +247,15 @@ def t803(keep):
 
 
 def poses_task(tid, goals, title, keep):
-    rows, _ = drive(tid, m.plan(tid), keep)
+    rows, _ = drive(tid, m.plan(tid), keep, estimation=ESTIMATION.get(tid))
     out = xy_figure(tid, [('feedback', rows, 'est')], [g[:2] for g in goals], title, goals_only=True)
     r = rows[-1]
     return dict(final_pos_err_m=m.dist(r, goals[-1]), final_heading_err_deg=heading_err(r, goals[-1][2]),
                 odom_final_err_m=m.dist(r, goals[-1], ''), odom_gap_m=m.odom_gap(r), time_s=r['t'],
-                timeouts=sum(1 for x in rows if x['label'] == 'timeout')), out
+                timeouts=sum(1 for x in rows if x['label'] == 'timeout'),
+                odom_final_heading_err_deg=math.degrees(m.wrap(r['yaw'] - goals[-1][2])),       # what the controller saw
+                odom_yaw_drift_deg=math.degrees(m.wrap(r['yaw'] - r['gyaw'])),                    # /odom yaw minus true yaw
+                lidar_yaw_drift_deg=math.degrees(m.wrap(r['lyaw'] - r['gyaw'])) if r.get('lyaw') is not None else None), out
 
 
 def t805(keep):
@@ -346,14 +355,22 @@ def rule_text(key, rule):
     return {'max': f'{key} <= {x}', 'min': f'{key} >= {x}', 'equals': f'{key} == {x}', 'abs_max': f'|{key}| <= {x}'}[op]
 
 
-def run(tid, keep):
-    t0 = time.time()
-    metrics, outputs = TASKS[tid](keep)
-    acc = ACC[tid]
-    checks = {k: dict(value=metrics[k], rule=rule_text(k, r), passed=check(r, metrics[k])) for k, r in acc['checks'].items()}
-    res = dict(id=tid, title=acc['title'], status='verified' if all(c['passed'] for c in checks.values()) else 'failed',
+def run(tid, keep, runs=1):
+    """runs > 1: the task is driven that many times on a fresh stack each; results/<id>.json keeps the last run's metrics and
+    figure, every run's metrics and checks under 'runs', and is verified only if every run passed."""
+    acc, per_run = ACC[tid], []
+    for k in range(runs):
+        t0 = time.time()
+        metrics, outputs = TASKS[tid](keep)
+        checks = {c: dict(value=metrics[c], rule=rule_text(c, r), passed=check(r, metrics[c])) for c, r in acc['checks'].items()}
+        per_run.append(dict(run=k + 1, passed=all(c['passed'] for c in checks.values()), metrics=metrics, checks=checks,
+                            wall_s=round(time.time() - t0, 1), load_avg=os.getloadavg()[0]))
+        print(f"{tid} run {k + 1}/{runs}: " + ('passed' if per_run[-1]['passed'] else 'failed'), flush=True)
+    res = dict(id=tid, title=acc['title'], status='verified' if all(r['passed'] for r in per_run) else 'failed',
                metrics=metrics, acceptance='; '.join(c['rule'] for c in checks.values()), checks=checks,
-               command=f'python3 run.py {tid}' + (f'; scored again from results/{tid}.csv with --rescore' if RESCORE else ''), outputs=outputs, wall_s=round(time.time() - t0, 1))
+               command=f'python3 run.py {tid}' + (f' --runs {runs}' if runs > 1 else '') + (f'; scored again from results/{tid}.csv with --rescore' if RESCORE else ''), outputs=outputs, wall_s=per_run[-1]['wall_s'])
+    if runs > 1:
+        res.update(n_runs=runs, n_passed=sum(r['passed'] for r in per_run), runs=per_run)
     (RES / f'{tid}.json').write_text(json.dumps(res, indent=2) + '\n')
     print(f"{tid} {res['status']}: " + ', '.join(f"{k}={c['value']:.3f}" if isinstance(c['value'], float) else f"{k}={c['value']}"
                                           for k, c in checks.items()))
@@ -364,13 +381,14 @@ def main():
     ap.add_argument('task', choices=[*TASKS, 'all'])
     ap.add_argument('--keep', action='store_true', help='use the running stack, do not restart')
     ap.add_argument('--rescore', action='store_true', help='score results/<id>.csv again without the simulator')
+    ap.add_argument('--runs', type=int, default=1, help='drive each task this many times; verified only if every run passes')
     a = ap.parse_args()
     global RESCORE
     RESCORE = a.rescore
     rclpy.init()
     try:
         for tid in (TASKS if a.task == 'all' else [a.task]):
-            run(tid, a.keep)
+            run(tid, a.keep, a.runs)
     finally:
         rclpy.shutdown()
 

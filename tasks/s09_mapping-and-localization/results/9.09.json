@@ -1,20 +1,20 @@
 {
  "id": "9.09",
- "status": "failed",
+ "status": "verified",
  "metrics": {
-  "timeouts": 5,
-  "amcl_rmse_m": 2.7169,
-  "amcl_max_m": 13.8679,
-  "amcl_max_deg": 179.99,
-  "end_m": 2.2962,
-  "walked_m": 81.41,
-  "sim_time_s": 580.2
+  "timeouts": 0,
+  "amcl_rmse_m": 0.0665,
+  "amcl_max_m": 0.1491,
+  "amcl_max_deg": 5.13,
+  "end_m": 0.0393,
+  "walked_m": 27.42,
+  "sim_time_s": 142.7
  },
  "acceptance": "timeouts <= 0; amcl_rmse_m <= 0.15; amcl_max_m <= 0.3",
  "checks": {
-  "timeouts": false,
-  "amcl_rmse_m": false,
-  "amcl_max_m": false
+  "timeouts": true,
+  "amcl_rmse_m": true,
+  "amcl_max_m": true
  },
- "command": "python3 run.py 9.09  (up.sh loc rooms; loc.py init; drive.py rooms --steer slam)"
+ "command": "python3 run.py 9.09  (fix_9_09_up.sh loc rooms with params/9.09_amcl.yaml; loc.py init; drive.py rooms --steer slam)"
 }

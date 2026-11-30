@@ -3,82 +3,65 @@
     0.00  LegW1                        IDLE     -> RUNNING
     0.00  Sequence                     IDLE     -> RUNNING
     0.00  ComputePathToPose            IDLE     -> RUNNING
-    0.02  ComputePathToPose            RUNNING  -> SUCCESS
-    0.02  FollowPath                   IDLE     -> RUNNING
-   21.02  FollowPath                   RUNNING  -> SUCCESS
-   21.02  Sequence                     RUNNING  -> SUCCESS
-   21.02  LegW1                        RUNNING  -> SUCCESS
-   21.02  AtW1                         IDLE     -> RUNNING
-   23.09  AtW1                         RUNNING  -> SUCCESS
-   23.09  LegW2                        IDLE     -> RUNNING
-   23.09  Sequence                     IDLE     -> RUNNING
-   23.09  ComputePathToPose            IDLE     -> RUNNING
-   23.12  ComputePathToPose            RUNNING  -> SUCCESS
-   23.12  FollowPath                   IDLE     -> RUNNING
-   64.17  FollowPath                   RUNNING  -> SUCCESS
-   64.17  Sequence                     RUNNING  -> SUCCESS
-   64.17  LegW2                        RUNNING  -> SUCCESS
-   64.17  AtW2                         IDLE     -> RUNNING
-   66.26  AtW2                         RUNNING  -> SUCCESS
-   66.26  LegHome                      IDLE     -> RUNNING
-   66.26  Sequence                     IDLE     -> RUNNING
-   66.26  ComputePathToPose            IDLE     -> RUNNING
-   66.28  ComputePathToPose            RUNNING  -> SUCCESS
-   66.28  FollowPath                   IDLE     -> RUNNING
-   81.74  FollowPath                   RUNNING  -> SUCCESS
-   81.74  Sequence                     RUNNING  -> SUCCESS
-   81.74  LegHome                      RUNNING  -> SUCCESS
-   81.74  AtHome                       IDLE     -> RUNNING
-   83.80  AtHome                       RUNNING  -> SUCCESS
-   83.80  Patrol                       RUNNING  -> SUCCESS
-   83.80  Patrol                       IDLE     -> RUNNING
-   83.80  LegW1                        IDLE     -> RUNNING
-   83.80  Sequence                     IDLE     -> RUNNING
-   83.80  ComputePathToPose            IDLE     -> RUNNING
-   83.82  ComputePathToPose            RUNNING  -> SUCCESS
-   83.82  FollowPath                   IDLE     -> RUNNING
-  112.28  FollowPath                   RUNNING  -> SUCCESS
-  112.28  Sequence                     RUNNING  -> SUCCESS
-  112.28  LegW1                        RUNNING  -> SUCCESS
-  112.28  AtW1                         IDLE     -> RUNNING
-  114.31  AtW1                         RUNNING  -> SUCCESS
-  114.31  LegW2                        IDLE     -> RUNNING
-  114.31  Sequence                     IDLE     -> RUNNING
-  114.31  ComputePathToPose            IDLE     -> RUNNING
-  114.34  ComputePathToPose            RUNNING  -> SUCCESS
-  114.34  FollowPath                   IDLE     -> RUNNING
-  152.77  FollowPath                   RUNNING  -> SUCCESS
-  152.77  Sequence                     RUNNING  -> SUCCESS
-  152.77  LegW2                        RUNNING  -> SUCCESS
-  152.77  AtW2                         IDLE     -> RUNNING
-  154.86  AtW2                         RUNNING  -> SUCCESS
-  154.86  LegHome                      IDLE     -> RUNNING
-  154.86  Sequence                     IDLE     -> RUNNING
-  154.86  ComputePathToPose            IDLE     -> RUNNING
-  154.88  ComputePathToPose            RUNNING  -> SUCCESS
-  154.88  FollowPath                   IDLE     -> RUNNING
-  171.03  FollowPath                   RUNNING  -> SUCCESS
-  171.03  Sequence                     RUNNING  -> SUCCESS
-  171.03  LegHome                      RUNNING  -> SUCCESS
-  171.03  AtHome                       IDLE     -> RUNNING
-  173.10  AtHome                       RUNNING  -> SUCCESS
-  173.10  Patrol                       RUNNING  -> SUCCESS
-  173.10  Repeat                       RUNNING  -> SUCCESS
-Traceback (most recent call last):
-  File "/tmp/fin_94/go2/projects/p13_behaviour-trees/bt_log.py", line 59, in <module>
-    main()
-  File "/tmp/fin_94/go2/projects/p13_behaviour-trees/bt_log.py", line 52, in main
-    rclpy.spin(node)
-  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/__init__.py", line 229, in spin
-    executor.spin_once()
-  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 812, in spin_once
-    self._spin_once_impl(timeout_sec)
-  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 809, in _spin_once_impl
-    raise handler.exception()
-  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/task.py", line 309, in _execute_coroutine_step
-    result = coro.send(None)
-  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 478, in handler
-    arg = take_from_wait_list(entity)
-  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 400, in _take_subscription
-    msg_info = sub.handle.take_message(sub.msg_type, sub.raw)
-RuntimeError: Unable to convert call argument to Python object (compile in debug mode for details)
+    0.01  ComputePathToPose            RUNNING  -> SUCCESS
+    0.01  FollowPath                   IDLE     -> RUNNING
+   20.61  FollowPath                   RUNNING  -> SUCCESS
+   20.61  Sequence                     RUNNING  -> SUCCESS
+   20.61  LegW1                        RUNNING  -> SUCCESS
+   20.61  AtW1                         IDLE     -> RUNNING
+   22.67  AtW1                         RUNNING  -> SUCCESS
+   22.67  LegW2                        IDLE     -> RUNNING
+   22.67  Sequence                     IDLE     -> RUNNING
+   22.67  ComputePathToPose            IDLE     -> RUNNING
+   22.69  ComputePathToPose            RUNNING  -> SUCCESS
+   22.69  FollowPath                   IDLE     -> RUNNING
+   55.52  FollowPath                   RUNNING  -> SUCCESS
+   55.52  Sequence                     RUNNING  -> SUCCESS
+   55.52  LegW2                        RUNNING  -> SUCCESS
+   55.52  AtW2                         IDLE     -> RUNNING
+   57.56  AtW2                         RUNNING  -> SUCCESS
+   57.56  LegHome                      IDLE     -> RUNNING
+   57.56  Sequence                     IDLE     -> RUNNING
+   57.56  ComputePathToPose            IDLE     -> RUNNING
+   57.56  ComputePathToPose            RUNNING  -> SUCCESS
+   57.56  FollowPath                   IDLE     -> RUNNING
+   73.97  FollowPath                   RUNNING  -> SUCCESS
+   73.97  Sequence                     RUNNING  -> SUCCESS
+   73.97  LegHome                      RUNNING  -> SUCCESS
+   73.97  AtHome                       IDLE     -> RUNNING
+   76.00  AtHome                       RUNNING  -> SUCCESS
+   76.00  Patrol                       RUNNING  -> SUCCESS
+   76.00  Patrol                       IDLE     -> RUNNING
+   76.00  LegW1                        IDLE     -> RUNNING
+   76.00  Sequence                     IDLE     -> RUNNING
+   76.00  ComputePathToPose            IDLE     -> RUNNING
+   76.01  ComputePathToPose            RUNNING  -> SUCCESS
+   76.01  FollowPath                   IDLE     -> RUNNING
+  104.13  FollowPath                   RUNNING  -> SUCCESS
+  104.13  Sequence                     RUNNING  -> SUCCESS
+  104.13  LegW1                        RUNNING  -> SUCCESS
+  104.13  AtW1                         IDLE     -> RUNNING
+  106.18  AtW1                         RUNNING  -> SUCCESS
+  106.18  LegW2                        IDLE     -> RUNNING
+  106.18  Sequence                     IDLE     -> RUNNING
+  106.18  ComputePathToPose            IDLE     -> RUNNING
+  106.19  ComputePathToPose            RUNNING  -> SUCCESS
+  106.19  FollowPath                   IDLE     -> RUNNING
+  139.55  FollowPath                   RUNNING  -> SUCCESS
+  139.55  Sequence                     RUNNING  -> SUCCESS
+  139.55  LegW2                        RUNNING  -> SUCCESS
+  139.55  AtW2                         IDLE     -> RUNNING
+  141.57  AtW2                         RUNNING  -> SUCCESS
+  141.57  LegHome                      IDLE     -> RUNNING
+  141.57  Sequence                     IDLE     -> RUNNING
+  141.57  ComputePathToPose            IDLE     -> RUNNING
+  141.60  ComputePathToPose            RUNNING  -> SUCCESS
+  141.60  FollowPath                   IDLE     -> RUNNING
+  157.08  FollowPath                   RUNNING  -> SUCCESS
+  157.08  Sequence                     RUNNING  -> SUCCESS
+  157.08  LegHome                      RUNNING  -> SUCCESS
+  157.08  AtHome                       IDLE     -> RUNNING
+  159.14  AtHome                       RUNNING  -> SUCCESS
+  159.14  Patrol                       RUNNING  -> SUCCESS
+  159.14  Repeat                       RUNNING  -> SUCCESS
+bt_log: stopped
