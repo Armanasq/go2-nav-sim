@@ -1,0 +1,118 @@
+{
+ "about": "Seeds 2003 and 2004 with the shove, run on 2026-12-01 after task FR05 changed (classifier waits 1.0 s of quiet) and before any change to mission.py. A rerun of the five-seed shove batch at that point gave 3 of 5; these two are the failures, reproduced. Seeds 2000 to 2002 are not in this file.",
+ "runs": [
+  {
+   "seed": 2003,
+   "shove": true,
+   "success": false,
+   "home_error_m": 3.3386094326000393,
+   "relocalisation_err_m": 0.0062579560184801,
+   "steps": [
+    [
+     "navigate to target",
+     "arrived",
+     7.16
+    ],
+    [
+     "greet",
+     "success",
+     11.66
+    ],
+    [
+     "return to standing",
+     "success",
+     13.16
+    ],
+    [
+     "navigate to the step",
+     "arrived",
+     37.01
+    ],
+    [
+     "face the step",
+     "arrived",
+     39.56
+    ],
+    [
+     "assess",
+     "traversable",
+     39.56
+    ],
+    [
+     "line up",
+     "arrived",
+     43.14
+    ],
+    [
+     "climb",
+     "done",
+     146.14
+    ],
+    [
+     "descend",
+     "rejected: too_far: FL foot at [-0.0047  0.1744 -0.3251] m in the body frame",
+     146.14
+    ]
+   ]
+  },
+  {
+   "seed": 2004,
+   "shove": true,
+   "success": false,
+   "home_error_m": 0.18198913429626828,
+   "relocalisation_err_m": 0.0646665444162413,
+   "steps": [
+    [
+     "navigate to target",
+     "arrived",
+     8.15
+    ],
+    [
+     "greet",
+     "success",
+     12.65
+    ],
+    [
+     "return to standing",
+     "success",
+     14.15
+    ],
+    [
+     "navigate to the step",
+     "arrived",
+     38.19
+    ],
+    [
+     "face the step",
+     "arrived",
+     44.13
+    ],
+    [
+     "assess",
+     "traversable",
+     44.13
+    ],
+    [
+     "line up",
+     "arrived",
+     48.3
+    ],
+    [
+     "climb",
+     "rejected: too_far: RR foot at [-0.4711 -0.1982 -0.2476] m in the body frame",
+     73.9
+    ],
+    [
+     "back off and stabilise",
+     "arrived",
+     76.34
+    ],
+    [
+     "return to start",
+     "arrived",
+     87.7
+    ]
+   ]
+  }
+ ]
+}

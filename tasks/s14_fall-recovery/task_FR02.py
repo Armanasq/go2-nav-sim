@@ -1,6 +1,7 @@
 """FR02 detect loss of normal foot contact.
 
-A causal detector (module 06: noisy foot normal force, moving average, hysteresis) reports a contact state per foot. A monitor
+A causal detector (module 06: noisy foot normal force, moving average, hysteresis, plus a slow steady-force path for the
+small loads of a robot lying on its side) reports a contact state per foot. A monitor
 compares it with the contact the controller expects (the gait schedule of module 09; four feet when standing) and raises an
 alarm when a foot that must be on the floor is not. Three scenarios per seed, scored against MuJoCo's geometric contact:
   trot   module 09 trot, 3 s: swing feet leave the floor by design, so the alarm must stay silent
@@ -26,6 +27,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 SIGMA_F = 3.0                      # N, force noise sd (module 06 contact model)
 W, F_ON, F_OFF = 15, 3.5, 1.0      # samples of the causal moving average (30 ms), hysteresis on and off thresholds, N (module 06)
+W_SLOW, GATE_N = 100, 20.0        # slow path: 100 samples (0.2 s, standard error 0.30 N); a sample above 20 N (6.7 sd of the raw noise) is a real load
+K_ON, K_OFF = 4.5, 1.3             # hysteresis in standard errors, the module 06 design (3.5 / 0.77 = 4.5, 1.0 / 0.77 = 1.3)
 N_CONFIRM = 10                     # consecutive samples (20 ms) a required foot must read 'no contact' before the alarm
 TOL_TD, TOL_LO = 0.06, 0.03        # s: a scheduled stance foot is 'required' from 60 ms after touchdown to 30 ms before lift-off
 LOSS_MIN_S = 0.02                  # truth loss event: a required foot truly off the floor for at least 20 ms
@@ -51,17 +54,25 @@ def truth_contact(m, d, feet):
 
 
 class Detector:
-    """Causal contact detector: mean of the last W force samples, then hysteresis (on above F_ON, off below F_OFF)."""
+    """Causal contact detector with two time scales per foot. Fast path (module 06): mean of the last W force samples, then
+    hysteresis (on above F_ON, off below F_OFF). Slow path: mean of the last W_SLOW samples with levels at the same multiples of
+    its standard error (on K_ON, off K_OFF standard errors), valid only while no sample in that window exceeded GATE_N, i.e. no
+    real load passed through the foot, so a small mean is a steady small force. The state is contact if either path says so."""
 
     def __init__(self, w=W, on=F_ON, off=F_OFF):
         self.buf, self.on, self.off, self.n = np.zeros((w, 4)), on, off, 0
         self.state = np.zeros(4, bool)
+        se = SIGMA_F / np.sqrt(W_SLOW)
+        self.slow_buf, self.slow_on, self.slow_off, self.slow = np.zeros((W_SLOW, 4)), K_ON * se, K_OFF * se, np.zeros(4, bool)
 
     def __call__(self, F):
-        self.buf[self.n % len(self.buf)] = F; self.n += 1
+        self.buf[self.n % len(self.buf)] = F; self.slow_buf[self.n % W_SLOW] = F; self.n += 1
         Fm = self.buf[:min(self.n, len(self.buf))].mean(axis=0)
         self.state = np.where(self.state, Fm > self.off, Fm > self.on)
-        return self.state.copy()
+        if self.n >= W_SLOW:
+            steady = (self.slow_buf < GATE_N).all(axis=0); Fs = self.slow_buf.mean(axis=0)
+            self.slow = np.where(self.slow, Fs > self.slow_off, Fs > self.slow_on) & steady
+        return self.state | self.slow
 
 
 def required(gait, t):
@@ -291,4 +302,4 @@ def run(args):
         if out:
             outputs.append(str(pathlib.Path(out).relative_to(args.stage)))
     return dict(measured=measured, per_seed=per_seed, outputs=outputs,
-                detector=dict(window=W, on_N=F_ON, off_N=F_OFF, sigma_N=SIGMA_F, confirm=N_CONFIRM, tol_td_s=TOL_TD, tol_lo_s=TOL_LO))
+                detector=dict(window=W, on_N=F_ON, off_N=F_OFF, slow_window=W_SLOW, slow_gate_N=GATE_N, slow_on_se=K_ON, slow_off_se=K_OFF, sigma_N=SIGMA_F, confirm=N_CONFIRM, tol_td_s=TOL_TD, tol_lo_s=TOL_LO))

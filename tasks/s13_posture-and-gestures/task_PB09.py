@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import motionlab as ml  # noqa: E402
 import sim  # noqa: E402
 from dynamics import Tree  # noqa: E402
-from common import LEGS  # noqa: E402
+from common import LEGS, quat_to_R  # noqa: E402
 from motionlab.trajectory import com_offset, foot_paths, legs, line, parametric  # noqa: E402
 
 LEG, AMP, FREQ, N_CYCLES = 'FL', 0.05, 1.0, 3                  # leg, m, Hz, swings
@@ -25,6 +25,7 @@ T_SHIFT, T_RAISE, T_LOWER, T_BACK = 1.0, 1.0, 1.0, 1.0          # s
 T_WAVE = N_CYCLES / FREQ                                        # s
 STANCE_UP = (False, True, True, True)
 CLEAR_M = 0.005                                                 # m, planned clearance above which the foot counts as lifted
+TOL, KI, F_TOUCH, T_REL = 0.03, 8.0, 3.0, 0.3                                          # 1/s landing servo gain, N force that freezes it
 V_REV = 0.05 * 2 * np.pi * FREQ * AMP                           # m/s: velocity hysteresis for a reversal, 5 % of the peak speed
 
 
@@ -53,6 +54,68 @@ def plan(m, d):
     back = foot_paths(m, down.q[-1], {l: line(Fs[k], F0[k]) for k, l in enumerate(LEGS)}, T_BACK,
                       stance=(True,) * 4)
     return s1.then(up).then(wave).then(down).then(back)
+
+
+class WorldLanding:
+    """Controller factory: module 07 `joint_ct` tracking the plan, with FL anchored in the world from the start of the lowering.
+
+    The plan is in the base frame, so a base that is 1 to 5 mm off its planned pose, or an FL that lags its reference by 5 mm, puts
+    the foot down that far from where it was lifted. Three terms close that loop from encoders and the IMU attitude only:
+    1. leg odometry (module 11): the base position in the world frame of the first sample is the mean over the three planted
+       feet of (foot at the first sample - R fk(q)), R from the attitude;
+    2. a world target: the plan's FL position plus w e, e = (FL position at the first sample) - (plan position now) in the world
+       horizontal plane, w a quintic ramp 0 -> 1 over the lowering and 1 after it, through the shift back;
+    3. an integral servo on the measured FL position, c' = KI (target - measured), active during the lowering until the foot
+       carries F_TOUCH; it removes the steady lag of the joint loop. The IK of (plan + R^T (w e + c)), nearest branch, is the
+       joint reference. The planned stance flags, velocities and accelerations are the plan's."""
+    def __init__(self):
+        self.q_cmd = None
+
+    def done(self, m, d, info):
+        """Settled at the reference the controller is tracking (same tol and speed as the lab's default, whose target is the plan)."""
+        return bool(np.abs(d.qpos[7:] - self.q_cmd).max() < TOL and np.abs(d.qvel[6:]).max() < 0.5)
+
+    def __call__(self, m, ref):
+        Ls, i0, store = legs(m), LEGS.index(LEG), {}
+        sl = slice(3 * i0, 3 * i0 + 3)
+        planted = [k for k in range(4) if k != i0]
+        t_l0 = T_SHIFT + T_RAISE + T_WAVE
+        inner = ml.joint_ct(wn=20.0, zeta=1.0)(m, lambda d: ref2(d))
+
+        def odo(d, R):
+            q = d.qpos[7:]
+            return np.mean([store['P'][k] - R @ Ls[k].fk(q[3 * k:3 * k + 3]) for k in planted], axis=0)
+
+        def ref2(d):
+            q, qd, qdd, st = ref(d)
+            t = d.time - store['t0']
+            dt, store['tp'] = d.time - store['tp'], d.time
+            if t >= t_l0:
+                R = quat_to_R(d.qpos[3:7])
+                p = odo(d, R)
+                f = Ls[i0].fk(q[sl])
+                e = store['P'][i0] - (R @ f + p)
+                e[2] = 0.0
+                w = ml.scaling('quintic', min((t - t_l0) / T_LOWER, 1.0))[0]
+                meas = R @ Ls[i0].fk(d.qpos[7:][sl]) + p
+                if 'td' not in store and sim.foot_forces(m, d)[i0, 2] > F_TOUCH:
+                    store['td'] = t                                       # touchdown: the servo stops and its offset is released
+                if 'td' not in store:
+                    store['c'] += KI * (w * e + (R @ f + p) - meas) * dt * (1.0, 1.0, 0.0)
+                rel = 1.0 - ml.scaling('quintic', min((t - store['td']) / T_REL, 1.0))[0] if 'td' in store else 1.0
+                sol = Ls[i0].ik_closed_form(f + R.T @ (w * e + rel * store['c']))
+                q = q.copy()
+                if len(sol):
+                    q[sl] = sol[np.argmin(np.abs(sol - q[sl]).sum(1))]
+            self.q_cmd = q
+            return q, qd, qdd, st
+
+        def ctrl(m, d):
+            if not store:
+                R0, q0 = quat_to_R(d.qpos[3:7]), d.qpos[7:]
+                store.update(t0=d.time, tp=d.time, c=np.zeros(3), P=[R0 @ Ls[k].fk(q0[3 * k:3 * k + 3]) for k in range(4)])
+            return inner(m, d)
+        return ctrl
 
 
 def windows():
@@ -154,8 +217,9 @@ def figure(runs, extra, path):
 
 def run(args):
     entry = args.entry
-    skill = ml.Skill('wave_front_left', plan, ml.joint_ct(wn=20.0, zeta=1.0), precondition=ml.standing,
-                     safety=ml.Safety(), timeout=1.0, tol=0.03)
+    lander = WorldLanding()
+    skill = ml.Skill('wave_front_left', plan, lander, precondition=ml.standing, safety=ml.Safety(), timeout=1.0, tol=TOL,
+                     done=lander.done)
     seeds = entry[f'{args.split}_seeds']
     video = args.media / f'{args.id}_wave.mp4'
     runs, extra, per_seed = [], [], []

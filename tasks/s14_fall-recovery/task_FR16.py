@@ -7,10 +7,12 @@ Pipeline of one seed (the module 15 box world, start (0, 0), goal (4, 0)):
            naive filter;
   recover  the FR11 selector (observe, classify from the accelerometer, flip / half turn / roll / get-up, check, retry), each retry from the folded posture,
            a back-down robot alternating the FR11 flip, the FR10 half turn and the mirrored flip; budget 40 s;
-  balance  the FR15 gate: module 09 stand gait until four feet carry load, tilt < 5 deg, base still and above 0.26 m for 0.3 s;
+  balance  the FR15 gate: module 09 stand gait until four feet carry load, tilt < 5 deg, base still and above 0.26 m for 0.3 s; then, still standing, 10 lidar scans 0.05 s apart;
   reassess orientation from gravity, position and yaw prior = the filter's dead-reckoned pose with sigma = 1 m + 0.5 m/s x (time since the topple), position and
-           yaw fixed by a MAP scan-to-map match of a 2-D lidar scan against the known box, the filter re-initialised (state, covariance, bridge height offset);
-  window   10 s after the fix: a new module 09 controller on the reassessed estimate (command rate-limited from zero as in FR15), a fresh module 15 Navigator.
+           yaw fixed by a MAP scan-to-map match (graduated Gauss-Newton) of the mean of the 10 scans against the known box (point sigma 1 cm, weight 10), the filter
+           re-initialised (state, covariance, bridge height offset);
+  window   10 s after the fix: a new module 09 controller on the reassessed estimate (command rate-limited from zero as in FR15), a fresh module 15 Navigator; the filter
+           gets a foot-height observation (stance feet on the flat floor of the map) at 5 Hz.
 Truth (MuJoCo) is read for scoring and by the recovery and balance phases only; nothing in `reassess` or in the window controller reads it.
 run(args) is called by run.py (motionlab.stage_main)."""
 import copy
@@ -136,14 +138,14 @@ def boundary(p, box=BOX):
 def rot(a):
     c, s = np.cos(a), np.sin(a); return np.array([[c, -s], [s, c]])
 
-def free_cost(x, dirs, rr, sigma, tau, margin=0.05):
+def free_cost(x, dirs, rr, sigma, tau, margin=0.05, k=1.0):
     """Free-space term: a beam whose line to its end (R_MAX for a beam without return) enters the box earlier than margin before the end
     cannot have been measured from this pose; each such beam costs tau^2 / sigma^2."""
     t = box_entry(x[:2], dirs @ rot(x[2]).T)
-    return float(np.sum(t < rr - margin)) * tau ** 2 / sigma ** 2
+    return k * float(np.sum(t < rr - margin)) * tau ** 2 / sigma ** 2
 
 
-def _gn(src, x, x0, Pi, sigma, tau, iters):
+def _gn(src, x, x0, Pi, sigma, tau, iters, k=1.0):
     """Gauss-Newton on the point-to-point residual with Geman-McClure weights plus the Gaussian prior. Returns x, H, cost."""
     for _ in range(iters):
         q = src @ rot(x[2]).T + x[:2]
@@ -152,18 +154,33 @@ def _gn(src, x, x0, Pi, sigma, tau, iters):
         perp = np.c_[-(q[:, 1] - x[1]), q[:, 0] - x[0]]
         J = np.zeros((2 * len(q), 3)); J[0::2, 0] = 1; J[1::2, 1] = 1; J[0::2, 2] = perp[:, 0]; J[1::2, 2] = perp[:, 1]
         W = np.repeat(w, 2)
-        H = J.T @ (J * W[:, None]) / sigma ** 2 + Pi
+        H = k * J.T @ (J * W[:, None]) / sigma ** 2 + Pi
         dx = x - x0; dx[2] = wrap(dx[2])
-        step_ = -np.linalg.solve(H, J.T @ (W * r.ravel()) / sigma ** 2 + Pi @ dx)
+        step_ = -np.linalg.solve(H, k * J.T @ (W * r.ravel()) / sigma ** 2 + Pi @ dx)
         x = x + step_; x[2] = wrap(x[2])
         if np.linalg.norm(step_[:2]) < 1e-5 and abs(step_[2]) < 1e-5:
             break
     q = src @ rot(x[2]).T + x[:2]; _, dist = boundary(q)
     dx = x - x0; dx[2] = wrap(dx[2])
-    return x, H, float(np.sum(np.minimum(dist, tau) ** 2) / sigma ** 2 + dx @ Pi @ dx), dist
+    return x, H, float(k * np.sum(np.minimum(dist, tau) ** 2) / sigma ** 2 + dx @ Pi @ dx), dist
 
 
-def match(src, dirs, rr, x0, P0, sigma=0.03, step=0.10, dstep=np.radians(3.0), n_sigma=3.0, max_pos=7.0, max_yaw=np.radians(60), tau=0.2, iters=25, k_best=10):
+def _local(srcc, c, x0, Pi, sigma, tau, step, dstep, k=1.0, n=3):
+    """Best cell of a (2n+1)^3 grid of step/4 in x, y and dstep/3 in yaw around the coarse cell c (the same truncated cost as the coarse grid)."""
+    g = np.arange(-n, n + 1)
+    X, Y = np.meshgrid(c[0] + g * step / 4, c[1] + g * step / 4, indexing='ij'); T = np.c_[X.ravel(), Y.ravel()]
+    best = (np.inf, c)
+    for a in c[2] + g * dstep / 3:
+        _, dist = boundary(((srcc @ rot(a).T)[None, :, :] + T[:, None, :]).reshape(-1, 2)); dist = dist.reshape(len(T), -1)
+        dp = np.c_[T - x0[:2], np.full(len(T), wrap(a - x0[2]))]
+        cost = k * (np.minimum(dist, 4 * tau) ** 2).sum(1) / sigma ** 2 + np.einsum('ij,jk,ik->i', dp, Pi, dp)
+        k = int(np.argmin(cost))
+        if cost[k] < best[0]:
+            best = (cost[k], np.r_[T[k], a])
+    return best[1].copy()
+
+
+def match(src, dirs, rr, x0, P0, sigma=0.03, nk=1.0, step=0.10, dstep=np.radians(3.0), n_sigma=3.0, max_pos=7.0, max_yaw=np.radians(60), tau=0.2, iters=100, k_best=12):
     """MAP scan-to-map match of src (n, 2, leveled body frame) to the box outline, prior N(x0, P0) over (x, y, yaw): coarse grid
     over +-n_sigma of the prior (capped), the k_best cheapest separated cells refined by Gauss-Newton, the cheapest result kept.
     Returns (x, covariance 3x3 = inverse Gauss-Newton Hessian incl. the prior, info)."""
@@ -177,7 +194,7 @@ def match(src, dirs, rr, x0, P0, sigma=0.03, step=0.10, dstep=np.radians(3.0), n
     for a in ga:
         Q = (srcc @ rot(a).T)[None, :, :] + T[:, None, :]
         _, dist = boundary(Q.reshape(-1, 2)); dist = dist.reshape(len(T), -1)
-        c = (np.minimum(dist, 4 * tau) ** 2).sum(1) * (len(src) / len(srcc)) / sigma ** 2                      # wide capture range for the coarse grid
+        c = nk * (np.minimum(dist, 4 * tau) ** 2).sum(1) * (len(src) / len(srcc)) / sigma ** 2                      # wide capture range for the coarse grid
         dp = np.c_[T - x0[:2], np.full(len(T), wrap(a - x0[2]))]
         c = c + np.einsum('ij,jk,ik->i', dp, Pi, dp)
         cells.append(np.c_[T, np.full(len(T), a)]); costs.append(c)
@@ -190,12 +207,16 @@ def match(src, dirs, rr, x0, P0, sigma=0.03, step=0.10, dstep=np.radians(3.0), n
             break
     best = None
     for k in picked:
-        x, H, c, dist = _gn(src, cells[k].copy(), x0, Pi, sigma, tau, iters)
-        c += free_cost(x, dirs, rr, sigma, tau)
+        x = _local(srcc, cells[k], x0, Pi, sigma, tau, step, dstep, nk)          # the coarse cell is as wide as the box: look around it on a finer grid first
+        for sg in (max(sigma, 0.10), max(sigma, 0.05)):               # graduated: wide Geman-McClure scale first, so a cell off by several sigma is still pulled in
+            if sg > sigma:
+                x = _gn(src, x, x0, Pi, sg, tau, 10, nk)[0]
+        x, H, c, dist = _gn(src, x, x0, Pi, sigma, tau, iters, nk)
+        c += free_cost(x, dirs, rr, sigma, tau, k=nk)
         if best is None or c < best[0]:
             best = (c, x, H, dist)
     c, x, H, dist = best
-    return x, np.linalg.inv(H), dict(n=len(src), rms=float(np.sqrt(np.mean(np.minimum(dist, tau) ** 2))), n_in=int((dist < 3 * sigma).sum()), cost=float(c))
+    return x, np.linalg.inv(H), dict(n=len(src), rms=float(np.sqrt(np.mean(np.minimum(dist, tau) ** 2))), n_in=int((dist < 0.09).sum()), cost=float(c))
 
 
 # ---- estimator bookkeeping -----------------------------------------------------------------------------------------------------
@@ -361,7 +382,7 @@ def recover(m, d, rig, seed):
 
 # ---- reassessment -------------------------------------------------------------------------------------------------------------
 
-PARAMS = dict(sig_p=1.0, v_dr=0.5, sig_yaw=np.radians(5.0), sigma=0.03, floor_p=0.03, floor_yaw=np.radians(1.0), sig_tilt=np.radians(0.6),
+PARAMS = dict(sig_p=1.0, v_dr=0.5, sig_yaw=np.radians(5.0), sigma=0.01, n_scans=10, scan_dt=0.05, floor_p=0.03, floor_yaw=np.radians(1.0), sig_tilt=np.radians(0.6),
               sig_z=0.005, sig_v=0.03, min_inliers=15, tilt_trusted_deg=8.0)
 
 
@@ -387,16 +408,17 @@ def reassess(rig, m, d, rng, trace, t_lost, P=PARAMS):
     zb = ac / np.linalg.norm(ac)                                      # the world up direction in the body frame (specific force at rest)
     th, ph = -np.arcsin(np.clip(zb[0], -1, 1)), np.arctan2(zb[1], zb[2])
     Rl = Ry(th) @ Rx(ph)                                               # R = Rz(yaw) Rl
-    ub, rr0 = lidar(m, d, rng)
-    src, dirs, rr = leveled(ub, rr0, Rl)
+    scans = getattr(rig, 'scans', None) or [lidar(m, d, rng)]          # the burst taken while the balance controller held the stand (settle_gate)
+    r_bar = np.mean([r for _, r in scans], 0)                          # the robot stands still, the beams are the same in every scan (hit or miss is geometry, the noise is added to the range):
+    src, dirs, rr = leveled(scans[0][0], r_bar, Rl)                    # the mean range of a beam has the standard deviation sigma_r / sqrt(n_scans); the match weights it n_scans times
     Sf = pos_cov(f)                                                    # the prior is the filter's own dead-reckoned pose, its covariance inflated
     x0 = np.array([f.p[0], f.p[1], yaw_of(f.R)])
     sg = P['sig_p'] + P['v_dr'] * (d.time - t_lost)                   # dead-reckoning growth over the fall: sigma = sigma_0 + v_dr T_f
     P0 = np.diag([sg ** 2 + Sf[0, 0], sg ** 2 + Sf[1, 1], P['sig_yaw'] ** 2])
-    out = dict(x0=x0.tolist(), n_points=len(src))
+    out = dict(x0=x0.tolist(), n_points=len(src), n_scans=len(scans))
     if len(src) < P['min_inliers']:
         out.update(ok=False, why='box not in view'); return out
-    x, cov, info = match(src, dirs[::3], rr[::3], x0, P0, sigma=P['sigma'])
+    x, cov, info = match(src, dirs[::3], rr[::3], x0, P0, sigma=P['sigma'], nk=len(scans))
     cov = cov + np.diag([P['floor_p'] ** 2, P['floor_p'] ** 2, P['floor_yaw'] ** 2])
     out.update(info, x=x.tolist(), cov=cov.tolist())
     if info['n_in'] < P['min_inliers']:
@@ -428,6 +450,24 @@ def reassess(rig, m, d, rng, trace, t_lost, P=PARAMS):
     return out
 
 
+def height_update(f, sd=0.01, floor=0.02):
+    """The map is a flat floor: a stance foot's centre is FOOT_Z above it. Scalar update per active foot on the world z of its anchor d_i,
+    r = d_z - FOOT_Z; with d_hat - d = xi_d - [d_hat]x xi_R (the right-invariant error, as for the position) the row of H is xi_di,z - ([d_hat]x)[2] xi_R."""
+    idx = np.flatnonzero(f.active)
+    if len(idx) < 2:
+        return
+    H = np.zeros((len(idx), E11.NS)); r = np.zeros(len(idx))
+    for k, i in enumerate(idx):
+        r[k] = f.d[i][2] - N.FOOT_Z
+        H[k, E11.JR] = -skew(f.d[i])[2]; H[k, E11.dslot(i)][2] = 1.0
+    dx, _ = f.joseph(H, r, np.eye(len(idx)) * sd ** 2)
+    f.correct(dx)
+    u = np.zeros(E11.NS); u[E11.JP.start + 2] = 1.0                    # the part of the foot-height error that repeats (soft-contact sag, kinematic offsets) does not average away:
+    for i in range(4):
+        u[E11.dslot(i).start + 2] = 1.0                                # a common shift of the height of the body and of the four anchors, which the foot updates cannot remove
+    f.P += max(0.0, floor ** 2 - pos_cov(f)[2, 2]) * np.outer(u, u)    # keeps the claimed standard deviation of the height at `floor`
+
+
 class Gate:
     """FR15 gate: module 09 may start walking when the robot is standing (four feet above 12 N, tilt below 5 deg, base still), the base is at
     least 0.26 m high, continuously for 0.3 s."""
@@ -444,22 +484,31 @@ class _Open(Exception):
     pass
 
 
-def settle_gate(m, d, rig, max_s=3.0):
-    """FR15 balance phase: the module 09 stand gait (GRF QP) holds the body until the gate opens; returns whether it did."""
-    loc = L9.Locomotion(m, L9.gaits()['stand']); gate = Gate(); t0 = d.time
+def settle_gate(m, d, rig, rng, max_s=3.0, P=PARAMS):
+    """FR15 balance phase: the module 09 stand gait (GRF QP) holds the body until the gate opens, then, still standing, the lidar takes
+    P['n_scans'] scans P['scan_dt'] apart (rig.scans). Returns whether the gate opened and the scans were taken."""
+    loc = L9.Locomotion(m, L9.gaits()['stand']); gate = Gate(); t0 = d.time; st = dict(t_open=None); rig.scans = []
 
     def ctrl(m, d):                                                    # the simulator state, as in the recovery skills; the filter keeps running through the rig
-        if gate(m, d) and d.time - t0 >= 0.6:
-            raise _Open
+        if st['t_open'] is None and gate(m, d) and d.time - t0 >= 0.6:
+            st['t_open'] = d.time
+        if st['t_open'] is not None:
+            if len(rig.scans) <= int((d.time - st['t_open']) / P['scan_dt'] + 1e-9):
+                rig.scans.append(lidar(m, d, rng))
+            if len(rig.scans) >= P['n_scans']:
+                raise _Open
         return loc(m, d)
     try:
-        sim.run(m, d, ctrl, max_s, CTRL_DT, on_step=rig)
+        sim.run(m, d, ctrl, max_s + P['n_scans'] * P['scan_dt'], CTRL_DT, on_step=rig)
     except _Open:
         return True
     return False
 
 
 # ---- the window: walk on the reassessed estimate ------------------------------------------------------------------------------
+
+P_H = 0.01                                                         # m, standard deviation of the foot-height observation (the claimed height keeps a floor of twice that)
+
 
 def window(m, d, rig, T=T_WINDOW):
     br = rig.br; idx = sim.index(m)
@@ -471,10 +520,16 @@ def window(m, d, rig, T=T_WINDOW):
 
     def ctrl(m, d):
         es = br.tick(d)
+        st['k'] = st.get('k', 0) + 1
+        if st['k'] % 50 == 0:                                          # 5 Hz: the foot-height observation is as good as the floor is flat, and each sample shares the anchor
+            height_update(br.flt, P_H)
         if d.time - st['t_nav'] >= NAV_DT - 1e-9:
             st['t_nav'] = d.time
             if not nav.done:
-                v, w, _ = nav.step(br.pose2d()); st['cmd'] = np.array([v, 0.0, w])
+                try:
+                    v, w, _ = nav.step(br.pose2d()); st['cmd'] = np.array([v, 0.0, w])
+                except IndexError:                                      # the estimate is outside the module 15 planning grid (x in -1 to 5.5 m, y in -3 to 3 m): stand and be scored
+                    st['cmd'] = np.zeros(3); st['off_map'] = True
             else:
                 st['cmd'] = np.zeros(3)
         st['u'] = st['u'] + np.clip(st['cmd'] - st['u'], -ACC * CTRL_DT, ACC * CTRL_DT)       # rate limit from zero (FR15, module 09 validate.py)
@@ -487,7 +542,7 @@ def window(m, d, rig, T=T_WINDOW):
         sim.run(m, d, ctrl, T, CTRL_DT, on_step=rig)
     except ValueError:
         pass
-    return dict(fault=st['fault'], nav_done=nav.done, **{k: st[k] for k in ('t_fault', 'tilt', 'dq', 'z') if k in st}, t_window0=t_w0)
+    return dict(fault=st['fault'], nav_done=nav.done, off_map=bool(st.get('off_map')), **{k: st[k] for k in ('t_fault', 'tilt', 'dq', 'z') if k in st}, t_window0=t_w0)
 
 
 def episode(seed, entry, P=PARAMS, with_window=True, film=None):
@@ -512,9 +567,9 @@ def _episode(seed, entry, P=PARAMS, with_window=True, film=None):
     if not res['rec']['stood']:
         res['status'] = 'not recovered'; res['rows'] = rig.rows; return res, (m, d, rig)
     t_stand = float(rig.tr.since)
-    gate = settle_gate(m, d, rig)
-    pre = rig.rows[-1]
     rng = np.random.default_rng([seed, 17])
+    gate = settle_gate(m, d, rig, rng, P=P)
+    pre = rig.rows[-1]
     rig.phase = 'reassess'
     fix = reassess(rig, m, d, rng, trace, res['t_lost'], P)
     fix['t_stand'] = t_stand; fix['t_fix'] = float(d.time)

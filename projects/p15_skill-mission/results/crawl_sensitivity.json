@@ -1,0 +1,55 @@
+{
+ "about": "Diagnostic runs of the first climb attempt, before the change to mission.py. line_up(want=X_HAT) was varied on the no-shove mission; the shove rows are the mission as stored. The edge distance is x_edge - base x at the start of the crawl (simulator state).",
+ "rows": [
+  {
+   "seed": 2003,
+   "shove": false,
+   "want_m": 0.47,
+   "outcome": "fell: body contact: RL_calf at 64.4 s"
+  },
+  {
+   "seed": 2003,
+   "shove": false,
+   "want_m": 0.49,
+   "outcome": "climb done, descent done (results/heldout.json)"
+  },
+  {
+   "seed": 2003,
+   "shove": false,
+   "want_m": 0.51,
+   "outcome": "climb done, descent done"
+  },
+  {
+   "seed": 2004,
+   "shove": false,
+   "want_m": 0.47,
+   "outcome": "climb done, descent done"
+  },
+  {
+   "seed": 2004,
+   "shove": false,
+   "want_m": 0.49,
+   "edge_ahead_m": 0.4885,
+   "outcome": "climb done, descent done (results/heldout.json); yaw -0.35 deg at the start"
+  },
+  {
+   "seed": 2004,
+   "shove": false,
+   "want_m": 0.51,
+   "outcome": "climb done, descent done"
+  },
+  {
+   "seed": 2004,
+   "shove": true,
+   "want_m": 0.49,
+   "edge_ahead_m": 0.4845,
+   "outcome": "climb refused at 73.9 s: too_far: RR foot at [-0.4711 -0.1982 -0.2476] m in the body frame (RL foot 0.26 m ahead of the RR foot); yaw -0.33 deg at the start"
+  },
+  {
+   "seed": 2003,
+   "shove": true,
+   "want_m": 0.49,
+   "outcome": "climb done, descent refused at 146.1 s: too_far: FL foot at [-0.0047 0.1744 -0.3251] m in the body frame"
+  }
+ ]
+}

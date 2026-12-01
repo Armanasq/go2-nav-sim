@@ -120,3 +120,44 @@ def test_every_task_has_a_result_and_run_py_dispatches_it(tid):
 def test_held_out_runs_exist_for_every_frozen_task_and_notes_are_merged():
     assert sorted(LOCK) == sorted(t for t in IDS if (STAGE / 'results' / f'{t}.json').exists())
     assert not (STAGE / 'notes').exists()
+
+
+def test_fr04_empty_probe_log_is_scored_not_skipped():
+    """FR04 on seeds 20000 to 20009 raised IndexError in truth_rest on an empty log (a skill refused before its first step, the base
+    not standing at the end). The trial now has a true rest of 0.0 s and no detection: a miss, not an exception."""
+    from types import SimpleNamespace
+    t = load('FR04')
+    assert t.truth_rest([]) == 0.0 and t.truth_rest(t.np.zeros((0, len(t.COLS)))) == 0.0
+    probe = SimpleNamespace(rows=[], det=SimpleNamespace(fired=None, first=None, n_runs=0))
+    r = t.finish(dict(seed=0, kind='crouch', probe=probe, posture='prone', tilt_end=11.0))
+    assert r['fallen'] and r['t_rest'] == 0.0 and r['t_detect'] is None and r['latency'] is None
+    s = t.summarise([r])
+    assert s['detection_rate'] == 0.0 and s['n_false_alarms'] == 0
+
+
+def _stand_feet(theta_deg, h=0.25):
+    """Constructed standing rest: the body tilted by theta about y, four foot centres on the floor plane h below the body, in body axes."""
+    np = load('FR05').np
+    th = np.radians(theta_deg)
+    u = np.array([-np.sin(th), 0.0, np.cos(th)])
+    xy = np.array([[0.19, 0.13], [0.19, -0.13], [-0.19, 0.13], [-0.19, -0.13]])
+    z = (-h - xy @ u[:2]) / u[2]
+    return u, np.c_[xy, z]
+
+
+def test_fr05_standing_cut_uses_the_foot_plane_not_the_biased_accelerometer():
+    """Seeds 3012 to 3170 (standing starts at 4.9 to 5.1 deg): the accelerometer bias moves the tilt by up to 1.8 deg, the plane through the four
+    foot centres has none. Standing at 4.6 deg read as 5.4 deg is standing; a fall at 5.1 deg read as 4.6 deg is not called standing;
+    a floor that is not level for the body (feet plane 4 deg off the accelerometer) falls back to the accelerometer tilt."""
+    t = load('FR05'); np = t.np
+    r0 = np.zeros(3)
+    u, F = _stand_feet(4.6)
+    ub = np.array([-np.sin(np.radians(5.4)), 0.0, np.cos(np.radians(5.4))])
+    assert t.classify(9.81 * ub, F, r0)[0] == 'standing'
+    u, F = _stand_feet(5.1)
+    ub = np.array([-np.sin(np.radians(4.6)), 0.0, np.cos(np.radians(4.6))])
+    assert t.classify(9.81 * ub, F, r0)[0] == 'prone'
+    u, F = _stand_feet(0.0)
+    ua = np.array([np.sin(np.radians(4.0)), 0.0, np.cos(np.radians(4.0))])
+    lab, info = t.classify(9.81 * ua, F, r0)
+    assert lab == 'standing' and abs(info['stand_tilt_deg'] - info['tilt_deg']) < 1e-9

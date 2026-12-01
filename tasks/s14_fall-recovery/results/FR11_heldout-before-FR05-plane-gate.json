@@ -1,0 +1,2870 @@
+{
+ "id": "FR11",
+ "stage": "s14_fall-recovery",
+ "title": "Recover from randomised joint configurations",
+ "split": "heldout",
+ "status": "verified",
+ "checks": {
+  "success_rate": {
+   "value": 1.0,
+   "rule": "min 0.9",
+   "passed": true
+  },
+  "classification_correct_rate": {
+   "value": 1.0,
+   "rule": "min 0.98",
+   "passed": true
+  },
+  "n_unsafe_stops": {
+   "value": 0,
+   "rule": "equals 0",
+   "passed": true
+  },
+  "recovery_s": {
+   "value": 13.138000000001542,
+   "rule": "max 20.0",
+   "passed": true
+  },
+  "n_not_at_rest_starts": {
+   "value": 0,
+   "rule": "max 2",
+   "passed": true
+  }
+ },
+ "measured": {
+  "success_rate": 1.0,
+  "classification_correct_rate": 1.0,
+  "n_unsafe_stops": 0,
+  "recovery_s": 13.138000000001542,
+  "n_not_at_rest_starts": 0
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009,
+  1010,
+  1011,
+  1012,
+  1013,
+  1014,
+  1015,
+  1016,
+  1017,
+  1018,
+  1019,
+  1020,
+  1021,
+  1022,
+  1023,
+  1024,
+  1025,
+  1026,
+  1027,
+  1028,
+  1029,
+  1030,
+  1031,
+  1032,
+  1033,
+  1034,
+  1035,
+  1036,
+  1037,
+  1038,
+  1039,
+  1040,
+  1041,
+  1042,
+  1043,
+  1044,
+  1045,
+  1046,
+  1047,
+  1048,
+  1049
+ ],
+ "acceptance_hash": "2553d3c268ba6f7e",
+ "outputs": [
+  "figures/FR11_random_starts.png",
+  "figures/FR11_random_starts.svg"
+ ],
+ "per_seed": [
+  {
+   "seed": 1000,
+   "start": "inverted",
+   "start_tilt_deg": 167.0112758271215,
+   "rested": true,
+   "friction_scale": 0.7606928689875314,
+   "payload_kg": 0.9057627705094944,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 9.558000000000359,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.12256532738047024,
+   "final_height_m": 0.27542889951175953,
+   "final_speed_ms": 5.433360462892989e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9201909169758336,
+   "min_range_gap_run_rad": -0.001400897275384505,
+   "torque_sat_s": 0.34200000000000025,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.7,
+     null,
+     "prone"
+    ],
+    [
+     5.78,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     4.7,
+     "OBSERVE"
+    ],
+    [
+     5.78,
+     "GETUP"
+    ],
+    [
+     9.56,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.492000000000001
+  },
+  {
+   "seed": 1001,
+   "start": "inverted",
+   "start_tilt_deg": 172.69511877322074,
+   "rested": true,
+   "friction_scale": 0.8062974642849754,
+   "payload_kg": 0.02355070173049728,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 9.910000000000432,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.12531459666255124,
+   "final_height_m": 0.2755401618297373,
+   "final_speed_ms": 5.357033446272844e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9200951751819058,
+   "min_range_gap_run_rad": 0.011420410053516683,
+   "torque_sat_s": 0.36800000000000027,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.7,
+     null,
+     "prone"
+    ],
+    [
+     6.13,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     4.7,
+     "OBSERVE"
+    ],
+    [
+     6.13,
+     "GETUP"
+    ],
+    [
+     9.91,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.360000000000001
+  },
+  {
+   "seed": 1002,
+   "start": "prone",
+   "start_tilt_deg": 16.706095093199934,
+   "rested": true,
+   "friction_scale": 0.690410579741558,
+   "payload_kg": 0.5357840065064204,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.083999999999629,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.012864431281488647,
+   "final_height_m": 0.2754791484380238,
+   "final_speed_ms": 9.65934481358636e-06,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9213672125067616,
+   "min_range_gap_run_rad": -0.004070582405172551,
+   "torque_sat_s": 0.0,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     4.08,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.292000000000001
+  },
+  {
+   "seed": 1003,
+   "start": "inverted",
+   "start_tilt_deg": 150.7663117058282,
+   "rested": true,
+   "friction_scale": 0.5938786841343167,
+   "payload_kg": 0.38505871532823316,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 9.818000000000092,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.0914358695019243,
+   "final_height_m": 0.2754957380080063,
+   "final_speed_ms": 5.70550325881398e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9212826828116676,
+   "min_range_gap_run_rad": 0.021808914869324347,
+   "torque_sat_s": 0.4240000000000003,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.7,
+     null,
+     "prone"
+    ],
+    [
+     6.04,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     4.7,
+     "OBSERVE"
+    ],
+    [
+     6.04,
+     "GETUP"
+    ],
+    [
+     9.82,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.43200000000000033
+  },
+  {
+   "seed": 1004,
+   "start": "prone",
+   "start_tilt_deg": 29.83810847947571,
+   "rested": true,
+   "friction_scale": 0.5004402263703576,
+   "payload_kg": 0.19522696819144714,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 7.78799999999975,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.10979211675690731,
+   "final_height_m": 0.2754060823481771,
+   "final_speed_ms": 0.00016834757943556944,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9215154378038632,
+   "min_range_gap_run_rad": -0.031208710337295553,
+   "torque_sat_s": 0.022000000000000006,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ],
+    [
+     2.76,
+     "left",
+     "left"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     1.13,
+     "OBSERVE"
+    ],
+    [
+     2.76,
+     "ROLL_left"
+    ],
+    [
+     7.79,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.440000000000001
+  },
+  {
+   "seed": 1005,
+   "start": "inverted",
+   "start_tilt_deg": 170.78650945140166,
+   "rested": true,
+   "friction_scale": 0.5411095865339468,
+   "payload_kg": 1.3958430635829053,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 9.542000000000467,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.08622798259958638,
+   "final_height_m": 0.27537454445895176,
+   "final_speed_ms": 7.090297254090319e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9213815853109408,
+   "min_range_gap_run_rad": 0.013926730140922716,
+   "torque_sat_s": 0.5440000000000004,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.7,
+     null,
+     "prone"
+    ],
+    [
+     5.76,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     4.7,
+     "OBSERVE"
+    ],
+    [
+     5.76,
+     "GETUP"
+    ],
+    [
+     9.54,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.8360000000000014
+  },
+  {
+   "seed": 1006,
+   "start": "prone",
+   "start_tilt_deg": 31.593843676193984,
+   "rested": true,
+   "friction_scale": 0.6684607167864123,
+   "payload_kg": 0.9012854156994823,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 13.138000000001542,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.10521521411337523,
+   "final_height_m": 0.275426397999404,
+   "final_speed_ms": 5.416481112122722e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9208075514407092,
+   "min_range_gap_run_rad": -0.0030160927831990314,
+   "torque_sat_s": 0.4180000000000003,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ],
+    [
+     3.1,
+     null,
+     "inverted"
+    ],
+    [
+     3.62,
+     "inverted",
+     "inverted"
+    ],
+    [
+     8.02,
+     null,
+     "prone"
+    ],
+    [
+     9.36,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     1.1,
+     "OBSERVE"
+    ],
+    [
+     3.1,
+     "OBSERVE"
+    ],
+    [
+     3.62,
+     "FLIP"
+    ],
+    [
+     6.02,
+     "OBSERVE"
+    ],
+    [
+     8.02,
+     "OBSERVE"
+    ],
+    [
+     9.36,
+     "GETUP"
+    ],
+    [
+     13.14,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.456000000000001
+  },
+  {
+   "seed": 1007,
+   "start": "prone",
+   "start_tilt_deg": 29.802038898628304,
+   "rested": true,
+   "friction_scale": 0.5356124687304429,
+   "payload_kg": 1.223970517766915,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 9.158000000000067,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.11604812467245995,
+   "final_height_m": 0.2752500716654117,
+   "final_speed_ms": 0.00015882821165408,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9213665035082395,
+   "min_range_gap_run_rad": -0.03421974176803122,
+   "torque_sat_s": 0.19800000000000015,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ],
+    [
+     3.14,
+     null,
+     "right"
+    ],
+    [
+     4.59,
+     "right",
+     "right"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     1.14,
+     "OBSERVE"
+    ],
+    [
+     3.14,
+     "OBSERVE"
+    ],
+    [
+     4.59,
+     "ROLL_right"
+    ],
+    [
+     9.16,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.0160000000000007
+  },
+  {
+   "seed": 1008,
+   "start": "right",
+   "start_tilt_deg": 48.66466743357591,
+   "rested": true,
+   "friction_scale": 0.5836263745273094,
+   "payload_kg": 1.2195761215931689,
+   "first_label": "right",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 5.241999999999503,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.12193571475310566,
+   "final_height_m": 0.2752324586295563,
+   "final_speed_ms": 0.0001311315228317583,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9212725436526976,
+   "min_range_gap_run_rad": -0.036511871261746265,
+   "torque_sat_s": 0.6040000000000004,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "right",
+     "right"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "ROLL_right"
+    ],
+    [
+     5.24,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.280000000000001
+  },
+  {
+   "seed": 1009,
+   "start": "prone",
+   "start_tilt_deg": 29.98837927703134,
+   "rested": true,
+   "friction_scale": 0.5282502310267196,
+   "payload_kg": 0.49037338150929266,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 7.087999999999359,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.11292317295507712,
+   "final_height_m": 0.2753544540129168,
+   "final_speed_ms": 0.00015238907230126684,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9214517292521016,
+   "min_range_gap_run_rad": -0.03285381949730937,
+   "torque_sat_s": 0.17000000000000012,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ],
+    [
+     2.59,
+     "left",
+     "left"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     1.14,
+     "OBSERVE"
+    ],
+    [
+     2.59,
+     "ROLL_left"
+    ],
+    [
+     7.09,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.7480000000000006
+  },
+  {
+   "seed": 1010,
+   "start": "right",
+   "start_tilt_deg": 129.85528711928544,
+   "rested": true,
+   "friction_scale": 0.5474961414807862,
+   "payload_kg": 0.8037085968552654,
+   "first_label": "right",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 5.06799999999949,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.11538421539303086,
+   "final_height_m": 0.27530208341424206,
+   "final_speed_ms": 0.00014474618630010722,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9213966147325787,
+   "min_range_gap_run_rad": -0.033407040265735155,
+   "torque_sat_s": 0.43800000000000033,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "right",
+     "right"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "ROLL_right"
+    ],
+    [
+     5.07,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.5700000000000012
+  },
+  {
+   "seed": 1011,
+   "start": "inverted",
+   "start_tilt_deg": 173.71782543178642,
+   "rested": true,
+   "friction_scale": 0.6420624201752183,
+   "payload_kg": 0.8449853032640933,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 9.566000000000143,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.100392133516424,
+   "final_height_m": 0.27543722872208615,
+   "final_speed_ms": 5.499879531841773e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.920975127092049,
+   "min_range_gap_run_rad": -0.0005270593419377523,
+   "torque_sat_s": 0.47200000000000036,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.7,
+     null,
+     "prone"
+    ],
+    [
+     5.78,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     4.7,
+     "OBSERVE"
+    ],
+    [
+     5.78,
+     "GETUP"
+    ],
+    [
+     9.57,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.8360000000000006
+  },
+  {
+   "seed": 1012,
+   "start": "prone",
+   "start_tilt_deg": 7.221023443182603,
+   "rested": true,
+   "friction_scale": 0.6531602416353195,
+   "payload_kg": 1.1709700265669885,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.091999999999668,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.09695720179911968,
+   "final_height_m": 0.27543033946915313,
+   "final_speed_ms": 5.455504943015338e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9212946770114183,
+   "min_range_gap_run_rad": -0.013307776032609464,
+   "torque_sat_s": 0.4880000000000004,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.31,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.31,
+     "GETUP"
+    ],
+    [
+     4.09,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.9320000000000007
+  },
+  {
+   "seed": 1013,
+   "start": "inverted",
+   "start_tilt_deg": 150.8158766387809,
+   "rested": true,
+   "friction_scale": 0.8972464576530939,
+   "payload_kg": 0.11846920736138417,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 8.217999999999732,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.15457681107762863,
+   "final_height_m": 0.2753809811323321,
+   "final_speed_ms": 7.004916784151816e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9206419825469649,
+   "min_range_gap_run_rad": -0.04421715032078932,
+   "torque_sat_s": 0.2720000000000002,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     3.2,
+     "right",
+     "right"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     3.2,
+     "ROLL_right"
+    ],
+    [
+     8.22,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.9560000000000007
+  },
+  {
+   "seed": 1014,
+   "start": "prone",
+   "start_tilt_deg": 37.292807645001155,
+   "rested": true,
+   "friction_scale": 0.7177620008114,
+   "payload_kg": 0.8785534579506218,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.083999999999642,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.09420639567001907,
+   "final_height_m": 0.27527705445057477,
+   "final_speed_ms": 4.7126856764906094e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9203063955379063,
+   "min_range_gap_run_rad": 0.0340587468325646,
+   "torque_sat_s": 0.054000000000000034,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     4.08,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.1800000000000008
+  },
+  {
+   "seed": 1015,
+   "start": "prone",
+   "start_tilt_deg": 29.945802746644333,
+   "rested": true,
+   "friction_scale": 0.6799514676170291,
+   "payload_kg": 0.910601742911048,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 7.091999999999533,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.13670531350300277,
+   "final_height_m": 0.27525134134023305,
+   "final_speed_ms": 9.863825218168309e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9210069802307572,
+   "min_range_gap_run_rad": -0.0400628565525305,
+   "torque_sat_s": 0.16400000000000012,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ],
+    [
+     2.6,
+     "left",
+     "left"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     1.11,
+     "OBSERVE"
+    ],
+    [
+     2.6,
+     "ROLL_left"
+    ],
+    [
+     7.09,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.488000000000001
+  },
+  {
+   "seed": 1016,
+   "start": "prone",
+   "start_tilt_deg": 21.46623675692497,
+   "rested": true,
+   "friction_scale": 0.6139957983560926,
+   "payload_kg": 0.6640409866414672,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.099999999999668,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.0626786312204126,
+   "final_height_m": 0.27543864678726976,
+   "final_speed_ms": 4.515510347925459e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9221521075006638,
+   "min_range_gap_run_rad": 0.06690950748200253,
+   "torque_sat_s": 0.24000000000000019,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.32,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.32,
+     "GETUP"
+    ],
+    [
+     4.1,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.9180000000000007
+  },
+  {
+   "seed": 1017,
+   "start": "prone",
+   "start_tilt_deg": 33.63110772225169,
+   "rested": true,
+   "friction_scale": 0.9591758771551381,
+   "payload_kg": 1.2319978104507219,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.083999999999675,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.12166859443941368,
+   "final_height_m": 0.27551127709867895,
+   "final_speed_ms": 5.1065986997450105e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9213599613068724,
+   "min_range_gap_run_rad": -0.0016976622749347303,
+   "torque_sat_s": 0.0,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     4.08,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.8800000000000007
+  },
+  {
+   "seed": 1018,
+   "start": "left",
+   "start_tilt_deg": 65.0159707565026,
+   "rested": true,
+   "friction_scale": 0.7969877245943446,
+   "payload_kg": 0.6824386135426631,
+   "first_label": "left",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.795999999999573,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.15135542129745028,
+   "final_height_m": 0.2752815406197431,
+   "final_speed_ms": 8.118509213458825e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9207570613308889,
+   "min_range_gap_run_rad": -0.044247845090308324,
+   "torque_sat_s": 0.014,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "left",
+     "left"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "ROLL_left"
+    ],
+    [
+     4.8,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.0940000000000007
+  },
+  {
+   "seed": 1019,
+   "start": "inverted",
+   "start_tilt_deg": 179.97797879083163,
+   "rested": true,
+   "friction_scale": 0.6084634293032958,
+   "payload_kg": 0.5939925718405845,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 9.902000000000431,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.09427775195386236,
+   "final_height_m": 0.2754673253339334,
+   "final_speed_ms": 5.651363425386073e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9211730561236824,
+   "min_range_gap_run_rad": -0.0004510060653881709,
+   "torque_sat_s": 0.3000000000000002,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.7,
+     null,
+     "prone"
+    ],
+    [
+     6.12,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     4.7,
+     "OBSERVE"
+    ],
+    [
+     6.12,
+     "GETUP"
+    ],
+    [
+     9.9,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.364000000000001
+  },
+  {
+   "seed": 1020,
+   "start": "inverted",
+   "start_tilt_deg": 179.9969350348964,
+   "rested": true,
+   "friction_scale": 0.7893501214979304,
+   "payload_kg": 0.4255129219323023,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 9.870000000000475,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.1242466137840644,
+   "final_height_m": 0.27548906032560505,
+   "final_speed_ms": 5.3670334732086897e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9201529790596741,
+   "min_range_gap_run_rad": 0.008629473654744757,
+   "torque_sat_s": 0.25000000000000017,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.7,
+     null,
+     "prone"
+    ],
+    [
+     6.09,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     4.7,
+     "OBSERVE"
+    ],
+    [
+     6.09,
+     "GETUP"
+    ],
+    [
+     9.87,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.5300000000000011
+  },
+  {
+   "seed": 1021,
+   "start": "prone",
+   "start_tilt_deg": 9.437543552858113,
+   "rested": true,
+   "friction_scale": 0.6871940712645614,
+   "payload_kg": 0.12127711908351263,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.08399999999955,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.0798316345217039,
+   "final_height_m": 0.27555716956002624,
+   "final_speed_ms": 4.07077043790945e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9216092474051001,
+   "min_range_gap_run_rad": -0.07591300341593721,
+   "torque_sat_s": 0.33200000000000024,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     4.08,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 2.1959999999999797
+  },
+  {
+   "seed": 1022,
+   "start": "inverted",
+   "start_tilt_deg": 179.80551578158173,
+   "rested": true,
+   "friction_scale": 0.500263322712158,
+   "payload_kg": 1.3776251340843717,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 9.56200000000008,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.08091406195307463,
+   "final_height_m": 0.2753789407321861,
+   "final_speed_ms": 8.333072810592282e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9215488962308271,
+   "min_range_gap_run_rad": -0.0026603735288857067,
+   "torque_sat_s": 0.6400000000000005,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.7,
+     null,
+     "prone"
+    ],
+    [
+     5.78,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     4.7,
+     "OBSERVE"
+    ],
+    [
+     5.78,
+     "GETUP"
+    ],
+    [
+     9.56,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.6480000000000005
+  },
+  {
+   "seed": 1023,
+   "start": "prone",
+   "start_tilt_deg": 5.9608843955649675,
+   "rested": true,
+   "friction_scale": 0.6694345400042632,
+   "payload_kg": 1.3588481026240151,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.083999999999672,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.07032365069887121,
+   "final_height_m": 0.27532225171199304,
+   "final_speed_ms": 3.775270364500792e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9211215680434481,
+   "min_range_gap_run_rad": 0.06433621318120597,
+   "torque_sat_s": 0.25600000000000017,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     4.08,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.9080000000000007
+  },
+  {
+   "seed": 1024,
+   "start": "prone",
+   "start_tilt_deg": 28.751897891298313,
+   "rested": true,
+   "friction_scale": 0.6612309845582849,
+   "payload_kg": 0.3875292150344268,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.08399999999964,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.037577289822876246,
+   "final_height_m": 0.2754593715891646,
+   "final_speed_ms": 1.8018547330549694e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9213381271494467,
+   "min_range_gap_run_rad": -0.012516923063799368,
+   "torque_sat_s": 0.2720000000000002,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     4.08,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.1940000000000008
+  },
+  {
+   "seed": 1025,
+   "start": "left",
+   "start_tilt_deg": 126.0121862109188,
+   "rested": true,
+   "friction_scale": 0.9105586833013577,
+   "payload_kg": 0.9435112423878309,
+   "first_label": "left",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 5.129999999999515,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.1549379345358758,
+   "final_height_m": 0.2752563912801471,
+   "final_speed_ms": 7.031942867007237e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9205629910496891,
+   "min_range_gap_run_rad": -0.04742471282195604,
+   "torque_sat_s": 0.6680000000000005,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.31,
+     "left",
+     "left"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.31,
+     "ROLL_left"
+    ],
+    [
+     5.13,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.280000000000001
+  },
+  {
+   "seed": 1026,
+   "start": "prone",
+   "start_tilt_deg": 7.483852649475102,
+   "rested": true,
+   "friction_scale": 0.5853685979521943,
+   "payload_kg": 0.8926758968509814,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.083999999999684,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.011041682712335674,
+   "final_height_m": 0.2754768614241299,
+   "final_speed_ms": 2.072406978545676e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9219153930205417,
+   "min_range_gap_run_rad": 0.04587620347117727,
+   "torque_sat_s": 0.030000000000000013,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     4.08,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.7920000000000006
+  },
+  {
+   "seed": 1027,
+   "start": "prone",
+   "start_tilt_deg": 31.378539927116925,
+   "rested": true,
+   "friction_scale": 0.5139872780555599,
+   "payload_kg": 0.8432184651156069,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 12.778000000001276,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.08160317266090651,
+   "final_height_m": 0.27544343191378456,
+   "final_speed_ms": 7.483566139775733e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9215516040666902,
+   "min_range_gap_run_rad": -0.005491648438911589,
+   "torque_sat_s": 0.3700000000000003,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ],
+    [
+     3.07,
+     null,
+     "inverted"
+    ],
+    [
+     3.43,
+     "inverted",
+     "inverted"
+    ],
+    [
+     7.83,
+     null,
+     "prone"
+    ],
+    [
+     9.0,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     1.07,
+     "OBSERVE"
+    ],
+    [
+     3.07,
+     "OBSERVE"
+    ],
+    [
+     3.43,
+     "FLIP"
+    ],
+    [
+     5.83,
+     "OBSERVE"
+    ],
+    [
+     7.83,
+     "OBSERVE"
+    ],
+    [
+     9.0,
+     "GETUP"
+    ],
+    [
+     12.78,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.0160000000000007
+  },
+  {
+   "seed": 1028,
+   "start": "prone",
+   "start_tilt_deg": 6.967311635737313,
+   "rested": true,
+   "friction_scale": 0.9080855393063445,
+   "payload_kg": 0.5790246653744474,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.0839999999996905,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.0995459261324943,
+   "final_height_m": 0.27536404241129087,
+   "final_speed_ms": 4.3079765242370426e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9212192523291465,
+   "min_range_gap_run_rad": 0.011384418290538711,
+   "torque_sat_s": 0.0,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     4.08,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.7360000000000005
+  },
+  {
+   "seed": 1029,
+   "start": "prone",
+   "start_tilt_deg": 29.458469444172973,
+   "rested": true,
+   "friction_scale": 0.9183886681632418,
+   "payload_kg": 1.2344041835012696,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.0999999999995485,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.07424949532995402,
+   "final_height_m": 0.2756026624319447,
+   "final_speed_ms": 3.4071610363321435e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9210455801079476,
+   "min_range_gap_run_rad": -0.018626385112785915,
+   "torque_sat_s": 0.4880000000000004,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.32,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.32,
+     "GETUP"
+    ],
+    [
+     4.1,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 2.219999999999977
+  },
+  {
+   "seed": 1030,
+   "start": "inverted",
+   "start_tilt_deg": 164.6739604937462,
+   "rested": true,
+   "friction_scale": 0.6184323738993105,
+   "payload_kg": 0.037780646832909104,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 9.850000000000326,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.09356169572848247,
+   "final_height_m": 0.2755371367759347,
+   "final_speed_ms": 5.32416330380606e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9211746245621255,
+   "min_range_gap_run_rad": 0.023820158464774366,
+   "torque_sat_s": 0.4020000000000003,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.7,
+     null,
+     "prone"
+    ],
+    [
+     6.07,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     4.7,
+     "OBSERVE"
+    ],
+    [
+     6.07,
+     "GETUP"
+    ],
+    [
+     9.85,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.1040000000000008
+  },
+  {
+   "seed": 1031,
+   "start": "prone",
+   "start_tilt_deg": 14.036295921860425,
+   "rested": true,
+   "friction_scale": 0.8462834572298618,
+   "payload_kg": 1.425735340758291,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.083999999999677,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.06182885207432821,
+   "final_height_m": 0.2753244258883079,
+   "final_speed_ms": 2.7841585710461265e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9213415899305077,
+   "min_range_gap_run_rad": -0.005870465824051152,
+   "torque_sat_s": 0.0,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     4.08,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.8540000000000006
+  },
+  {
+   "seed": 1032,
+   "start": "prone",
+   "start_tilt_deg": 35.58031913523832,
+   "rested": true,
+   "friction_scale": 0.9388700031473947,
+   "payload_kg": 0.3520356481728535,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.083999999999687,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.16556030879026593,
+   "final_height_m": 0.27551455003985786,
+   "final_speed_ms": 7.012199309368666e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9186142381982949,
+   "min_range_gap_run_rad": 0.05397293735234321,
+   "torque_sat_s": 0.3900000000000003,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     4.08,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.7680000000000006
+  },
+  {
+   "seed": 1033,
+   "start": "left",
+   "start_tilt_deg": 53.419592047463254,
+   "rested": true,
+   "friction_scale": 0.9140690635654599,
+   "payload_kg": 1.309496257829628,
+   "first_label": "left",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.7979999999996235,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.15667083971522341,
+   "final_height_m": 0.2752050677394384,
+   "final_speed_ms": 7.130091408201085e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9205342596878543,
+   "min_range_gap_run_rad": -0.04703711326901372,
+   "torque_sat_s": 0.006,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "left",
+     "left"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "ROLL_left"
+    ],
+    [
+     4.8,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.6340000000000005
+  },
+  {
+   "seed": 1034,
+   "start": "prone",
+   "start_tilt_deg": 29.959574556792546,
+   "rested": true,
+   "friction_scale": 0.9901306700899197,
+   "payload_kg": 0.24165716283646,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 7.197999999999665,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.15080475586444475,
+   "final_height_m": 0.2753853415382644,
+   "final_speed_ms": 6.13654794506337e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.920650663485292,
+   "min_range_gap_run_rad": -0.046330326701622404,
+   "torque_sat_s": 0.25400000000000017,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ],
+    [
+     2.69,
+     "right",
+     "right"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     1.0,
+     "OBSERVE"
+    ],
+    [
+     2.69,
+     "ROLL_right"
+    ],
+    [
+     7.2,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.7760000000000014
+  },
+  {
+   "seed": 1035,
+   "start": "inverted",
+   "start_tilt_deg": 150.21718427825675,
+   "rested": true,
+   "friction_scale": 0.6599452379389015,
+   "payload_kg": 0.5702006520540448,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 7.497999999999554,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.10184670625321414,
+   "final_height_m": 0.2754613038980742,
+   "final_speed_ms": 5.305476228034562e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9208598926643536,
+   "min_range_gap_run_rad": -0.004057361164431006,
+   "torque_sat_s": 0.2620000000000002,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     3.72,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     3.72,
+     "GETUP"
+    ],
+    [
+     7.5,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.1440000000000008
+  },
+  {
+   "seed": 1036,
+   "start": "inverted",
+   "start_tilt_deg": 150.1804518606476,
+   "rested": true,
+   "friction_scale": 0.6470290724392098,
+   "payload_kg": 1.201383004664585,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 8.217999999999856,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.13422301651170682,
+   "final_height_m": 0.2752208297075629,
+   "final_speed_ms": 0.00010933254721899758,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.921073724665991,
+   "min_range_gap_run_rad": -0.03863385914588857,
+   "torque_sat_s": 0.24000000000000019,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     3.21,
+     "right",
+     "right"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     3.21,
+     "ROLL_right"
+    ],
+    [
+     8.22,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.328000000000001
+  },
+  {
+   "seed": 1037,
+   "start": "prone",
+   "start_tilt_deg": 27.903823109416862,
+   "rested": true,
+   "friction_scale": 0.6611667114073,
+   "payload_kg": 0.46358832901817426,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 7.667999999999663,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.13159325976481434,
+   "final_height_m": 0.2753194153182137,
+   "final_speed_ms": 9.906811048831177e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9211369978385495,
+   "min_range_gap_run_rad": -0.03830017811454445,
+   "torque_sat_s": 0.11000000000000008,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ],
+    [
+     2.64,
+     "left",
+     "left"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     1.11,
+     "OBSERVE"
+    ],
+    [
+     2.64,
+     "ROLL_left"
+    ],
+    [
+     7.67,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.298000000000001
+  },
+  {
+   "seed": 1038,
+   "start": "prone",
+   "start_tilt_deg": 5.943931055626129,
+   "rested": true,
+   "friction_scale": 0.6633782346554642,
+   "payload_kg": 0.1477816932786224,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.0839999999996,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.11687937282464404,
+   "final_height_m": 0.2755343772016347,
+   "final_speed_ms": 5.9111428946696885e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9213193036585083,
+   "min_range_gap_run_rad": -0.0016996254630530228,
+   "torque_sat_s": 0.43400000000000033,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     4.08,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.5500000000000012
+  },
+  {
+   "seed": 1039,
+   "start": "prone",
+   "start_tilt_deg": 34.60872516416934,
+   "rested": true,
+   "friction_scale": 0.9346614443371029,
+   "payload_kg": 0.7209316415592908,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 7.125999999999508,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.1537195955256309,
+   "final_height_m": 0.2753000999184873,
+   "final_speed_ms": 6.732750494102434e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9205928024539622,
+   "min_range_gap_run_rad": -0.055907765450286195,
+   "torque_sat_s": 0.6320000000000005,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ],
+    [
+     2.6,
+     "right",
+     "right"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     0.95,
+     "OBSERVE"
+    ],
+    [
+     2.6,
+     "ROLL_right"
+    ],
+    [
+     7.13,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.378000000000001
+  },
+  {
+   "seed": 1040,
+   "start": "prone",
+   "start_tilt_deg": 7.321135061978241,
+   "rested": true,
+   "friction_scale": 0.9150951290857354,
+   "payload_kg": 1.1726634318819673,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.083999999999673,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.107969088301022,
+   "final_height_m": 0.27564608777013677,
+   "final_speed_ms": 4.484387391912487e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.920677869399027,
+   "min_range_gap_run_rad": 0.05995143730241059,
+   "torque_sat_s": 0.3700000000000003,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     4.08,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.8960000000000007
+  },
+  {
+   "seed": 1041,
+   "start": "inverted",
+   "start_tilt_deg": 172.0870121057636,
+   "rested": true,
+   "friction_scale": 0.950727699892732,
+   "payload_kg": 0.6024358309770796,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 9.80600000000041,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.15707845444595564,
+   "final_height_m": 0.27548930631475976,
+   "final_speed_ms": 6.257121988761973e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9189741490256171,
+   "min_range_gap_run_rad": -0.0010878246489589571,
+   "torque_sat_s": 0.48000000000000037,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.7,
+     null,
+     "prone"
+    ],
+    [
+     6.02,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     4.7,
+     "OBSERVE"
+    ],
+    [
+     6.02,
+     "GETUP"
+    ],
+    [
+     9.81,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.398000000000001
+  },
+  {
+   "seed": 1042,
+   "start": "inverted",
+   "start_tilt_deg": 179.9351042209222,
+   "rested": true,
+   "friction_scale": 0.6787042409127381,
+   "payload_kg": 0.558312988260407,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 9.606000000000225,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.10544383153269993,
+   "final_height_m": 0.2754707263470889,
+   "final_speed_ms": 5.276370184350789e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9208016630283862,
+   "min_range_gap_run_rad": 0.01486207844358578,
+   "torque_sat_s": 0.5740000000000004,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.7,
+     null,
+     "prone"
+    ],
+    [
+     5.82,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     4.7,
+     "OBSERVE"
+    ],
+    [
+     5.82,
+     "GETUP"
+    ],
+    [
+     9.61,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.0440000000000007
+  },
+  {
+   "seed": 1043,
+   "start": "prone",
+   "start_tilt_deg": 29.765014315144985,
+   "rested": true,
+   "friction_scale": 0.5836632981283468,
+   "payload_kg": 0.15309622498017222,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 7.7439999999996605,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.11959063327933458,
+   "final_height_m": 0.27538674797626866,
+   "final_speed_ms": 0.00011944031077962103,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9213571586373333,
+   "min_range_gap_run_rad": -0.034555217030815655,
+   "torque_sat_s": 0.22000000000000017,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ],
+    [
+     2.76,
+     "right",
+     "right"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     1.14,
+     "OBSERVE"
+    ],
+    [
+     2.76,
+     "ROLL_right"
+    ],
+    [
+     7.74,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.2140000000000009
+  },
+  {
+   "seed": 1044,
+   "start": "inverted",
+   "start_tilt_deg": 157.07390963027785,
+   "rested": true,
+   "friction_scale": 0.5061852416567676,
+   "payload_kg": 1.2877014045831463,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 9.562000000000511,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.08143077217453339,
+   "final_height_m": 0.2753895349155648,
+   "final_speed_ms": 8.047372623580645e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9215283762942181,
+   "min_range_gap_run_rad": -0.003532595313266773,
+   "torque_sat_s": 0.4840000000000004,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.7,
+     null,
+     "prone"
+    ],
+    [
+     5.78,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     4.7,
+     "OBSERVE"
+    ],
+    [
+     5.78,
+     "GETUP"
+    ],
+    [
+     9.56,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.9460000000000015
+  },
+  {
+   "seed": 1045,
+   "start": "prone",
+   "start_tilt_deg": 29.993305864865814,
+   "rested": true,
+   "friction_scale": 0.9242379573070272,
+   "payload_kg": 0.453573788365639,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 7.611999999999626,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.15238952435225805,
+   "final_height_m": 0.27533989471680076,
+   "final_speed_ms": 6.729620666255892e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9206701747099459,
+   "min_range_gap_run_rad": -0.04572901889452208,
+   "torque_sat_s": 0.22800000000000017,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ],
+    [
+     2.61,
+     "right",
+     "right"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     1.12,
+     "OBSERVE"
+    ],
+    [
+     2.61,
+     "ROLL_right"
+    ],
+    [
+     7.61,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.2440000000000009
+  },
+  {
+   "seed": 1046,
+   "start": "inverted",
+   "start_tilt_deg": 150.2149808738493,
+   "rested": true,
+   "friction_scale": 0.5439566271402642,
+   "payload_kg": 1.2199396087612693,
+   "first_label": "inverted",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 8.585999999999995,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.08584340953247488,
+   "final_height_m": 0.2753924734234242,
+   "final_speed_ms": 6.899174622263615e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9213634260694366,
+   "min_range_gap_run_rad": -0.004592710473788175,
+   "torque_sat_s": 0.6080000000000004,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "inverted",
+     "inverted"
+    ],
+    [
+     4.7,
+     null,
+     "prone"
+    ],
+    [
+     4.8,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "FLIP"
+    ],
+    [
+     2.7,
+     "OBSERVE"
+    ],
+    [
+     4.7,
+     "OBSERVE"
+    ],
+    [
+     4.8,
+     "GETUP"
+    ],
+    [
+     8.59,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.376000000000001
+  },
+  {
+   "seed": 1047,
+   "start": "prone",
+   "start_tilt_deg": 29.37498745071396,
+   "rested": true,
+   "friction_scale": 0.7766815966618752,
+   "payload_kg": 0.6375560242993061,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 12.910000000001414,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.1241448695608667,
+   "final_height_m": 0.27545958498207407,
+   "final_speed_ms": 5.423664857386182e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.920142070302564,
+   "min_range_gap_run_rad": -0.004787453544787823,
+   "torque_sat_s": 0.2620000000000002,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ],
+    [
+     3.17,
+     null,
+     "inverted"
+    ],
+    [
+     3.33,
+     "inverted",
+     "inverted"
+    ],
+    [
+     7.73,
+     null,
+     "prone"
+    ],
+    [
+     9.13,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     1.17,
+     "OBSERVE"
+    ],
+    [
+     3.17,
+     "OBSERVE"
+    ],
+    [
+     3.33,
+     "FLIP"
+    ],
+    [
+     5.73,
+     "OBSERVE"
+    ],
+    [
+     7.73,
+     "OBSERVE"
+    ],
+    [
+     9.13,
+     "GETUP"
+    ],
+    [
+     12.91,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.298000000000001
+  },
+  {
+   "seed": 1048,
+   "start": "prone",
+   "start_tilt_deg": 8.810964879216488,
+   "rested": true,
+   "friction_scale": 0.8641059080516746,
+   "payload_kg": 0.17769298117930793,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.295999999999623,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.14770576874215252,
+   "final_height_m": 0.27547809435449666,
+   "final_speed_ms": 6.123176761431654e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9203043311187022,
+   "min_range_gap_run_rad": -0.01365984185237501,
+   "torque_sat_s": 0.2700000000000002,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.51,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.51,
+     "GETUP"
+    ],
+    [
+     4.3,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 1.1360000000000008
+  },
+  {
+   "seed": 1049,
+   "start": "prone",
+   "start_tilt_deg": 5.958284915986587,
+   "rested": true,
+   "friction_scale": 0.6290871768654405,
+   "payload_kg": 0.8205196265398298,
+   "first_label": "prone",
+   "label_correct": true,
+   "success": true,
+   "recovery_s": 4.083999999999684,
+   "final_posture": "standing",
+   "final_tilt_deg": 0.0899023603163715,
+   "final_height_m": 0.27541259711696175,
+   "final_speed_ms": 5.355820345949459e-05,
+   "unsafe_stop": false,
+   "end_range_gap_rad": 0.9212761783971737,
+   "min_range_gap_run_rad": 0.04267654433780255,
+   "torque_sat_s": 0.7280000000000005,
+   "torque_sat_stop_s": 0.0,
+   "attempts": [
+    [
+     0.3,
+     "prone",
+     "prone"
+    ]
+   ],
+   "phases": [
+    [
+     0.0,
+     "OBSERVE"
+    ],
+    [
+     0.3,
+     "GETUP"
+    ],
+    [
+     4.08,
+     "HOLD_END"
+    ]
+   ],
+   "t0": 0.7920000000000006
+  }
+ ],
+ "details": {
+  "by_class": {
+   "prone": {
+    "n": 29,
+    "ok": 29,
+    "t_med": 4.0999999999995485
+   },
+   "left": {
+    "n": 3,
+    "ok": 3,
+    "t_med": 4.7979999999996235
+   },
+   "right": {
+    "n": 2,
+    "ok": 2,
+    "t_med": 5.154999999999497
+   },
+   "inverted": {
+    "n": 16,
+    "ok": 16,
+    "t_med": 9.564000000000327
+   }
+  },
+  "n_attempts_hist": {
+   "1": 22,
+   "2": 11,
+   "3": 14,
+   "4": 0,
+   "5": 3,
+   "6": 0
+  }
+ },
+ "command": "python s14_fall-recovery/run.py FR11 --split heldout",
+ "mujoco": "3.17.0",
+ "wall_s": 204.9,
+ "load_avg_1min": 5.8,
+ "date": "2026-12-01"
+}

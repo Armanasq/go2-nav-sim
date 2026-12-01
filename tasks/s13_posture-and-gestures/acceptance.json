@@ -2,6 +2,32 @@
  "_about": "Thresholds, seeds and conditions per task of stage 13, written before any run of the tasks PB01, PB02 and PB04 to PB17 and never loosened afterwards. PB03 was written and frozen first (its entry is the one in task_PB03.py, copied here unchanged; basis added). Each check compares one key of results/<id>.json 'measured' with max (value <= x), min (value >= x) or equals; a measured value is the worst seed of the split. Tuning seeds may be run any number of times; held-out seeds are run for acceptance only and never overlap the tuning seeds. PB01 to PB11 use 3 tuning and 10 held-out seeds; PB12 to PB17 (reduced contact, composition, interruption) use 5 tuning and 20 held-out seeds. A key that a task measures as a per-seed worst case is named in README.md (Measurement). A threshold marked 'budget' in its basis is an engineering allowance fixed before any run, not a derived value. Once a task is frozen, a change to its entry or to task_<id>.py is refused on the held-out split until 'changes' holds {id, old_hash, date, change, reason}. 'changes' also logs corrections of the basis text (id, field, old, new, reason, thresholds_changed false); these are not part of the hash.",
  "changes": [
   {
+   "id": "PB16",
+   "date": "2026-12-01",
+   "old_hash": "c573aa461095b34e",
+   "thresholds_changed": false,
+   "field": "heldout_seeds",
+   "change": "fresh blind split: heldout_seeds 1000..1019 to 2000..2019. Method, task file, thresholds and conditions frozen as they are; run exactly once.",
+   "reason": "Fresh blind split, fixed before any run: the next unused held-out block, 2000 upward, same size and same conditions as the previous held-out set; no seed of a split, diagnosis or scan of this task is in it. The previous set was seen failing and then used to change the method, so it is history, not a blind test."
+  },
+  {
+   "id": "PB09",
+   "date": "2026-12-01",
+   "old_hash": "f54230e54371d960",
+   "thresholds_changed": false,
+   "field": "heldout_seeds",
+   "change": "fresh blind split: heldout_seeds 1000..1009 to 2000..2009. Method, task file, thresholds and conditions frozen as they are; run exactly once.",
+   "reason": "Fresh blind split, fixed before any run: the next unused held-out block, 2000 upward, same size and same conditions as the previous held-out set; no seed of a split, diagnosis or scan of this task is in it. The previous set was seen failing and then used to change the method, so it is history, not a blind test."
+  },
+  {
+   "id": "PB09",
+   "date": "2026-12-01",
+   "old_hash": "a8b61a2ddc852d82",
+   "thresholds_changed": false,
+   "change": "Controller: joint_ct plus a world-anchored FL landing (leg odometry from the three planted feet, integral servo on the measured FL position during the lowering, released after touchdown); termination compares the joints with the reference being tracked. Thresholds, seeds and conditions unchanged.",
+   "reason": "Held-out place_error_m was 0.005125 against 0.005 (seed 1003). On tuning seeds 0-2 and 22 extra seeds outside the held-out set (3-24) the foot was 1.1 to 6.6 mm from its start at the end of the lowering because the base-frame landing ignores a base that is 1 to 5 mm off and an FL joint loop that lags 4 to 5 mm; the new controller closes that loop (0.7 to 1.8 mm on the same seeds)."
+  },
+  {
    "id": "PB12",
    "date": "2026-11-30",
    "field": "basis",
@@ -108,6 +134,33 @@
    "old": "the PB11 tap speed is 0.2 m/s with a 12 N detection, so 0.3 m/s bounds the ground impact below that of two taps (budget)",
    "new": "the PB11 tap descends at 0.40 m/s (0.2 m/s in the first plan) with a 12 N detection and peaks at 16 to 17 N, so the 0.3 m/s bound is a budget that is not derived from the tap speed",
    "reason": "PB11 was built at 0.40 m/s, so the original argument no longer holds; the bound itself is a budget and is unchanged (held-out 0.114 m/s)."
+  },
+  {
+   "id": "PB16",
+   "old_hash": "733f0a8cc3ad4ebc",
+   "date": "2026-12-01",
+   "field": "method",
+   "thresholds_changed": false,
+   "change": "lift piece precondition: three stance feet loaded instead of four; contact set of the margin measurement by module 06 hysteresis (12 N on, 3 N off) instead of a 12 N threshold; heart plan time-scaled per phase (0.36, 0.36, 0.62 of PB15's durations) instead of one factor 0.43; sit slide chosen per start so both rear targets keep 10 mm to the calf stop",
+   "reason": "Held-out seeds 1005 and 1010 stopped after the CoM shift because FL fell through 12 N before the 0.55 s shift piece ended (the shift exists to unload FL; on tuning-like seeds FL at the end of the shift is 20.2 +- 3.2 N, minimum 12.3 N over 96 seeds). The margin fell to 0.004 m at the heart's stand-up, where a rear foot carried 3 to 12 N for about 50 ms, and the stand-up of PB15 compressed 3.3 s to 1.4 s. Seed 155 (outside both splits) failed in the sit planner, 12 mm from the calf stop. Thresholds unchanged."
+  },
+  {
+   "id": "PB16",
+   "old_hash": "ea2d22f958a17ed5",
+   "date": "2026-12-01",
+   "field": "method",
+   "thresholds_changed": false,
+   "change": "comment of stance_down corrected (docstring only, no code change)",
+   "reason": "The first docstring said FL falls through 12 N before the shift piece ends; the measured path has a minimum of 7 to 13 N 0.1 s before the end and 12 to 19 N at the end. The text is part of the hashed file."
+  },
+  {
+   "id": "PB16",
+   "old_hash": "01384fb0b2dd6fc8",
+   "date": "2026-12-01",
+   "field": "method",
+   "thresholds_changed": false,
+   "change": "HEART_K 0.43, 0.43, 0.43 (PB15's plan at one factor) to 0.36, 0.36, 0.62 (stand-up 2.05 s instead of 1.42 s)",
+   "reason": "The previous freeze still carried the single factor, so the rear feet unloaded to 2.8 N (seed 163, outside both splits) at the end of the heart and the margin read 0.0056 m for 30 ms with hysteresis alone; with the per-phase factors the same seed has 17.2 N and 0.14 m, and 54 seeds outside both splits (0 to 12, 13, 23, 26, 29, 120, 128, 137, 155, 163, 165, 186, 200 to 229) complete six steps with margin at least 0.0314 m and no hold after the heart. Thresholds unchanged."
   }
  ],
  "PB01": {
@@ -740,16 +793,16 @@
    2
   ],
   "heldout_seeds": [
-   1000,
-   1001,
-   1002,
-   1003,
-   1004,
-   1005,
-   1006,
-   1007,
-   1008,
-   1009
+   2000,
+   2001,
+   2002,
+   2003,
+   2004,
+   2005,
+   2006,
+   2007,
+   2008,
+   2009
   ],
   "conditions": {
    "joint_offset_sd_rad": 0.03,
@@ -763,7 +816,26 @@
    ],
    "settle_s": 0.5
   },
-  "basis": "sequence: com_shift('FL') -> foot to (+0.03, +0.04, +0.08) m from its stand position (1.0 s) -> three lateral swings x = 0.05 sin(2 pi t), 3.0 s (1 Hz, peak speed 0.31 m/s, peak acceleration 4 pi^2 x 0.05 = 2.0 m/s^2) -> lower (1.0 s) -> return_to_stand (1.0 s). motionlab.check on shift + raise + wave (results/spec_survey.json PB09_wave): passes with margin 0.036 m, torque 0.275, joint speed 0.119 of the limit, reach 0. Foot RMS error 8 mm = joint error 0.02 rad (EX01 and PB03 worst case) times a lever of at most the reach radius 0.40 m. Amplitude 8 mm = 16 % of 0.05 m; frequency counted from zero crossings of the lateral foot velocity, 3 cycles in 3 s, 0.05 Hz error = 0.15 cycle over the window. CoM margin 0.025 m as PB08. Peak joint speed half of the module 04 limit (planned 0.119). Plan 7.0 s, total 7.5 s."
+  "basis": "sequence: com_shift('FL') -> foot to (+0.03, +0.04, +0.08) m from its stand position (1.0 s) -> three lateral swings x = 0.05 sin(2 pi t), 3.0 s (1 Hz, peak speed 0.31 m/s, peak acceleration 4 pi^2 x 0.05 = 2.0 m/s^2) -> lower (1.0 s) -> return_to_stand (1.0 s). motionlab.check on shift + raise + wave (results/spec_survey.json PB09_wave): passes with margin 0.036 m, torque 0.275, joint speed 0.119 of the limit, reach 0. Foot RMS error 8 mm = joint error 0.02 rad (EX01 and PB03 worst case) times a lever of at most the reach radius 0.40 m. Amplitude 8 mm = 16 % of 0.05 m; frequency counted from zero crossings of the lateral foot velocity, 3 cycles in 3 s, 0.05 Hz error = 0.15 cycle over the window. CoM margin 0.025 m as PB08. Peak joint speed half of the module 04 limit (planned 0.119). Plan 7.0 s, total 7.5 s.",
+  "heldout_history": [
+   {
+    "seeds": [
+     1000,
+     1001,
+     1002,
+     1003,
+     1004,
+     1005,
+     1006,
+     1007,
+     1008,
+     1009
+    ],
+    "result": "results/history_PB09_heldout_1000-1009.json",
+    "status": "verified",
+    "note": "seen: its failures drove logged method changes; no longer blind"
+   }
+  ]
  },
  "PB10": {
   "title": "Perform a handshake gesture",
@@ -1286,26 +1358,26 @@
    4
   ],
   "heldout_seeds": [
-   1000,
-   1001,
-   1002,
-   1003,
-   1004,
-   1005,
-   1006,
-   1007,
-   1008,
-   1009,
-   1010,
-   1011,
-   1012,
-   1013,
-   1014,
-   1015,
-   1016,
-   1017,
-   1018,
-   1019
+   2000,
+   2001,
+   2002,
+   2003,
+   2004,
+   2005,
+   2006,
+   2007,
+   2008,
+   2009,
+   2010,
+   2011,
+   2012,
+   2013,
+   2014,
+   2015,
+   2016,
+   2017,
+   2018,
+   2019
   ],
   "conditions": {
    "joint_offset_sd_rad": 0.03,
@@ -1319,7 +1391,36 @@
    ],
    "settle_s": 0.5
   },
-  "basis": "sequence(recover = return_to_stand) of six skills from the library, each already verified on held-out seeds (PB05 bow, PB08 lift, PB09 wave, PB04 sit, PB15 heart, then return_to_stand), time-scaled so every skill starts on a beat of 120 beats/min (0.5 s grid). Junction: the lab's own termination rule, every joint within tol = 0.03 rad and below 0.5 rad/s. Beat error 0.05 s = 10 % of a beat (budget). Total 18.0 s so the demonstration video stays under 20 s. A skill that is not in library/ with held-out evidence makes only_verified_skills False; PB16 therefore depends on PB04, PB05, PB08, PB09 and PB15 being verified first. CoM margin 0.02 m is the feasibility minimum."
+  "basis": "sequence(recover = return_to_stand) of six skills from the library, each already verified on held-out seeds (PB05 bow, PB08 lift, PB09 wave, PB04 sit, PB15 heart, then return_to_stand), time-scaled so every skill starts on a beat of 120 beats/min (0.5 s grid). Junction: the lab's own termination rule, every joint within tol = 0.03 rad and below 0.5 rad/s. Beat error 0.05 s = 10 % of a beat (budget). Total 18.0 s so the demonstration video stays under 20 s. A skill that is not in library/ with held-out evidence makes only_verified_skills False; PB16 therefore depends on PB04, PB05, PB08, PB09 and PB15 being verified first. CoM margin 0.02 m is the feasibility minimum.",
+  "heldout_history": [
+   {
+    "seeds": [
+     1000,
+     1001,
+     1002,
+     1003,
+     1004,
+     1005,
+     1006,
+     1007,
+     1008,
+     1009,
+     1010,
+     1011,
+     1012,
+     1013,
+     1014,
+     1015,
+     1016,
+     1017,
+     1018,
+     1019
+    ],
+    "result": "results/history_PB16_heldout_1000-1019.json",
+    "status": "verified",
+    "note": "seen: its failures drove logged method changes; no longer blind"
+   }
+  ]
  },
  "PB17": {
   "title": "Return safely from an interrupted gesture",

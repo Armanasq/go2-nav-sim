@@ -23,7 +23,8 @@ PATH = [('Start', ['docs/00', 'docs/01', 'docs/02', 'docs/03', 'docs/04', 'p01']
         ('Move it', ['p02', 'p03', 'p04', 's08']),
         ('Sense and avoid', ['docs/08', 's06', 'p05', 'p06']),
         ('Estimate and map', ['docs/09', 's07', 'docs/10', 'p07', 's09']),
-        ('Navigate', ['p08', 'p09', 's10', 'p11', 'p12', 'p13', 's11']),
+        ('Navigate', ['p08', 'p09', 'p10', 's10', 'p11', 'p12', 'p13', 's11']),
+        ('Skills', ['docs/14', 's12', 's13', 'docs/15', 's14', 'docs/16', 's15', 'p15']),
         ('Beyond simulation', ['p14', 'docs/11', 'docs/13'])]
 MEDIA = ('.png', '.svg', '.jpg', '.jpeg', '.gif', '.mp4', '.webm')
 HERO = ('img/c00-00-go2-render.png', 'The Unitree Go2 model used in this course, three-quarter and side view')
@@ -307,6 +308,30 @@ def spec_stages():
             tasks.append(dict(id=tm.group(1), name=(r or {}).get('title') or tm.group(2)[0].upper() + tm.group(2)[1:],
                               shows=tm.group(3) or '', status=st, result=r))
         stages.append(dict(n=n, title=m.group(2)[0].upper() + m.group(2)[1:], dir=d, tasks=tasks))
+    return stages + skill_stages(len(stages))
+
+
+def skill_stages(n_last):
+    """Stages 12 to 15 and the optional athletic laboratories from curriculum/skills-spec.md. A lettered section with
+    '(stage N)' and a task table gives stage N; section E (a list, no ids, no stage) becomes the stage after the last one, its
+    tasks numbered E01.. and always spec (none is presented as a validated capability)."""
+    src = (ROOT / 'curriculum/skills-spec.md').read_text(); stages = []
+    for m in re.finditer(r'^## ([A-Z])\. (.+?)(?: \((stage \d+|optional[^)]*)\))?\n(.*?)(?=^## |\Z)', src, re.M | re.S):
+        letter, title, tag, body = m.groups()
+        sm = re.match(r'stage (\d+)', tag or '')
+        if sm:
+            n = int(sm.group(1)); d = stage_dir(n); tasks = []
+            for row in re.finditer(r'^\| ([A-Z]{2}\d{2}) \| (.+?) \| (.+?) \|$', body, re.M):
+                tid = row.group(1); f = d / 'results' / f'{tid}.json' if d else None
+                r = read_json(f) if f and f.exists() else None
+                st = (r or {}).get('status') if (r or {}).get('status') in ('verified', 'failed') else 'spec'
+                tasks.append(dict(id=tid, name=row.group(2)[0].upper() + row.group(2)[1:], shows=row.group(3), status=st, result=r))
+            stages.append(dict(n=n, title=title, dir=d, tasks=tasks))
+        elif letter == 'E':
+            items = [x.strip() for x in body.split('\n\n')[0].replace('\n', ' ').split('.')[0].split(';')]     # the list ends at the first full stop
+            tasks = [dict(id=f'E{i + 1:02d}', name=x[0].upper() + x[1:], shows='optional simulation laboratory', status='spec', result=None)
+                     for i, x in enumerate(items) if x]
+            stages.append(dict(n=max([s['n'] for s in stages] + [n_last]) + 1, title=f'{title} (optional)', dir=None, tasks=tasks))
     return stages
 
 
@@ -696,7 +721,8 @@ def main():
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
-    for src, dst in ((SITE / 'static', 'static'), (SITE / 'data', 'data'), (ROOT / 'media', 'media'), (ROOT / 'docs/img', 'img')):
+    for src, dst in ((SITE / 'static', 'static'), (SITE / 'data', 'data'), (ROOT / 'media', 'media'), (ROOT / 'docs/img', 'img'),
+                     (ROOT / 'skills/tutorials/media', 'skills/tutorials/media'), (ROOT / 'skills/tutorials/figures', 'skills/tutorials/figures')):
         shutil.copytree(src, OUT / dst, ignore=shutil.ignore_patterns('dev', '*.py', '__pycache__'))
 
     stages = spec_stages(); parts = learn_path(stages)

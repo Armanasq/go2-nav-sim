@@ -16,8 +16,33 @@
   "frozen": "2026-11-30T14:50:57"
  },
  "PB09": {
-  "hash": "a8b61a2ddc852d82",
-  "frozen": "2026-11-30T14:53:04"
+  "hash": "7ac762882caccdf7",
+  "frozen": "2026-12-01T04:08:53",
+  "change": {
+   "id": "PB09",
+   "date": "2026-12-01",
+   "old_hash": "f54230e54371d960",
+   "thresholds_changed": false,
+   "field": "heldout_seeds",
+   "change": "fresh blind split: heldout_seeds 1000..1009 to 2000..2009. Method, task file, thresholds and conditions frozen as they are; run exactly once.",
+   "reason": "Fresh blind split, fixed before any run: the next unused held-out block, 2000 upward, same size and same conditions as the previous held-out set; no seed of a split, diagnosis or scan of this task is in it. The previous set was seen failing and then used to change the method, so it is history, not a blind test."
+  },
+  "previous": {
+   "hash": "f54230e54371d960",
+   "frozen": "2026-12-01T02:28:37",
+   "change": {
+    "id": "PB09",
+    "date": "2026-12-01",
+    "old_hash": "a8b61a2ddc852d82",
+    "thresholds_changed": false,
+    "change": "Controller: joint_ct plus a world-anchored FL landing (leg odometry from the three planted feet, integral servo on the measured FL position during the lowering, released after touchdown); termination compares the joints with the reference being tracked. Thresholds, seeds and conditions unchanged.",
+    "reason": "Held-out place_error_m was 0.005125 against 0.005 (seed 1003). On tuning seeds 0-2 and 22 extra seeds outside the held-out set (3-24) the foot was 1.1 to 6.6 mm from its start at the end of the lowering because the base-frame landing ignores a base that is 1 to 5 mm off and an FL joint loop that lags 4 to 5 mm; the new controller closes that loop (0.7 to 1.8 mm on the same seeds)."
+   },
+   "previous": {
+    "hash": "a8b61a2ddc852d82",
+    "frozen": "2026-11-30T14:53:04"
+   }
+  }
  },
  "PB08": {
   "hash": "85aeaf3397fcc69e",
@@ -60,8 +85,60 @@
   "frozen": "2026-11-30T16:20:04"
  },
  "PB16": {
-  "hash": "733f0a8cc3ad4ebc",
-  "frozen": "2026-11-30T18:39:14"
+  "hash": "15f2168258018615",
+  "frozen": "2026-12-01T04:12:53",
+  "change": {
+   "id": "PB16",
+   "date": "2026-12-01",
+   "old_hash": "c573aa461095b34e",
+   "thresholds_changed": false,
+   "field": "heldout_seeds",
+   "change": "fresh blind split: heldout_seeds 1000..1019 to 2000..2019. Method, task file, thresholds and conditions frozen as they are; run exactly once.",
+   "reason": "Fresh blind split, fixed before any run: the next unused held-out block, 2000 upward, same size and same conditions as the previous held-out set; no seed of a split, diagnosis or scan of this task is in it. The previous set was seen failing and then used to change the method, so it is history, not a blind test."
+  },
+  "previous": {
+   "hash": "c573aa461095b34e",
+   "frozen": "2026-12-01T02:45:01",
+   "change": {
+    "id": "PB16",
+    "old_hash": "01384fb0b2dd6fc8",
+    "date": "2026-12-01",
+    "field": "method",
+    "thresholds_changed": false,
+    "change": "HEART_K 0.43, 0.43, 0.43 (PB15's plan at one factor) to 0.36, 0.36, 0.62 (stand-up 2.05 s instead of 1.42 s)",
+    "reason": "The previous freeze still carried the single factor, so the rear feet unloaded to 2.8 N (seed 163, outside both splits) at the end of the heart and the margin read 0.0056 m for 30 ms with hysteresis alone; with the per-phase factors the same seed has 17.2 N and 0.14 m, and 54 seeds outside both splits (0 to 12, 13, 23, 26, 29, 120, 128, 137, 155, 163, 165, 186, 200 to 229) complete six steps with margin at least 0.0314 m and no hold after the heart. Thresholds unchanged."
+   },
+   "previous": {
+    "hash": "01384fb0b2dd6fc8",
+    "frozen": "2026-12-01T02:33:08",
+    "change": {
+     "id": "PB16",
+     "old_hash": "ea2d22f958a17ed5",
+     "date": "2026-12-01",
+     "field": "method",
+     "thresholds_changed": false,
+     "change": "comment of stance_down corrected (docstring only, no code change)",
+     "reason": "The first docstring said FL falls through 12 N before the shift piece ends; the measured path has a minimum of 7 to 13 N 0.1 s before the end and 12 to 19 N at the end. The text is part of the hashed file."
+    },
+    "previous": {
+     "hash": "ea2d22f958a17ed5",
+     "frozen": "2026-12-01T02:11:09",
+     "change": {
+      "id": "PB16",
+      "old_hash": "733f0a8cc3ad4ebc",
+      "date": "2026-12-01",
+      "field": "method",
+      "thresholds_changed": false,
+      "change": "lift piece precondition: three stance feet loaded instead of four; contact set of the margin measurement by module 06 hysteresis (12 N on, 3 N off) instead of a 12 N threshold; heart plan time-scaled per phase (0.36, 0.36, 0.62 of PB15's durations) instead of one factor 0.43; sit slide chosen per start so both rear targets keep 10 mm to the calf stop",
+      "reason": "Held-out seeds 1005 and 1010 stopped after the CoM shift because FL fell through 12 N before the 0.55 s shift piece ended (the shift exists to unload FL; on tuning-like seeds FL at the end of the shift is 20.2 +- 3.2 N, minimum 12.3 N over 96 seeds). The margin fell to 0.004 m at the heart's stand-up, where a rear foot carried 3 to 12 N for about 50 ms, and the stand-up of PB15 compressed 3.3 s to 1.4 s. Seed 155 (outside both splits) failed in the sit planner, 12 mm from the calf stop. Thresholds unchanged."
+     },
+     "previous": {
+      "hash": "733f0a8cc3ad4ebc",
+      "frozen": "2026-11-30T18:39:14"
+     }
+    }
+   }
+  }
  },
  "PB07": {
   "hash": "cd241904170a2caa",

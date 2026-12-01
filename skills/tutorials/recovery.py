@@ -48,7 +48,7 @@ class Score:
         self.idx = sim.index(m); self.feet = set(int(g) for g in self.idx.feet)
         self.tmax = m.actuator_ctrlrange[self.idx.act, 1]
         self.W = float(m.body_subtreemass[1] * 9.81)
-        self.energy = 0.0; self.peak = 0.0; self.impacts = 0; self.peak_body_N = 0.0; self.prev = False; self.k = 0
+        self.energy = 0.0; self.peak = 0.0; self.impacts = 0; self.peak_body_N = 0.0; self.quiet = 1.0
         self.f6 = np.zeros(6)
 
     def __call__(self, m, d):
@@ -61,13 +61,21 @@ class Score:
             if 0 in (c.geom1, c.geom2) and (c.geom1 + c.geom2) not in self.feet:
                 mujoco.mj_contactForce(m, d, i, self.f6); F += self.f6[0]
         self.peak_body_N = max(self.peak_body_N, F)
-        hit = F > self.W                               # a non-foot floor force above the robot's weight: an impact, not a rest
-        self.impacts += int(hit and not self.prev); self.prev = hit
+        # an impact: a non-foot floor force above twice the weight (resting on the side carries about one weight), counted once
+        # per event; a new event needs 0.1 s below the threshold first
+        if F > 2 * self.W:
+            self.impacts += int(self.quiet >= 0.1); self.quiet = 0.0
+        else:
+            self.quiet += m.opt.timestep
 
 
 # ---- the three recoveries ----------------------------------------------------------------------------------------------------
 class Keyframe(R11.Runner):
-    """No posture label: the FR07 get-up (via the runner's fold-then-extend) on a clock, up to three times."""
+    """No posture label: the FR07 get-up (via the runner's fold-then-extend) on a clock, up to three times. The runner's
+    `toppled` guard (IMU: body more than 70 deg from upright stops the get-up) is switched off: a keyframe recovery has no
+    sensing in the loop."""
+    def toppled(self):
+        return False
 
     def run(self):
         self.attempts = []
@@ -220,6 +228,48 @@ def train(which='side', iters='20'):
     cur['params'][which] = mu.tolist(); cur['log'][which] = log
     cur['method'] = 'cross-entropy method (module 16 learning.cem update, batched), pop 48, elite 8, dev seeds 4000-4005'
     p.write_text(json.dumps(cur, indent=1) + '\n')
+
+
+
+def figure():
+    import figstyle as fs
+    import matplotlib.pyplot as plt
+    rows = json.loads((RES / 'recovery_compare.json').read_text())
+    keys = [('success', 'stood up (of 5)'), ('time_s', 'time to stand (s), worst'), ('energy_J', 'energy (J), mean'),
+            ('peak_torque_frac', 'peak torque / limit, worst'), ('impacts', 'impacts above 2 W, total')]
+    col = dict(keyframe=fs.C['gt'], contact=fs.C['est'], learned=fs.C['plan'])
+    fig, ax = plt.subplots(1, len(keys), figsize=(16, 3.3))
+    for a, (k, title) in zip(ax, keys):
+        for j, meth in enumerate(METHODS):
+            v = []
+            for p in POSTURES:
+                rs = [r for r in rows if r['method'] == meth and r['posture'] == p]
+                x = [r[k] for r in rs if r[k] is not None]
+                v.append(sum(x) if k in ('success', 'impacts') else (max(x) if x and k != 'energy_J' else (np.mean(x) if x else np.nan)))
+            a.bar(np.arange(4) + (j - 1) * 0.27, v, 0.27, color=col[meth], label=meth)
+        a.set_xticks(range(4), POSTURES); a.set_title(title, fontsize=9)
+    ax[2].legend(fontsize=7, loc='upper left')
+    fig.tight_layout(); fs.save(fig, ROOT / 'docs' / 'img' / 'c16-recovery-compare'); plt.close(fig)
+
+
+def video():
+    """Contact-aware and learned recovery from the same left-side start (seed 5000), side by side."""
+    import subprocess
+    out = ROOT / 'media'
+    for meth in ('contact', 'learned'):
+        m, d, _ = S.fallen(5000, 'left')
+        rec = sim.Recorder(m, out / f'_c16_{meth}.mp4', width=640, height=360, distance=1.6, azimuth=150, elevation=-15)
+        sc = Score(m)
+        cls = METHODS[meth]
+        if meth == 'learned':
+            cls.P = json.loads((RES / 'recovery_learned.json').read_text())['params']
+        cls(m, d, 5000, rec=lambda m, d: (sc(m, d), rec(m, d))).run()
+        rec.close(); rec.__exit__()
+    a, b = out / '_c16_contact.mp4', out / '_c16_learned.mp4'
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(a), '-i', str(b), '-filter_complex',
+                    '[0:v]tpad=stop_mode=clone:stop_duration=6[l];[1:v]tpad=stop_mode=clone:stop_duration=6[r];[l][r]hstack=inputs=2:shortest=1[v]',
+                    '-map', '[v]', '-t', '14', '-c:v', 'libx264', '-crf', '26', '-pix_fmt', 'yuv420p', str(out / 'c16-contact-vs-learned.mp4')], check=True)
+    a.unlink(); b.unlink()
 
 
 if __name__ == '__main__':

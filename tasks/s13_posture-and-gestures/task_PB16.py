@@ -73,21 +73,67 @@ def step_skills(name):
         return [(ml.Skill('wave_front_left', mod.plan, ml.joint_ct(wn=20.0, zeta=1.0), precondition=ml.standing,
                           safety=ml.Safety(), timeout=1.0, tol=0.03), 1.0)]
     if name == 'sit':
-        return [(mod.make_skill(**SIT_KW), 1.0)] if hasattr(mod, 'make_skill') else None
+        return [(dataclasses.replace(mod.make_skill(**SIT_KW), plan=lambda m, d: mod.plan(m, d, slide=sit_slide(mod, m, d))), 1.0)] \
+            if hasattr(mod, 'make_skill') else None
     if name == 'lift':
         if not hasattr(mod, 'pipeline'):
             return None
         sk = mod.pipeline()
         w = [mod.T_SHIFT, mod.T_LIFT + mod.T_HOLD + mod.T_LOWER, 1.5 * mod.T_RET]   # the closing return gets more time: it settles slowest
         sk = [level_stand() if x.name == 'return_to_stand' else x for x in sk]   # level the body as it returns: the tilt the dance accumulates shrinks the CoM margin of the wave
+        sk = [dataclasses.replace(x, precondition=stance_down) if x.name.startswith('lift_') else x for x in sk]
         return list(zip(sk, w))
     if name == 'heart':
         for f in ('make_skill', 'skill', 'make'):
             if hasattr(mod, f):
                 s = getattr(mod, f)()
-                return [(s, 1.0)] if isinstance(s, ml.Skill) else None
+                return [(dataclasses.replace(s, plan=heart_plan(mod)), 1.0)] if isinstance(s, ml.Skill) else None
         return None
     return None
+
+
+def stance_down(m, d):
+    """Precondition of the lift piece after the CoM shift: the three planned stance feet (FR, RL, RR) are loaded. The shift exists to
+    unload FL, and the 0.55 s shift piece ends with FL at 20.2 +- 3.2 N (96 seeds outside both splits, minimum 12.3 N; its path passes
+    through 7 to 13 N 0.1 s earlier), so PB08's 'four feet above 12 N' tests the quantity the shift drives toward zero, at an instant that
+    moves with the piece's end time."""
+    F = sim.foot_forces(m, d)[:, 2]
+    return bool((F[1:] > ml.skill.F_ON).all()), 'stance feet not down'
+
+
+SLIDE_MARGIN = 0.010                                         # m, the rear feet of the sit must stay this far from the calf stop (the planner's reach boundary)
+
+
+def sit_slide(mod, m, d):
+    """Rear-foot slide of PB04's descent for this start: its default (mod.SLIDE, 0.05 m), or the least larger one at which both rear
+    targets at the sit (s = 1) still have an IK solution when moved SLIDE_MARGIN toward the hip. The target x in the base frame is the
+    rear foot's world x minus the slide, relative to the front feet, so the bow, lift and wave (which move the feet by millimetres)
+    change it by centimetres across starts, and the boundary (calf stop, x about -0.285 m) is 12 mm from the default target on a
+    nominal start (seed 0: -0.297 m)."""
+    L = ml.legs(m)
+    for sl in mod.SLIDE + np.arange(0.0, 0.0601, 0.005):
+        paths = mod.sit_paths(m, d, slide=sl)[0]
+        if all(len(L[i].ik_closed_form(paths[l](np.array([1.0]))[0] + [SLIDE_MARGIN, 0, 0])) for i, l in ((2, 'RL'), (3, 'RR'))):
+            return float(sl)
+    return float(mod.SLIDE)
+
+
+HEART_K = (0.36, 0.36, 0.62)                                 # time factors of PB15's unfold-in, gesture (holds, heart, return) and stand-up (PB15 alone: 1, 1, 1); the dance slot rescales the sum: 1.19, 1.84, 2.05 s
+
+
+def heart_plan(mod):
+    """PB15's plan (task_PB15.plan, same pieces, same controller) with a separate time factor per phase, so the stand-up that ends the heart
+    is given more of the slot than the gesture (a single factor compresses the 11.7 s plan to the 5 s slot, 0.43, everywhere; at that factor the rear feet carry 2.8 to 7 N for 30 ms as the body rises)."""
+    def plan(m, d):
+        fwd, _ = mod.forward_plan(m, d)
+        qe, st, c = fwd.q[-1], (False, False, True, True), mod.left_curve()
+        hrt = ml.foot_paths(m, qe, {'FL': c, 'FR': mod.mirror_curve(c)}, mod.T_HEART, stance=st)
+        a, b = c(np.array([1.0]))[0], c(np.array([0.0]))[0]
+        ret = ml.foot_paths(m, hrt.q[-1], {'FL': ml.line(a, b), 'FR': ml.line(a * [1, -1, 1], b * [1, -1, 1])}, mod.T_RET, stance=st)
+        kf, kh, kr = HEART_K
+        hold = lambda: ml.hold(qe, mod.T_HOLD, st).scaled(kh)  # noqa: E731
+        return fwd.scaled(kf).then(hold()).then(hrt.scaled(kh)).then(ret.scaled(kh)).then(hold()).then(mod.reverse(fwd).scaled(kr))
+    return plan
 
 
 def scaled(skill, T):
@@ -173,8 +219,9 @@ def one_run(seed, entry, rec_factory=None):
     t, q = S[:, 0] - t0, S[:, 1:20]
     mg = np.full(len(q), np.nan)
     win = [(x['t_start'], x['t_end']) for x in steps if x['name'] in ('sit', 'heart') and 't_end' in x]   # rump / knee support: no foot hull
+    contact = ml.skill.detect_contact(S[:, 32:36], ml.skill.F_ON, ml.skill.F_OFF)   # module 06 hysteresis, as the lab's own metrics: a foot that carried 12 N and still carries 3 N is in contact
     for j in range(0, len(q), 5):
-        on = S[j, 32:36] > ml.skill.F_ON
+        on = contact[j]
         if on.sum() >= 3 and not any(a <= t[j] <= b for a, b in win):
             P = S[j, 20:32].reshape(4, 3)[on].copy(); P[:, 2] = 0.0
             mg[j] = B.margin(B.com(T, q[j]), B.hull(P))     # hull of the feet in contact (3 during the lift)

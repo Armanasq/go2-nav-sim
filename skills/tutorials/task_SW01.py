@@ -83,6 +83,7 @@ def run(args):
     k = [r['metrics'] for r in runs]
     measured = dict(success_rate=float(np.mean([r['status'] == 'success' for r in runs])), n_falls=int(sum(x['fell'] for x in k)),
                     n_seeds=len(runs), min_sway_m=float(min(r['sway_m'] for r in runs)),
+                    max_tilt_change_deg=float(max(r['log']['tilt'].max() - r['log']['tilt'][0] for r in runs)),
                     too_far_rejected=not far['ok'],
                     pause_resume_ok=bool(pr['status'] == 'success' and pr['metrics']['completion_s'] <= 4.8 + 0.8))
     for key in ('joint_rms_error_rad', 'foot_rms_error_m', 'max_tilt_deg', 'completion_s', 'peak_torque_frac', 'max_foot_slip_m'):

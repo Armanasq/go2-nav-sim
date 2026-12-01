@@ -3,12 +3,12 @@
  "stage": "s13_posture-and-gestures",
  "title": "Perform a short dance",
  "split": "heldout",
- "status": "failed",
+ "status": "verified",
  "checks": {
   "success_rate": {
-   "value": 0.9,
+   "value": 1.0,
    "rule": "min 1.0",
-   "passed": false
+   "passed": true
   },
   "n_falls": {
    "value": 0,
@@ -16,17 +16,17 @@
    "passed": true
   },
   "skills_completed": {
-   "value": 1,
+   "value": 6,
    "rule": "equals 6",
-   "passed": false
+   "passed": true
   },
   "junction_pose_error_rad": {
-   "value": 0.029797099828327678,
+   "value": 0.02793772587717913,
    "rule": "max 0.03",
    "passed": true
   },
   "junction_speed_rad_s": {
-   "value": 0.49023432870966277,
+   "value": 0.4863999626941234,
    "rule": "max 0.5",
    "passed": true
   },
@@ -36,2216 +36,2137 @@
    "passed": true
   },
   "only_verified_skills": {
-   "value": false,
+   "value": true,
    "rule": "equals True",
-   "passed": false
+   "passed": true
   },
   "total_s": {
-   "value": 17.48400000000091,
+   "value": 16.98400000000119,
    "rule": "max 18.0",
    "passed": true
   },
   "ends_standing": {
-   "value": false,
+   "value": true,
    "rule": "equals True",
-   "passed": false
+   "passed": true
   },
   "max_tilt_deg": {
-   "value": 25.57104486556134,
+   "value": 25.613251484961523,
    "rule": "max 38.0",
    "passed": true
   },
   "min_com_margin_m": {
-   "value": 0.003769557454147652,
+   "value": 0.031391090339184184,
    "rule": "min 0.02",
-   "passed": false
+   "passed": true
   }
  },
  "measured": {
-  "success_rate": 0.9,
+  "success_rate": 1.0,
   "n_falls": 0,
   "n_seeds": 20,
-  "skills_completed": 1,
-  "junction_pose_error_rad": 0.029797099828327678,
-  "junction_speed_rad_s": 0.49023432870966277,
+  "skills_completed": 6,
+  "junction_pose_error_rad": 0.02793772587717913,
+  "junction_speed_rad_s": 0.4863999626941234,
   "beat_error_s": 0.018000000000331084,
-  "only_verified_skills": false,
-  "total_s": 17.48400000000091,
-  "ends_standing": false,
-  "max_tilt_deg": 25.57104486556134,
-  "min_com_margin_m": 0.003769557454147652
+  "only_verified_skills": true,
+  "total_s": 16.98400000000119,
+  "ends_standing": true,
+  "max_tilt_deg": 25.613251484961523,
+  "min_com_margin_m": 0.031391090339184184
  },
  "seeds": [
-  1000,
-  1001,
-  1002,
-  1003,
-  1004,
-  1005,
-  1006,
-  1007,
-  1008,
-  1009,
-  1010,
-  1011,
-  1012,
-  1013,
-  1014,
-  1015,
-  1016,
-  1017,
-  1018,
-  1019
+  2000,
+  2001,
+  2002,
+  2003,
+  2004,
+  2005,
+  2006,
+  2007,
+  2008,
+  2009,
+  2010,
+  2011,
+  2012,
+  2013,
+  2014,
+  2015,
+  2016,
+  2017,
+  2018,
+  2019
  ],
- "acceptance_hash": "733f0a8cc3ad4ebc",
+ "acceptance_hash": "15f2168258018615",
  "outputs": [
-  "figures/PB16_short_dance.png",
-  "media/PB16_short_dance.mp4",
-  "media/PB16_short_dance.png"
+  "figures/PB16_short_dance.png"
  ],
  "per_seed": [
   {
-   "seed": 1000,
-   "friction_scale": 0.7606928689875314,
-   "payload_kg": 0.9057627705094944,
+   "seed": 2000,
+   "friction_scale": 0.7875681594288182,
+   "payload_kg": 0.9846369139393305,
    "skills_completed": 6,
-   "junction_pose_error_rad": 0.02731992285876028,
-   "junction_speed_rad_s": 0.467331579107965,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
-   "ends_standing": true,
-   "max_tilt_deg": 25.53796372436149,
-   "min_com_margin_m": 0.032264757784592805,
-   "t_min_margin_s": 6.211999999999483,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.48,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     16.99,
-     17.48,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1001,
-   "friction_scale": 0.8062974642849754,
-   "payload_kg": 0.02355070173049728,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.022960160362758827,
-   "junction_speed_rad_s": 0.47533702389153115,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
-   "ends_standing": true,
-   "max_tilt_deg": 25.471098111663654,
-   "min_com_margin_m": 0.027358440461351767,
-   "t_min_margin_s": 8.171999999999565,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.48,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     16.99,
-     17.48,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1002,
-   "friction_scale": 0.690410579741558,
-   "payload_kg": 0.5357840065064204,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.022919584169017293,
-   "junction_speed_rad_s": 0.4660191931960185,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
-   "ends_standing": true,
-   "max_tilt_deg": 25.52750587184295,
-   "min_com_margin_m": 0.03244942947732841,
-   "t_min_margin_s": 6.211999999999483,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.48,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     16.99,
-     17.48,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1003,
-   "friction_scale": 0.5938786841343167,
-   "payload_kg": 0.38505871532823316,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.02594091440923396,
-   "junction_speed_rad_s": 0.48229262699506165,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
-   "ends_standing": true,
-   "max_tilt_deg": 25.413363004589463,
-   "min_com_margin_m": 0.03189749659020149,
-   "t_min_margin_s": 6.211999999999483,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.48,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     16.99,
-     17.48,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1004,
-   "friction_scale": 0.5004402263703576,
-   "payload_kg": 0.19522696819144714,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.027821325450510193,
-   "junction_speed_rad_s": 0.4773295402706924,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
-   "ends_standing": true,
-   "max_tilt_deg": 25.40140395786678,
-   "min_com_margin_m": 0.032554226812893085,
-   "t_min_margin_s": 6.221999999999482,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.48,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     16.99,
-     17.48,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1005,
-   "friction_scale": 0.5411095865339468,
-   "payload_kg": 1.3958430635829053,
-   "skills_completed": 1,
-   "junction_pose_error_rad": 0.02476311758907225,
-   "junction_speed_rad_s": 0.06731884183303592,
-   "beat_error_s": 0.016000000000052417,
-   "total_s": 2.5319999999998872,
-   "ends_standing": false,
-   "max_tilt_deg": 16.189442030742605,
-   "min_com_margin_m": 0.0478189523604319,
-   "t_min_margin_s": 2.361999999999906,
-   "standing_why": "foot unloaded (min Fz 7.1 N)",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "precondition_failed",
-     2.53,
-     2.53,
-     "not all four feet down"
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "precondition_failed"
-    ]
-   ]
-  },
-  {
-   "seed": 1006,
-   "friction_scale": 0.6684607167864123,
-   "payload_kg": 0.9012854156994823,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.028582786743641453,
-   "junction_speed_rad_s": 0.47450156090857604,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
-   "ends_standing": true,
-   "max_tilt_deg": 25.435551746053005,
-   "min_com_margin_m": 0.032543126085889086,
-   "t_min_margin_s": 6.221999999999482,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.48,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     16.99,
-     17.48,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1007,
-   "friction_scale": 0.5356124687304429,
-   "payload_kg": 1.223970517766915,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.0207514843507424,
-   "junction_speed_rad_s": 0.4756698455203949,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
-   "ends_standing": true,
-   "max_tilt_deg": 25.395839951780026,
-   "min_com_margin_m": 0.031935387263202344,
-   "t_min_margin_s": 6.221999999999482,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.48,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     16.99,
-     17.48,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1008,
-   "friction_scale": 0.5836263745273094,
-   "payload_kg": 1.2195761215931689,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.029797099828327678,
-   "junction_speed_rad_s": 0.4548729342863653,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.30800000000101,
-   "ends_standing": true,
-   "max_tilt_deg": 25.500947618360325,
-   "min_com_margin_m": 0.032326283945430585,
-   "t_min_margin_s": 6.221999999999482,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.58,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.58,
-     17.0,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     17.0,
-     17.31,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1009,
-   "friction_scale": 0.5282502310267196,
-   "payload_kg": 0.49037338150929266,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.02845566245553277,
-   "junction_speed_rad_s": 0.4801704308366138,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
-   "ends_standing": true,
-   "max_tilt_deg": 25.42894761229577,
-   "min_com_margin_m": 0.03227230105199558,
-   "t_min_margin_s": 6.221999999999482,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.48,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     16.99,
-     17.48,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1010,
-   "friction_scale": 0.5474961414807862,
-   "payload_kg": 0.8037085968552654,
-   "skills_completed": 1,
-   "junction_pose_error_rad": 0.02187410103713472,
-   "junction_speed_rad_s": 0.0616505341755939,
-   "beat_error_s": 0.016000000000052417,
-   "total_s": 2.5319999999998872,
-   "ends_standing": false,
-   "max_tilt_deg": 16.003879452221067,
-   "min_com_margin_m": 0.04813918955989309,
-   "t_min_margin_s": 2.371999999999905,
-   "standing_why": "foot unloaded (min Fz 10.4 N)",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "precondition_failed",
-     2.53,
-     2.53,
-     "not all four feet down"
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "precondition_failed"
-    ]
-   ]
-  },
-  {
-   "seed": 1011,
-   "friction_scale": 0.6420624201752183,
-   "payload_kg": 0.8449853032640933,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.029753185769441415,
-   "junction_speed_rad_s": 0.4803874430435654,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.30800000000101,
-   "ends_standing": true,
-   "max_tilt_deg": 25.473110981808393,
-   "min_com_margin_m": 0.031633693060041886,
-   "t_min_margin_s": 6.211999999999483,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.58,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.58,
-     17.0,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     17.0,
-     17.31,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1012,
-   "friction_scale": 0.6531602416353195,
-   "payload_kg": 1.1709700265669885,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.024869420449585844,
-   "junction_speed_rad_s": 0.46071078662279136,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
-   "ends_standing": true,
-   "max_tilt_deg": 25.45030178904758,
-   "min_com_margin_m": 0.03268034800948262,
-   "t_min_margin_s": 6.211999999999483,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.48,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     16.99,
-     17.48,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1013,
-   "friction_scale": 0.8972464576530939,
-   "payload_kg": 0.11846920736138417,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.029704781422707938,
-   "junction_speed_rad_s": 0.48875501222453965,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.30800000000101,
-   "ends_standing": true,
-   "max_tilt_deg": 25.560158542410694,
-   "min_com_margin_m": 0.0324046492203893,
-   "t_min_margin_s": 6.201999999999484,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.57,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.57,
-     17.0,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     17.0,
-     17.31,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1014,
-   "friction_scale": 0.7177620008114,
-   "payload_kg": 0.8785534579506218,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.029737371393354306,
-   "junction_speed_rad_s": 0.47334483306241204,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.30800000000101,
-   "ends_standing": true,
-   "max_tilt_deg": 25.50360207952244,
-   "min_com_margin_m": 0.032445517547778746,
-   "t_min_margin_s": 6.211999999999483,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.57,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.57,
-     17.0,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     17.0,
-     17.31,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1015,
-   "friction_scale": 0.6799514676170291,
-   "payload_kg": 0.910601742911048,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.020484386559971313,
-   "junction_speed_rad_s": 0.470389192858736,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
-   "ends_standing": true,
-   "max_tilt_deg": 25.4925640861674,
-   "min_com_margin_m": 0.032342274346002675,
-   "t_min_margin_s": 6.211999999999483,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.48,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     16.99,
-     17.48,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1016,
-   "friction_scale": 0.6139957983560926,
-   "payload_kg": 0.6640409866414672,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.025555749281497064,
-   "junction_speed_rad_s": 0.4728555258320962,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
-   "ends_standing": true,
-   "max_tilt_deg": 25.498250629659534,
-   "min_com_margin_m": 0.003769557454147652,
-   "t_min_margin_s": 16.49200000000146,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.48,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     16.99,
-     17.48,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1017,
-   "friction_scale": 0.9591758771551381,
-   "payload_kg": 1.2319978104507219,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.025865809164737685,
-   "junction_speed_rad_s": 0.49023432870966277,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
-   "ends_standing": true,
-   "max_tilt_deg": 25.563377794476086,
-   "min_com_margin_m": 0.03226134810775967,
-   "t_min_margin_s": 6.201999999999484,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.48,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     16.99,
-     17.48,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1018,
-   "friction_scale": 0.7969877245943446,
-   "payload_kg": 0.6824386135426631,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.02078608829953965,
-   "junction_speed_rad_s": 0.4659451892372495,
-   "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
-   "ends_standing": true,
-   "max_tilt_deg": 25.57104486556134,
-   "min_com_margin_m": 0.032520786745224364,
-   "t_min_margin_s": 6.211999999999483,
-   "standing_why": "",
-   "timeline": [
-    [
-     "bow",
-     "success",
-     0.0,
-     1.98,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     1.98,
-     2.53,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     2.53,
-     4.2,
-     ""
-    ],
-    [
-     "lift",
-     "success",
-     4.2,
-     4.98,
-     ""
-    ],
-    [
-     "wave",
-     "success",
-     4.98,
-     8.48,
-     ""
-    ],
-    [
-     "sit",
-     "success",
-     8.48,
-     11.48,
-     ""
-    ],
-    [
-     "heart",
-     "success",
-     11.48,
-     16.48,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
-     "ret",
-     "success",
-     16.99,
-     17.48,
-     ""
-    ]
-   ],
-   "n_fell": 0,
-   "status": [
-    [
-     "bow",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "lift",
-     "success"
-    ],
-    [
-     "wave",
-     "success"
-    ],
-    [
-     "sit",
-     "success"
-    ],
-    [
-     "heart",
-     "success"
-    ],
-    [
-     "hold",
-     "success"
-    ],
-    [
-     "ret",
-     "success"
-    ]
-   ]
-  },
-  {
-   "seed": 1019,
-   "friction_scale": 0.6084634293032958,
-   "payload_kg": 0.5939925718405845,
-   "skills_completed": 6,
-   "junction_pose_error_rad": 0.02369427850899347,
-   "junction_speed_rad_s": 0.47936971788900684,
+   "junction_pose_error_rad": 0.020756292069595284,
+   "junction_speed_rad_s": 0.4768980459950183,
    "beat_error_s": 0.018000000000331084,
    "total_s": 16.98400000000119,
    "ends_standing": true,
-   "max_tilt_deg": 25.407243936432085,
-   "min_com_margin_m": 0.031840646372996495,
+   "max_tilt_deg": 25.516082770321518,
+   "min_com_margin_m": 0.03230658893977723,
+   "t_min_margin_s": 6.201999999999484,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2001,
+   "friction_scale": 0.7118349012476788,
+   "payload_kg": 0.3055867714187782,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.02140287291075557,
+   "junction_speed_rad_s": 0.4755301989597702,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.43804736339448,
+   "min_com_margin_m": 0.032330172046093904,
    "t_min_margin_s": 6.211999999999483,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2002,
+   "friction_scale": 0.944379678676509,
+   "payload_kg": 1.4410668412958636,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.025315954440149335,
+   "junction_speed_rad_s": 0.48423878335393034,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.560922385734052,
+   "min_com_margin_m": 0.03260519155882489,
+   "t_min_margin_s": 6.201999999999484,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2003,
+   "friction_scale": 0.6473148747809161,
+   "payload_kg": 1.321738383132248,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.023881521502514436,
+   "junction_speed_rad_s": 0.47576348938427965,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.548358587078642,
+   "min_com_margin_m": 0.03255809300268724,
+   "t_min_margin_s": 6.221999999999482,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2004,
+   "friction_scale": 0.820101508254915,
+   "payload_kg": 0.43635941849590376,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.02050784834913455,
+   "junction_speed_rad_s": 0.4721094455189753,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.573736420269725,
+   "min_com_margin_m": 0.03218875287664779,
+   "t_min_margin_s": 6.201999999999484,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2005,
+   "friction_scale": 0.8588735011069739,
+   "payload_kg": 0.7258063467067878,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.021667148194260077,
+   "junction_speed_rad_s": 0.48628028109800253,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.550893226257543,
+   "min_com_margin_m": 0.03243392467350698,
+   "t_min_margin_s": 6.211999999999483,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2006,
+   "friction_scale": 0.9359881829182399,
+   "payload_kg": 0.8386074316115759,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.024164992625861026,
+   "junction_speed_rad_s": 0.4834316860017351,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.571571304643108,
+   "min_com_margin_m": 0.032365963572552274,
+   "t_min_margin_s": 6.201999999999484,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2007,
+   "friction_scale": 0.8799359408897629,
+   "payload_kg": 0.7234419541243664,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.022143322848956926,
+   "junction_speed_rad_s": 0.48261266188415003,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.5913599146999,
+   "min_com_margin_m": 0.03209081924111139,
+   "t_min_margin_s": 6.201999999999484,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2008,
+   "friction_scale": 0.9475787551693388,
+   "payload_kg": 1.028928043352203,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.024459892049319087,
+   "junction_speed_rad_s": 0.4723335161750285,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.60468252078771,
+   "min_com_margin_m": 0.0321336372872458,
+   "t_min_margin_s": 6.201999999999484,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2009,
+   "friction_scale": 0.6059788778545988,
+   "payload_kg": 0.9021844356508955,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.020665317073741148,
+   "junction_speed_rad_s": 0.46957036692296605,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.423924711468693,
+   "min_com_margin_m": 0.03184058917078637,
+   "t_min_margin_s": 6.221999999999482,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2010,
+   "friction_scale": 0.6217456226898799,
+   "payload_kg": 0.8764790826560841,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.021124334194315086,
+   "junction_speed_rad_s": 0.4863999626941234,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.47639195944221,
+   "min_com_margin_m": 0.03196646656548502,
+   "t_min_margin_s": 6.211999999999483,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2011,
+   "friction_scale": 0.8737500004595267,
+   "payload_kg": 0.37784697265207917,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.022687266717942745,
+   "junction_speed_rad_s": 0.476455959568373,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.524107714901824,
+   "min_com_margin_m": 0.032195640209165204,
+   "t_min_margin_s": 6.201999999999484,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2012,
+   "friction_scale": 0.6189093971466986,
+   "payload_kg": 0.1098352851528906,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.023271663015788535,
+   "junction_speed_rad_s": 0.4781264002341452,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.386302573853136,
+   "min_com_margin_m": 0.032149943284973476,
+   "t_min_margin_s": 6.211999999999483,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2013,
+   "friction_scale": 0.6355672390753337,
+   "payload_kg": 0.3927390832560594,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.020729038542567642,
+   "junction_speed_rad_s": 0.47885443497678953,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.413622767204288,
+   "min_com_margin_m": 0.03232285371512046,
+   "t_min_margin_s": 6.211999999999483,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2014,
+   "friction_scale": 0.9592920140573322,
+   "payload_kg": 1.0713760915938702,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.027686282674350693,
+   "junction_speed_rad_s": 0.4729130727221746,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.597108065608026,
+   "min_com_margin_m": 0.031391090339184184,
+   "t_min_margin_s": 6.201999999999484,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2015,
+   "friction_scale": 0.7520361023247812,
+   "payload_kg": 0.33359268428229627,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.02058887150410633,
+   "junction_speed_rad_s": 0.4713685422557954,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.470088003161734,
+   "min_com_margin_m": 0.03183547072058945,
+   "t_min_margin_s": 6.211999999999483,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2016,
+   "friction_scale": 0.9835944250472193,
+   "payload_kg": 0.509513820636662,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.02639766686250833,
+   "junction_speed_rad_s": 0.47591616540488646,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.613251484961523,
+   "min_com_margin_m": 0.03245836045092219,
+   "t_min_margin_s": 6.201999999999484,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2017,
+   "friction_scale": 0.9709636474059744,
+   "payload_kg": 0.8021461697359407,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.02793772587717913,
+   "junction_speed_rad_s": 0.46953456184860165,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.517059521653533,
+   "min_com_margin_m": 0.03239376083946211,
+   "t_min_margin_s": 6.201999999999484,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2018,
+   "friction_scale": 0.7437016462564986,
+   "payload_kg": 0.2688649009701305,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.022026101501066125,
+   "junction_speed_rad_s": 0.4799545434569338,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.426743188293855,
+   "min_com_margin_m": 0.03222651612426823,
+   "t_min_margin_s": 6.211999999999483,
+   "standing_why": "",
+   "timeline": [
+    [
+     "bow",
+     "success",
+     0.0,
+     1.98,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     1.98,
+     2.53,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     2.53,
+     4.2,
+     ""
+    ],
+    [
+     "lift",
+     "success",
+     4.2,
+     4.98,
+     ""
+    ],
+    [
+     "wave",
+     "success",
+     4.98,
+     8.48,
+     ""
+    ],
+    [
+     "sit",
+     "success",
+     8.48,
+     11.48,
+     ""
+    ],
+    [
+     "heart",
+     "success",
+     11.48,
+     16.48,
+     ""
+    ],
+    [
+     "ret",
+     "success",
+     16.48,
+     16.98,
+     ""
+    ]
+   ],
+   "n_fell": 0,
+   "status": [
+    [
+     "bow",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "lift",
+     "success"
+    ],
+    [
+     "wave",
+     "success"
+    ],
+    [
+     "sit",
+     "success"
+    ],
+    [
+     "heart",
+     "success"
+    ],
+    [
+     "ret",
+     "success"
+    ]
+   ]
+  },
+  {
+   "seed": 2019,
+   "friction_scale": 0.5723498198559733,
+   "payload_kg": 0.6633203939027632,
+   "skills_completed": 6,
+   "junction_pose_error_rad": 0.021865224189101404,
+   "junction_speed_rad_s": 0.47064182065962246,
+   "beat_error_s": 0.018000000000331084,
+   "total_s": 16.98400000000119,
+   "ends_standing": true,
+   "max_tilt_deg": 25.383804506313947,
+   "min_com_margin_m": 0.032476607206240266,
+   "t_min_margin_s": 6.221999999999482,
    "standing_why": "",
    "timeline": [
     [
@@ -2346,7 +2267,7 @@
   "verified_tasks": {
    "bow": true,
    "lift": true,
-   "wave": false,
+   "wave": true,
    "sit": true,
    "heart": true,
    "ret": true
@@ -2373,7 +2294,7 @@
  },
  "command": "python s13_posture-and-gestures/run.py PB16 --split heldout",
  "mujoco": "3.17.0",
- "wall_s": 487.3,
- "load_avg_1min": 25.9,
- "date": "2026-11-30"
+ "wall_s": 458.2,
+ "load_avg_1min": 6.2,
+ "date": "2026-12-01"
 }

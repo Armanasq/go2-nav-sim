@@ -30,9 +30,14 @@
    "rule": "min 0.054",
    "passed": true
   },
+  "max_tilt_change_deg": {
+   "value": 0.8841212849833184,
+   "rule": "max 1.5",
+   "passed": true
+  },
   "max_tilt_deg": {
    "value": 2.5547248225429486,
-   "rule": "max 3.0",
+   "rule": "max 5.0",
    "passed": true
   },
   "contact_consistency": {
@@ -71,6 +76,7 @@
   "n_falls": 0,
   "n_seeds": 3,
   "min_sway_m": 0.0646783638079142,
+  "max_tilt_change_deg": 0.8841212849833184,
   "too_far_rejected": true,
   "pause_resume_ok": true,
   "joint_rms_error_rad": 0.007022422029379741,
@@ -202,7 +208,7 @@
  },
  "command": "python tutorials/run.py SW01 --split tuning",
  "mujoco": "3.17.0",
- "wall_s": 30.3,
- "load_avg_1min": 6.2,
- "date": "2026-11-30"
+ "wall_s": 36.1,
+ "load_avg_1min": 8.4,
+ "date": "2026-12-01"
 }

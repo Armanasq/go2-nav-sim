@@ -21,7 +21,7 @@
    "passed": true
   },
   "recovery_s": {
-   "value": 11.24600000000091,
+   "value": 12.170000000001219,
    "rule": "max 20.0",
    "passed": true
   },
@@ -35,7 +35,7 @@
   "success_rate": 1.0,
   "classification_correct_rate": 1.0,
   "n_unsafe_stops": 0,
-  "recovery_s": 11.24600000000091,
+  "recovery_s": 12.170000000001219,
   "n_not_at_rest_starts": 0
  },
  "seeds": [
@@ -344,14 +344,14 @@
    "first_label": "prone",
    "label_correct": true,
    "success": true,
-   "recovery_s": 6.851999999999437,
+   "recovery_s": 7.78799999999975,
    "final_posture": "standing",
-   "final_tilt_deg": 0.10964551128510049,
-   "final_height_m": 0.27540663372609614,
-   "final_speed_ms": 0.0001682742075922863,
+   "final_tilt_deg": 0.10979211675690731,
+   "final_height_m": 0.2754060823481771,
+   "final_speed_ms": 0.00016834757943556944,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.9215194110547003,
-   "min_range_gap_run_rad": -0.03214978446276362,
+   "end_range_gap_rad": 0.9215154378038632,
+   "min_range_gap_run_rad": -0.031208710337295553,
    "torque_sat_s": 0.022000000000000006,
    "torque_sat_stop_s": 0.0,
    "attempts": [
@@ -361,7 +361,7 @@
      "prone"
     ],
     [
-     1.82,
+     2.76,
      "left",
      "left"
     ]
@@ -380,11 +380,11 @@
      "OBSERVE"
     ],
     [
-     1.82,
+     2.76,
      "ROLL_left"
     ],
     [
-     6.85,
+     7.79,
      "HOLD_END"
     ]
    ],
@@ -465,15 +465,15 @@
    "first_label": "prone",
    "label_correct": true,
    "success": true,
-   "recovery_s": 11.24600000000091,
+   "recovery_s": 12.170000000001219,
    "final_posture": "standing",
-   "final_tilt_deg": 0.10542685789991399,
-   "final_height_m": 0.2754244660376672,
-   "final_speed_ms": 5.423191211856714e-05,
+   "final_tilt_deg": 0.10533198513586638,
+   "final_height_m": 0.2754241135309501,
+   "final_speed_ms": 5.4178376640829516e-05,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.9207777208811385,
+   "end_range_gap_rad": 0.9207722445782354,
    "min_range_gap_run_rad": -0.0030160927831990314,
-   "torque_sat_s": 0.4220000000000003,
+   "torque_sat_s": 0.4140000000000003,
    "torque_sat_stop_s": 0.0,
    "attempts": [
     [
@@ -482,17 +482,22 @@
      "prone"
     ],
     [
-     2.64,
+     3.1,
+     null,
+     "inverted"
+    ],
+    [
+     3.62,
      "inverted",
      "inverted"
     ],
     [
-     7.03,
+     8.02,
      null,
      "prone"
     ],
     [
-     7.46,
+     8.39,
      "prone",
      "prone"
     ]
@@ -511,23 +516,27 @@
      "OBSERVE"
     ],
     [
-     2.64,
+     3.1,
+     "OBSERVE"
+    ],
+    [
+     3.62,
      "FLIP"
     ],
     [
-     5.03,
+     6.02,
      "OBSERVE"
     ],
     [
-     7.03,
+     8.02,
      "OBSERVE"
     ],
     [
-     7.46,
+     8.39,
      "GETUP"
     ],
     [
-     11.25,
+     12.17,
      "HOLD_END"
     ]
    ],
@@ -543,15 +552,15 @@
    "first_label": "prone",
    "label_correct": true,
    "success": true,
-   "recovery_s": 7.181999999999406,
+   "recovery_s": 9.158000000000067,
    "final_posture": "standing",
-   "final_tilt_deg": 0.115705041609213,
-   "final_height_m": 0.2752470823715952,
-   "final_speed_ms": 0.0001583978408293504,
+   "final_tilt_deg": 0.11604812467245995,
+   "final_height_m": 0.2752500716654117,
+   "final_speed_ms": 0.00015882821165408,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.9213656001185211,
-   "min_range_gap_run_rad": -0.03257089892241183,
-   "torque_sat_s": 0.22600000000000017,
+   "end_range_gap_rad": 0.9213665035082395,
+   "min_range_gap_run_rad": -0.03421974176803122,
+   "torque_sat_s": 0.19800000000000015,
    "torque_sat_stop_s": 0.0,
    "attempts": [
     [
@@ -560,7 +569,12 @@
      "prone"
     ],
     [
-     2.33,
+     3.14,
+     null,
+     "right"
+    ],
+    [
+     4.59,
      "right",
      "right"
     ]
@@ -579,11 +593,15 @@
      "OBSERVE"
     ],
     [
-     2.33,
+     3.14,
+     "OBSERVE"
+    ],
+    [
+     4.59,
      "ROLL_right"
     ],
     [
-     7.18,
+     9.16,
      "HOLD_END"
     ]
    ],
@@ -599,14 +617,14 @@
    "first_label": "right",
    "label_correct": true,
    "success": true,
-   "recovery_s": 5.239999999999503,
+   "recovery_s": 5.241999999999503,
    "final_posture": "standing",
-   "final_tilt_deg": 0.12193390129666053,
-   "final_height_m": 0.27523259457566734,
-   "final_speed_ms": 0.0001311211627628018,
+   "final_tilt_deg": 0.12193571475310566,
+   "final_height_m": 0.2752324586295563,
+   "final_speed_ms": 0.0001311315228317583,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.9212712529995875,
-   "min_range_gap_run_rad": -0.03649399296814071,
+   "end_range_gap_rad": 0.9212725436526976,
+   "min_range_gap_run_rad": -0.036511871261746265,
    "torque_sat_s": 0.6040000000000004,
    "torque_sat_stop_s": 0.0,
    "attempts": [
@@ -642,15 +660,15 @@
    "first_label": "prone",
    "label_correct": true,
    "success": true,
-   "recovery_s": 6.185999999999458,
+   "recovery_s": 7.087999999999359,
    "final_posture": "standing",
-   "final_tilt_deg": 0.11161857844640113,
-   "final_height_m": 0.27535093879522726,
-   "final_speed_ms": 0.00015190837838065127,
+   "final_tilt_deg": 0.11292317295507712,
+   "final_height_m": 0.2753544540129168,
+   "final_speed_ms": 0.00015238907230126684,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.9214635821369659,
-   "min_range_gap_run_rad": -0.03192612431169373,
-   "torque_sat_s": 0.18200000000000013,
+   "end_range_gap_rad": 0.9214517292521016,
+   "min_range_gap_run_rad": -0.03285381949730937,
+   "torque_sat_s": 0.17000000000000012,
    "torque_sat_stop_s": 0.0,
    "attempts": [
     [
@@ -659,7 +677,7 @@
      "prone"
     ],
     [
-     1.66,
+     2.59,
      "left",
      "left"
     ]
@@ -678,11 +696,11 @@
      "OBSERVE"
     ],
     [
-     1.66,
+     2.59,
      "ROLL_left"
     ],
     [
-     6.19,
+     7.09,
      "HOLD_END"
     ]
    ],
@@ -849,14 +867,14 @@
    "first_label": "inverted",
    "label_correct": true,
    "success": true,
-   "recovery_s": 7.723999999999568,
+   "recovery_s": 8.217999999999732,
    "final_posture": "standing",
-   "final_tilt_deg": 0.15231091200438474,
-   "final_height_m": 0.2753753453250916,
-   "final_speed_ms": 6.93599143483477e-05,
+   "final_tilt_deg": 0.15457681107762863,
+   "final_height_m": 0.2753809811323321,
+   "final_speed_ms": 7.004916784151816e-05,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.9206812625929071,
-   "min_range_gap_run_rad": -0.04414647326229959,
+   "end_range_gap_rad": 0.9206419825469649,
+   "min_range_gap_run_rad": -0.04421715032078932,
    "torque_sat_s": 0.2720000000000002,
    "torque_sat_stop_s": 0.0,
    "attempts": [
@@ -866,7 +884,7 @@
      "inverted"
     ],
     [
-     2.7,
+     3.2,
      "right",
      "right"
     ]
@@ -885,11 +903,11 @@
      "OBSERVE"
     ],
     [
-     2.7,
+     3.2,
      "ROLL_right"
     ],
     [
-     7.72,
+     8.22,
      "HOLD_END"
     ]
    ],
@@ -948,15 +966,15 @@
    "first_label": "prone",
    "label_correct": true,
    "success": true,
-   "recovery_s": 6.1859999999993756,
+   "recovery_s": 7.091999999999533,
    "final_posture": "standing",
-   "final_tilt_deg": 0.13696997007280098,
-   "final_height_m": 0.27525106138135463,
-   "final_speed_ms": 9.862474075471493e-05,
+   "final_tilt_deg": 0.13670531350300277,
+   "final_height_m": 0.27525134134023305,
+   "final_speed_ms": 9.863825218168309e-05,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.9210089928283818,
-   "min_range_gap_run_rad": -0.039781319355684186,
-   "torque_sat_s": 0.17200000000000013,
+   "end_range_gap_rad": 0.9210069802307572,
+   "min_range_gap_run_rad": -0.0400628565525305,
+   "torque_sat_s": 0.16400000000000012,
    "torque_sat_stop_s": 0.0,
    "attempts": [
     [
@@ -965,7 +983,7 @@
      "prone"
     ],
     [
-     1.65,
+     2.6,
      "left",
      "left"
     ]
@@ -984,11 +1002,11 @@
      "OBSERVE"
     ],
     [
-     1.65,
+     2.6,
      "ROLL_left"
     ],
     [
-     6.19,
+     7.09,
      "HOLD_END"
     ]
    ],
@@ -1457,19 +1475,19 @@
    "first_label": "left",
    "label_correct": true,
    "success": true,
-   "recovery_s": 5.121999999999516,
+   "recovery_s": 5.129999999999515,
    "final_posture": "standing",
-   "final_tilt_deg": 0.15470792745420836,
-   "final_height_m": 0.2752597836940306,
-   "final_speed_ms": 7.023501022988781e-05,
+   "final_tilt_deg": 0.1549379345358758,
+   "final_height_m": 0.2752563912801471,
+   "final_speed_ms": 7.031942867007237e-05,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.9206110052811327,
-   "min_range_gap_run_rad": -0.04626236807789663,
-   "torque_sat_s": 0.6640000000000005,
+   "end_range_gap_rad": 0.9205629910496891,
+   "min_range_gap_run_rad": -0.04742471282195604,
+   "torque_sat_s": 0.6680000000000005,
    "torque_sat_stop_s": 0.0,
    "attempts": [
     [
-     0.3,
+     0.31,
      "left",
      "left"
     ]
@@ -1480,11 +1498,11 @@
      "OBSERVE"
     ],
     [
-     0.3,
+     0.31,
      "ROLL_left"
     ],
     [
-     5.12,
+     5.13,
      "HOLD_END"
     ]
    ],
@@ -1543,15 +1561,15 @@
    "first_label": "prone",
    "label_correct": true,
    "success": true,
-   "recovery_s": 11.014000000000687,
+   "recovery_s": 11.854000000000967,
    "final_posture": "standing",
-   "final_tilt_deg": 0.08157523318048986,
-   "final_height_m": 0.2754419000765231,
-   "final_speed_ms": 7.484113567465396e-05,
+   "final_tilt_deg": 0.08156881016178082,
+   "final_height_m": 0.27544276616406155,
+   "final_speed_ms": 7.485210760787692e-05,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.9215501507341319,
+   "end_range_gap_rad": 0.9215614260961078,
    "min_range_gap_run_rad": -0.005491648438911589,
-   "torque_sat_s": 0.36400000000000027,
+   "torque_sat_s": 0.3700000000000003,
    "torque_sat_stop_s": 0.0,
    "attempts": [
     [
@@ -1560,17 +1578,22 @@
      "prone"
     ],
     [
-     2.45,
+     3.07,
+     null,
+     "inverted"
+    ],
+    [
+     3.43,
      "inverted",
      "inverted"
     ],
     [
-     6.85,
+     7.83,
      null,
      "prone"
     ],
     [
-     7.23,
+     8.07,
      "prone",
      "prone"
     ]
@@ -1589,23 +1612,27 @@
      "OBSERVE"
     ],
     [
-     2.45,
+     3.07,
+     "OBSERVE"
+    ],
+    [
+     3.43,
      "FLIP"
     ],
     [
-     4.85,
+     5.83,
      "OBSERVE"
     ],
     [
-     6.85,
+     7.83,
      "OBSERVE"
     ],
     [
-     7.23,
+     8.07,
      "GETUP"
     ],
     [
-     11.01,
+     11.85,
      "HOLD_END"
     ]
    ],
@@ -1901,15 +1928,15 @@
    "first_label": "prone",
    "label_correct": true,
    "success": true,
-   "recovery_s": 6.233999999999343,
+   "recovery_s": 7.197999999999665,
    "final_posture": "standing",
-   "final_tilt_deg": 0.1501623064495394,
-   "final_height_m": 0.27538810293112026,
-   "final_speed_ms": 6.105066005941268e-05,
+   "final_tilt_deg": 0.15080475586444475,
+   "final_height_m": 0.2753853415382644,
+   "final_speed_ms": 6.13654794506337e-05,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.92061618123161,
-   "min_range_gap_run_rad": -0.046332639849200774,
-   "torque_sat_s": 0.2440000000000002,
+   "end_range_gap_rad": 0.920650663485292,
+   "min_range_gap_run_rad": -0.046330326701622404,
+   "torque_sat_s": 0.25400000000000017,
    "torque_sat_stop_s": 0.0,
    "attempts": [
     [
@@ -1918,7 +1945,7 @@
      "prone"
     ],
     [
-     1.74,
+     2.69,
      "right",
      "right"
     ]
@@ -1937,11 +1964,11 @@
      "OBSERVE"
     ],
     [
-     1.74,
+     2.69,
      "ROLL_right"
     ],
     [
-     6.23,
+     7.2,
      "HOLD_END"
     ]
    ],
@@ -2069,14 +2096,14 @@
    "first_label": "prone",
    "label_correct": true,
    "success": true,
-   "recovery_s": 6.6979999999993405,
+   "recovery_s": 7.667999999999663,
    "final_posture": "standing",
-   "final_tilt_deg": 0.13265102822097033,
-   "final_height_m": 0.27532241357040815,
-   "final_speed_ms": 9.927368050475173e-05,
+   "final_tilt_deg": 0.13159325976481434,
+   "final_height_m": 0.2753194153182137,
+   "final_speed_ms": 9.906811048831177e-05,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.9211272245162554,
-   "min_range_gap_run_rad": -0.03833153785737897,
+   "end_range_gap_rad": 0.9211369978385495,
+   "min_range_gap_run_rad": -0.03830017811454445,
    "torque_sat_s": 0.11000000000000008,
    "torque_sat_stop_s": 0.0,
    "attempts": [
@@ -2086,7 +2113,7 @@
      "prone"
     ],
     [
-     1.67,
+     2.64,
      "left",
      "left"
     ]
@@ -2105,11 +2132,11 @@
      "OBSERVE"
     ],
     [
-     1.67,
+     2.64,
      "ROLL_left"
     ],
     [
-     6.7,
+     7.67,
      "HOLD_END"
     ]
    ],
@@ -2168,15 +2195,15 @@
    "first_label": "prone",
    "label_correct": true,
    "success": true,
-   "recovery_s": 6.185999999999388,
+   "recovery_s": 7.125999999999508,
    "final_posture": "standing",
-   "final_tilt_deg": 0.15414717285782306,
-   "final_height_m": 0.2752999503053695,
-   "final_speed_ms": 6.755629743396933e-05,
+   "final_tilt_deg": 0.1537195955256309,
+   "final_height_m": 0.2753000999184873,
+   "final_speed_ms": 6.732750494102434e-05,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.9205735160400492,
+   "end_range_gap_rad": 0.9205928024539622,
    "min_range_gap_run_rad": -0.055907765450286195,
-   "torque_sat_s": 0.6360000000000005,
+   "torque_sat_s": 0.6320000000000005,
    "torque_sat_stop_s": 0.0,
    "attempts": [
     [
@@ -2185,7 +2212,7 @@
      "prone"
     ],
     [
-     1.66,
+     2.6,
      "right",
      "right"
     ]
@@ -2204,11 +2231,11 @@
      "OBSERVE"
     ],
     [
-     1.66,
+     2.6,
      "ROLL_right"
     ],
     [
-     6.19,
+     7.13,
      "HOLD_END"
     ]
    ],
@@ -2397,15 +2424,15 @@
    "first_label": "prone",
    "label_correct": true,
    "success": true,
-   "recovery_s": 6.807999999999348,
+   "recovery_s": 7.7439999999996605,
    "final_posture": "standing",
-   "final_tilt_deg": 0.1190061272322363,
-   "final_height_m": 0.27538634587390814,
-   "final_speed_ms": 0.00011897666291839769,
+   "final_tilt_deg": 0.11959063327933458,
+   "final_height_m": 0.27538674797626866,
+   "final_speed_ms": 0.00011944031077962103,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.9213690054054322,
-   "min_range_gap_run_rad": -0.035167851351737944,
-   "torque_sat_s": 0.22400000000000017,
+   "end_range_gap_rad": 0.9213571586373333,
+   "min_range_gap_run_rad": -0.034555217030815655,
+   "torque_sat_s": 0.22000000000000017,
    "torque_sat_stop_s": 0.0,
    "attempts": [
     [
@@ -2414,7 +2441,7 @@
      "prone"
     ],
     [
-     1.81,
+     2.76,
      "right",
      "right"
     ]
@@ -2433,11 +2460,11 @@
      "OBSERVE"
     ],
     [
-     1.81,
+     2.76,
      "ROLL_right"
     ],
     [
-     6.81,
+     7.74,
      "HOLD_END"
     ]
    ],
@@ -2518,15 +2545,15 @@
    "first_label": "prone",
    "label_correct": true,
    "success": true,
-   "recovery_s": 6.643999999999353,
+   "recovery_s": 7.611999999999626,
    "final_posture": "standing",
-   "final_tilt_deg": 0.15314095470084244,
-   "final_height_m": 0.27533198030169576,
-   "final_speed_ms": 6.779527653734024e-05,
+   "final_tilt_deg": 0.15238952435225805,
+   "final_height_m": 0.27533989471680076,
+   "final_speed_ms": 6.729620666255892e-05,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.9206340889861304,
-   "min_range_gap_run_rad": -0.04512987826099302,
-   "torque_sat_s": 0.24000000000000019,
+   "end_range_gap_rad": 0.9206701747099459,
+   "min_range_gap_run_rad": -0.04572901889452208,
+   "torque_sat_s": 0.22800000000000017,
    "torque_sat_stop_s": 0.0,
    "attempts": [
     [
@@ -2535,7 +2562,7 @@
      "prone"
     ],
     [
-     1.67,
+     2.61,
      "right",
      "right"
     ]
@@ -2554,11 +2581,11 @@
      "OBSERVE"
     ],
     [
-     1.67,
+     2.61,
      "ROLL_right"
     ],
     [
-     6.64,
+     7.61,
      "HOLD_END"
     ]
    ],
@@ -2630,15 +2657,15 @@
    "first_label": "prone",
    "label_correct": true,
    "success": true,
-   "recovery_s": 10.638000000000655,
+   "recovery_s": 11.93800000000109,
    "final_posture": "standing",
-   "final_tilt_deg": 0.12364077537202993,
-   "final_height_m": 0.2754586052598994,
-   "final_speed_ms": 5.397240779951805e-05,
+   "final_tilt_deg": 0.12374778558877998,
+   "final_height_m": 0.27545943412368795,
+   "final_speed_ms": 5.405622447781652e-05,
    "unsafe_stop": false,
-   "end_range_gap_rad": 0.9201356943114569,
+   "end_range_gap_rad": 0.9201664220502734,
    "min_range_gap_run_rad": -0.004787453544787823,
-   "torque_sat_s": 0.2660000000000002,
+   "torque_sat_s": 0.2620000000000002,
    "torque_sat_stop_s": 0.0,
    "attempts": [
     [
@@ -2647,17 +2674,22 @@
      "prone"
     ],
     [
-     2.34,
+     3.17,
+     null,
+     "inverted"
+    ],
+    [
+     3.33,
      "inverted",
      "inverted"
     ],
     [
-     6.74,
+     7.73,
      null,
      "prone"
     ],
     [
-     6.86,
+     8.16,
      "prone",
      "prone"
     ]
@@ -2676,23 +2708,27 @@
      "OBSERVE"
     ],
     [
-     2.34,
+     3.17,
+     "OBSERVE"
+    ],
+    [
+     3.33,
      "FLIP"
     ],
     [
-     4.74,
+     5.73,
      "OBSERVE"
     ],
     [
-     6.74,
+     7.73,
      "OBSERVE"
     ],
     [
-     6.86,
+     8.16,
      "GETUP"
     ],
     [
-     10.64,
+     11.94,
      "HOLD_END"
     ]
    ],
@@ -2800,7 +2836,7 @@
    "right": {
     "n": 2,
     "ok": 2,
-    "t_med": 5.153999999999496
+    "t_med": 5.154999999999497
    },
    "inverted": {
     "n": 16,
@@ -2810,16 +2846,16 @@
   },
   "n_attempts_hist": {
    "1": 22,
-   "2": 13,
-   "3": 12,
-   "4": 3,
-   "5": 0,
+   "2": 12,
+   "3": 13,
+   "4": 0,
+   "5": 3,
    "6": 0
   }
  },
  "command": "python s14_fall-recovery/run.py FR11 --split heldout",
  "mujoco": "3.17.0",
- "wall_s": 42.0,
- "load_avg_1min": 37.1,
- "date": "2026-11-30"
+ "wall_s": 176.1,
+ "load_avg_1min": 2.1,
+ "date": "2026-12-01"
 }

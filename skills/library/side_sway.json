@@ -1,0 +1,84 @@
+{
+ "spec": {
+  "name": "side_sway",
+  "kind": "body",
+  "interp": "quintic",
+  "moves": [
+   [
+    [
+     0.0,
+     0.06,
+     0.0
+    ],
+    1.0
+   ],
+   [
+    [
+     0.0,
+     0.06,
+     0.0
+    ],
+    0.3
+   ],
+   [
+    [
+     0.0,
+     -0.06,
+     0.0
+    ],
+    1.6
+   ],
+   [
+    [
+     0.0,
+     -0.06,
+     0.0
+    ],
+    0.3
+   ],
+   [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    1.0
+   ]
+  ],
+  "controller": {
+   "type": "joint_ct",
+   "wn": 20.0,
+   "zeta": 1.0
+  },
+  "precondition": "standing",
+  "safety": {
+   "max_tilt_deg": 25.0,
+   "min_base_height": 0.1
+  },
+  "timeout": 1.0,
+  "tol": 0.03
+ },
+ "evidence": {
+  "id": "SW01",
+  "stage": "tutorials",
+  "command": "python tutorials/run.py SW01 --split heldout",
+  "acceptance_hash": "8389eba5e68a5a8a",
+  "measured": {
+   "success_rate": 1.0,
+   "n_falls": 0,
+   "n_seeds": 10,
+   "min_sway_m": 0.06449345266935505,
+   "max_tilt_change_deg": 0.8838137003375361,
+   "too_far_rejected": true,
+   "pause_resume_ok": true,
+   "joint_rms_error_rad": 0.007272107430888916,
+   "foot_rms_error_m": 0.00344346608246944,
+   "max_tilt_deg": 2.7773252363149723,
+   "completion_s": 4.203999999999704,
+   "peak_torque_frac": 0.253739991717597,
+   "max_foot_slip_m": 0.004007168741744622,
+   "contact_consistency": 1.0
+  },
+  "date": "2026-12-01"
+ }
+}

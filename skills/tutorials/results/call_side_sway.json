@@ -1,0 +1,850 @@
+{
+ "goals": [
+  {
+   "goal": "plain",
+   "wall_s": 9.603,
+   "success": true,
+   "status": "success",
+   "reason": "",
+   "stop_time": 0.0,
+   "run_time": 4.203999999999641,
+   "metrics": {
+    "completion_s": 4.203999999999641,
+    "joint_rms_error_rad": 0.006957279542232668,
+    "joint_max_error_rad": 0.016540927897956054,
+    "jerk_rms_rad_s3": 5.224718546978813,
+    "jerk_ref_rms_rad_s3": 3.1134627364978664,
+    "max_tilt_deg": 0.923797526612513,
+    "max_tilt_est_deg": 0.9237975266129076,
+    "attitude_est_error_deg": 1.8023860182125873e-11,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 17.816664533246392,
+    "peak_torque_frac": 0.21107232977326684,
+    "base_z_start_m": 0.28193362935825683,
+    "base_z_min_m": 0.28155162932998257,
+    "base_z_end_m": 0.2818972682034907,
+    "max_foot_slip_m": 0.0037904045419227326,
+    "foot_rms_error_m": 0.0034127144523669216,
+    "plan_wall_s": 2.48582165499829,
+    "plan_sim_s": 0.8280000000000005,
+    "feasibility": {
+     "ok": true,
+     "failures": [],
+     "worst": {
+      "joint_limit": -0.7561388404311685,
+      "joint_speed": 0.017236406696186715,
+      "reachable": 0.0,
+      "stance_slip": 4.4136745971315593e-07,
+      "touchdown": 0.0,
+      "self_collision": 0,
+      "body_ground": 0,
+      "com_margin": 0.08530741855833861,
+      "grf": 0.0008505060850392231,
+      "torque": 0.18849729978726898
+     }
+    },
+    "plan_drift_rad": 0.0001047455171625522,
+    "stop_wall_s": 0.0039220870021381415
+   },
+   "n_feedback": 52,
+   "feedback": [
+    [
+     0.005,
+     "stopping",
+     0.0,
+     "skill",
+     0.21
+    ],
+    [
+     0.495,
+     "stopping",
+     0.064,
+     "skill",
+     0.22
+    ],
+    [
+     0.626,
+     "stopping",
+     0.164,
+     "skill",
+     0.21
+    ],
+    [
+     0.878,
+     "stopping",
+     0.264,
+     "skill",
+     0.21
+    ],
+    [
+     1.156,
+     "stopping",
+     0.364,
+     "skill",
+     0.21
+    ],
+    [
+     1.444,
+     "stopping",
+     0.464,
+     "skill",
+     0.2
+    ],
+    [
+     1.751,
+     "stopping",
+     0.564,
+     "skill",
+     0.2
+    ],
+    [
+     2.059,
+     "stopping",
+     0.664,
+     "skill",
+     0.2
+    ],
+    [
+     2.327,
+     "stopping",
+     0.764,
+     "skill",
+     0.2
+    ],
+    [
+     2.494,
+     "running",
+     0.828,
+     "skill",
+     0.2
+    ],
+    [
+     2.544,
+     "running",
+     0.864,
+     "skill",
+     0.2
+    ],
+    [
+     2.682,
+     "running",
+     0.964,
+     "skill",
+     0.22
+    ],
+    [
+     2.837,
+     "running",
+     1.064,
+     "skill",
+     0.31
+    ],
+    [
+     2.999,
+     "running",
+     1.164,
+     "skill",
+     0.37
+    ],
+    [
+     3.157,
+     "running",
+     1.264,
+     "skill",
+     0.47
+    ],
+    [
+     3.315,
+     "running",
+     1.364,
+     "skill",
+     0.56
+    ],
+    [
+     3.474,
+     "running",
+     1.464,
+     "skill",
+     0.65
+    ],
+    [
+     3.637,
+     "running",
+     1.564,
+     "skill",
+     0.71
+    ],
+    [
+     3.8,
+     "running",
+     1.664,
+     "skill",
+     0.75
+    ],
+    [
+     3.956,
+     "running",
+     1.764,
+     "skill",
+     0.82
+    ],
+    [
+     4.109,
+     "running",
+     1.864,
+     "skill",
+     0.87
+    ],
+    [
+     4.26,
+     "running",
+     1.964,
+     "skill",
+     0.89
+    ],
+    [
+     4.406,
+     "running",
+     2.064,
+     "skill",
+     0.91
+    ],
+    [
+     4.547,
+     "running",
+     2.164,
+     "skill",
+     0.92
+    ],
+    [
+     4.686,
+     "running",
+     2.264,
+     "skill",
+     0.89
+    ],
+    [
+     4.822,
+     "running",
+     2.364,
+     "skill",
+     0.65
+    ],
+    [
+     4.961,
+     "running",
+     2.464,
+     "skill",
+     0.31
+    ],
+    [
+     5.101,
+     "running",
+     2.564,
+     "skill",
+     0.21
+    ],
+    [
+     5.24,
+     "running",
+     2.664,
+     "skill",
+     0.21
+    ],
+    [
+     5.38,
+     "running",
+     2.764,
+     "skill",
+     0.26
+    ],
+    [
+     5.516,
+     "running",
+     2.864,
+     "skill",
+     0.34
+    ],
+    [
+     5.657,
+     "running",
+     2.964,
+     "skill",
+     0.42
+    ],
+    [
+     5.804,
+     "running",
+     3.064,
+     "skill",
+     0.5
+    ],
+    [
+     5.952,
+     "running",
+     3.164,
+     "skill",
+     0.58
+    ],
+    [
+     6.091,
+     "running",
+     3.264,
+     "skill",
+     0.64
+    ],
+    [
+     6.228,
+     "running",
+     3.364,
+     "skill",
+     0.69
+    ],
+    [
+     6.364,
+     "running",
+     3.464,
+     "skill",
+     0.71
+    ],
+    [
+     6.5,
+     "running",
+     3.564,
+     "skill",
+     0.76
+    ],
+    [
+     6.636,
+     "running",
+     3.664,
+     "skill",
+     0.84
+    ],
+    [
+     6.773,
+     "running",
+     3.764,
+     "skill",
+     0.88
+    ],
+    [
+     6.904,
+     "running",
+     3.864,
+     "skill",
+     0.91
+    ],
+    [
+     7.034,
+     "running",
+     3.964,
+     "skill",
+     0.92
+    ],
+    [
+     7.163,
+     "running",
+     4.064,
+     "skill",
+     0.92
+    ],
+    [
+     7.294,
+     "running",
+     4.164,
+     "skill",
+     0.86
+    ],
+    [
+     7.575,
+     "running",
+     4.264,
+     "skill",
+     0.49
+    ],
+    [
+     7.942,
+     "running",
+     4.364,
+     "skill",
+     0.25
+    ],
+    [
+     8.12,
+     "running",
+     4.464,
+     "skill",
+     0.21
+    ],
+    [
+     8.369,
+     "running",
+     4.564,
+     "skill",
+     0.28
+    ],
+    [
+     8.555,
+     "running",
+     4.664,
+     "skill",
+     0.36
+    ],
+    [
+     8.728,
+     "running",
+     4.764,
+     "skill",
+     0.42
+    ],
+    [
+     8.903,
+     "running",
+     4.864,
+     "skill",
+     0.46
+    ],
+    [
+     9.073,
+     "running",
+     4.964,
+     "skill",
+     0.52
+    ]
+   ]
+  },
+  {
+   "goal": "cancel",
+   "wall_s": 4.836,
+   "success": false,
+   "status": "cancelled",
+   "reason": "cancel requested at 0.06 s",
+   "stop_time": 0.0,
+   "run_time": 0.9039999999999004,
+   "metrics": {
+    "plan_wall_s": 4.813165089002723,
+    "plan_sim_s": 0.9039999999999004,
+    "stop_wall_s": 0.007195189002231928
+   },
+   "n_feedback": 10,
+   "feedback": [
+    [
+     0.009,
+     "stopping",
+     0.0,
+     "skill",
+     0.57
+    ],
+    [
+     1.457,
+     "stopping",
+     0.076,
+     "skill",
+     0.55
+    ],
+    [
+     1.788,
+     "stopping",
+     0.176,
+     "skill",
+     0.55
+    ],
+    [
+     2.261,
+     "stopping",
+     0.276,
+     "skill",
+     0.55
+    ],
+    [
+     2.596,
+     "stopping",
+     0.376,
+     "skill",
+     0.55
+    ],
+    [
+     3.096,
+     "stopping",
+     0.476,
+     "skill",
+     0.55
+    ],
+    [
+     3.464,
+     "stopping",
+     0.576,
+     "skill",
+     0.55
+    ],
+    [
+     3.814,
+     "stopping",
+     0.676,
+     "skill",
+     0.55
+    ],
+    [
+     4.295,
+     "stopping",
+     0.776,
+     "skill",
+     0.55
+    ],
+    [
+     4.747,
+     "stopping",
+     0.876,
+     "skill",
+     0.55
+    ]
+   ]
+  },
+  {
+   "goal": "timeout",
+   "wall_s": 10.081,
+   "success": false,
+   "status": "timeout",
+   "reason": "goal timeout 2 s",
+   "stop_time": 0.0,
+   "run_time": 2.2960000000002996,
+   "metrics": {
+    "completion_s": null,
+    "joint_rms_error_rad": 0.0068259208606457926,
+    "joint_max_error_rad": 0.01610017453110038,
+    "jerk_rms_rad_s3": 5.389932250412589,
+    "jerk_ref_rms_rad_s3": 3.603927324107088,
+    "max_tilt_deg": 1.4192920993875884,
+    "max_tilt_est_deg": 1.419222924401945,
+    "attitude_est_error_deg": 6.918928744581443e-05,
+    "fell": false,
+    "contact_consistency": 1.0,
+    "energy_J": 4.837656428519038,
+    "peak_torque_frac": 0.18253505498079456,
+    "base_z_start_m": 0.2823511344054958,
+    "base_z_min_m": 0.28163740536981574,
+    "base_z_end_m": 0.28163740536981574,
+    "max_foot_slip_m": 0.003704317665346102,
+    "foot_rms_error_m": 0.00337558063946812,
+    "plan_wall_s": 4.591094104998774,
+    "plan_sim_s": 0.707999999999922,
+    "feasibility": {
+     "ok": true,
+     "failures": [],
+     "worst": {
+      "joint_limit": -0.7488671562352435,
+      "joint_speed": 0.017317524856063363,
+      "reachable": 0.0,
+      "stance_slip": 3.7289171434740376e-07,
+      "touchdown": 0.0,
+      "self_collision": 0,
+      "body_ground": 0,
+      "com_margin": 0.08443024133090124,
+      "grf": 0.0008621692385967102,
+      "torque": 0.18868385864375223
+     }
+    },
+    "plan_drift_rad": 4.957117594317495e-05,
+    "stop_wall_s": 0.009976109002309386
+   },
+   "n_feedback": 33,
+   "feedback": [
+    [
+     0.015,
+     "stopping",
+     0.0,
+     "skill",
+     0.55
+    ],
+    [
+     0.799,
+     "stopping",
+     0.06,
+     "skill",
+     0.54
+    ],
+    [
+     1.618,
+     "stopping",
+     0.16,
+     "skill",
+     0.54
+    ],
+    [
+     2.115,
+     "stopping",
+     0.26,
+     "skill",
+     0.54
+    ],
+    [
+     2.69,
+     "stopping",
+     0.36,
+     "skill",
+     0.55
+    ],
+    [
+     3.112,
+     "stopping",
+     0.46,
+     "skill",
+     0.55
+    ],
+    [
+     3.656,
+     "stopping",
+     0.56,
+     "skill",
+     0.55
+    ],
+    [
+     4.293,
+     "stopping",
+     0.66,
+     "skill",
+     0.55
+    ],
+    [
+     4.611,
+     "running",
+     0.708,
+     "skill",
+     0.55
+    ],
+    [
+     4.71,
+     "running",
+     0.76,
+     "skill",
+     0.55
+    ],
+    [
+     4.935,
+     "running",
+     0.86,
+     "skill",
+     0.65
+    ],
+    [
+     5.246,
+     "running",
+     0.96,
+     "skill",
+     0.77
+    ],
+    [
+     5.578,
+     "running",
+     1.06,
+     "skill",
+     0.86
+    ],
+    [
+     5.905,
+     "running",
+     1.16,
+     "skill",
+     0.97
+    ],
+    [
+     6.225,
+     "running",
+     1.26,
+     "skill",
+     1.06
+    ],
+    [
+     6.545,
+     "running",
+     1.36,
+     "skill",
+     1.15
+    ],
+    [
+     6.845,
+     "running",
+     1.46,
+     "skill",
+     1.21
+    ],
+    [
+     7.155,
+     "running",
+     1.56,
+     "skill",
+     1.25
+    ],
+    [
+     7.467,
+     "running",
+     1.66,
+     "skill",
+     1.33
+    ],
+    [
+     7.778,
+     "running",
+     1.76,
+     "skill",
+     1.36
+    ],
+    [
+     8.021,
+     "running",
+     1.86,
+     "skill",
+     1.39
+    ],
+    [
+     8.206,
+     "running",
+     1.96,
+     "skill",
+     1.41
+    ],
+    [
+     8.284,
+     "holding",
+     2.004,
+     "skill",
+     1.41
+    ],
+    [
+     8.37,
+     "holding",
+     2.06,
+     "skill",
+     1.42
+    ],
+    [
+     8.522,
+     "holding",
+     2.16,
+     "skill",
+     1.42
+    ],
+    [
+     8.674,
+     "holding",
+     2.26,
+     "skill",
+     1.42
+    ],
+    [
+     8.828,
+     "holding",
+     2.36,
+     "skill",
+     1.42
+    ],
+    [
+     8.988,
+     "holding",
+     2.46,
+     "skill",
+     1.42
+    ],
+    [
+     9.145,
+     "holding",
+     2.56,
+     "skill",
+     1.42
+    ],
+    [
+     9.303,
+     "holding",
+     2.66,
+     "skill",
+     1.42
+    ],
+    [
+     9.455,
+     "holding",
+     2.76,
+     "skill",
+     1.42
+    ],
+    [
+     9.614,
+     "holding",
+     2.86,
+     "skill",
+     1.42
+    ],
+    [
+     9.769,
+     "holding",
+     2.96,
+     "skill",
+     1.42
+    ]
+   ]
+  }
+ ],
+ "skill_state": [
+  [
+   0.0,
+   "locomotion",
+   "idle",
+   ""
+  ],
+  [
+   0.137,
+   "skill",
+   "stopping",
+   "side_sway"
+  ],
+  [
+   2.626,
+   "skill",
+   "running",
+   "side_sway"
+  ],
+  [
+   9.737,
+   "locomotion",
+   "idle",
+   ""
+  ],
+  [
+   9.794,
+   "skill",
+   "stopping",
+   "side_sway"
+  ],
+  [
+   14.616,
+   "locomotion",
+   "idle",
+   ""
+  ],
+  [
+   14.636,
+   "skill",
+   "stopping",
+   "side_sway"
+  ],
+  [
+   19.232,
+   "skill",
+   "running",
+   "side_sway"
+  ],
+  [
+   22.905,
+   "skill",
+   "holding",
+   "side_sway"
+  ],
+  [
+   24.7,
+   "locomotion",
+   "idle",
+   ""
+  ]
+ ]
+}

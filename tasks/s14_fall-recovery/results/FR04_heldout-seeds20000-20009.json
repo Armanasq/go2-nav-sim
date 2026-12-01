@@ -1,0 +1,78 @@
+{
+ "id": "FR04",
+ "stage": "s14_fall-recovery",
+ "title": "Detect a completed fall",
+ "split": "heldout",
+ "status": "failed",
+ "checks": {
+  "trials_per_seed": {
+   "value": null,
+   "rule": "min 5.0",
+   "passed": false
+  },
+  "falls_per_seed": {
+   "value": null,
+   "rule": "min 1.0",
+   "passed": false
+  },
+  "detection_rate": {
+   "value": null,
+   "rule": "equals 1.0",
+   "passed": false
+  },
+  "n_false_alarms": {
+   "value": null,
+   "rule": "equals 0",
+   "passed": false
+  },
+  "n_premature": {
+   "value": null,
+   "rule": "equals 0",
+   "passed": false
+  },
+  "max_latency_s": {
+   "value": null,
+   "rule": "max 0.4",
+   "passed": false
+  }
+ },
+ "measured": {},
+ "seeds": [
+  20000,
+  20001,
+  20002,
+  20003,
+  20004,
+  20005,
+  20006,
+  20007,
+  20008,
+  20009
+ ],
+ "acceptance_hash": "e934a9db07c1b10c",
+ "outputs": [],
+ "per_seed": [],
+ "details": {
+  "error": "IndexError: too many indices for array: array is 1-dimensional, but 2 were indexed, raised in task_FR04.truth_rest <- finish(). The probe log (L = np.array(r['probe'].rows)) of one trial of seeds 20000 to 20009 was empty, so the run stopped before any trial was scored and no measured value exists. The held-out set was run once; it was not re-run and task_FR04.py was not changed. The trial and seed that raised were not printed.",
+  "probable_cause": "not reproduced (a second look at the blind seeds was not taken). By reading skill_trial: a crouch whose run_skill returns before the first step (precondition_failed or infeasible for that seed's start pose) never calls the probe, which leaves rows empty. FR01 stopped the same way on seed 1000 (crouch infeasible, body_ground).",
+  "previous_split_for_reference": {
+   "file": "results/FR04_heldout-seeds1000-1009.json",
+   "seeds": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "max_latency_s_rest_0p05": 0.2679999999999705,
+   "max_latency_s_rest_0p20": 0.6799999999999251
+  }
+ },
+ "command": "python s14_fall-recovery/run.py FR04 --split heldout",
+ "date": "2026-12-01"
+}

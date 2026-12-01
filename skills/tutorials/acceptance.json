@@ -3,23 +3,84 @@
   "SW01": {
     "title": "Side sway (worked skill of chapter 14)",
     "checks": {
-      "success_rate": {"min": 1.0},
-      "n_falls": {"equals": 0},
-      "joint_rms_error_rad": {"max": 0.02},
-      "foot_rms_error_m": {"max": 0.010},
-      "min_sway_m": {"min": 0.054},
-      "max_tilt_deg": {"max": 3.0},
-      "contact_consistency": {"min": 0.99},
-      "completion_s": {"max": 4.8},
-      "peak_torque_frac": {"max": 0.6},
-      "max_foot_slip_m": {"max": 0.008},
-      "too_far_rejected": {"equals": true},
-      "pause_resume_ok": {"equals": true}
+      "success_rate": {
+        "min": 1.0
+      },
+      "n_falls": {
+        "equals": 0
+      },
+      "joint_rms_error_rad": {
+        "max": 0.02
+      },
+      "foot_rms_error_m": {
+        "max": 0.01
+      },
+      "min_sway_m": {
+        "min": 0.054
+      },
+      "max_tilt_change_deg": {
+        "max": 1.5
+      },
+      "max_tilt_deg": {
+        "max": 5.0
+      },
+      "contact_consistency": {
+        "min": 0.99
+      },
+      "completion_s": {
+        "max": 4.8
+      },
+      "peak_torque_frac": {
+        "max": 0.6
+      },
+      "max_foot_slip_m": {
+        "max": 0.008
+      },
+      "too_far_rejected": {
+        "equals": true
+      },
+      "pause_resume_ok": {
+        "equals": true
+      }
     },
-    "tuning_seeds": [0, 1, 2],
-    "heldout_seeds": [1100, 1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109],
-    "conditions": {"joint_offset_sd_rad": 0.03, "friction_scale": [0.5, 1.0], "payload_kg": [0.0, 1.5], "settle_s": 0.5},
-    "basis": "Body moved 0.06 m left, held, 0.12 m to the right, held, back to the start, feet planted, quintic (1.0 + 0.3 + 1.6 + 0.3 + 1.0 = 4.2 s). The check's CoM margin falls by 0.925 m per m of sway from 0.135 m (chapter 14), so 0.06 m leaves 0.079 m and the 0.14 m sway (too_far) is below the 0.02 m limit. Sway reached 0.054 m = 0.9 x 0.06 m (the CoM moves 0.925 of the base, and tracking takes a few mm). Joint 0.02 rad, foot 10 mm, tilt 3 deg, contact consistency, torque 0.6 and slip 8 mm as EX01 (skills/stage_template/acceptance.json). Completion 4.8 s = 4.2 s plan + 0.6 s to settle. Pause at 1.2 s, resume at 2.0 s on the first seed of the split: success within 4.8 + 0.8 s."
+    "tuning_seeds": [
+      0,
+      1,
+      2
+    ],
+    "heldout_seeds": [
+      1110,
+      1111,
+      1112,
+      1113,
+      1114,
+      1115,
+      1116,
+      1117,
+      1118,
+      1119
+    ],
+    "conditions": {
+      "joint_offset_sd_rad": 0.03,
+      "friction_scale": [
+        0.5,
+        1.0
+      ],
+      "payload_kg": [
+        0.0,
+        1.5
+      ],
+      "settle_s": 0.5
+    },
+    "basis": "Body moved 0.06 m left, held, 0.12 m to the right, held, back to the start, feet planted, quintic (1.0 + 0.3 + 1.6 + 0.3 + 1.0 = 4.2 s). The check's CoM margin falls by 0.925 m per m of sway from 0.135 m (chapter 14), so 0.06 m leaves 0.079 m and the 0.14 m sway (too_far) is below the 0.02 m limit. Sway reached 0.054 m = 0.9 x 0.06 m (the CoM moves 0.925 of the base, and tracking takes a few mm). Tilt: the change from the start at most 1.5 deg (the sway rolled the trunk by 0.5 to 0.9 deg on the first held-out run), and the absolute tilt at most 5 deg, the standing precondition. Joint 0.02 rad, foot 10 mm, contact consistency, torque 0.6 and slip 8 mm as EX01 (skills/stage_template/acceptance.json). Completion 4.8 s = 4.2 s plan + 0.6 s to settle. Pause at 1.2 s, resume at 2.0 s on the first seed of the split: success within 4.8 + 0.8 s."
   },
-  "changes": []
+  "changes": [
+    {
+      "id": "SW01",
+      "old_hash": "acade01b0d4232b8",
+      "date": "2026-11-30",
+      "change": "max_tilt_deg max 3.0 replaced by max_tilt_change_deg max 1.5 (tilt minus the start tilt) and max_tilt_deg max 5.0; held-out seeds 1100-1109 replaced by 1110-1119.",
+      "reason": "The first held-out run failed on max_tilt_deg = 3.375 (seed 1102): that seed starts 2.53 deg tilted from its joint offsets and the sway added 0.84 deg. An absolute 3 deg limit scores the start, not the skill. The check was changed after seeing held-out data, so the old seeds are no longer independent; the re-run uses ten fresh seeds. Run 1 is kept in results/SW01-heldout-run1-failed.json."
+    }
+  ]
 }

@@ -1,4 +1,4 @@
-"""FR04 detector v2 (proposal, built after the held-out run of task_FR04.py failed; see notes/FR04.md).
+"""FR04 detector v2 (proposal, built after the held-out run of task_FR04.py failed; see the FR04 section of README.md).
 Three changes, each answering one measured failure of v1:
   1. |f| is compared with its own value measured while standing (first T_CAL s), not with g: the accelerometer bias made | |f| - g | 0.34 to 0.39 m/s^2 at rest on seed 1003.
   2. 'Not standing' at rest needs the base height above the lowest foot below 0.20 m (encoders + gravity direction, FR05 classify) AND the foot load below 0.85 of the weight (v1: 0.60; on seed 1006 the splayed feet of a lying robot carried 0.61 to 0.71). The 5 deg tilt test of FR05 'standing' is not used: the standing Go2 leans 4.3 to 5.0 deg here and raised a false alarm on a crouch (seed 104).

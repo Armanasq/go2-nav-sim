@@ -36,9 +36,14 @@ FALLS = CLASSES[1:]
 COS45 = np.cos(np.pi / 4)
 RATE_HZ, WIN_S = 250, 0.30            # IMU rate, and the window over which the robot must be still before a label is given
 W_STILL, A_TOL, DISP_DEG, HOLD_S = 0.10, 0.5, 1.0, 0.25   # gyro norm (rad/s), |accel norm - g| (m/s^2), direction spread (deg) inside the window
+HORIZON_S, B_TILT_DEG = 5.0, 0.58     # s a committed label should hold; deg of tilt per 0.1 m/s^2 of accelerometer bias
+W_MOVE = 0.2                          # rad/s, gyro norm at which the body counts as moving (the rest definition of scenes.true_posture checks)
+Q_SETTLE_S = 1.0                      # s of quiet required after the last motion before a label other than prone is committed (roll-offs start within 0.6 s of the first quiet window)
 STAND_H = 0.20                        # m, base height above the floor that separates standing from lying (standing is 0.288 m)
 T_RUN, T_TUMBLE = 1.0, 4.0            # s of sensor stream at rest, s of stream after a drop
 GAP_TUMBLE = 0.30                     # m, drop height of the tumble set
+PLANE_TOL_DEG, PLANE_RMS_M = 3.0, 0.01  # foot-plane tilt is used for the standing cut when the plane normal is within 3 deg of the accelerometer up (3.5 sigma of the two-axis bias error, 0.82 deg) and the four foot centres lie within 1 cm rms of a plane
+PLANE_UB_DEG = 0.21                   # deg added to the foot-plane tilt before the 5 deg standing cut: its mean error against the true tilt (0.067) + 2 sd (2 x 0.069), seeds 3000 to 3799 -> a fall is not called standing on a tie
 SEED_STEP = 5000                      # tumble drops k = 0, 1, 2 use seed + k * SEED_STEP (a different draw per k, same split)
 
 ENTRY = {
@@ -80,49 +85,92 @@ def classify(f, F, r_imu):
     """Posture from the mean accelerometer sample f (3,), m/s^2, and the foot centres F (4, 3) in the IMU frame (module 11 Legs).
     At rest f = g u with u the world up axis in body axes. Returns (label, details); details has the gravity angle
     `tilt_deg` (body z axis to up), `margin_deg` (to the nearest 45 / 135 deg cone boundary), `height_m` (base above the floor
-    from the lowest foot) and the up vector u."""
+    from the lowest foot), `stand_tilt_deg` (the tilt the 5 deg standing cut reads: with four feet down on a plane whose normal is
+    within PLANE_TOL_DEG of u and within PLANE_RMS_M of the centres, the plane's tilt from the encoders plus PLANE_UB_DEG, which has
+    no accelerometer bias; otherwise `tilt_deg`) and the up vector u."""
     u = np.asarray(f, float) / np.linalg.norm(f)
     tilt = np.degrees(np.arccos(np.clip(u[2], -1, 1)))
-    h = float(np.max(-(np.asarray(F) + r_imu) @ u)) + sim.FOOT_RADIUS        # base origin above the lowest foot sole
+    P = np.asarray(F) + r_imu
+    h = float(np.max(-P @ u)) + sim.FOOT_RADIUS                                  # base origin above the lowest foot sole
+    stand_tilt = tilt                                                            # tilt used for the standing cut (below)
+    if u[2] > COS45 and h >= STAND_H:                                            # four feet down: their plane is the floor
+        _, sv, vt = np.linalg.svd(P - P.mean(0))
+        rms, n = sv[-1] / 2, vt[-1] * (1 if vt[-1] @ u > 0 else -1)              # rms distance of the 4 centres from the plane (s / sqrt 4); normal toward up
+        if rms <= PLANE_RMS_M and np.degrees(np.arccos(np.clip(n @ u, -1, 1))) <= PLANE_TOL_DEG:
+            stand_tilt = float(np.degrees(np.arccos(np.clip(n[2], -1, 1)))) + PLANE_UB_DEG   # no accelerometer bias in it (0.10 deg rms against 0.64); upper bound of the tilt
     if u[2] > COS45:
-        label = 'standing' if (h >= STAND_H and tilt <= S.STAND_TILT_DEG) else 'prone'
+        label = 'standing' if (h >= STAND_H and stand_tilt <= S.STAND_TILT_DEG) else 'prone'
     elif u[2] < -COS45:
         label = 'inverted'
     else:
         label = 'right' if u[1] > 0 else 'left'            # body +y up: the left side is up, the robot lies on its right
-    return label, dict(u=u, tilt_deg=float(tilt), margin_deg=float(min(abs(tilt - 45), abs(tilt - 135))), height_m=h)
+    return label, dict(u=u, tilt_deg=float(tilt), stand_tilt_deg=float(stand_tilt),
+                       margin_deg=float(min(abs(tilt - 45), abs(tilt - 135))), height_m=h)
 
 
 class PostureClassifier:
-    """Online posture label from the IMU and the encoders. A label is given only after the last WIN_S of samples all satisfy
-    the rest gate: gyro norm < W_STILL, |accel norm - g| < A_TOL and every accel direction within DISP_DEG of the window mean.
-    A label is withdrawn once the gate has been closed for HOLD_S."""
+    """Online posture from the IMU and the encoders, in two tiers. `estimate` is the class of the body now. It is given while the body is
+    at rest (`still`: gyro norm < W_STILL, |accel norm - g| < A_TOL, every accel direction within DISP_DEG of the window mean) or
+    `calm`: the body rattles on its contacts or settles its legs (gyro norm < W_MOVE, so the accel direction spreads by more than
+    DISP_DEG) but is lying with a class that does not depend on the standing cut (not standing, not prone at base height >= STAND_H)
+    and every sample of the window is inside the class cone, margin >= spread + 3 bias sigmas.
+    `rate` is the fitted turn rate of the accelerometer direction over the window (rad/s, bias cancels). `label` is the committed
+    posture, the one a recovery acts on: it needs the estimate, gyro norm < W_STILL, Q_SETTLE_S of quiet since the gyro last read W_MOVE
+    (a body that has just stopped can still roll off its last contact; not asked of prone, a belly-down rest does not roll off) and a
+    rest farther from the nearest cone boundary than three bias sigmas plus the drift at the measured turn rate over HORIZON_S.
+    Both are withdrawn once the rest has been lost for HOLD_S and the latest 40 ms of samples put the body in another class; a
+    committed label is also withdrawn when the estimate changes class. update() returns the committed label."""
 
     def __init__(self, m, rate=RATE_HZ, win_s=WIN_S):
         self.legs = E11.Legs(m)
         self.n = round(win_s * rate)
         self.buf = collections.deque(maxlen=self.n)
         self.t = 0.0; self.dt = 1.0 / rate
-        self.label, self.info, self.still, self.off = None, None, False, 0
+        self.label, self.info, self.estimate, self.still, self.calm, self.off, self.rate = None, None, None, False, False, 0, 0.0
+        self.t_moved = None                            # last time the window's gyro norm reached W_MOVE (None: never since the window filled)
 
     def update(self, gyro, acc, q):
         self.t += self.dt
         self.buf.append((np.asarray(gyro, float), np.asarray(acc, float), np.asarray(q, float)))
         if len(self.buf) < self.n:
-            self.still = False
+            self.still = self.calm = False
             return None
         g, a, qs = (np.array(x) for x in zip(*self.buf))
         fbar = a.mean(0)
         ang = np.degrees(np.arccos(np.clip((a @ fbar) / (np.linalg.norm(a, axis=1) * np.linalg.norm(fbar)), -1, 1)))
-        self.still = bool(np.linalg.norm(g, axis=1).max() < W_STILL and np.abs(np.linalg.norm(a, axis=1) - G).max() < A_TOL
-                          and ang.max() < DISP_DEG)
-        self.off = 0 if self.still else self.off + 1
-        if not self.still:
-            if self.off * self.dt > HOLD_S:            # a label survives a single noisy window, not a quarter second of motion
-                self.label = self.info = None
+        u = a / np.linalg.norm(a, axis=1, keepdims=True)
+        tau = (np.arange(self.n) - (self.n - 1) / 2) * self.dt
+        self.rate = float(np.linalg.norm(tau @ (u - u.mean(0)) / (tau @ tau)))     # least-squares slope of u, rad/s; sensor bias cancels
+        gmax = np.linalg.norm(g, axis=1).max()
+        self.still = bool(gmax < W_STILL and np.abs(np.linalg.norm(a, axis=1) - G).max() < A_TOL and ang.max() < DISP_DEG)
+        F = lab = info = None
+        self.calm = False
+        if not self.still and gmax < W_MOVE:
+            # A body that is lying clearly (not on the standing / prone cut) can rattle on its contacts or settle its legs and still
+            # have an unambiguous class: every sample of the window is inside the cone of the window mean.
+            F, _, _ = self.legs(qs.mean(0))
+            lab, info = classify(fbar, F, self.legs.r_imu)
+            self.calm = bool(lab != 'standing' and not (lab == 'prone' and info['height_m'] >= STAND_H)
+                             and info['margin_deg'] >= ang.max() + 3 * B_TILT_DEG)
+        rest = self.still or self.calm
+        self.off = 0 if rest else self.off + 1
+        if np.linalg.norm(g, axis=1).max() >= W_MOVE:
+            self.t_moved = self.t
+        if not rest:
+            if self.estimate is not None and self.off * self.dt > HOLD_S:           # an estimate survives a noisy window, not a quarter second of motion
+                F, _, _ = self.legs(qs[-10:].mean(0))                              # withdrawn when the latest 40 ms put the body in another class,
+                if classify(a[-10:].mean(0), F, self.legs.r_imu)[0] != self.estimate:   # not on contact vibration or a slow turn inside the class
+                    self.estimate = self.label = self.info = None
             return self.label
-        F, _, _ = self.legs(qs.mean(0))
-        self.label, self.info = classify(fbar, F, self.legs.r_imu)
+        if lab is None:
+            F, _, _ = self.legs(qs.mean(0))
+            lab, info = classify(fbar, F, self.legs.r_imu)
+        self.estimate = lab
+        quiet = self.t_moved is None or self.t - self.t_moved >= Q_SETTLE_S or self.estimate == 'prone'   # belly down is a stable rest: roll-offs are side and back contacts (0 of 1487 early prone labels changed class)
+        if quiet and gmax < W_STILL and info['margin_deg'] >= 3 * B_TILT_DEG + np.degrees(self.rate) * HORIZON_S:
+            self.label, self.info = self.estimate, info
+        elif self.label != self.estimate:
+            self.label = self.info = None
         return self.label
 
 
@@ -159,7 +207,7 @@ def stream(m, d, seed, duration, clf=None, torque=None, on_step=None, rest_s=0.3
                 first, t_commit = lab, d.time - t0
             if on_step is not None:
                 on_step(m, d, clf, lab, ac)
-    return dict(first=first, final=clf.label, t_commit=t_commit, t_rest=t_rest, rested=bool(t_rest is not None),
+    return dict(first=first, final=clf.estimate, committed=clf.label, t_commit=t_commit, t_rest=t_rest, rested=bool(t_rest is not None),
                 trace=np.array(trace), info=clf.info)
 
 

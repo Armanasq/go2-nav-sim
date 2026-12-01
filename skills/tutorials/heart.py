@@ -504,17 +504,18 @@ def figure():
                 ax[3].plot(f[:, i, 1], f[:, i, 2], color=col[r['kind']], lw=0.9, label=f"{r['kind']}, side push" if i == 0 else None)
     for a, t in ((ax[2], '3, 4, 5: recorded feet, no push'), (ax[3], '3 and 5 under a 60 N, 0.2 s side push')):
         a.set(xlabel='y, base frame (m)', ylabel='z, base frame (m)', title=t, aspect='equal'); a.legend(fontsize=7)
-    fig.tight_layout(); fs.save(fig, ROOT / 'docs' / 'img' / 'c15-heart-five-ways'); plt.close(fig)
+    fs.save(fig, ROOT / "docs" / "img" / "c15-heart-five-ways"); plt.close(fig)
     fig, ax = plt.subplots(figsize=(5.2, 3.2))
-    for push, mk in ((None, 'o'), ('side', 's'), ('back', '^')):
+    for j, (push, mk) in enumerate(((None, 'o'), ('side', 's'), ('back', '^'))):
         sel = {None: slice(0, 5), 'side': slice(5, 10), 'back': slice(10, 15)}[push]
-        y = [max(e.get('heart_shape_error_m', np.nan) * 1e3 if e['status'] == 'success' else np.nan for e in h['eval'][sel]) for h in im]
+        y = [max([e['heart_shape_error_m'] * 1e3 for e in h['eval'][sel] if e['status'] == 'success'] or [np.nan])
+             if all(e['status'] == 'success' for e in h['eval'][sel]) else np.nan for h in im]
         n = [sum(e['status'] != 'success' for e in h['eval'][sel]) for h in im]
         ax.plot([h['round'] for h in im], y, mk + '-', color=fs.C['gt'], lw=0.9, label=f"{push or 'no'} push")
         for h, yy, nn in zip(im, y, n):
             if nn:
-                ax.annotate(f'{nn} fell', (h['round'], np.nan_to_num(yy, nan=60)), fontsize=7, color=fs.C['bad'])
-    ax.set(xlabel='DAgger round (0 = behaviour cloning)', ylabel='worst shape error (mm)', title='5: imitation, comparison seeds', yscale='log')
+                ax.annotate(f"{push or 'no'} push: {nn}/5 aborted", (h['round'] + 0.05, (45 if h['round'] == 0 else 5) / 1.3 ** j), fontsize=7, color=fs.C['bad'])
+    ax.set(xlabel='DAgger round (0 = behaviour cloning)', ylabel='worst shape error (mm)', title='5: imitation, comparison seeds', yscale='log', xlim=(-0.3, 4.3), ylim=(3, 60))
     ax.legend(fontsize=7); fig.tight_layout(); fs.save(fig, ROOT / 'docs' / 'img' / 'c15-imitation-rounds'); plt.close(fig)
 
 

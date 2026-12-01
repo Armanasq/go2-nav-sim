@@ -11,7 +11,7 @@
    "passed": true
   },
   "falls_per_seed": {
-   "value": 1.3333333333333333,
+   "value": 1.6666666666666667,
    "rule": "min 1.0",
    "passed": true
   },
@@ -31,22 +31,26 @@
    "passed": true
   },
   "max_latency_s": {
-   "value": 0.3439999999999621,
+   "value": 0.2679999999999707,
    "rule": "max 0.4",
    "passed": true
   }
  },
  "measured": {
   "n_trials": 15,
-  "n_fallen": 4,
+  "n_fallen": 5,
   "detection_rate": 1.0,
   "n_false_alarms": 0,
-  "max_latency_s": 0.3439999999999621,
-  "min_latency_s": 0.22399999999997533,
-  "median_latency_s": 0.24399999999997313,
+  "max_latency_s": 0.2679999999999707,
+  "min_latency_s": 0.235999999999974,
+  "median_latency_s": 0.2479999999999727,
   "n_premature": 0,
+  "max_latency_s_old_rest": 1.1039999999998784,
+  "n_premature_old_rest": 0,
+  "n_premature_first_rise": 0,
+  "n_runs_max": 1,
   "trials_per_seed": 5.0,
-  "falls_per_seed": 1.3333333333333333
+  "falls_per_seed": 1.6666666666666667
  },
  "seeds": [
   0,
@@ -56,8 +60,7 @@
  "acceptance_hash": null,
  "outputs": [
   "figures/FR04_detect_completed_fall_tuning.png",
-  "figures/FR04_detect_completed_fall_tuning.svg",
-  "media/FR04_detect_completed_fall_tuning.mp4"
+  "figures/FR04_detect_completed_fall_tuning.svg"
  ],
  "per_seed": [
   {
@@ -66,9 +69,11 @@
    "posture": "prone",
    "tilt_end_deg": 5.972947185649131,
    "fallen": true,
-   "t_rest": 2.2639999999998617,
-   "t_detect": 2.4919999999998366,
-   "latency": 0.2279999999999749,
+   "t_rest": 2.2919999999998586,
+   "t_detect": 2.5399999999998313,
+   "latency": 0.2479999999999727,
+   "t_rest_old": 2.2639999999998617,
+   "latency_old": 0.2759999999999696,
    "cond": {
     "seed": 0,
     "friction_scale": 0.8184808436607272,
@@ -81,12 +86,14 @@
   {
    "seed": 0,
    "kind": "stumble",
-   "posture": "standing",
-   "tilt_end_deg": 0.7194984979083221,
-   "fallen": false,
-   "t_rest": null,
-   "t_detect": null,
-   "latency": null,
+   "posture": "prone",
+   "tilt_end_deg": 3.7902839141829396,
+   "fallen": true,
+   "t_rest": 1.7879999999999139,
+   "t_detect": 2.0559999999998846,
+   "latency": 0.2679999999999707,
+   "t_rest_old": 1.7719999999999156,
+   "latency_old": 0.28399999999996894,
    "cond": {
     "seed": 0,
     "friction_scale": 0.8184808436607272,
@@ -105,6 +112,8 @@
    "t_rest": null,
    "t_detect": null,
    "latency": null,
+   "t_rest_old": null,
+   "latency_old": null,
    "cond": {},
    "status": "success"
   },
@@ -117,6 +126,8 @@
    "t_rest": null,
    "t_detect": null,
    "latency": null,
+   "t_rest_old": null,
+   "latency_old": null,
    "cond": {},
    "status": "success"
   },
@@ -129,6 +140,8 @@
    "t_rest": null,
    "t_detect": null,
    "latency": null,
+   "t_rest_old": null,
+   "latency_old": null,
    "cond": {},
    "status": "success"
   },
@@ -138,9 +151,11 @@
    "posture": "prone",
    "tilt_end_deg": 29.93386996417081,
    "fallen": true,
-   "t_rest": 2.0199999999998886,
-   "t_detect": 2.243999999999864,
-   "latency": 0.22399999999997533,
+   "t_rest": 2.035999999999887,
+   "t_detect": 2.295999999999858,
+   "latency": 0.25999999999997137,
+   "t_rest_old": 2.0199999999998886,
+   "latency_old": 0.2759999999999696,
    "cond": {
     "seed": 1,
     "friction_scale": 0.7559108123501284,
@@ -153,12 +168,14 @@
   {
    "seed": 1,
    "kind": "stumble",
-   "posture": "inverted",
-   "tilt_end_deg": 179.93041399544128,
+   "posture": "left",
+   "tilt_end_deg": 112.37949932961145,
    "fallen": true,
-   "t_rest": 4.375999999999629,
-   "t_detect": 4.6359999999996,
-   "latency": 0.25999999999997137,
+   "t_rest": 3.3439999999997427,
+   "t_detect": 3.5919999999997154,
+   "latency": 0.2479999999999727,
+   "t_rest_old": 2.487999999999837,
+   "latency_old": 1.1039999999998784,
    "cond": {
     "seed": 1,
     "friction_scale": 0.7559108123501284,
@@ -177,6 +194,8 @@
    "t_rest": null,
    "t_detect": null,
    "latency": null,
+   "t_rest_old": null,
+   "latency_old": null,
    "cond": {},
    "status": "success"
   },
@@ -189,6 +208,8 @@
    "t_rest": null,
    "t_detect": null,
    "latency": null,
+   "t_rest_old": null,
+   "latency_old": null,
    "cond": {},
    "status": "success"
   },
@@ -201,6 +222,8 @@
    "t_rest": null,
    "t_detect": null,
    "latency": null,
+   "t_rest_old": null,
+   "latency_old": null,
    "cond": {},
    "status": "success"
   },
@@ -210,9 +233,11 @@
    "posture": "prone",
    "tilt_end_deg": 12.783361377673295,
    "fallen": true,
-   "t_rest": 2.0759999999998824,
-   "t_detect": 2.4199999999998445,
-   "latency": 0.3439999999999621,
+   "t_rest": 2.1679999999998723,
+   "t_detect": 2.4039999999998463,
+   "latency": 0.235999999999974,
+   "t_rest_old": 2.0759999999998824,
+   "latency_old": 0.3279999999999639,
    "cond": {
     "seed": 2,
     "friction_scale": 0.6308060671246583,
@@ -231,6 +256,8 @@
    "t_rest": null,
    "t_detect": null,
    "latency": null,
+   "t_rest_old": null,
+   "latency_old": null,
    "cond": {
     "seed": 2,
     "friction_scale": 0.6308060671246583,
@@ -249,6 +276,8 @@
    "t_rest": null,
    "t_detect": null,
    "latency": null,
+   "t_rest_old": null,
+   "latency_old": null,
    "cond": {},
    "status": "success"
   },
@@ -261,6 +290,8 @@
    "t_rest": null,
    "t_detect": null,
    "latency": null,
+   "t_rest_old": null,
+   "latency_old": null,
    "cond": {},
    "status": "success"
   },
@@ -273,23 +304,36 @@
    "t_rest": null,
    "t_detect": null,
    "latency": null,
+   "t_rest_old": null,
+   "latency_old": null,
    "cond": {},
    "status": "success"
   }
  ],
  "details": {
   "detector": {
-   "W0": 0.05,
+   "W0": 0.045,
+   "GF": 12,
    "A0": 0.3,
+   "K_DF": 8,
+   "A_F": 0.6,
    "T_DWELL": 0.2,
-   "LOAD_FALLEN": 0.6,
+   "T_CAL": 0.3,
+   "H_STAND": 0.2,
    "V_REST": 0.02,
-   "W_REST": 0.2
+   "W_REST": 0.05,
+   "W_REST_OLD": 0.2,
+   "reflex": {
+    "kp": 10.0,
+    "kd": 1.0,
+    "rate": 4.0,
+    "cap": 0.8
+   }
   }
  },
  "command": "python s14_fall-recovery/run.py FR04 --split tuning",
  "mujoco": "3.17.0",
- "wall_s": 140.4,
- "load_avg_1min": 20.2,
- "date": "2026-11-30"
+ "wall_s": 55.9,
+ "load_avg_1min": 1.4,
+ "date": "2026-12-01"
 }

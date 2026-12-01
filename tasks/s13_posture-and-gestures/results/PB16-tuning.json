@@ -3,7 +3,7 @@
  "stage": "s13_posture-and-gestures",
  "title": "Perform a short dance",
  "split": "tuning",
- "status": "tuning-fail",
+ "status": "tuning-pass",
  "checks": {
   "success_rate": {
    "value": 1.0,
@@ -21,7 +21,7 @@
    "passed": true
   },
   "junction_pose_error_rad": {
-   "value": 0.029774804141149414,
+   "value": 0.023445986081017556,
    "rule": "max 0.03",
    "passed": true
   },
@@ -36,12 +36,12 @@
    "passed": true
   },
   "only_verified_skills": {
-   "value": false,
+   "value": true,
    "rule": "equals True",
-   "passed": false
+   "passed": true
   },
   "total_s": {
-   "value": 17.48400000000091,
+   "value": 16.98400000000119,
    "rule": "max 18.0",
    "passed": true
   },
@@ -56,7 +56,7 @@
    "passed": true
   },
   "min_com_margin_m": {
-   "value": 0.02742967425447526,
+   "value": 0.031887302318007744,
    "rule": "min 0.02",
    "passed": true
   }
@@ -66,14 +66,14 @@
   "n_falls": 0,
   "n_seeds": 5,
   "skills_completed": 6,
-  "junction_pose_error_rad": 0.029774804141149414,
+  "junction_pose_error_rad": 0.023445986081017556,
   "junction_speed_rad_s": 0.47983023753338605,
   "beat_error_s": 0.018000000000331084,
-  "only_verified_skills": false,
-  "total_s": 17.48400000000091,
+  "only_verified_skills": true,
+  "total_s": 16.98400000000119,
   "ends_standing": true,
   "max_tilt_deg": 25.588898898560693,
-  "min_com_margin_m": 0.02742967425447526
+  "min_com_margin_m": 0.031887302318007744
  },
  "seeds": [
   0,
@@ -92,14 +92,14 @@
    "friction_scale": 0.8184808436607272,
    "payload_kg": 0.40468007064580547,
    "skills_completed": 6,
-   "junction_pose_error_rad": 0.029774804141149414,
+   "junction_pose_error_rad": 0.02329484475839405,
    "junction_speed_rad_s": 0.47580705684942737,
    "beat_error_s": 0.018000000000331084,
-   "total_s": 17.30800000000101,
+   "total_s": 16.98400000000119,
    "ends_standing": true,
    "max_tilt_deg": 25.588898898560693,
-   "min_com_margin_m": 0.02742967425447526,
-   "t_min_margin_s": 8.161999999999562,
+   "min_com_margin_m": 0.03230004261946143,
+   "t_min_margin_s": 6.211999999999483,
    "standing_why": "",
    "timeline": [
     [
@@ -148,21 +148,14 @@
      "heart",
      "success",
      11.48,
-     16.56,
-     ""
-    ],
-    [
-     "hold",
-     "success",
-     16.56,
-     17.0,
+     16.48,
      ""
     ],
     [
      "ret",
      "success",
-     17.0,
-     17.31,
+     16.48,
+     16.98,
      ""
     ]
    ],
@@ -197,10 +190,6 @@
      "success"
     ],
     [
-     "hold",
-     "success"
-    ],
-    [
      "ret",
      "success"
     ]
@@ -211,10 +200,10 @@
    "friction_scale": 0.7559108123501284,
    "payload_kg": 1.425695544488903,
    "skills_completed": 6,
-   "junction_pose_error_rad": 0.02359329847770253,
+   "junction_pose_error_rad": 0.020448484638260784,
    "junction_speed_rad_s": 0.47983023753338605,
    "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
+   "total_s": 16.98400000000119,
    "ends_standing": true,
    "max_tilt_deg": 25.525002736882904,
    "min_com_margin_m": 0.03226556025507251,
@@ -271,17 +260,10 @@
      ""
     ],
     [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
      "ret",
      "success",
-     16.99,
-     17.48,
+     16.48,
+     16.98,
      ""
     ]
    ],
@@ -316,10 +298,6 @@
      "success"
     ],
     [
-     "hold",
-     "success"
-    ],
-    [
      "ret",
      "success"
     ]
@@ -330,10 +308,10 @@
    "friction_scale": 0.6308060671246583,
    "payload_kg": 0.44773671512118496,
    "skills_completed": 6,
-   "junction_pose_error_rad": 0.025205283255659294,
+   "junction_pose_error_rad": 0.02183653468341601,
    "junction_speed_rad_s": 0.4771063835690894,
    "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
+   "total_s": 16.98400000000119,
    "ends_standing": true,
    "max_tilt_deg": 25.43939231619546,
    "min_com_margin_m": 0.03191991201800267,
@@ -390,17 +368,10 @@
      ""
     ],
     [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
      "ret",
      "success",
-     16.99,
-     17.48,
+     16.48,
+     16.98,
      ""
     ]
    ],
@@ -435,10 +406,6 @@
      "success"
     ],
     [
-     "hold",
-     "success"
-    ],
-    [
      "ret",
      "success"
     ]
@@ -449,10 +416,10 @@
    "friction_scale": 0.5428245835718122,
    "payload_kg": 0.35521575989414955,
    "skills_completed": 6,
-   "junction_pose_error_rad": 0.02078740184279719,
+   "junction_pose_error_rad": 0.020876282467320748,
    "junction_speed_rad_s": 0.46389549643689604,
    "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
+   "total_s": 16.98400000000119,
    "ends_standing": true,
    "max_tilt_deg": 25.33697323186589,
    "min_com_margin_m": 0.032116988099560526,
@@ -509,17 +476,10 @@
      ""
     ],
     [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
      "ret",
      "success",
-     16.99,
-     17.48,
+     16.48,
+     16.98,
      ""
     ]
    ],
@@ -554,10 +514,6 @@
      "success"
     ],
     [
-     "hold",
-     "success"
-    ],
-    [
      "ret",
      "success"
     ]
@@ -571,11 +527,11 @@
    "junction_pose_error_rad": 0.023445986081017556,
    "junction_speed_rad_s": 0.46755787207510574,
    "beat_error_s": 0.018000000000331084,
-   "total_s": 17.48400000000091,
+   "total_s": 16.98400000000119,
    "ends_standing": true,
    "max_tilt_deg": 25.54637558099548,
-   "min_com_margin_m": 0.027989705649042396,
-   "t_min_margin_s": 8.151999999999559,
+   "min_com_margin_m": 0.031887302318007744,
+   "t_min_margin_s": 6.201999999999484,
    "standing_why": "",
    "timeline": [
     [
@@ -628,17 +584,10 @@
      ""
     ],
     [
-     "hold",
-     "success",
-     16.48,
-     16.99,
-     ""
-    ],
-    [
      "ret",
      "success",
-     16.99,
-     17.48,
+     16.48,
+     16.98,
      ""
     ]
    ],
@@ -673,10 +622,6 @@
      "success"
     ],
     [
-     "hold",
-     "success"
-    ],
-    [
      "ret",
      "success"
     ]
@@ -687,7 +632,7 @@
   "verified_tasks": {
    "bow": true,
    "lift": true,
-   "wave": false,
+   "wave": true,
    "sit": true,
    "heart": true,
    "ret": true
@@ -714,7 +659,7 @@
  },
  "command": "python s13_posture-and-gestures/run.py PB16 --split tuning",
  "mujoco": "3.17.0",
- "wall_s": 109.1,
- "load_avg_1min": 2.4,
- "date": "2026-11-30"
+ "wall_s": 192.7,
+ "load_avg_1min": 18.1,
+ "date": "2026-12-01"
 }
