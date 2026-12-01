@@ -94,7 +94,7 @@ starts a new InEKF at the match. Gravity and gyro bias come from the averages ov
 
 A mission is six locomotion phases of 2.4 to 13 s (two walks, a turn, the line-up, the back-off and the walk home), a 4.5 s greeting, a 1.5 s return to stand, about 60 s of crawling up and 52 to 56 s of
 crawling down: 158 to 170 s of simulated time on the tuning and held-out starts. The 240 s limit in `acceptance.json` is the
-tuning maximum (160 s) plus 50 %, set before the held-out runs. A fall adds 11 to 12 s before the step is reached (section
+tuning maximum (160 s) plus 50 %, set before the held-out runs. A fall adds 10.6 to 11.7 s before the step is reached (section
 [5](#5-a-refused-climb-is-not-final)). A refused first climb adds its own crawl, the back-off and a second approach: the one such
 mission in `results/shove_history_after-retry-before-margin.json` (seed 2004) took 219.4 s.
 
@@ -120,7 +120,7 @@ the three feet that stay down; a smaller margin shifts the body less far over th
 again, at the price of 0.01 or 0.02 m of stability margin. The supervisor tries the same step with 0.03 m, then 0.02 m
 (`MARGINS`), and logs each use in `margin_relaxed`. Without it, seed 2003's descent was refused at its last step and seed 2004's
 first climb at a rear step. With it, both steps were placed at 0.03 m (below). The two values are untuned: 0.03 m placed both
-refused steps, and I did not map how much margin the crawl can lose before it falls.
+refused steps, and I did not map how much margin the crawl can lose before it falls. (In the shove batch run after FR05's second change, seed 2003's descent was not refused and used no margin retry; Results history.)
 
 ## Run it
 
@@ -146,7 +146,7 @@ neither takes a path the changes touch. The held-out batch prints one line per s
 
 ### Held-out starts (`results/heldout.json`, status verified)
 
-Run again on 2026-12-01 after task FR05 changed and after the changes under Results history; every simulated value below is the same as in the earlier run.
+Run again on 2026-12-01 after task FR05 changed (twice) and after the changes under Results history; every simulated value below is the same as in the earlier runs.
 
 | seed | friction | payload (kg) | step (m) | measured (m) | edge, InEKF map (m) | climb up (s) | down (s) | mission (s) | home error (m) | energy (kJ) |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -172,16 +172,16 @@ The blow is FR17's: 450 N sideways for 0.12 s, 17 s into the mission, on the wal
 | seed | fell at (s) | recovery, fall to walking again (s) | re-localisation error (mm) | mission (s) | home error (m) | handovers | margin 0.03 m used |
 |---|---|---|---|---|---|---|---|
 | 2000 | 17.11 | 13.2 | 2.0 | 171.3 | 0.247 | 13 | no |
-| 2001 | 17.11 | 13.2 | 30.1 | 173.8 | 0.109 | 13 | no |
+| 2001 | 17.11 | 12.3 | 31.5 | 172.9 | 0.112 | 13 | no |
 | 2002 | 17.11 | 11.9 | 36.4 | 172.5 | 0.229 | 13 | no |
-| 2003 | 17.11 | 12.7 | 6.3 | 171.3 | 0.276 | 13 | descent, FL step at 148.3 s |
+| 2003 | 17.11 | 11.7 | 7.5 | 171.3 | 0.268 | 13 | no |
 | 2004 | 17.12 | 13.1 | 64.7 | 173.7 | 0.080 | 13 | climb, RR step at 76.1 s |
 
 | check | measured | acceptance |
 |---|---|---|
 | missions completed | 5 / 5 | ≥ 0.8 |
 | fell and recovered | 5 / 5 | ≥ 0.8 |
-| home error | 0.276 m | ≤ 0.5 m |
+| home error | 0.268 m | ≤ 0.5 m |
 | ownership violations | 0 | 0 |
 
 No start needed a second climb attempt in this batch. The repeated approach ran once, in the batch before the margin retry existed
@@ -203,9 +203,9 @@ What I read from the numbers:
 - **The home error is the Navigator's tolerance plus drift.** The Navigator stops when the estimate is within 0.15 m of the goal;
   the estimate itself was 0.08 to 0.23 m off by the end (`est_error_end_m`). The worst held-out start (2003, 0.178 m) has the
   longest crawl (121 s) and the largest end-of-mission estimate error (0.226 m).
-- **A fall cost 11.9 to 13.2 s.** From the blow to walking again; the robot reached the step 10.8 to 12.3 s later than without the
-  shove (`navigate to the step` in `shove.json` against `heldout.json`). Every mission still finished, between 171.3 and 173.8 s.
-  The recovery is 0.9 to 3.9 s slower per start than before FR05 waited for 1.0 s of quiet (8.7 to 11.1 s in
+- **A fall cost 11.7 to 13.2 s.** From the blow to walking again; the robot reached the step 10.6 to 11.7 s later than without the
+  shove (`navigate to the step` in `shove.json` against `heldout.json`). Every mission still finished, between 171.3 and 173.7 s.
+  The recovery is 0.9 to 3.0 s slower per start than before FR05 waited for 1.0 s of quiet (8.7 to 11.1 s in
   `shove_history_before-fr05-quiet-1s.json`); [chapter 16](../../docs/16-recover-after-a-fall.md) shows the same wait in the recovery
   comparison, where an observation before a get-up takes about 1 s longer. The re-localisation error is 2 to
   65 mm against 0.75 m for the frozen estimate. The largest, 64.7 mm on seed 2004, is larger than anything before the FR05 change
@@ -256,10 +256,17 @@ arrived" is not enough when an earlier step can fail without stopping the sequen
 | after the FR05 change, `mission.py` unchanged | 3 / 5 | seed 2004: first climb refused (RR foot too far, 73.9 s), mission walked home; seed 2003: descent refused (FL foot too far, 146.1 s), robot left on the step, home error 3.34 m | `results/shove_history_after-fr05-before-change.json` (the two failures only) |
 | climb loop with re-localisation and a second approach | 4 / 5 (status failed: the home error check takes the worst start, 3.34 m) | seed 2004 climbed on its second attempt (219.4 s); seed 2003's descent was refused again | `results/shove_history_after-retry-before-margin.json` |
 | plus the margin retry, only for refusals before any phase of the step was logged | 4 / 5 (failed) | seed 2003's refusal was not retried, so it came after at least one phase of its step; seed 2004 climbed at the first attempt through the margin retry | `results/shove_history_after-margin-guarded.json` |
-| plus the margin retry, unguarded (this page) | 5 / 5, verified, home error 0.276 m | nothing | `results/shove.json` |
+| plus the margin retry, unguarded | 5 / 5, verified, home error 0.276 m | nothing | `results/shove_history_before-fr05-plane-gate.json` |
+| after FR05 read the standing tilt from the foot plane, opened its estimate for a rattling body and stopped asking a belly-down label for the quiet time (this page) | 5 / 5, verified, home error 0.268 m | nothing | `results/shove.json` |
 
-Held-out (no blow) and tuning results are the same as before the FR05 change, to the last printed digit
-(`results/heldout_history_before-fr05-quiet-1s.json`, `results/tuning_history_before-fr05-quiet-1s.json`).
+Held-out (no blow) and tuning results are the same as before the first FR05 change, to the last printed digit
+(`results/heldout_history_before-fr05-quiet-1s.json`, `results/tuning_history_before-fr05-quiet-1s.json`). After the second FR05 change
+(table above, last row) the held-out batch was run once more and again reproduced every simulated value
+(`results/heldout_history_before-fr05-plane-gate.json` against `results/heldout.json`); the shove batch, run once, changed on two starts: seed 2001's
+recovery took 12.3 s instead of 13.2 s (re-localisation 31.5 mm instead of 30.1 mm, home error 0.112 m instead of 0.109 m) and seed 2003's 11.7 s instead of 12.7 s
+(7.5 mm instead of 6.3 mm, home error 0.268 m instead of 0.276 m), and seed 2003's descent was no longer refused, so the margin retry was not used on that start.
+The other three starts are identical. The cause is on the recovery's second look at the robot: a belly-down label is now committed as soon as the
+rest gate opens instead of 1.0 s later. The margin values 0.03 and 0.02 m were not retuned.
 The change was developed on the two starts that failed after the FR05 change (seeds 2003 and 2004 with the blow, held-out
 seeds seen before the fix) and on the two tuning starts with the blow (seeds 0 and 1, which climbed without any retry before
 and after); the held-out split is therefore not blind for those two starts. `acceptance.json` keeps the thresholds,

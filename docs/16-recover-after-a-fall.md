@@ -22,13 +22,16 @@ DISPLAY=:0 MUJOCO_GL=glfw flock /tmp/go2_render.lock .venv-modules/bin/python sk
 ```
 
 The 40 s is the wall time of my last run, on a 32-core machine at a load average near 1. The table is from that run. The same 20
-starts, run before FR05 required 1.0 s of quiet before it commits a posture label, are in
-`skills/tutorials/results/recovery_compare_history_2026-12-01-before-fr05-quiet-1s.json`. Only the rows that observe before a
-get-up changed: contact-aware inverted (8.58 to 8.93 s before, 9.55 to 9.90 s now), learned left (7.42 to 7.53, now 8.38 to 8.46),
-learned right (7.43 to 7.49, now 8.40 to 8.45) and learned inverted (11.58 to 11.62, now 14.35 to 14.40). In seed 5000's learned
-left roll the observation before the get-up lasts 1.49 s (3.11 to 4.60 s) where it lasted 0.53 s; each such observation costs
-about 1 s, and the learned flip has three of them. The first observation, before the first primitive, is not delayed (the label is
-committed at 0.3 s in both), so the contact-aware roll from a side (4.80 to 4.90 s) did not change. Energy, impacts, peak torque
+starts were run at two earlier states of FR05's `PostureClassifier` (the files are in `skills/tutorials/results/`). Before it required 1.0 s of
+quiet before committing a posture label (`recovery_compare_history_2026-12-01-before-fr05-quiet-1s.json`), and with that wait for every class
+(`recovery_compare_history_2026-12-01-before-fr05-plane-gate.json`). The table is from the classifier that waits 1.0 s only for the side and back
+labels and commits a belly-down label as soon as the rest gate opens. Only the rows that observe after a motion changed: contact-aware inverted
+(9.55 to 9.90 s with the wait for every class, 8.58 to 8.93 s now, the same as before any wait), learned left (8.38 to 8.46 s, now 7.42 to 7.53 s),
+learned right (8.40 to 8.45 s, now 7.43 to 7.49 s) and learned inverted (14.35 to 14.40 s, now 12.54 to 12.59 s; 11.58 to 11.62 s before any wait).
+In seed 5000's learned left roll the observation before the get-up lasts 0.53 s (3.11 to 3.64 s) where it lasted 1.49 s with the wait for
+every class; the roll ends on the belly. The learned flip still has one observation that waits the full second (3.94 to 5.42 s in seed 5000), the one after it leaves
+the robot on a side, so it is 0.96 s slower than before any wait. The first observation, before the first primitive, is not delayed (the label is
+committed at 0.3 s in all three), so the contact-aware roll from a side (4.80 to 4.90 s) did not change. Energy, impacts, peak torque
 and force are the same to the digit printed below.
 
 ## The same initial conditions for all three
@@ -116,11 +119,11 @@ predicate has held for 1 s; energy is $\int\sum_j|\tau_j\dot q_j|\,dt$; final st
 | contact-aware | prone | 5 / 5 | 4.08 | 40 | 0.32 | 0 | 98 | 1 |
 | | left | 5 / 5 | 4.80 to 4.90 | 224 | 1.00 | 17 | 1635 | 1 |
 | | right | 5 / 5 | 4.80 to 4.92 | 224 | 1.00 | 21 | 1648 | 1 |
-| | inverted | 5 / 5 | 9.55 to 9.90 | 202 | 1.00 | 25 | 1122 | 3 |
+| | inverted | 5 / 5 | 8.58 to 8.93 | 202 | 1.00 | 25 | 1122 | 3 |
 | learned | prone | 5 / 5 | 4.08 | 40 | 0.32 | 0 | 98 | 1 |
-| | left | 5 / 5 | 8.38 to 8.46 | 169 | 0.79 | 6 | 456 | 2 |
-| | right | 5 / 5 | 8.40 to 8.45 | 170 | 0.82 | 6 | 472 | 2 |
-| | inverted | 5 / 5 | 14.35 to 14.40 | 265 | 0.87 | 10 | 616 | 4 |
+| | left | 5 / 5 | 7.42 to 7.53 | 169 | 0.79 | 6 | 456 | 2 |
+| | right | 5 / 5 | 7.43 to 7.49 | 170 | 0.82 | 6 | 472 | 2 |
+| | inverted | 5 / 5 | 12.54 to 12.59 | 265 | 0.87 | 10 | 616 | 4 |
 
 Every start that stood ended at 0.275 m or higher with tilt under 0.15 deg and the weakest foot carrying 37 N or more, except the
 keyframe prone starts, whose weakest foot carried 17.3 N (the keyframe method holds the stand with joint PD for 1 s before the
@@ -146,7 +149,7 @@ What I saw:
   lands with up to 1648 N, 10.8 times the weight. Stage 14 measured the same swing: the trunk first tips away from the belly side
   and then rolls over at up to 384 deg/s (FR08 ablation). The flip from the back needs three attempts on every seed: the flip
   leaves the robot on a side or on its belly, the runner observes and runs the next primitive.
-- **The learned roll trades time for gentleness.** 8.4 to 8.5 s from a side, 3.6 s slower (2.6 s before the 1.0 s quiet wait), with peak torque 0.79 to 0.82, no
+- **The learned roll trades time for gentleness.** 7.4 to 7.5 s from a side, 2.6 s slower, with peak torque 0.79 to 0.82, no
   saturation, 6 impacts against 17 to 21, and a peak force of 456 N, 3.6 times lower. By the impact formula, a 3.6 times lower
   force means a landing about 3.6 times slower if the trunk and floor stiffness are the same (my inference; I did not log the
   landing speed). The return rewarded uprightness and penalised saturation; it never asked for speed, and it got none.
@@ -185,7 +188,7 @@ the same chain inside a longer mission:
    and gravity direction from the averages.
 4. **Re-localise.** A lidar scan matched to the known box outline, prior inflated to 1 m and 10 deg (FR16/FR17); a new InEKF
    starts at the matched pose. In project 15's shove runs (a 450 N, 0.12 s side blow 17 s into the mission, five held-out
-   starts) every start fell, recovered once, walked again 11.9 to 13.2 s after the blow and re-localised 2.0 to 64.7 mm from the true
+   starts) every start fell, recovered once, walked again 11.7 to 13.2 s after the blow and re-localised 2.0 to 64.7 mm from the true
    position; before FR05's quiet wait the figures were 8.7 to 11.1 s and 4.2 to 39.7 mm.
 5. **Resume.** The Navigator re-plans from the new estimate to the same goal.
 6. **Approach again.** A recovery or a re-localisation is not the end of a phase: the mission walks back to the step's sensing
