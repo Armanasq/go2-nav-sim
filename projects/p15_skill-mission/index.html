@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A skill mission: walk, greet, climb, fall, get up, come home · go2-nav-sim</title>
+<meta name="description" content="A skill mission: walk, greet, climb, fall, get up, come home">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../static/css/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%230a6a9c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})"></script>
+</head>
+<body data-root="../../">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="inner">
+<a class="brand" href="../../index.html">go2-nav-sim</a>
+<nav aria-label="Main"><a href="../../tutorial/00-overview.html" aria-current="page">Learn</a><a href="../../modules/index.html">Deep dives</a><a href="../../reference.html">Reference</a></nav>
+<button class="theme-toggle" type="button" aria-label="Colour theme: auto">Theme: auto</button>
+</div></header>
+<main id="main">
+<div class="wrap doc"><details class="side" open><summary>A skill mission</summary><nav aria-label="Contents"><ol class="parts"><li><a class="part" href="../../tutorial/00-overview.html">Start</a></li><li><a class="part" href="../../tutorial/05-frames-and-tf2.html">The robot</a></li><li><a class="part" href="../p02_teleop-and-safety/index.html">Move it</a></li><li><a class="part" href="../../tutorial/08-robot-and-sensors.html">Sense and avoid</a></li><li><a class="part" href="../../tutorial/09-state-estimation.html">Estimate and map</a></li><li><a class="part" href="../p08_navigate-with-nav2/index.html">Navigate</a></li><li class="open"><p class="part">Skills</p><ol><li><a href="../../tutorial/14-design-a-skill.html"><span class="n">Ch 14</span><span>Design a skill</span></a></li><li><a href="../../tasks/s12_motion-primitives/index.html"><span class="n">Stage 12</span><span>Motion primitives and trajectory design</span></a></li><li><a href="../../tasks/s13_posture-and-gestures/index.html"><span class="n">Stage 13</span><span>Posture, balance and expressive movements</span></a></li><li><a href="../../tutorial/15-heart-gesture.html"><span class="n">Ch 15</span><span>The heart gesture, five ways</span></a></li><li><a href="../../tasks/s14_fall-recovery/index.html"><span class="n">Stage 14</span><span>Fall detection and self-recovery</span></a></li><li><a href="../../tutorial/16-recover-after-a-fall.html"><span class="n">Ch 16</span><span>Recover after a fall</span></a></li><li><a href="../../tasks/s15_terrain-interaction/index.html"><span class="n">Stage 15</span><span>Terrain and physical interaction</span></a></li><li><a href="index.html" aria-current="page"><span class="n">Project 15</span><span>A skill mission</span></a><ul class="sections"><li><a href="#the-mission-and-the-picture-to-hold-on-to">The mission and the picture to hold on to</a></li><li><a href="#theory">Theory</a></li><li><a href="#run-it">Run it</a></li><li><a href="#results">Results</a></li><li><a href="#breaking-it-on-purpose">Breaking it on purpose</a></li><li><a href="#results-history">Results history</a></li><li><a href="#skills-over-ros-2">Skills over ROS 2</a></li><li><a href="#limits">Limits</a></li><li><a href="#pitfalls-and-checks">Pitfalls and checks</a></li><li><a href="#exercise">Exercise</a></li></ul></li></ol></li><li><a class="part" href="../p14_test-the-stack/index.html">Beyond simulation</a></li></ol><p class="side-foot"><a href="../../tasks/index.html">Task status by stage</a></p></nav></details><article class="prose"><p class="where">Skills · Project 15</p><h1>A skill mission: walk, greet, climb, fall, get up, come home</h1><figure class="lead"><video preload="metadata" controls muted playsinline src="media/p15_mission.mp4"></video><figcaption>The run is described <a href="#outcome">further down</a>.</figcaption></figure><dl class="summary"><div><dt>Goal</dt><dd>Run one mission that uses everything stages 12 to 15 built: navigate to a target, stop and stabilise, greet, return to standing, navigate toward a step, assess it, climb it, come back down, resume navigation and return to the start. One supervisor gives the motors to one controller at a time and logs every handover. Run it on five held-out starts, then again with a 450 N blow that knocks the robot over on the way to the step.</dd></div><div><dt>Time</dt><dd>2 h: 30 min reading, about 10 min of runs (five missions in parallel take 4 min of wall time per batch on a quiet machine), the rest reading the logs and the video.</dd></div><div><dt>Before you start</dt><dd><a href="../../tutorial/14-design-a-skill.html">Chapter 14</a> (skills, the library, <code>/execute_skill</code>); <a href="../../tutorial/16-recover-after-a-fall.html">chapter 16</a> (recovery and how navigation calls it); stage 14 <a href="../../tasks/s14_fall-recovery/index.html#fr17-resume-an-interrupted-navigation-mission">FR17</a>; stage 15 <a href="../../tasks/s15_terrain-interaction/index.html#ti04-climb-a-single-step">TI04</a> and <a href="../../tasks/s15_terrain-interaction/index.html#ti14-detect-and-climb-an-unknown-step">TI14</a>.</dd></div><div><dt>You will learn</dt><dd>how to compose skills, locomotion, terrain controllers and recovery without two of them ever commanding the motors at once; how a traversability decision trades false accepts against false refusals; why the state estimate must be thrown away and rebuilt after a fall; which parts of the mission still read the simulator's ground truth.</dd></div></dl><p>Every terminal starts with:</p>
+<pre><code class="language-bash">cd go2-nav-sim
+</code></pre>
+<h2 id="the-mission-and-the-picture-to-hold-on-to">The mission and the picture to hold on to</h2>
+<p>Think of a relay race with one baton. The baton is the right to write <code>d.ctrl</code>, the twelve motor torques. Four runners can hold
+it: <code>locomotion</code> (module 09's trot and stand gaits, steered by module 15's Navigator), <code>skill</code> (a <code>motionlab</code> skill from
+<code>skills/library/</code>), <code>terrain</code> (stage 5's crawl over an edge) and <code>recovery</code> (stage 14's FR11 runner). A runner hands the baton
+over only when the robot is at rest, and only the supervisor (<code>Mission.take</code>) decides who runs next. <code>Mission.step(tau, who)</code>
+asserts that <code>who</code> holds the baton; a violation ends the mission and counts against the acceptance.</p>
+<pre><code>settle -&gt; walk to (1, 1) -&gt; greet (play bow) -&gt; return to stand -&gt; walk to (2.2, -1.0) -&gt; turn to face +x -&gt; assess the step
+       -&gt; line up -&gt; crawl up -&gt; back down -&gt; back off -&gt; walk home
+          any walk: FallMonitor fires -&gt; recovery (FR11) -&gt; stand gate (FR15) -&gt; re-localise (FR16) -&gt; walk again (at most 2)
+          climb refused or fell: re-localise (or recover), back off, approach again from &quot;walk to (2.2, -1.0)&quot; (at most 2 climbs)
+</code></pre>
+<p>The world is module 15's room with the landmark box at (2.0, 0.3) m, plus a step whose edge is at $x = 3.3$ m, 0.70 m deep and
+1.2 m wide. Each start draws, from its seed: friction scale in [0.7, 1.0], payload in [0, 1.0] kg, step height in [0.05, 0.09] m,
+start position $x \in [-0.4, 0.2]$, $y \in [-0.5, 0.5]$ m and heading in [-0.6, 0.6] rad. Code:
+<a href="https://github.com/Armanasq/go2-nav-sim/blob/main/projects/p15_skill-mission/mission.py"><code>mission.py</code></a>; checks: <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/projects/p15_skill-mission/acceptance.json"><code>acceptance.json</code></a>, written after the two tuning starts and before any
+held-out start.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>step</th>
+<th>owner</th>
+<th>what runs</th>
+<th>reused from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>settle</td>
+<td>locomotion</td>
+<td>joint PD stand for 2 s, gyro averaged, InEKF started at the known start pose</td>
+<td>module 15</td>
+</tr>
+<tr>
+<td>walk</td>
+<td>locomotion</td>
+<td>trot, Navigator on the module 14 costmap, InEKF estimate; FR06 <code>FallMonitor</code> on the IMU every tick</td>
+<td>modules 09, 14, 15; FR06</td>
+</tr>
+<tr>
+<td>greet</td>
+<td>skill</td>
+<td><code>stretch_front_legs</code> (PB06's play bow) from the library</td>
+<td>stage 13</td>
+</tr>
+<tr>
+<td>return to standing</td>
+<td>skill</td>
+<td><code>motionlab.return_to_stand()</code></td>
+<td><code>skills/</code></td>
+</tr>
+<tr>
+<td>face the step</td>
+<td>locomotion</td>
+<td>turn in place until the heading error stays under 1.5 deg for 0.5 s</td>
+<td>module 09</td>
+</tr>
+<tr>
+<td>assess</td>
+<td>(none)</td>
+<td>TI14's depth-ray fan (2000 rays, range noise 3 mm + 0.2 %), stage 11 <code>detect_step</code> and <code>classify</code></td>
+<td>TI14, stage 11</td>
+</tr>
+<tr>
+<td>line up</td>
+<td>locomotion</td>
+<td>trot straight until the measured edge is 0.49 m ahead</td>
+<td>TI04's verified start range</td>
+</tr>
+<tr>
+<td>climb, descend</td>
+<td>terrain</td>
+<td>stage 5 <code>cross_edge</code> up, then down walking backwards; a crawl step refused as out of reach is tried with CoM margin 0.03 m, then 0.02 m (stage 5: 0.04 m)</td>
+<td>TI04, stage 5 task 5.09</td>
+</tr>
+<tr>
+<td>back off</td>
+<td>locomotion</td>
+<td>2 s of trot backwards, then stand</td>
+<td>module 09</td>
+</tr>
+<tr>
+<td>recover</td>
+<td>recovery</td>
+<td>FR11 runner, FR15 gate, FR16 scan match, new InEKF</td>
+<td>FR11, FR15, FR16, FR17</td>
+</tr>
+<tr>
+<td>re-localise</td>
+<td>recovery</td>
+<td>the same stand gate, still second, scan match and new InEKF for a robot that is standing after a refused climb</td>
+<td>FR15, FR16</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="theory">Theory</h2>
+<h3 id="1-ownership-why-handovers-happen-at-rest">1. Ownership: why handovers happen at rest</h3>
+<p>Each controller assumes a state it can start from. The trot assumes four feet loaded and a body near the stand height; a skill's
+precondition (<code>motionlab.standing</code>) demands four feet above 12 N, tilt under 5 deg and a still base; the crawl assumes the edge
+0.45 to 0.53 m ahead. A handover at speed would start the next controller outside its assumptions, so every phase ends with
+module 09's stand gait until FR15's gate holds (standing, base above 0.27 m, for 0.3 s) or, for a skill, with the skill's own
+termination test. The exception is a fall: the FallMonitor takes the motors from locomotion mid-stride, because the trot's
+assumptions are already false.</p>
+<h3 id="2-the-traversability-decision">2. The traversability decision</h3>
+<p>The sensor measures the step height $\hat h = h + e$ with $e \sim \mathcal N(0, \sigma_h^2)$. Stage 5 climbed steps up to
+$L = 0.11$ m (task 5.08). The rule (stage 11 <code>classify</code>) accepts when</p>
+<p>$$
+\hat h + k\,\sigma_h \le L .
+$$</p>
+<p>A false accept is a step taller than $L$ that passes. Its probability is largest at $h = L$:</p>
+<p>$$
+P(\text{accept} \mid h = L) = P(L + e + k\sigma_h \le L) = P\!\left(\frac{e}{\sigma_h} \le -k\right) = \Phi(-k),
+$$</p>
+<p>with $\Phi$ the standard normal distribution function. With $k = 2$ that is $\Phi(-2) = 0.023$, and it falls quickly above $L$:
+at $h = L + \sigma_h$ it is $\Phi(-3) = 0.0013$. The price is a band of false refusals: a step of true height $h$ is refused with
+probability $\Phi\big((h + k\sigma_h - L)/\sigma_h\big)$, which is one half at $h = L - k\sigma_h$. With TI14's $\sigma_h =
+3.4$ mm, every step under $0.11 - 2 \times 0.0034 = 0.1032$ m is accepted at least half the time, and every step above 0.11 m is
+refused at least 97.7 % of the time. The held-out heights (0.051 to 0.087 m) sit well inside the accepted range, so the held-out
+runs test the climb, not the decision; the experiment in <a href="#breaking-it-on-purpose">Breaking it on purpose</a> tests the decision.</p>
+<h3 id="3-why-the-estimate-is-rebuilt-after-a-fall">3. Why the estimate is rebuilt after a fall</h3>
+<p>The InEKF's process model is leg odometry: a foot in stance does not move. During a fall and a recovery no foot is in stance in
+that sense, so every update would be wrong; the supervisor freezes the filter (<code>sense=False</code> while the FR11 runner owns the
+motors). The robot meanwhile slides and rolls. In the first shove run (seed 2000) the frozen estimate stayed at (2.226, 1.322) m
+while the robot came to rest at (2.738, 0.776) m, 0.75 m away (<code>results/shove.json</code>, the <code>log</code> rows from 17 s to 30 s). The
+re-localisation therefore starts from a prior inflated to 1 m and 10 deg (FR16), matches a lidar scan to the landmark box, and
+starts a new InEKF at the match. Gravity and gyro bias come from the averages over a still second after FR15's gate.</p>
+<h3 id="4-the-time-budget">4. The time budget</h3>
+<p>A mission is six locomotion phases of 2.4 to 13 s (two walks, a turn, the line-up, the back-off and the walk home), a 4.5 s greeting, a 1.5 s return to stand, about 60 s of crawling up and 52 to 56 s of
+crawling down: 158 to 170 s of simulated time on the tuning and held-out starts. The 240 s limit in <code>acceptance.json</code> is the
+tuning maximum (160 s) plus 50 %, set before the held-out runs. A fall adds 10.6 to 11.7 s before the step is reached (section
+<a href="#5-a-refused-climb-is-not-final">5</a>). A refused first climb adds its own crawl, the back-off and a second approach: the one such
+mission in <code>results/shove_history_after-retry-before-margin.json</code> (seed 2004) took 219.4 s.</p>
+<h3 id="5-a-refused-climb-is-not-final">5. A refused climb is not final</h3>
+<p>Stage 5's crawl is open loop. It plans each foothold from the terrain model, refuses a step when the leg cannot reach the
+planned body pose (<code>too_far</code>; the robot is standing when it does), and stops with <code>fell</code> when the trunk tilts 20 deg. Starting from the distance TI04
+verified does not make it reliable. <code>results/crawl_sensitivity.json</code> lists single runs of one start. On seed 2003 without the
+blow, wanting the edge 0.47 m ahead after the line-up made the crawl fall (body contact, left rear calf, 64.4 s), while 0.49 and
+0.51 m climbed. On seed 2004 the starts without and with the blow stood 0.4885 m and 0.4845 m from the edge with the same heading
+to 0.02 deg; the first climbed and the second was refused at 73.9 s with the RR foot 0.26 m behind the RL foot. No start
+condition the supervisor can measure separates these, so the mission does not try to prevent the refusal by a better line-up.
+It changes what a refusal means. A refused climb leaves the robot standing; the supervisor re-localises (the crawl moved the feet
+while the filter ran on leg odometry), backs off, walks to the sensing distance, faces the step, assesses it again and lines up,
+once more at most (<code>MAX_CLIMBS</code>). A fall during the climb takes the same path after FR11's recovery. If a refused attempt has
+probability $q$ and the second attempt is independent of it, both are refused with probability $q^2$; the independence is
+the assumption, and the repeated approach (a different stand position, a different foot configuration) is what buys it. The
+descent cannot be repeated this way: refused halfway, the robot stands across the edge, rear feet down and front feet up, and
+no walk leads from there to a new start.</p>
+<p>A refusal for reach has a second remedy inside the crawl. The planned body pose puts the CoM <code>margin</code> = 0.04 m inside the triangle of
+the three feet that stay down; a smaller margin shifts the body less far over them, and the leg that was out of reach is in reach
+again, at the price of 0.01 or 0.02 m of stability margin. The supervisor tries the same step with 0.03 m, then 0.02 m
+(<code>MARGINS</code>), and logs each use in <code>margin_relaxed</code>. Without it, seed 2003's descent was refused at its last step and seed 2004's
+first climb at a rear step. With it, both steps were placed at 0.03 m (below). The two values are untuned: 0.03 m placed both
+refused steps, and I did not map how much margin the crawl can lose before it falls. (In the shove batch run after FR05's second change, seed 2003's descent was not refused and used no margin retry; Results history.)</p>
+<h2 id="run-it">Run it</h2>
+<pre><code class="language-bash">.venv-modules/bin/python projects/p15_skill-mission/mission.py tuning     # seeds 0 and 1
+.venv-modules/bin/python projects/p15_skill-mission/mission.py heldout    # seeds 2000 to 2004
+.venv-modules/bin/python projects/p15_skill-mission/mission.py shove      # the same five, with a 450 N, 0.12 s blow at 17 s
+.venv-modules/bin/python projects/p15_skill-mission/mission.py one 2003   # one start, the full record as JSON
+DISPLAY=:0 MUJOCO_GL=glfw flock /tmp/go2_render.lock \
+  .venv-modules/bin/python projects/p15_skill-mission/mission.py video 2000 shove
+</code></pre>
+<p>Each batch runs its starts in parallel, one process per start. One mission took 229 to 232 s of wall time in the shove batch run
+alone, and 281 to 345 s in the tuning and held-out batches, which ran together with a third batch (<code>wall_s</code> in the result files).
+The held-out and tuning batches, run again after the changes below, reproduced every simulated number of the earlier runs, since
+neither takes a path the changes touch. The held-out batch prints one line per start, for example:</p>
+<pre><code>2000 success [('navigate to target', 'arrived'), ('greet', 'success'), ('return to standing', 'success'), ('navigate to the step', 'arrived'), ('face the step', 'arrived'), ('assess', 'traversable'), ('line up', 'arrived'), ('climb', 'done'), ('descend', 'done'), ('back off and stabilise', 'arrived'), ('return to start', 'arrived')] home 0.085 m, 166 s sim, ...
+</code></pre>
+<h2 id="results">Results</h2>
+<h3 id="held-out-starts-resultsheldoutjson-status-verified">Held-out starts (<code>results/heldout.json</code>, status verified)</h3>
+<p>Run again on 2026-12-01 after task FR05 changed (twice) and after the changes under Results history; every simulated value below is the same as in the earlier runs.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>seed</th>
+<th>friction</th>
+<th>payload (kg)</th>
+<th>step (m)</th>
+<th>measured (m)</th>
+<th>edge, InEKF map (m)</th>
+<th>climb up (s)</th>
+<th>down (s)</th>
+<th>mission (s)</th>
+<th>home error (m)</th>
+<th>energy (kJ)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2000</td>
+<td>0.87</td>
+<td>0.66</td>
+<td>0.051</td>
+<td>0.0508</td>
+<td>3.327</td>
+<td>60.6</td>
+<td>54.0</td>
+<td>165.8</td>
+<td>0.085</td>
+<td>10.3</td>
+</tr>
+<tr>
+<td>2001</td>
+<td>0.83</td>
+<td>0.20</td>
+<td>0.069</td>
+<td>0.0688</td>
+<td>3.356</td>
+<td>60.6</td>
+<td>54.0</td>
+<td>165.6</td>
+<td>0.084</td>
+<td>10.0</td>
+</tr>
+<tr>
+<td>2002</td>
+<td>0.97</td>
+<td>0.96</td>
+<td>0.076</td>
+<td>0.0756</td>
+<td>3.338</td>
+<td>60.6</td>
+<td>54.0</td>
+<td>166.3</td>
+<td>0.076</td>
+<td>10.6</td>
+</tr>
+<tr>
+<td>2003</td>
+<td>0.79</td>
+<td>0.88</td>
+<td>0.076</td>
+<td>0.0757</td>
+<td>3.317</td>
+<td>65.0</td>
+<td>56.2</td>
+<td>170.1</td>
+<td>0.178</td>
+<td>9.7</td>
+</tr>
+<tr>
+<td>2004</td>
+<td>0.89</td>
+<td>0.29</td>
+<td>0.087</td>
+<td>0.0868</td>
+<td>3.312</td>
+<td>60.6</td>
+<td>51.8</td>
+<td>162.4</td>
+<td>0.115</td>
+<td>9.9</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>check</th>
+<th>measured (worst of five)</th>
+<th>acceptance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>missions completed</td>
+<td>5 / 5</td>
+<td>all</td>
+</tr>
+<tr>
+<td>climbs completed</td>
+<td>5 / 5</td>
+<td>all</td>
+</tr>
+<tr>
+<td>greetings completed</td>
+<td>5 / 5</td>
+<td>all</td>
+</tr>
+<tr>
+<td>home error</td>
+<td>0.178 m</td>
+<td>≤ 0.35 m</td>
+</tr>
+<tr>
+<td>mission time</td>
+<td>170.1 s</td>
+<td>≤ 240 s</td>
+</tr>
+<tr>
+<td>ownership violations</td>
+<td>0 (11 handovers per mission)</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="with-a-fall-resultsshovejson-status-verified">With a fall (<code>results/shove.json</code>, status verified)</h3>
+<p>The blow is FR17's: 450 N sideways for 0.12 s, 17 s into the mission, on the walk to the step.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>seed</th>
+<th>fell at (s)</th>
+<th>recovery, fall to walking again (s)</th>
+<th>re-localisation error (mm)</th>
+<th>mission (s)</th>
+<th>home error (m)</th>
+<th>handovers</th>
+<th>margin 0.03 m used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2000</td>
+<td>17.11</td>
+<td>13.2</td>
+<td>2.0</td>
+<td>171.3</td>
+<td>0.247</td>
+<td>13</td>
+<td>no</td>
+</tr>
+<tr>
+<td>2001</td>
+<td>17.11</td>
+<td>12.3</td>
+<td>31.5</td>
+<td>172.9</td>
+<td>0.112</td>
+<td>13</td>
+<td>no</td>
+</tr>
+<tr>
+<td>2002</td>
+<td>17.11</td>
+<td>11.9</td>
+<td>36.4</td>
+<td>172.5</td>
+<td>0.229</td>
+<td>13</td>
+<td>no</td>
+</tr>
+<tr>
+<td>2003</td>
+<td>17.11</td>
+<td>11.7</td>
+<td>7.5</td>
+<td>171.3</td>
+<td>0.268</td>
+<td>13</td>
+<td>no</td>
+</tr>
+<tr>
+<td>2004</td>
+<td>17.12</td>
+<td>13.1</td>
+<td>64.7</td>
+<td>173.7</td>
+<td>0.080</td>
+<td>13</td>
+<td>climb, RR step at 76.1 s</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>check</th>
+<th>measured</th>
+<th>acceptance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>missions completed</td>
+<td>5 / 5</td>
+<td>≥ 0.8</td>
+</tr>
+<tr>
+<td>fell and recovered</td>
+<td>5 / 5</td>
+<td>≥ 0.8</td>
+</tr>
+<tr>
+<td>home error</td>
+<td>0.268 m</td>
+<td>≤ 0.5 m</td>
+</tr>
+<tr>
+<td>ownership violations</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>No start needed a second climb attempt in this batch. The repeated approach ran once, in the batch before the margin retry existed
+(<code>results/shove_history_after-retry-before-margin.json</code>): seed 2004's first climb was refused at 73.9 s, the robot re-localised
+(12.9 mm), backed off, approached again and climbed; the mission took 219.4 s and ended 0.198 m from the start.</p>
+<video preload="metadata" id="outcome" controls muted playsinline src="media/p15_mission.mp4"></video>
+
+<p><em>Held-out seed 2000 with the shove: walk, play bow, the blow at 17 s and the recovery beside the landmark box, the walk to the
+step, the crawl up and back down, the walk home. 171 s of simulated time at 10 times real time, 17 s.</em></p>
+<p>What I read from the numbers:</p>
+<ul>
+<li><strong>The assessment measured the step to half a millimetre</strong> (0.0508 for 0.051 m, 0.0868 for 0.087 m), far inside
+  TI14's $\sigma_h = 3.4$ mm. The decision threshold uses TI14's value, so it is conservative at this distance.</li>
+<li><strong>The step edge in the map is off by up to 56 mm</strong> (3.356 m for 3.300 m, seed 2001): that is the InEKF's drift after 30 s of
+  walking, not the sensor. The crawl does not use that number. It uses <code>x_edge_crawl</code>, computed from the simulator's base
+  position, which was within 0.6 mm of the edge on every start (see the limits below).</li>
+<li><strong>The home error is the Navigator's tolerance plus drift.</strong> The Navigator stops when the estimate is within 0.15 m of the goal;
+  the estimate itself was 0.08 to 0.23 m off by the end (<code>est_error_end_m</code>). The worst held-out start (2003, 0.178 m) has the
+  longest crawl (121 s) and the largest end-of-mission estimate error (0.226 m).</li>
+<li><strong>A fall cost 11.7 to 13.2 s.</strong> From the blow to walking again; the robot reached the step 10.6 to 11.7 s later than without the
+  shove (<code>navigate to the step</code> in <code>shove.json</code> against <code>heldout.json</code>). Every mission still finished, between 171.3 and 173.7 s.
+  The recovery is 0.9 to 3.0 s slower per start than before FR05 waited for 1.0 s of quiet (8.7 to 11.1 s in
+  <code>shove_history_before-fr05-quiet-1s.json</code>); <a href="../../tutorial/16-recover-after-a-fall.html">chapter 16</a> shows the same wait in the recovery
+  comparison, where an observation before a get-up takes about 1 s longer. The re-localisation error is 2 to
+  65 mm against 0.75 m for the frozen estimate. The largest, 64.7 mm on seed 2004, is larger than anything before the FR05 change
+  (4.2 to 39.7 mm); I did not trace why.</li>
+<li><strong>Peak torque was 1.00 of the limit on every mission.</strong> The supervisor records only the peak over the whole mission, not the
+  phase it happened in; FR11's rolls saturate (chapter 16) but so do the held-out runs without a fall. Logging the peak per owner
+  is the next thing I would add.</li>
+</ul>
+<h2 id="breaking-it-on-purpose">Breaking it on purpose</h2>
+<p>The held-out steps never test the decision, so I ran seed 2000 with two heights it would not draw:</p>
+<pre><code class="language-bash">.venv-modules/bin/python projects/p15_skill-mission/mission.py one 2000 0.12
+.venv-modules/bin/python projects/p15_skill-mission/mission.py one 2000 0.10
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>step</th>
+<th>measured</th>
+<th>decision</th>
+<th>what happened</th>
+<th>mission</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.12 m</td>
+<td>0.1198 m</td>
+<td>not traversable ($0.1198 + 0.0068 &gt; 0.11$)</td>
+<td>no climb; the robot walked home, 0.109 m from the start, at 45.6 s</td>
+<td>failed, <code>climbed</code> false</td>
+</tr>
+<tr>
+<td>0.10 m</td>
+<td>0.0998 m</td>
+<td>traversable ($0.0998 + 0.0068 = 0.1066 \le 0.11$)</td>
+<td>climbed and descended (first run: the descent was refused, <code>too_far: FL foot at [-0.0011 0.1693 -0.3296] m in the body frame</code>); with the margin retry the last descent step was placed at 0.03 m</td>
+<td>success, 167.0 s, home 0.083 m (see below)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The 0.12 m step was refused as the theory predicts. The 0.10 m step shows what the decision does not look at: stage 5's limit
+of 0.11 m (task 5.08) is the largest step the robot climbed <strong>up</strong>, and the rule never asks whether the robot can come back
+<strong>down</strong>. The first time I ran this (before the margin retry below), the descent was refused: the front-left foot at
+<code>[-0.0011 0.1693 -0.3296]</code> m in the body frame was out of the leg's reach.</p>
+<p>That first run also reported <strong>success</strong>: <code>run()</code> checked that the climb was done and that the last walk arrived, but not the
+descent. The supervisor backed off, the trot carried the robot off the 0.10 m edge without a plan, and it walked home (home
+error 0.155 m). Nothing fell, which is luck, not design. I changed <code>run()</code> so that a refused descent ends the mission where it
+stands (the robot standing on the step) and reports it; with the change the same start ended at 141.2 s with <code>success</code> false and
+the robot on the platform.</p>
+<p>With the margin retry the same start, run again for this page, climbs and descends: <code>success</code> true, the last step of the
+descent (front-left foot, x = 3.24 m) placed with a margin of 0.03 m at 143.4 s, mission 167.0 s, home error 0.083 m. The
+refusal was a reach limit of the crawl's 0.04 m margin as much as a property of the step, and I did not look for the height at
+which 0.02 m is also refused. The rule accepts steps up to 0.1032 m (section 2); 0.10 m is near that edge.</p>
+<p>Two lessons carry over to any composite mission. A traversability decision has to cover every way the robot will leave the
+terrain, not only the way it enters. And a mission's success test has to name every step that must succeed; "the last step
+arrived" is not enough when an earlier step can fail without stopping the sequence.</p>
+<h2 id="results-history">Results history</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>run</th>
+<th>shove batch</th>
+<th>what failed</th>
+<th>file</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-30, before FR05 waited for 1.0 s of quiet</td>
+<td>5 / 5, verified, home error 0.294 m</td>
+<td>nothing</td>
+<td><code>results/shove_history_before-fr05-quiet-1s.json</code></td>
+</tr>
+<tr>
+<td>after the FR05 change, <code>mission.py</code> unchanged</td>
+<td>3 / 5</td>
+<td>seed 2004: first climb refused (RR foot too far, 73.9 s), mission walked home; seed 2003: descent refused (FL foot too far, 146.1 s), robot left on the step, home error 3.34 m</td>
+<td><code>results/shove_history_after-fr05-before-change.json</code> (the two failures only)</td>
+</tr>
+<tr>
+<td>climb loop with re-localisation and a second approach</td>
+<td>4 / 5 (status failed: the home error check takes the worst start, 3.34 m)</td>
+<td>seed 2004 climbed on its second attempt (219.4 s); seed 2003's descent was refused again</td>
+<td><code>results/shove_history_after-retry-before-margin.json</code></td>
+</tr>
+<tr>
+<td>plus the margin retry, only for refusals before any phase of the step was logged</td>
+<td>4 / 5 (failed)</td>
+<td>seed 2003's refusal was not retried, so it came after at least one phase of its step; seed 2004 climbed at the first attempt through the margin retry</td>
+<td><code>results/shove_history_after-margin-guarded.json</code></td>
+</tr>
+<tr>
+<td>plus the margin retry, unguarded</td>
+<td>5 / 5, verified, home error 0.276 m</td>
+<td>nothing</td>
+<td><code>results/shove_history_before-fr05-plane-gate.json</code></td>
+</tr>
+<tr>
+<td>after FR05 read the standing tilt from the foot plane, opened its estimate for a rattling body and stopped asking a belly-down label for the quiet time (this page)</td>
+<td>5 / 5, verified, home error 0.268 m</td>
+<td>nothing</td>
+<td><code>results/shove.json</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Held-out (no blow) and tuning results are the same as before the first FR05 change, to the last printed digit
+(<code>results/heldout_history_before-fr05-quiet-1s.json</code>, <code>results/tuning_history_before-fr05-quiet-1s.json</code>). After the second FR05 change
+(table above, last row) the held-out batch was run once more and again reproduced every simulated value
+(<code>results/heldout_history_before-fr05-plane-gate.json</code> against <code>results/heldout.json</code>); the shove batch, run once, changed on two starts: seed 2001's
+recovery took 12.3 s instead of 13.2 s (re-localisation 31.5 mm instead of 30.1 mm, home error 0.112 m instead of 0.109 m) and seed 2003's 11.7 s instead of 12.7 s
+(7.5 mm instead of 6.3 mm, home error 0.268 m instead of 0.276 m), and seed 2003's descent was no longer refused, so the margin retry was not used on that start.
+The other three starts are identical. The cause is on the recovery's second look at the robot: a belly-down label is now committed as soon as the
+rest gate opens instead of 1.0 s later. The margin values 0.03 and 0.02 m were not retuned.
+The change was developed on the two starts that failed after the FR05 change (seeds 2003 and 2004 with the blow, held-out
+seeds seen before the fix) and on the two tuning starts with the blow (seeds 0 and 1, which climbed without any retry before
+and after); the held-out split is therefore not blind for those two starts. <code>acceptance.json</code> keeps the thresholds,
+seeds and conditions unchanged and logs both changes under <code>changes</code>.</p>
+<h2 id="skills-over-ros-2">Skills over ROS 2</h2>
+<p>The mission runs in one Python process, with the supervisor calling each controller directly. The same ownership rule is what
+the bridge enforces over ROS 2 (<a href="../../modules/m18_ros2/index.html#skills-over-ros-2">module 18</a>): an <code>/execute_skill</code> goal stops
+locomotion first, runs the skill from <code>skills/library/</code> (the greeting here is one of them), publishes <code>/skill_state</code> and
+<code>/safety_state</code>, and hands the motors back; <code>/cmd_vel</code> is refused while a skill owns them. Chapter 14 calls the side sway this
+way and measures success, cancellation and timeout. Moving this mission behind ROS would turn each <code>Mission.take</code> into a goal on
+that action, with the walks on Nav2 instead of the module 15 Navigator.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li><strong>The crawl reads ground truth.</strong> Stage 5's <code>cross_edge</code> plans on ray casts of the known terrain and reads the base pose from the
+  simulator, and the edge position it is given comes from the simulator's base position plus the measured edge distance. The
+  measured height and distance come from the depth sensor; the pose does not.</li>
+<li><strong>FR15's stand gait runs on the simulator state</strong> during the re-initialisation after a fall (FR15's own limitation).</li>
+<li><strong>The greeting is a four-foot play bow.</strong> The heart gesture of chapter 15 needs the L-shaped rear support and 12 s; it is not
+  in the library, so it is not in the mission.</li>
+<li><strong>The decision covers the climb only.</strong> At 0.10 m the descent was refused before the margin retry and passed with it; I did not
+  test heights between 0.10 and 0.1032 m, or margins below 0.02 m.</li>
+<li><strong>A refused descent is not retried.</strong> Across the edge, with the rear feet down and the front feet up, there is no approach to
+  repeat; the mission stops there and reports it (seed 2003 in the second row of the results history). A refused climb is retried
+  once, a fall during it twice at most (<code>MAX_RECOVERIES</code>).</li>
+<li><strong>The held-out split is not blind for seeds 2003 and 2004 with the blow</strong>, and the margin values 0.03 and 0.02 m were chosen on
+  the refusals those two starts produced (Results history).</li>
+<li><strong>Five held-out starts</strong> show that the mission does not fail on a third of starts (at 5 %, $(1-p)^5 &lt; 0.05$ for $p &gt; 0.45$); they
+  do not bound rare failures. The shove tests one disturbance at one time.</li>
+</ul>
+<h2 id="pitfalls-and-checks">Pitfalls and checks</h2>
+<ul>
+<li><strong>Assert ownership in the step function, not in the phases.</strong> Every physics step goes through <code>Mission.step</code>, so a phase that
+  forgets to <code>take</code> the motors fails at its first step instead of fighting another controller for a second.</li>
+<li><strong>End every phase at rest.</strong> The next controller's precondition is your contract; a skill started from a trotting robot fails
+  its <code>standing</code> precondition and says so.</li>
+<li><strong>Freeze the estimator when its model is false.</strong> Feeding leg odometry through a roll corrupts the filter; rebuilding it costs one
+  scan match.</li>
+<li><strong>Cap recoveries.</strong> Two per mission here; after that, or a recovery that ends in a safe stop, the mission ends with
+  <code>fell, not recovered</code>, which is where an operator takes over.</li>
+<li><strong>Retry only from a state you can start from.</strong> A refused climb leaves the robot standing, so approach, assess and line up are
+  repeated; a refused descent leaves it across an edge, so nothing is.</li>
+<li><strong>Healthy run, quick look</strong>: 11 handovers without a fall and 13 with one; assessment within a millimetre of the true height; the
+  line-up move between 0.4 and 0.6 m; mission time 158 to 174 s (219 s with a second climb); <code>margin_relaxed</code> empty or one entry.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Move the shove to the walk home (change <code>SHOVE['t0']</code> to 160 s). Predict, before running, whether the re-localisation still
+works: the landmark box is at (2.0, 0.3) m and the scan matcher needs it in view. Then run <code>shove</code> and compare the home errors.</p><nav class="prevnext" aria-label="Previous and next"><a class="pn" href="../../tasks/s15_terrain-interaction/index.html"><span>Previous · Stage 15 tasks</span>Terrain and physical interaction</a><a class="pn next" href="../p14_test-the-stack/index.html"><span>Next · Project 14</span>Test the stack: a launch smoke test</a></nav><p class="source">Source: <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/projects/p15_skill-mission/README.md">projects/p15_skill-mission/README.md</a></p></article></div>
+</main>
+<footer class="site"><div class="wrap">Simulation only. Source and issues on <a href="https://github.com/Armanasq/go2-nav-sim">GitHub</a>.</div></footer>
+<script type="module" src="../../static/js/site.js"></script>
+</body>
+</html>

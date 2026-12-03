@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Build a map with SLAM · go2-nav-sim</title>
+<meta name="description" content="Build a map with SLAM">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../static/css/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%230a6a9c'/%3E%3C/svg%3E">
+
+</head>
+<body data-root="../../">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="inner">
+<a class="brand" href="../../index.html">go2-nav-sim</a>
+<nav aria-label="Main"><a href="../../tutorial/00-overview.html" aria-current="page">Learn</a><a href="../../modules/index.html">Deep dives</a><a href="../../reference.html">Reference</a></nav>
+<button class="theme-toggle" type="button" aria-label="Colour theme: auto">Theme: auto</button>
+</div></header>
+<main id="main">
+<div class="wrap doc"><details class="side" open><summary>Build a map with SLAM</summary><nav aria-label="Contents"><ol class="parts"><li><a class="part" href="../../tutorial/00-overview.html">Start</a></li><li><a class="part" href="../../tutorial/05-frames-and-tf2.html">The robot</a></li><li><a class="part" href="../p02_teleop-and-safety/index.html">Move it</a></li><li><a class="part" href="../../tutorial/08-robot-and-sensors.html">Sense and avoid</a></li><li class="open"><p class="part">Estimate and map</p><ol><li><a href="../../tutorial/09-state-estimation.html"><span class="n">Ch 9</span><span>State estimation</span></a></li><li><a href="../../tasks/s07_state-estimation/index.html"><span class="n">Stage 7</span><span>State estimation</span></a></li><li><a href="../../tutorial/10-mapping-and-navigation.html"><span class="n">Ch 10</span><span>Mapping and navigation</span></a></li><li><a href="index.html" aria-current="page"><span class="n">Project 7</span><span>Build a map with SLAM</span></a><ul class="sections"><li><a href="#set-up">Set up</a></li><li><a href="#steps">Steps</a></li><li><a href="#how-the-code-works">How the code works</a></li><li><a href="#results">Results</a></li><li><a href="#try-this">Try this</a></li><li><a href="#if-it-goes-wrong">If it goes wrong</a></li></ul></li><li><a href="../../tasks/s09_mapping-and-localization/index.html"><span class="n">Stage 9</span><span>Mapping and localization</span></a></li></ol></li><li><a class="part" href="../p08_navigate-with-nav2/index.html">Navigate</a></li><li><a class="part" href="../../tutorial/14-design-a-skill.html">Skills</a></li><li><a class="part" href="../p14_test-the-stack/index.html">Beyond simulation</a></li></ol><p class="side-foot"><a href="../../tasks/index.html">Task status by stage</a></p></nav></details><article class="prose"><p class="where">Estimate and map · Project 7</p><h1>Build a map with SLAM</h1><figure class="lead"><video preload="metadata" controls muted playsinline src="media/mapping_run_chase_x11.mp4"></video><figcaption>The run is described <a href="#outcome">further down</a>.</figcaption></figure><dl class="summary"><div><dt>Goal</dt><dd><p>Build a map of the arena with slam_toolbox while the Go2 walks through it on its own. You write a launch file that starts the
+simulator, the estimation stack and slam_toolbox in mapping mode (slam_toolbox owns the <code>map</code> frame; there is no map server and
+no AMCL), and a waypoint script that walks the robot along a fixed 45 m route with your project 4 controller. You save the map
+with <code>map_saver_cli</code>, then score it against the true arena map: align the two, and count how many of the map's occupied cells
+lie on a true obstacle outline. On the way you compare steering on slam_toolbox's pose with steering on <code>/odom</code>, whose heading
+drifts by a different amount in every run: in two of my three <code>/odom</code>-steered runs the robot walked into a box, in the third it
+reached every waypoint. The saved map, <code>maps/arena_slam.yaml</code>, is the map project 8 navigates on.</p></dd></div><div><dt>Before you start</dt><dd><p>You need <a href="../p01_first-steps/index.html">project 1</a> (starting the stack, why only a zero twist stops CHAMP),
+<a href="../p04_go-to-pose/index.html">project 4</a> (the polar controller in <code>polar.py</code>, which this project imports) and
+<a href="../p06_avoid-obstacles/index.html">project 6</a> (placing a world-frame goal in the estimate's frame with one read of <code>/odom_gt</code>;
+this project imports <code>reactive.py</code> and <code>arena2d.py</code> from it). <a href="../../tutorial/10-mapping-and-navigation.html">Chapter 10</a> does the
+same mapping by hand with the keyboard and RViz; read its part A if you want to watch the map grow in RViz.</p></dd></div><div><dt>You will learn</dt><dd><ul>
+<li>Starting slam_toolbox so that it owns <code>map</code> and publishes <code>map</code> → <code>odom</code>, and starting it only after the robot is up.</li>
+<li>Steering on a pose read from TF (<code>map</code> → <code>base_footprint</code>) instead of from an <code>Odometry</code> topic.</li>
+<li>Why <code>/odom</code> is good enough for project 4's few metres and not to be trusted on a 4-minute walk: its heading drifted by 20 to
+  43 degrees in my eight runs, a different amount each time, and whether the robot hits a box depends partly on that amount.</li>
+<li>Saving an occupancy grid with <code>map_saver_cli</code>, and what is in the <code>.pgm</code> and <code>.yaml</code> files.</li>
+<li>Aligning a map whose frame starts wherever the robot stood with the world frame, using a rigid point-to-line fit.</li>
+<li>Scoring a map against ground truth: which cell metrics mean something for a 5 cm grid, and what a perfect map would score.</li>
+</ul></dd></div></dl><h2 id="set-up">Set up</h2>
+<p>Every terminal starts with:</p>
+<pre><code class="language-bash">cd go2-nav-sim
+source env.sh
+</code></pre>
+<p>Nothing may be running. This project's launch file starts the simulator itself, and the full stack of <code>scripts/up.sh</code> would
+conflict with it: AMCL also publishes <code>map</code> → <code>odom</code>, and map_server also publishes <code>/map</code>. If <code>scripts/up.sh</code> is running, stop
+it with <code>scripts/stop.sh</code> first.</p>
+<p>The arena is defined in <code>src/go2_nav_sim/scripts/make_arena.py</code>: walls at x = ±6 and y = ±5, four boxes, two cylinders, marker
+A = (-4.5, -3.5), where the robot starts. <code>/odom_gt</code> is relative to A, so world = <code>/odom_gt</code> + A.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>map.launch.py</code></td>
+<td>simulator + estimation (scan, lidar odometry, EKF) + slam_toolbox in mapping mode</td>
+</tr>
+<tr>
+<td><code>route.py</code></td>
+<td>the 11 waypoints and <code>legs()</code>, which turns them into turn-then-walk goals. No ROS</td>
+</tr>
+<tr>
+<td><code>explore.py</code></td>
+<td>the node: walks the route with project 4's <code>GoToPose</code>, steering on slam_toolbox's pose, logs every tick to <code>results/NAME.csv</code></td>
+</tr>
+<tr>
+<td><code>mapcmp.py</code></td>
+<td>loads <code>.pgm</code>/<code>.yaml</code> maps, finds the visible outline of the true map, aligns, scores. No ROS</td>
+</tr>
+<tr>
+<td><code>analyze.py</code></td>
+<td>scores a run (map and trajectories) and draws <code>figures/NAME.png</code></td>
+</tr>
+<tr>
+<td><code>test_mapping.py</code></td>
+<td>5 unit tests: route clearance, the legs, loading the true map, alignment of a known offset, the trajectory fit</td>
+</tr>
+<tr>
+<td><code>maps/</code></td>
+<td>my maps: <code>arena_slam</code> (run 1, the one for project 8), <code>run2</code> to <code>run5</code></td>
+</tr>
+<tr>
+<td><code>results/</code></td>
+<td>my logs: <code>arena_slam.csv</code>, <code>run2.csv</code> to <code>run5.csv</code>, the three <code>/odom</code>-steered runs <code>fail_odom_steer.csv</code>, <code>odom_steer2.csv</code> and <code>odom_steer3.csv</code> (Try this 1), and <code>analyze_output.txt</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Name your own runs <code>my_...</code> so they do not overwrite mine.</p>
+<h2 id="steps">Steps</h2>
+<h3 id="1-run-the-unit-tests">1. Run the unit tests</h3>
+<pre><code class="language-bash">python3 -m pytest -q projects/p07_build-a-map
+</code></pre>
+<pre><code>.....                                                                    [100%]
+5 passed in 0.52s
+</code></pre>
+<p>Check: 5 passed. The tests need no simulator.</p>
+<h3 id="2-start-the-mapping-stack">2. Start the mapping stack</h3>
+<pre><code class="language-bash">ros2 launch projects/p07_build-a-map/map.launch.py
+</code></pre>
+<p>Gazebo prints a few hundred lines. Wait for these (1 to 2 minutes on a busy machine):</p>
+<pre><code>[bash-9] robot is up
+[async_slam_toolbox_node-13] [INFO] [...] [slam_toolbox]: Node using stack size 40000000
+[async_slam_toolbox_node-13] [INFO] [...] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[async_slam_toolbox_node-13] [INFO] [...] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[async_slam_toolbox_node-13] [WARN] [...] [slam_toolbox]: minimum laser range setting (0.0 m) exceeds the capabilities of the used Lidar (0.4 m)
+[async_slam_toolbox_node-13] Registering sensor: [Custom Described Lidar]
+[lidar_odom.py-11] [INFO] [...] [lidar_odom]: #50 pose=(0.01,-0.01,0deg) matches=286 rms=0.016 map=287 fails=0
+</code></pre>
+<p>The range warning is harmless: slam_toolbox clamps the range to the scan's own minimum. A few <code>hold_joints</code> errors from
+<code>gazebo_ros2_control</code> earlier in the output are also harmless; they appeared in each of my starts.</p>
+<p>Check, in a second terminal:</p>
+<pre><code class="language-bash">ros2 run tf2_ros tf2_echo map base_footprint
+</code></pre>
+<pre><code>At time 11.838000000
+- Translation: [0.013, -0.014, 0.000]
+- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.004, 1.000]
+</code></pre>
+<p>The <code>map</code> frame exists and the robot is within a few centimetres of its origin: <code>map</code> starts where the robot stood when the
+estimator came up, which is marker A. Stop <code>tf2_echo</code> with Ctrl-C.</p>
+<h3 id="3-walk-the-route">3. Walk the route</h3>
+<p>If you want a video of the walk (step 6), start the recorder now, in a third terminal, before the node below. A recorder
+started after the walk has nothing to record.</p>
+<pre><code class="language-bash">python3 projects/common/record_cam.py ~/my_map_chase.mp4 --topic /chase/cam/image_raw
+</code></pre>
+<p>Use the chase camera, not the spectator camera: in my runs the spectator camera stopped delivering frames part-way through
+(If it goes wrong). Leave the recorder running; step 6 stops it.</p>
+<p>Then walk the route:</p>
+<pre><code class="language-bash">python3 projects/p07_build-a-map/explore.py --name my_map
+</code></pre>
+<pre><code>[INFO] [...] [explore]: start at world (-4.47, -3.50); 11 waypoints, 45.2 m
+[INFO] [...] [explore]: waypoint 1/11 done at 32 s, true pose (4.47, -3.70)
+[INFO] [...] [explore]: waypoint 2/11 done at 64 s, true pose (4.52, 3.80)
+[INFO] [...] [explore]: waypoint 3/11 done at 82 s, true pose (2.18, 2.24)
+...
+[INFO] [...] [explore]: waypoint 10/11 done at 214 s, true pose (-4.45, -2.53)
+[INFO] [...] [explore]: waypoint 11/11 done at 226 s, true pose (-4.53, -3.38)
+log: .../projects/p07_build-a-map/results/my_map.csv
+</code></pre>
+<p>The times are simulated seconds. My five runs took 222 to 246 s. Runs 1 to 3 took 232 to 261 s of wall-clock time at a
+real-time factor of 0.88 to 0.98; run 5, on a machine running several other simulators, took 353 s (factor 0.63). The route goes east along the south wall, north along the east wall, west through the gap between the
+tall brick box and the blue pillar, round the north-west corner, east between the north brick box and the orange pillar, south
+past the tall box, west under the west pallet and back to A, so slam_toolbox sees the start area again at the end.</p>
+<p>Check: all 11 waypoints print <code>done</code>, none <code>timeout</code>, and each true pose is within about 0.3 m of its waypoint in <code>route.py</code>
+(the largest in my five runs: 0.29 m, waypoint 6 of run 3, (-5.19, 3.78) for (-5.0, 4.0)).</p>
+<p>The node exits on its own after waypoint 11 and sends a zero twist. If you stop it early with Ctrl-C, it also sends a zero twist
+before it exits.</p>
+<h3 id="4-save-the-map">4. Save the map</h3>
+<p>With the launch file still running:</p>
+<pre><code class="language-bash">ros2 run nav2_map_server map_saver_cli -f projects/p07_build-a-map/maps/my_map --ros-args -p use_sim_time:=true
+cat projects/p07_build-a-map/maps/my_map.yaml
+</code></pre>
+<pre><code>[INFO] [...] [map_saver]: Saving map from 'map' topic to 'projects/p07_build-a-map/maps/my_map' file
+[WARN] [...] [map_saver]: Free threshold unspecified. Setting it to default value: 0.250000
+[WARN] [...] [map_saver]: Occupied threshold unspecified. Setting it to default value: 0.650000
+[WARN] [...] [map_io]: Image format unspecified. Setting it to: pgm
+[INFO] [...] [map_io]: Received a 240 X 200 map @ 0.05 m/pix
+[INFO] [...] [map_io]: Map saved
+[INFO] [...] [map_saver]: Map saved successfully
+image: my_map.pgm
+mode: trinary
+resolution: 0.05
+origin: [-1.48, -1.57, 0]
+negate: 0
+occupied_thresh: 0.65
+free_thresh: 0.25
+</code></pre>
+<p>The three warnings only say that defaults were used. <code>origin</code> is the world position of the lower-left pixel in the <code>map</code> frame,
+and since <code>map</code> starts at A, the origin is about 1.5 m west and 1.5 to 2 m south of the robot's start: the west and south walls,
+plus the cells slam_toolbox drew just outside them. My five maps: (-1.48, -1.57), (-1.62, -2.02), (-1.58, -2.02),
+(-1.53, -1.56), (-1.52, -1.75).</p>
+<p>Check: <code>Map saved successfully</code>, and <code>origin</code> is within about 0.5 m of (-1.5, -1.8).</p>
+<h3 id="5-score-the-map-and-draw-the-run">5. Score the map and draw the run</h3>
+<p>The scoring needs no simulator; you can stop the launch file first (step 7).</p>
+<pre><code class="language-bash">python3 projects/p07_build-a-map/analyze.py --name my_map
+</code></pre>
+<pre><code>run arena_slam: 226 s simulated, 49.3 m walked (true path), legs ended in timeout: 0
+  odom error vs ground truth: position rms 0.048 m, max 0.122 m, end 0.097 m; heading max 37.1 deg, end 18.2 deg; ATE (rigidly aligned) rms 0.043 m
+  slam error vs ground truth: position rms 0.142 m, max 0.423 m, end 0.017 m; heading max 8.4 deg, end 2.3 deg; ATE (rigidly aligned) rms 0.099 m
+  fit moves the placed map by 0.027 m and +0.09 deg (2516 cells matched, rms 3.8 cm)
+             iou_occupied precision_1cell    recall_1cell   cell_accuracy   free_coverage   dist_median_m      dist_p95_m
+  placed            0.347           0.911           1.000           0.971           0.971           0.030           0.072
+  fitted            0.439           0.982           1.000           0.971           0.971           0.027           0.051
+figure: .../projects/p07_build-a-map/figures/arena_slam.png
+</code></pre>
+<p>That is my run 1 (<code>--name arena_slam</code>). <code>placed</code> puts the map where the first logged pose says it is; <code>fitted</code> after the rigid
+fit. How the code works explains each column.</p>
+<p>Check: on the <code>fitted</code> row, <code>precision_1cell</code> above 0.93 and <code>recall_1cell</code> above 0.95, and the fit moves the map by less than
+0.15 m and 2 degrees. My five runs gave a fitted precision of 0.954 to 0.982, recall 0.999 to 1.000, a 95th-percentile wall
+distance of 0.051 to 0.066 m, and fit moves of 0.027 to 0.104 m and 0.09 to 1.50 degrees (Results). A failed fit scores near 0.1
+(Try this 2).</p>
+<p><img width="1349" height="623" loading="lazy" alt="Left: true path, /odom and slam_toolbox's pose over the arena obstacles. Right: the saved map after the fit, occupied cells black where they lie on a true outline and red where they do not" src="figures/arena_slam.png" />
+<em>Run 1. Left: the three tracks (ground truth grey, <code>/odom</code> blue, slam_toolbox's pose violet, dashed), each placed in the world from
+its first logged pose. Right: <code>maps/arena_slam.pgm</code> after the fit; 98.2 % of its occupied cells are within one cell of a true outline.</em></p>
+<h3 id="6-stop-the-recorder-and-speed-up-the-video">6. Stop the recorder and speed up the video</h3>
+<p>Skip this step if you did not start the recorder in step 3. Press Ctrl-C in the recorder's terminal. It prints the frame count:</p>
+<pre><code>/home/you/my_map_chase.mp4: 2508 frames
+</code></pre>
+<p>The recorder writes 10 frames per simulated second, so 2508 frames is 250.8 s of a 246 s run (run 3; the recorder ran from
+before the walk to after it). Check that the frame count, divided by 10, is at least the run's length from step 3. In run 5
+it was not: the recording ended after 552 frames, 55 s of a 222 s run, while the camera was still publishing (If it goes
+wrong). Sometimes the recorder prints an <code>RCLError</code> traceback instead of the frame count; the file is still written (If it
+goes wrong). Speed the video up 11 times to about 23 s:</p>
+<pre><code class="language-bash">ffmpeg -y -i ~/my_map_chase.mp4 -vf &quot;setpts=PTS/11,fps=15,scale=640:-2&quot; -an -c:v libx264 -preset slow -crf 27 \
+  -pix_fmt yuv420p -movflags +faststart projects/p07_build-a-map/media/my_map_x11.mp4
+</code></pre>
+<video preload="metadata" id="outcome" controls muted playsinline src="media/mapping_run_chase_x11.mp4"></video>
+
+<p><em>Run 3 from the chase camera, 11 times real time (22.8 s, 1.1 MB). The robot turns on the spot at each waypoint and walks
+straight between them.</em></p>
+<h3 id="7-stop">7. Stop</h3>
+<p>Press Ctrl-C in the launch terminal, then:</p>
+<pre><code class="language-bash">scripts/stop.sh
+</code></pre>
+<p>Check: <code>ros2 topic list</code> in a new terminal shows only <code>/parameter_events</code> and <code>/rosout</code>.</p>
+<h2 id="how-the-code-works">How the code works</h2>
+<h3 id="starting-slam_toolbox-as-the-owner-of-map">Starting slam_toolbox as the owner of <code>map</code></h3>
+<p><code>config/slam.yaml</code> is written for the passive mapper that <code>nav.launch.py</code> runs next to AMCL: it builds its map in a frame called
+<code>slam_map</code> and publishes no TF. Two overrides in <code>map.launch.py</code> make it the mapper that owns <code>map</code>:</p>
+<pre><code class="language-python">slam = Node(package='slam_toolbox', executable='async_slam_toolbox_node', name='slam_toolbox', output='screen',
+            parameters=[os.path.join(me, 'config', 'slam.yaml'),
+                        {'map_frame': 'map', 'transform_publish_period': 0.05, 'use_sim_time': True}])
+</code></pre>
+<p>A dictionary listed after a YAML file overrides the file's values. <code>transform_publish_period: 0.05</code> makes slam_toolbox publish
+<code>map</code> → <code>odom</code> at 20 Hz; with 0.0 it publishes none.</p>
+<p>The estimation stack needs the robot's sensors: the lidar odometry builds its first local map from the first scans, and the
+odom frame starts where the robot stands then. The launch file waits for the first IMU message, the same readiness check
+<code>scripts/up.sh</code> uses, and starts the estimation stack and slam_toolbox when that wait exits:</p>
+<pre><code class="language-python">wait_imu = ExecuteProcess(cmd=['bash', '-c', 'until timeout 10 ros2 topic echo --once /imu/data --no-daemon '
+                               '&gt; /dev/null 2&gt;&amp;1; do sleep 2; done; echo robot is up'], output='screen')
+return LaunchDescription([
+    sim, wait_imu,
+    RegisterEventHandler(OnProcessExit(target_action=wait_imu, on_exit=[est, slam])),
+])
+</code></pre>
+<h3 id="the-route-turn-then-walk-straight">The route: turn, then walk straight</h3>
+<p>Project 4's polar law curves the path when the goal heading differs from the bearing to the goal. Near obstacles a curve is hard
+to check, so <code>route.legs()</code> turns each waypoint into two goals: turn on the spot to face the waypoint, then walk to it with that
+heading.</p>
+<pre><code class="language-python">def legs(start, waypoints=WAYPOINTS):
+    out, (x, y) = [], start
+    for gx, gy in waypoints:
+        h = math.atan2(gy - y, gx - x)
+        out += [((x, y, h), TURN_TOL), ((gx, gy, h), DRIVE_TOL)]
+        x, y = gx, gy
+    return out
+</code></pre>
+<p>On the walk the robot faces the goal (α = 0) and the goal heading equals the bearing (β = 0), so ω = k_α α + k_β β = 0 and the
+robot walks a straight line. The turn goal sits where the robot already is, with a tolerance of 0.3 m, so <code>GoToPose</code> goes
+straight to its <code>align</code> phase and turns on the spot. Because every leg is a segment, its clearance can be checked without the
+robot; the test samples each segment and uses project 6's <code>arena2d.clearance()</code>:</p>
+<pre><code class="language-python">assert arena2d.clearance(seg[:, 0], seg[:, 1]).min() &gt; 0.45, (p, q)
+</code></pre>
+<p>0.45 m is the Go2's half width (0.16 m) plus 0.3 m for the sideways sway of the gait and for steering error. The tightest leg,
+north from (-0.8, 2.1) to (-1.0, 4.0), passes 0.48 m from the blue pillar.</p>
+<h3 id="steering-on-slam_toolboxs-pose">Steering on slam_toolbox's pose</h3>
+<p><code>explore.py</code> reads the robot's pose in <code>map</code> from TF on every 20 Hz tick:</p>
+<pre><code class="language-python">t = self.tf.lookup_transform('map', 'base_footprint', Time()).transform
+</code></pre>
+<p><code>Time()</code> (zero) asks for the latest transform available. TF chains it from slam_toolbox's <code>map</code> → <code>odom</code> and the EKF's
+<code>odom</code> → <code>base_footprint</code>, so between slam_toolbox's scan matches the pose moves with odometry, and each match corrects it.</p>
+<p>The waypoints are in the world frame. On the first tick the node reads the true pose once and works out where <code>map</code> sits in the
+world, as project 6 does for <code>odom</code>:</p>
+<pre><code class="language-python">self.anchor, self.t0 = reactive.compose(self.gt, reactive.inverse(pose)), t
+...
+self.ctl = polar.GoToPose(reactive.compose(reactive.inverse(self.anchor), world), pos_tol=tol)
+</code></pre>
+<p>In SE(2) notation, with T_wr the true pose and T_mr the pose in <code>map</code> at the same instant:</p>
+<p>T_wm = T_wr ⊕ T_mr⁻¹, and a world goal g_w becomes g_m = T_wm⁻¹ ⊕ g_w.</p>
+<p>After that tick the node never reads <code>/odom_gt</code> to steer; it only logs it.</p>
+<p>Why not <code>/odom</code>, as in project 4: I tried that first (If it goes wrong, and Try this 1). <code>lidar_odom.py</code> takes its yaw from the
+integrated gyro and lets ICP solve only the translation (<code>fix_yaw</code>, with the comment "gyro error ~1 deg per 6 s here"). The
+amount is not fixed. Over the five slam-steered runs in Results, the <code>/odom</code> heading was at most 19.7 to 43.4 degrees off; in the
+three <code>/odom</code>-steered runs of Try this 1 it reached 22.4 to 40.5 degrees before the run ended or the robot hit a box. Its position
+stayed within 0.12 to 0.30 m in the slam-steered runs. I did not find out why the drift differs between runs started the same
+way. slam_toolbox matches every scan against the map, rotation included, and its heading stayed within 8.4 to 13.4 degrees.</p>
+<h3 id="loading-a-map">Loading a map</h3>
+<p><code>mapcmp.load()</code> reads the <code>.yaml</code> and the binary PGM (<code>P5</code>) that <code>map_saver_cli</code> writes in <code>trinary</code> mode: 0 for occupied, 254 for
+free and 205 for unknown. Image row 0 is the top of the map, so the rows are flipped to put row 0 at the minimum y. A cell's
+centre in the map frame is then origin + (column + 0.5, row + 0.5) × resolution.</p>
+<h3 id="what-the-map-can-see-the-visible-outline">What the map can see: the visible outline</h3>
+<p>slam_toolbox draws only surfaces the lidar hits. The inside of a box and the outer faces of the walls stay unknown, but the true
+map <code>arena.pgm</code> fills them. Comparing all occupied cells would punish the SLAM map for what no lidar can see, so the comparison
+uses the visible outline: true occupied cells that touch the free region connected to marker A.</p>
+<pre><code class="language-python">lab, _ = ndimage.label(cells == FREE)
+c, r = ((np.asarray(seed) - origin) / res).astype(int)
+reach = lab == lab[r, c]
+return (cells == OCC) &amp; ndimage.binary_dilation(reach, np.ones((3, 3), bool)), reach
+</code></pre>
+<h3 id="aligning-the-two-maps">Aligning the two maps</h3>
+<p>The SLAM map frame is where the robot started, about A, and its x axis is the robot's heading at that moment, so the two maps
+differ by a rigid motion (x, y, yaw). <code>align()</code> reuses the point-to-line Gauss-Newton fit from <code>lidar_odom.py</code>
+(<code>src/go2_nav_sim/scripts/registration.py</code>), with yaw free and no prior:</p>
+<pre><code class="language-python">lmap = registration.LineMap(truth_outline_pts)
+pose, matches, rms, ok, _ = registration.register(centres(slam, slam[0] == OCC), lmap, guess, sigma=0.05,
+                                                  trans_prior=0.0, fix_yaw=False, iters=40)
+</code></pre>
+<p>The source points are the SLAM map's occupied cell centres, the target is the true outline with a line direction per point, and
+the fit minimises Σ wᵢ (nⱼ · (R(θ) pᵢ + t − qⱼ))², the distance of each point from the nearest true line, with Geman-McClure
+weights wᵢ that shrink for points far from every line. The starting guess is the anchor from the first logged pose; the fit converges from up to 5 degrees off
+and not from 10 (Try this 2).</p>
+<h3 id="the-metrics">The metrics</h3>
+<p>After the fit, <code>resample()</code> looks up the SLAM cell under each cell of the true grid. With S the SLAM occupied cells, O the visible
+outline, F the reachable free cells and dil() a one-cell (3 × 3) dilation:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Formula</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>iou_occupied</code></td>
+<td>|S ∩ O| / |S ∪ O|</td>
+<td>exact cell overlap</td>
+</tr>
+<tr>
+<td><code>precision_1cell</code></td>
+<td>|S ∩ dil(O)| / |S|</td>
+<td>share of SLAM walls that are on a true wall, to within 5 cm</td>
+</tr>
+<tr>
+<td><code>recall_1cell</code></td>
+<td>|O ∩ dil(S)| / |O|</td>
+<td>share of the true outline that the SLAM map has</td>
+</tr>
+<tr>
+<td><code>cell_accuracy</code></td>
+<td>cells where SLAM and truth agree (occupied, or free and not occupied) / cells SLAM knows</td>
+<td></td>
+</tr>
+<tr>
+<td><code>free_coverage</code></td>
+<td>|SLAM free ∩ F| / |F|</td>
+<td>how much of the floor was mapped</td>
+</tr>
+<tr>
+<td><code>dist_median_m</code>, <code>dist_p95_m</code></td>
+<td>distance from each SLAM occupied cell centre to the nearest point of a true surface</td>
+<td>metric accuracy</td>
+</tr>
+</tbody>
+</table></div>
+<p>The surface points are the midpoints of the cell edges between an outline cell and a free cell, so they lie exactly on the
+obstacle faces.</p>
+<p>The exact IoU is low (0.44) for a good map. slam_toolbox draws a wall about two cells thick: run 1 has 2515 occupied cells for an
+outline of 1400, and 1277 of them fall in cells that the true map calls free, on the robot's side of the surface. Those cells are
+within one cell of the outline, so precision and recall count them, and IoU does not. Read precision, recall and the distances.</p>
+<p>A perfect map cannot score a distance of zero either: a cell centre next to a surface is half a cell, 2.5 cm, from it. Try this 3
+measures the floor: 0.025 m median for a perfect map in the true frame, and 0.029 m median, 0.051 m 95th percentile for a perfect
+map drawn in a frame turned 2.5 degrees.</p>
+<h3 id="trajectory-errors">Trajectory errors</h3>
+<p><code>analyze.py</code> places each track in the world from its first logged pose, as <code>explore.py</code> does, and prints the position error
+against ground truth. It also prints the ATE: the RMS position error after the best rigid fit of the whole track to the true
+track (<code>mapcmp.fit_se2</code>, the 2D Kabsch solution: θ = atan2(Σ aᵢ × bᵢ, Σ aᵢ · bᵢ) for the centred points), which removes any error
+in the starting anchor.</p>
+<h2 id="results">Results</h2>
+<p>Five runs from a fresh start of <code>map.launch.py</code>, same route, same machine. Run 4 is a tester's run made while following this
+README (<code>my_map</code>, renamed); run 5 is my rerun of steps 2 to 5.</p>
+<pre><code class="language-bash">python3 projects/p07_build-a-map/analyze.py --name arena_slam     # and run2 to run5; all output in results/analyze_output.txt
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Run 1 (<code>arena_slam</code>)</th>
+<th>Run 2</th>
+<th>Run 3</th>
+<th>Run 4</th>
+<th>Run 5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Waypoints reached / timeouts</td>
+<td>11 / 0</td>
+<td>11 / 0</td>
+<td>11 / 0</td>
+<td>11 / 0</td>
+<td>11 / 0</td>
+</tr>
+<tr>
+<td>Simulated time, true path length</td>
+<td>226 s, 49.3 m</td>
+<td>228 s, 49.4 m</td>
+<td>246 s, 50.6 m</td>
+<td>227 s, 49.2 m</td>
+<td>222 s, 48.7 m</td>
+</tr>
+<tr>
+<td><code>/odom</code> heading error, max</td>
+<td>37.1°</td>
+<td>33.8°</td>
+<td>43.4°</td>
+<td>31.4°</td>
+<td>19.7°</td>
+</tr>
+<tr>
+<td><code>/odom</code> position error, RMS / max</td>
+<td>0.048 / 0.122 m</td>
+<td>0.067 / 0.143 m</td>
+<td>0.101 / 0.304 m</td>
+<td>0.083 / 0.176 m</td>
+<td>0.067 / 0.207 m</td>
+</tr>
+<tr>
+<td>slam_toolbox heading error, max</td>
+<td>8.4°</td>
+<td>9.8°</td>
+<td>13.4°</td>
+<td>13.3°</td>
+<td>9.7°</td>
+</tr>
+<tr>
+<td>slam_toolbox position error, RMS / max / at the end</td>
+<td>0.142 / 0.423 / 0.017 m</td>
+<td>0.218 / 0.568 / 0.061 m</td>
+<td>0.215 / 0.574 / 0.059 m</td>
+<td>0.162 / 0.417 / 0.033 m</td>
+<td>0.141 / 0.351 / 0.015 m</td>
+</tr>
+<tr>
+<td>Map size</td>
+<td>240 × 200 cells</td>
+<td>249 × 212</td>
+<td>249 × 211</td>
+<td>242 × 202</td>
+<td>243 × 206</td>
+</tr>
+<tr>
+<td>Fit moves the placed map by</td>
+<td>0.027 m, +0.09°</td>
+<td>0.104 m, +1.50°</td>
+<td>0.060 m, +1.06°</td>
+<td>0.064 m, +0.65°</td>
+<td>0.049 m, +0.40°</td>
+</tr>
+<tr>
+<td>Occupied precision within 1 cell, fitted (placed)</td>
+<td>0.982 (0.911)</td>
+<td>0.966 (0.588)</td>
+<td>0.973 (0.660)</td>
+<td>0.954 (0.697)</td>
+<td>0.970 (0.761)</td>
+</tr>
+<tr>
+<td>Outline recall within 1 cell, fitted</td>
+<td>1.000</td>
+<td>1.000</td>
+<td>1.000</td>
+<td>0.999</td>
+<td>0.999</td>
+</tr>
+<tr>
+<td>Occupied IoU, exact, fitted</td>
+<td>0.439</td>
+<td>0.425</td>
+<td>0.443</td>
+<td>0.409</td>
+<td>0.424</td>
+</tr>
+<tr>
+<td>Cell accuracy, fitted</td>
+<td>0.971</td>
+<td>0.969</td>
+<td>0.970</td>
+<td>0.970</td>
+<td>0.970</td>
+</tr>
+<tr>
+<td>Free space mapped</td>
+<td>0.971</td>
+<td>0.970</td>
+<td>0.969</td>
+<td>0.969</td>
+<td>0.970</td>
+</tr>
+<tr>
+<td>Wall distance to true surface, median / 95th percentile</td>
+<td>0.027 / 0.051 m</td>
+<td>0.028 / 0.059 m</td>
+<td>0.030 / 0.055 m</td>
+<td>0.030 / 0.066 m</td>
+<td>0.028 / 0.056 m</td>
+</tr>
+</tbody>
+</table></div>
+<p>What the numbers say:</p>
+<ul>
+<li>The maps are close to what a 5 cm grid allows. After the fit, 95.4 to 98.2 % of the occupied cells lie within one cell of a
+  true outline, 99.9 to 100 % of the outline cells have a SLAM wall within one cell, and the median wall distance (2.7 to 3.0 cm)
+  is within 0.5 cm of what a perfect map scores (2.5 cm in the true frame, 2.9 cm in a turned frame; Try this 3). The 95th
+  percentile varies more, 5.1 to 6.6 cm, against 5.1 cm for a perfect map in a turned frame.</li>
+<li>The fit matters. Placed from one instant of slam_toolbox's pose, run 2's map is 1.5 degrees and 0.10 m off, and its precision
+  drops to 0.588. That is the error of the anchor, not of the map: the fit removes it and the map is as good as run 1's.</li>
+<li>slam_toolbox's live pose is worse than its map. During the walk it was 0.14 to 0.22 m RMS off, up to 0.57 m, and 0.015 to 0.061 m
+  off at the end, back at A. The map, drawn from the pose graph as slam_toolbox holds it when you save, fits within 3 cm. I did
+  not check whether slam_toolbox closed a loop at the end: its log has no line about loop closures (<code>debug_logging</code> is false
+  in <code>slam.yaml</code>).</li>
+<li><code>/odom</code> has the better position (0.05 to 0.10 m RMS) and the worse heading, and its heading error differs from run to run:
+  at most 19.7 to 43.4 degrees in these five runs. Steering needs the heading: with <code>/odom</code> the robot walked into a box in two of
+  three runs (Try this 1). On slam_toolbox's pose the robot reached every waypoint within 0.3 m in all five.</li>
+<li>No reachable floor cell is left unknown. The 2.9 to 3.1 % that <code>free_coverage</code> misses are the thick walls: cells on the
+  robot's side of a surface that slam_toolbox marks occupied (1277 of 43488 in run 1).</li>
+<li>The pallets are mapped partly free inside, with a few red cells. The scan takes points 0.09 to 0.69 m above the ground
+  (<code>config/scan.yaml</code>), which includes the pallets' tops at 0.45 and 0.5 m, so the lidar hits the top surfaces; slam_toolbox
+  marks those hits occupied and the cells its 2D rays cross on the way free (my inference, not checked).</li>
+</ul>
+<h3 id="using-the-map-in-project-8">Using the map in project 8</h3>
+<p><code>maps/arena_slam.yaml</code> is in the <code>map</code> frame of run 1, not in the world frame of <code>make_arena.py</code>. The fit puts that frame at
+(-4.498, -3.513) in the world, turned by +0.59 degrees, so marker A is at (-0.002, 0.013) in the map, and a world point p is at
+R(-0.59°)(p − (-4.498, -3.513)) in the map. <a href="../p08_navigate-with-nav2/index.html">Project 8</a> loads it with
+<code>nav.launch.py map:=...</code>; AMCL's initial pose at A is then (0, 0, 0), not A's world coordinates.</p>
+<h2 id="try-this">Try this</h2>
+<ol>
+<li>Steer on <code>/odom</code> as project 4 does. With the stack of step 2 freshly started:</li>
+</ol>
+<p><code>bash
+   python3 projects/p07_build-a-map/explore.py --name my_odom --steer odom
+   python3 projects/p07_build-a-map/analyze.py --name my_odom --until 185</code></p>
+<p>Watch the chase camera or the true poses in the node's output, and stop the node with Ctrl-C if the robot pushes against a
+   box. What happens depends on how far the gyro has drifted by waypoint 7, and that differs from run to run. Waypoints 1 to 7
+   are reached in every run. Then the robot turns east at (-5, 1) towards (-0.1, 1). It believes it faces east, but its true
+   heading is off by the <code>/odom</code> heading error, to the north, towards the north brick box (x from -3.5 to -1.5, y from 1.7 to
+   2.3). The position in <code>/odom</code> is still right, so the controller sees the robot leave the line and turns it back, but slowly.
+   My three runs, all from a fresh start of <code>map.launch.py</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Run (<code>results/</code>)</th>
+<th><code>/odom</code> heading error at waypoint 7</th>
+<th>Waypoint 7 reached at</th>
+<th>Outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>odom_steer2</code></td>
+<td>17.4°</td>
+<td>(-4.92, 1.16)</td>
+<td>its centre passed 0.20 m from the box's south face (the body is 0.32 m wide); all 11 waypoints <code>done</code>, none further than 0.21 m from its waypoint; 244 s</td>
+</tr>
+<tr>
+<td><code>odom_steer3</code></td>
+<td>19.7°</td>
+<td>(-4.95, 1.25)</td>
+<td>hit the west end of the box at 176 s; waypoints 8 and 9 ended in <code>timeout</code></td>
+</tr>
+<tr>
+<td><code>fail_odom_steer</code></td>
+<td>39.6°</td>
+<td>(-4.91, 1.34)</td>
+<td>walked off at 37° from the line and hit the west end of the box at about 185 s; waypoint 8 ended in <code>timeout</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Over each whole run (up to the contact for the two that hit the box) the <code>/odom</code> heading error reached 22.4, 24.1 and 40.5
+   degrees. So a crash is likely, not certain: <code>odom_steer2</code> and <code>odom_steer3</code> differed at the turn by only 2.3 degrees and 9 cm,
+   and one passed while the other hit the box.</p>
+<p><code>analyze.py --until 185</code> prints the <code>/odom</code> error up to 185 s. My three runs (run name added in front of each line):</p>
+<p><code>odom_steer2      odom error vs ground truth: position rms 0.033 m, max 0.082 m, end 0.028 m; heading max 21.7 deg, end 18.4 deg; ATE (rigidly aligned) rms 0.024 m
+   odom_steer3      odom error vs ground truth: position rms 0.121 m, max 0.900 m, end 0.832 m; heading max 37.9 deg, end 37.9 deg; ATE (rigidly aligned) rms 0.114 m
+   fail_odom_steer  odom error vs ground truth: position rms 0.104 m, max 0.254 m, end 0.158 m; heading max 40.5 deg, end 35.4 deg; ATE (rigidly aligned) rms 0.052 m</code></p>
+<p>In <code>odom_steer3</code> most of that error comes after the contact at 176 s: <code>/odom</code> kept moving while the robot stood against the
+   box. Up to 175 s its heading error was at most 24.1 degrees and its position error at most 0.143 m.</p>
+<p>Compare with your slam-steered run of step 5: steering on slam_toolbox's pose finished in all five of my runs, whatever
+   <code>/odom</code>'s heading did. The figure of <code>fail_odom_steer</code> is under If it goes wrong; <code>figures/odom_steer2.png</code> and
+   <code>figures/odom_steer3.png</code> show the other two. Restart the stack afterwards: after a contact the map is spoiled, and a fresh
+   start begins <code>/odom</code> from zero again.</p>
+<ol start="2">
+<li>How far off may the starting guess of the fit be? Start the fit from A with a wrong heading:</li>
+</ol>
+<p><code>bash
+   python3 - &lt;&lt;'EOF'
+   import sys, math
+   sys.path.insert(0, 'projects/p07_build-a-map'); import mapcmp, route
+   truth, slam = mapcmp.load('src/go2_nav_sim/maps/arena.yaml'), mapcmp.load('projects/p07_build-a-map/maps/arena_slam.yaml')
+   outline, _ = mapcmp.visible_outline(truth, route.A)
+   for deg in (0, 2, 5, 10, 20):
+       fit, n, rms = mapcmp.align(slam, mapcmp.centres(truth, outline), [route.A[0], route.A[1], math.radians(deg)])
+       s = mapcmp.scores(slam, fit, truth, route.A)
+       print(f'start {deg:2d} deg: fit ({fit[0]:+.3f}, {fit[1]:+.3f}, {math.degrees(fit[2]):+.2f} deg)  precision {s["precision_1cell"]:.3f}')
+   EOF</code></p>
+<p>Predict the answer first. Answer:</p>
+<p><code>start  0 deg: fit (-4.498, -3.513, +0.59 deg)  precision 0.983
+   start  2 deg: fit (-4.498, -3.513, +0.60 deg)  precision 0.982
+   start  5 deg: fit (-4.498, -3.513, +0.60 deg)  precision 0.982
+   start 10 deg: fit (-4.444, -3.507, +9.93 deg)  precision 0.121
+   start 20 deg: fit (-4.375, -3.557, +19.30 deg)  precision 0.080</code></p>
+<p>From 10 degrees the fit stays where it started. Each point is matched to the nearest true point within a gate of 0.8 m that
+   shrinks to 0.25 m (<code>registration.register</code>); 10 degrees turns points 5 m from the centre by 0.87 m, so most of them start
+   with no match or the wrong one. The precision column tells a good fit from a bad one, so check it before you trust a fit.</p>
+<ol start="3">
+<li>What does a perfect map score? <code>test_mapping.fake_slam</code> builds the map a perfect mapper would save: the visible outline
+   occupied, the reachable floor free, drawn in a frame at any pose you choose.</li>
+</ol>
+<p><code>bash
+   python3 - &lt;&lt;'EOF'
+   import sys, math, numpy as np
+   sys.path[:0] = ['projects/p07_build-a-map', 'projects/p06_avoid-obstacles']
+   import mapcmp, route, test_mapping
+   truth = mapcmp.load('src/go2_nav_sim/maps/arena.yaml')
+   for pose in (np.zeros(3), np.array([0.25, -0.15, math.radians(2.5)])):
+       s = mapcmp.scores(test_mapping.fake_slam(truth, pose), pose, truth, route.A)
+       print({k: round(float(v), 3) for k, v in s.items()})
+   EOF</code></p>
+<p>Answer:</p>
+<p><code>{'iou_occupied': 1.0, 'precision_1cell': 1.0, 'recall_1cell': 1.0, 'cell_accuracy': 1.0, 'free_coverage': 1.0, 'dist_median_m': 0.025, 'dist_p95_m': 0.025}
+   {'iou_occupied': 1.0, 'precision_1cell': 1.0, 'recall_1cell': 1.0, 'cell_accuracy': 1.0, 'free_coverage': 1.0, 'dist_median_m': 0.029, 'dist_p95_m': 0.051}</code></p>
+<p>The distances do not reach zero: they are half a cell (2.5 cm) in the true frame, and in a turned frame the cell centres no
+   longer line up with the surfaces. My maps' 2.7 to 3.0 cm median sits on this floor; to measure below it you need a finer
+   <code>resolution</code> in <code>slam.yaml</code>.</p>
+<h2 id="if-it-goes-wrong">If it goes wrong</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The robot drifts off the line between waypoints, more with every waypoint, then walks into a box (two of my three <code>/odom</code>-steered runs: the west end of the north brick box at 176 s and at about 185 s)</td>
+<td>The node steered on <code>/odom</code>. Its heading had drifted about 21 and 36 degrees from the true heading just before the contact (Try this 1; the drift differs from run to run, and in the third run the robot passed); its position was still within 0.25 m, so the waypoint log looked plausible until the contact</td>
+<td>Steer on slam_toolbox's pose, the default (<code>--steer slam</code>). Stop the node with Ctrl-C (it sends a zero twist), then restart the launch file: after the contact in <code>fail_odom_steer</code>, <code>/odom</code> jumped by 2.6 m and slam_toolbox's pose by more than 4 m, and the map is spoiled</td>
+</tr>
+<tr>
+<td><code>explore.py</code> prints nothing after starting, or prints <code>waiting for TF map -&gt; base_footprint (is slam_toolbox running?)</code> every 5 s</td>
+<td>No <code>/odom</code>, <code>/odom_gt</code> or <code>map</code> frame yet: the launch file is still starting, or slam_toolbox is not running</td>
+<td>Wait for <code>Registering sensor</code> in the launch output (step 2). Check with <code>ros2 run tf2_ros tf2_echo map base_footprint</code></td>
+</tr>
+<tr>
+<td>The spectator video is a few seconds long although the run took 4 minutes (run 2: 66 frames, 6.6 s; run 3: 480 frames, 48 s of 246 s)</td>
+<td><code>/spectator/cam/image_raw</code> (960 × 540) stopped arriving during the walk; with the robot standing it delivered about 5 frames per second. I did not find out why; the chase camera (640 × 360), recorded at the same time, delivered the full 250.8 s</td>
+<td>Record <code>/chase/cam/image_raw</code> (step 3)</td>
+</tr>
+<tr>
+<td>The chase video is shorter than the run (run 5: 552 frames, 55 s of a 222 s run)</td>
+<td>The recorder stopped receiving frames although <code>/chase/cam/image_raw</code> was still publishing (<code>ros2 topic echo --once</code> got a new image after the run). The machine was running several other simulators (load average about 100 on 32 cores). Later on the same machine, with the robot standing, it recorded 53.5 s of 59 s, and in a second test it stopped after 3.3 s; I did not find the cause</td>
+<td>Check the frame count at the end of step 6. If it is short, run steps 2 and 3 again with the recorder started first, on a machine with less load; the map from the first run is still good</td>
+</tr>
+<tr>
+<td><code>analyze.py</code> shows a poor <code>placed</code> row (run 2: precision 0.588)</td>
+<td>The placement uses one instant of slam_toolbox's pose, 0.10 m and 1.5 degrees off in run 2</td>
+<td>Read the <code>fitted</code> row. If the fitted precision is also low, the fit started too far off (Try this 2)</td>
+</tr>
+<tr>
+<td>Stopping <code>record_cam.py</code> with Ctrl-C prints a traceback ending in <code>RCLError: failed to initialize wait set: the given context is not valid</code> instead of <code>...: N frames</code></td>
+<td>rclpy shut its context down on Ctrl-C while <code>spin()</code> was building its next wait set, so <code>spin()</code> raised this error instead of <code>KeyboardInterrupt</code> (my reading of the message, not traced). It happens now and then, not every time</td>
+<td>Nothing to fix if the MP4 plays: check with <code>ffprobe ~/my_map_chase.mp4</code>. In the run where a tester saw it, the file was complete (960 × 540, 10 fps, 2442 frames, 244.2 s)</td>
+</tr>
+<tr>
+<td><code>map_saver_cli</code> prints <code>Free threshold unspecified</code> and <code>Occupied threshold unspecified</code></td>
+<td>It only reports that the defaults 0.25 and 0.65 were used</td>
+<td>Nothing to fix</td>
+</tr>
+<tr>
+<td>The launch output shows <code>lidar_odom ... registration rejected (300 matches), using prediction</code></td>
+<td>One scan did not register; the node used its prediction for that scan. It happened once in run 3</td>
+<td>Nothing to fix if it happens once; many in a row mean the odometry is lost, so restart</td>
+</tr>
+<tr>
+<td>The map has two copies of a wall a few degrees apart</td>
+<td>Not seen in my runs; <a href="../../tutorial/10-mapping-and-navigation.html">chapter 10</a> describes it: scan matching failed somewhere</td>
+<td>Start again from step 2</td>
+</tr>
+</tbody>
+</table></div>
+<p><img width="628" height="583" loading="lazy" alt="The first run that steered on /odom: the true path drifts north of the line from (-5, 1) towards (-0.1, 1) and ends against the north brick box" src="figures/fail_odom_steer.png" />
+<em>The first 185 s of my first run that steered on <code>/odom</code> (<code>analyze.py --name fail_odom_steer --until 185</code>). Every turn ends a little
+further from its waypoint, and on the leg east from (-5, 1) the robot walks up into the west end of the north brick box.</em></p><nav class="prevnext" aria-label="Previous and next"><a class="pn" href="../../tutorial/10-mapping-and-navigation.html"><span>Previous · Chapter 10</span>Mapping and navigation</a><a class="pn next" href="../../tasks/s09_mapping-and-localization/index.html"><span>Next · Stage 9 tasks</span>Mapping and localization</a></nav><p class="source">Source: <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/projects/p07_build-a-map/README.md">projects/p07_build-a-map/README.md</a></p></article></div>
+</main>
+<footer class="site"><div class="wrap">Simulation only. Source and issues on <a href="https://github.com/Armanasq/go2-nav-sim">GitHub</a>.</div></footer>
+<script type="module" src="../../static/js/site.js"></script>
+</body>
+</html>
