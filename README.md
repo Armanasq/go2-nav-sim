@@ -145,3 +145,23 @@ media/, results/     the video, and the numbers behind this README
 ```
 
 The upstream repo is fetched at a pinned commit by `scripts/setup.sh` and is not copied here.
+
+## Author and maintainer
+
+**Arman Asgharpoor Golroudbari**
+
+[ORCID](https://orcid.org/0000-0001-6271-4533) · [Google Scholar](https://scholar.google.com/citations?user=IlAgF9UAAAAJ) · [Academic website](https://armanasq.github.io/) · [GitHub](https://github.com/Armanasq) · [Academic email](mailto:A.Asgharpoor@ut.ac.ir)
+
+## Citation
+
+Cite this simulation and tutorial for its own implementation and recorded experiments. Cite ROS 2, Nav2, Gazebo and the upstream Go2/CHAMP implementation separately as applicable. Machine-readable citation metadata: [CITATION.cff](CITATION.cff).
+
+```bibtex
+@software{asgharpoor2026go2nav,
+  author = {Asgharpoor Golroudbari, Arman},
+  title = {{Go2 Nav Sim: ROS 2 Navigation and State Estimation for a Simulated Unitree Go2}},
+  year = {2026},
+  url = {https://github.com/Armanasq/go2-nav-sim},
+  note = {Computer software; specify the revision used}
+}
+```
