@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Legged robot foundations · go2-nav-sim</title>
+<meta name="description" content="Legged robot foundations">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../static/css/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%230a6a9c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})"></script>
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="inner">
+<a class="brand" href="../index.html">go2-nav-sim</a>
+<nav aria-label="Main"><a href="../tutorial/00-overview.html" aria-current="page">Learn</a><a href="../modules/index.html">Deep dives</a><a href="../reference.html">Reference</a></nav>
+<button class="theme-toggle" type="button" aria-label="Colour theme: auto">Theme: auto</button>
+</div></header>
+<main id="main">
+<div class="wrap doc"><details class="side" open><summary>Legged robot foundations</summary><nav aria-label="Contents"><ol class="parts"><li class="open"><p class="part">Start</p><ol><li><a href="00-overview.html"><span class="n">Ch 0</span><span>What you will build</span></a></li><li><a href="01-legged-robot-foundations.html" aria-current="page"><span class="n">Ch 1</span><span>Legged robot foundations</span></a><ul class="sections"><li><a href="#task-1-read-the-robot-description">Task 1: Read the robot description</a></li><li><a href="#task-2-see-how-a-trot-moves-the-feet-and-the-trunk">Task 2: See how a trot moves the feet and the trunk</a></li><li><a href="#task-3-place-champ-in-the-control-stack">Task 3: Place CHAMP in the control stack</a></li><li><a href="#task-4-find-where-the-trunk-frame-sits">Task 4: Find where the trunk frame sits</a></li><li><a href="#exercise">Exercise</a></li><li><a href="#pitfalls-and-checks">Pitfalls and checks</a></li><li><a href="#go-deeper">Go deeper</a></li><li><a href="#further-reading">Further reading</a></li></ul></li><li><a href="02-prerequisites.html"><span class="n">Ch 2</span><span>Prerequisites</span></a></li><li><a href="03-install-and-first-run.html"><span class="n">Ch 3</span><span>Install and first run</span></a></li><li><a href="04-ros2-from-scratch.html"><span class="n">Ch 4</span><span>ROS 2 from scratch</span></a></li><li><a href="../projects/p01_first-steps/index.html"><span class="n">Project 1</span><span>First steps</span></a></li></ol></li><li><a class="part" href="05-frames-and-tf2.html">The robot</a></li><li><a class="part" href="../projects/p02_teleop-and-safety/index.html">Move it</a></li><li><a class="part" href="08-robot-and-sensors.html">Sense and avoid</a></li><li><a class="part" href="09-state-estimation.html">Estimate and map</a></li><li><a class="part" href="../projects/p08_navigate-with-nav2/index.html">Navigate</a></li><li><a class="part" href="14-design-a-skill.html">Skills</a></li><li><a class="part" href="../projects/p14_test-the-stack/index.html">Beyond simulation</a></li></ol><p class="side-foot"><a href="../tasks/index.html">Task status by stage</a></p></nav></details><article class="prose"><p class="where">Start · Chapter 1</p><h1>Legged robot foundations</h1><dl class="summary"><div><dt>Goal</dt><dd>Read the Go2's joints, gait and frames from its files, and place its gait controller among the other ways to make a quadruped walk.</dd></div><div><dt>Time</dt><dd>1.5 h</dd></div><div><dt>Before you start</dt><dd>Tasks 1 to 3 read files that <code>scripts/setup.sh</code> fetches (<a href="03-install-and-first-run.html">chapter 3</a>, task 1). Without them, read the outputs shown here and run the commands later. Task 4.2 needs the running stack.</dd></div><div><dt>You will learn</dt><dd>what a floating base and switching contacts mean for ROS; what CHAMP reads and what it ignores; how CHAMP compares with model-predictive control and a learned policy; how <code>base_footprint</code> → <code>base_link</code> is built from the IMU and the legs, and why CHAMP's own version reads a constant 0.426 m here.</dd></div></dl><p>Most ROS 2 tutorials assume a wheeled base. Its pose changes only when the wheels turn, wheel encoders give odometry, and a
+diff-drive controller turns <code>/cmd_vel</code> into wheel speeds. A quadruped breaks each of these assumptions. This chapter finds the
+differences in the Go2 files and maps them onto the layers of this stack.</p>
+<h2 id="task-1-read-the-robot-description">Task 1: Read the robot description</h2>
+<h3 id="11-count-the-joints-and-the-mass">1.1 Count the joints and the mass</h3>
+<p>Objective: see from the URDF that the trunk is not attached to anything and the legs have 12 motors.</p>
+<pre><code class="language-bash">source env.sh
+xacro src/go2_nav_sim/urdf/go2_nav.xacro &gt; /tmp/go2.urdf
+python3 - &lt;&lt;'EOF'
+import xml.etree.ElementTree as ET
+r = ET.parse('/tmp/go2.urdf').getroot()
+j = [x for x in r.findall('joint') if x.get('type') == 'revolute']
+print(len(j), 'revolute,', sum(x.get('type') == 'fixed' for x in r.findall('joint')), 'fixed')
+for x in j[:3]:
+    l = x.find('limit'); print(x.get('name'), x.find('axis').get('xyz'), l.get('lower'), l.get('upper'), l.get('effort'))
+print('mass %.2f kg' % sum(float(i.find('mass').get('value')) for i in r.iter('inertial')))
+EOF
+</code></pre>
+<pre><code>12 revolute, 11 fixed
+rf_hip_joint 1 0 0 -1.0472 1.0472 23.7
+rf_upper_leg_joint 0 1 0 -1.5708 3.4907 23.7
+rf_lower_leg_joint 0 1 0 -2.7227 -0.83776 35.55
+mass 15.10 kg
+</code></pre>
+<p>The root link, <code>base_link</code>, has no parent joint, so the simulator (or an estimator, on hardware) supplies all six degrees of
+freedom of the trunk pose. The joint called <code>floating_base</code>, between <code>base_link</code> and <code>trunk</code>, is fixed despite its name; Gazebo
+gives every root link six free degrees of freedom. Each leg has three revolute joints. The left front leg, from <code>const.xacro</code>
+and <code>leg.xacro</code> (the right legs mirror the hip limits):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Joint</th>
+<th>Name here</th>
+<th>Axis</th>
+<th>Range (rad)</th>
+<th>Effort limit (N·m)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hip abduction / adduction</td>
+<td><code>lf_hip_joint</code></td>
+<td>x</td>
+<td>-1.047 to 1.047</td>
+<td>23.7</td>
+</tr>
+<tr>
+<td>hip flexion (thigh)</td>
+<td><code>lf_upper_leg_joint</code></td>
+<td>y</td>
+<td>-1.571 to 3.491</td>
+<td>23.7</td>
+</tr>
+<tr>
+<td>knee (calf)</td>
+<td><code>lf_lower_leg_joint</code></td>
+<td>y</td>
+<td>-2.723 to -0.838</td>
+<td>35.55</td>
+</tr>
+</tbody>
+</table></div>
+<p>The legs are <code>lf</code>, <code>rf</code>, <code>lh</code> and <code>rh</code> (left/right, front/hind). Unitree's own files call the same joints <code>FL_hip_joint</code>,
+<code>FL_thigh_joint</code> and <code>FL_calf_joint</code>; a leftover <code>config/_robot_control.yaml</code> in <code>go2_description</code> still uses those names. The
+foot is a fixed joint to a sphere of 2 cm radius.</p>
+<p><img width="903" height="604" loading="lazy" alt="Go2 render with each leg coloured, the joint axes of the front left leg and the base frame" src="../img/c00-01-go2-joints.png" /></p>
+<p><em>The MuJoCo Menagerie Go2 with one colour per leg, the three joint axes of the front left leg and the base frame (x red, y green, z blue). Menagerie uses Unitree's leg names; the URDF in this stack uses <code>lf</code>, <code>rf</code>, <code>lh</code>, <code>rh</code>.</em></p>
+<p><img width="1123" height="385" loading="lazy" alt="Side and front sketch of one leg with link lengths, joint ranges and effort limits" src="../img/c00-01-leg-geometry.png" /></p>
+<p><em>One leg of the URDF: link lengths and hip offset from <code>const.xacro</code>, the allowed range of each joint shaded, with its effort limit from the table. The pose drawn is only an example.</em></p>
+<p>Common mistakes: <code>xacro: command not found</code> means the shell has not sourced <code>env.sh</code>.</p>
+<p>Forward and inverse kinematics of one leg, checked against MuJoCo and Pinocchio, are in
+<a href="../modules/m04_kinematics/index.html">module 04</a>; why the floating base cannot be actuated directly is in
+<a href="../modules/m01_anatomy/index.html">module 01</a>.</p>
+<p>Check: 12 revolute joints, 15.10 kg.</p>
+<h2 id="task-2-see-how-a-trot-moves-the-feet-and-the-trunk">Task 2: See how a trot moves the feet and the trunk</h2>
+<h3 id="21-read-the-gait-parameters">2.1 Read the gait parameters</h3>
+<p>Objective: find the numbers that set the stride.</p>
+<pre><code class="language-bash">grep -E 'max_|swing_height|stance_depth|stance_duration|nominal_height' \
+  src/third_party/unitree-go2-ros2/robots/configs/go2_config/config/gait/gait.yaml
+</code></pre>
+<pre><code>      max_linear_velocity_x : 0.3
+      max_linear_velocity_y : 0.25
+      max_angular_velocity_z : 0.5
+      swing_height : 0.04
+      stance_depth : 0.01
+      stance_duration : 0.25
+      nominal_height : 0.225
+</code></pre>
+<p>A foot is either in stance (on the ground, carrying load) or in swing, and each switch changes which constraints act on the
+body, several times per second. CHAMP walks with a trot: the diagonal pairs <code>lf</code>+<code>rh</code> and <code>rf</code>+<code>lh</code> swing together
+(<code>phase_generator.h</code>). One stride is 0.25 s of stance plus 0.25 s of swing. The trunk height oscillates at 4.0 Hz while walking,
+twice per stride (measured on <code>/odom_gt</code>).</p>
+<p><img width="1085" height="455" loading="lazy" alt="Trot timing diagram: lf and rh in stance together, then rf and lh" src="../img/c00-01-trot-gait.png" /></p>
+<p><em>Trot timing from <code>phase_generator.h</code> and <code>gait.yaml</code>: each diagonal pair is in stance for 0.25 s while the other pair swings. The trunk-height line is a sketch of the 4.0 Hz oscillation, not data.</em></p>
+<video preload="metadata" controls muted playsinline src="../media/c00-01-trot-kinematic.mp4"></video>
+
+<p><em>The same trot played back on the MuJoCo Go2 at quarter speed, pairs coloured as above: CHAMP's foot path at 0.2 m/s turned into joint angles with the closed-form IK of <code>modules/m04_kinematics</code>. Kinematics only; no physics and no CHAMP code runs here.</em></p>
+<p><img width="703" height="515" loading="lazy" alt="Foot trajectory: a Bezier swing arc above the ground line and a shallow stance curve below it" src="../img/c00-01-foot-trajectory.png" /></p>
+<p><em>One foot's path at 0.2 m/s, computed from the control points in <code>trajectory_planner.h</code> and the Go2 <code>gait.yaml</code> (swing_height 0.04 m, stance_depth 0.01 m, stance_duration 0.25 s). The swing overshoots the 5 cm stroke at both ends.</em></p>
+<p>Check: <code>stance_duration</code> is 0.25 s. CHAMP clips <code>/cmd_vel</code> to the three <code>max_</code> values.</p>
+<h3 id="22-note-what-the-sensors-on-the-trunk-feel">2.2 Note what the sensors on the trunk feel</h3>
+<p>Objective: know why sensor data from a legged robot shakes.</p>
+<p><code>site/data/runs/w2/imu.json</code> holds the IMU of recorded run w2, about 20 rows per wall-clock second, timed in wall-clock seconds
+from the start of the recording. Unlike the rest of this course, these times are not simulated time: <code>export_run.py</code> takes the
+time at which the bag received each message, and the bag was recorded without simulated time. The rows run from 0.14 to 97.35
+s, while the same run lasted 63.5 s of simulated time (<code>results/run_w2.json</code>). The first non-zero <code>/cmd_vel</code> in
+<code>site/data/runs/w2/run.json</code>, on the same clock, is at 10.5 s: the robot stood until then and walked from then on. This
+compares 6 wall-clock seconds of standing with 20 wall-clock seconds of walking:</p>
+<pre><code class="language-bash">python3 - &lt;&lt;'EOF'
+import json
+d = json.load(open('site/data/runs/w2/imu.json')); f = d['fields']
+for name, t0, t1 in (('standing', 2, 8), ('walking', 20, 40)):
+    rows = [r for r in d['rows'] if t0 &lt;= r[0] &lt; t1]
+    print(name, '  '.join('%s %.1f to %.1f' % (k, min(r[f.index(k)] for r in rows), max(r[f.index(k)] for r in rows))
+                         for k in ('az', 'gy', 'pitch_deg')))
+EOF
+</code></pre>
+<pre><code>standing az 7.0 to 12.4  gy -0.1 to 0.2  pitch_deg -0.5 to 0.0
+walking az 4.6 to 18.8  gy -0.8 to 0.6  pitch_deg -2.8 to 1.1
+</code></pre>
+<p>Walking at 0.2 m/s, the trunk height varied between 0.206 and 0.219 m, roll between -2.1 and 3.6 degrees and pitch between -2.0
+and 1.9 degrees (<a href="07-make-it-walk.html#44-measure-how-the-trunk-moves-while-walking">chapter 7</a> has the command). A sensor bolted to the trunk sees all
+of that.</p>
+<video preload="metadata" controls muted playsinline src="../media/c00-01-trunk-motion.mp4"></video>
+
+<p><em>Ten seconds of the dashboard (<code>media/go2_a2b_dashboard.mp4</code> from 0:40) while walking: the bottom row is the IMU on the trunk, and every step shows up in acceleration, angular rate and attitude.</em></p>
+<p>There is no wheel odometry either. Joint encoders tell you where the feet are relative to the trunk; they tell you how the
+trunk moved only if you know which feet are on the ground and that they did not slip. That needs contact sensing, which this
+Gazebo setup does not have. <a href="09-state-estimation.html">Chapter 9</a> measures how far off CHAMP's leg odometry is here and what
+replaces it.</p>
+<p>Check: walking, the vertical acceleration <code>az</code> (m/s²) spans 14.2 m/s² against 5.4 m/s² standing, and the pitch rate <code>gy</code>
+(rad/s) and the pitch angle span several times their standing range.</p>
+<h2 id="task-3-place-champ-in-the-control-stack">Task 3: Place CHAMP in the control stack</h2>
+<h3 id="31-find-what-champ-reads">3.1 Find what CHAMP reads</h3>
+<p>Objective: see from the source that the gait controller gets no feedback about the trunk.</p>
+<pre><code class="language-bash">grep -n -A1 'create_subscription' src/third_party/unitree-go2-ros2/champ/champ_base/src/quadruped_controller.cpp
+grep -n 'double loop_rate' src/third_party/unitree-go2-ros2/champ/champ_base/src/quadruped_controller.cpp
+</code></pre>
+<pre><code>69:    cmd_vel_subscription_ = this-&gt;create_subscription&lt;geometry_msgs::msg::Twist&gt;(
+70-        &quot;cmd_vel/smooth&quot;, 10, std::bind(&amp;QuadrupedController::cmdVelCallback_, this,  std::placeholders::_1));
+71:    cmd_pose_subscription_ = this-&gt;create_subscription&lt;geometry_msgs::msg::Pose&gt;(
+72-        &quot;body_pose&quot;, 1,  std::bind(&amp;QuadrupedController::cmdPoseCallback_, this,  std::placeholders::_1));
+49:    double loop_rate = 200.0;
+</code></pre>
+<p>CHAMP reads no IMU, no contact forces and no joint feedback, and it does not plan the motion of the centre of mass. Each cycle it
+advances a phase clock per leg, places the next footstep with the Raibert heuristic, draws a Bezier swing curve, presses the
+stance foot down by <code>stance_depth</code>, and solves inverse kinematics for each leg. The 12 joint positions go to the
+<code>joint_trajectory_controller</code>, which turns position error into effort with the PID gains in <code>ros_control.yaml</code>. On flat ground
+in simulation that is enough; a push, a slope or a slippery floor is not corrected. <a href="07-make-it-walk.html">Chapter 7</a> changes the
+gait parameters and measures the result.</p>
+<p><img width="1115" height="650" loading="lazy" alt="The five layers as blocks with their rates and the direction of commands and measurements" src="../img/c00-01-layers.png" /></p>
+<p><em>The layers of this stack: commands go up from Nav2 to the joints, joint states and sensor data come back down. In ros2_control, <code>gazebo_ros2_control/GazeboSystem</code> offers <code>effort</code> commands and <code>position</code> and <code>velocity</code> states; on a physical robot a driver plugin takes its place and the layers above stay the same (<a href="06-import-the-go2.html">chapter 6</a>).</em></p>
+<p><img width="1145" height="530" loading="lazy" alt="Block diagram of CHAMP: phase clock, Raibert foot placement, swing and stance trajectories, leg IK, joint PID, Gazebo" src="../img/c00-01-champ-loop.png" /></p>
+<p><em>CHAMP's loop. The node also subscribes to <code>/body_pose</code> (not drawn). The inputs in red are never read, so the only feedback in the loop is joint position and velocity into the PID.</em></p>
+<p>Check: two subscriptions only. <code>cmd_vel/smooth</code> is remapped to <code>/cmd_vel</code> in <code>champ_bringup/launch/bringup.launch.py</code>
+(line 179).</p>
+<h3 id="32-compare-champ-with-other-controllers">3.2 Compare CHAMP with other controllers</h3>
+<p>Objective: know what would replace CHAMP, and what would stay the same.</p>
+<pre><code class="language-bash">grep -n update_rate src/third_party/unitree-go2-ros2/robots/configs/go2_config/config/ros_control/ros_control.yaml
+</code></pre>
+<pre><code>4:    update_rate: 250  # Hz
+</code></pre>
+<p><img width="1145" height="605" loading="lazy" alt="Four columns behind one /cmd_vel: CHAMP, convex MPC, MPC with WBIC, and an RL policy, each with what it reads, computes and sends to the joints" src="../img/c00-01-controllers.png" /></p>
+<p><em>Four ways to turn <code>/cmd_vel</code> into joint commands. CHAMP from its source (task 3.1); convex MPC from Di Carlo et al., IROS 2018; MPC with whole-body impulse control from Kim et al., arXiv 1909.06586; the RL policy from Rudin et al., CoRL 2021. Generated by <code>docs/img/c00-01-controllers.py</code>.</em></p>
+<p>Convex MPC plans ground reaction forces for a single rigid body over a horizon of up to 0.5 s, solved as a convex QP in under
+1 ms at 20 to 30 Hz. WBIC adds a faster whole-body QP on the full model that turns those forces into joint torques. An RL policy
+is a neural network trained in simulation that maps the command and proprioception to joint targets. All three read the trunk
+state, which CHAMP does not. All four take the same <code>/cmd_vel</code> and drive the same ros2_control joints, so Nav2 and everything
+above it would not change. None of the other three is part of this repository.</p>
+<p>Check: <code>update_rate</code> is 250 Hz. At that rate ros2_control runs the joint PID under every column of the figure; CHAMP sends new
+joint targets at 200 Hz (<code>loop_rate</code> in 3.1) and, in the figure, is the only column that reads nothing about the trunk.</p>
+<h2 id="task-4-find-where-the-trunk-frame-sits">Task 4: Find where the trunk frame sits</h2>
+<h3 id="41-read-the-frame-table">4.1 Read the frame table</h3>
+<p>Objective: know which node publishes each frame.</p>
+<p>The fixed frames come from the URDF you made in 1.1. This prints each fixed joint as parent and child, without the four feet:</p>
+<pre><code class="language-bash">python3 - &lt;&lt;'EOF'
+import xml.etree.ElementTree as ET
+r = ET.parse('/tmp/go2.urdf').getroot()
+for j in r.findall('joint'):
+    if j.get('type') == 'fixed' and 'foot' not in j.get('name'):
+        print(j.find('parent').get('link'), '-&gt;', j.find('child').get('link'))
+EOF
+</code></pre>
+<pre><code>base_link -&gt; trunk
+trunk -&gt; imu_link
+base_link -&gt; lidar_link
+lidar_link -&gt; lidar_visual
+base_link -&gt; camera_link
+camera_link -&gt; camera_optical
+base_link -&gt; chase_cam
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Frame</th>
+<th>Meaning</th>
+<th>Published by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>map</code></td>
+<td>fixed, globally consistent</td>
+<td>AMCL (<code>map</code> to <code>odom</code>)</td>
+</tr>
+<tr>
+<td><code>odom</code></td>
+<td>continuous, drifts slowly</td>
+<td><code>gt_odom.py</code> with <code>odom:=gt</code>, or the EKF in <code>estimation.launch.py</code></td>
+</tr>
+<tr>
+<td><code>base_footprint</code></td>
+<td>the trunk projected onto the ground, yaw only</td>
+<td><code>trunk_tf.py</code> (<code>base_footprint</code> to <code>base_link</code>), or CHAMP's <code>base_to_footprint_ekf</code> with <code>base_tf:=champ</code></td>
+</tr>
+<tr>
+<td><code>base_link</code></td>
+<td>trunk origin, root of the URDF</td>
+<td></td>
+</tr>
+<tr>
+<td><code>trunk</code>, <code>imu_link</code>, <code>lidar_link</code>, ...</td>
+<td>fixed children of <code>base_link</code></td>
+<td><code>robot_state_publisher</code></td>
+</tr>
+<tr>
+<td>leg links</td>
+<td>follow the 12 joints</td>
+<td><code>robot_state_publisher</code> from <code>/joint_states</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><img width="1115" height="815" loading="lazy" alt="TF tree from map through odom, base_footprint and base_link to the sensors and the legs" src="../img/c00-01-tf-tree.png" /></p>
+<p><em>The TF tree drawn from <code>go2_nav.xacro</code>, <code>sensors.xacro</code> and the upstream <code>robot.xacro</code>, with who publishes each moving edge in the default stack (<code>base_tf:=legs</code>). <code>imu_link</code> and the legs hang from <code>trunk</code>, the sensors from <code>base_link</code>.</em></p>
+<p>The usual split is that <code>odom</code> to <code>base_footprint</code> carries x, y and yaw, and <code>base_footprint</code> to <code>base_link</code> carries the trunk
+height, roll and pitch, so that TF can level a lidar mounted on <code>base_link</code>.</p>
+<p>Check: <code>imu_link</code> hangs from <code>trunk</code>, and the lidar and camera from <code>base_link</code>, as in the figure. No line contains <code>map</code>,
+<code>odom</code> or <code>base_footprint</code>: those edges move, so a node publishes them (the table), not the URDF.</p>
+<h3 id="42-measure-base_footprint-to-base_link">4.2 Measure base_footprint to base_link</h3>
+<p>Objective: see the second transform move with the trunk, and know how it is computed. Run it with the stack up
+(<a href="03-install-and-first-run.html">chapter 3</a>, task 2), with the robot standing at A.</p>
+<p>The picture first. <code>base_footprint</code> is the point on the floor under the trunk, with the same heading as the trunk and its z
+axis along gravity. A wheeled base can bolt it to the chassis at a fixed height. A walking trunk bobs and rocks, so the
+transform has to be measured: the IMU knows which way gravity points, and the legs know how far the trunk is above the feet.</p>
+<pre><code class="language-bash">ros2 run tf2_ros tf2_echo base_footprint base_link
+ros2 topic info /foot_contacts --no-daemon
+</code></pre>
+<pre><code>[INFO] [...] [tf2_echo]: Waiting for transform base_footprint -&gt;  base_link: Invalid frame ID &quot;base_footprint&quot; passed to canTransform argument target_frame - frame does not exist
+At time 20.420000000
+- Translation: [0.000, 0.000, 0.228]
+- Rotation: in Quaternion (xyzw) [0.001, -0.002, 0.000, 1.000]
+- Rotation: in RPY (radian) [0.002, -0.004, 0.000]
+- Rotation: in RPY (degree) [0.095, -0.206, 0.000]
+Type: champ_msgs/msg/ContactsStamped
+Publisher count: 0
+Subscription count: 1
+</code></pre>
+<p><code>tf2_echo</code> repeats the transform once a second until you press Ctrl-C; the block above shows the first one and leaves out the
+matrix lines. The <code>Waiting for transform ... Invalid frame ID</code> line comes first because <code>tf2_echo</code> starts with an empty
+buffer and has not yet received the frames; it is normal for a second or two. If no transform follows, the stack is not up.
+<code>--no-daemon</code> reads the graph directly. Without it, <code>ros2</code> asks the ROS 2 daemon, which in one test with the stack up printed
+<code>Unknown topic '/foot_contacts'</code>.</p>
+<p>While the robot walked at 0.3 m/s (<code>ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.3}}"</code>), seven
+seconds of the same echo printed a height of 0.221 to 0.226 m, roll from −2.26° to +0.58° and pitch from −0.85° to +0.79°.
+<code>/odom_gt</code> put the standing trunk at 0.2156 m. Stop the walk with
+<code>ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist "{}"</code>: the first time I stopped only the publisher, and the robot kept
+walking until it was pressed against the far wall, 10 m from A. CHAMP keeps the last command it received.</p>
+<p>Who publishes it. <code>src/go2_nav_sim/scripts/trunk_tf.py</code>, started by <code>sim.launch.py</code> with its default <code>base_tf:=legs</code>, computes
+the transform 50 times a second from two inputs: the orientation in <code>/imu/data</code>, and the four foot positions in <code>base_link</code>,
+which <code>robot_state_publisher</code> derives from the measured joint angles in <code>/joint_states</code> and the leg lengths in the URDF.</p>
+<p>The derivation. Write the transform as a rotation $R$ and a translation $(0, 0, h)$: a point $p_b$ in <code>base_link</code> is
+$p_f = R\,p_b + (0, 0, h)^\top$ in <code>base_footprint</code>.</p>
+<p><em>Rotation.</em> The IMU reports the trunk's orientation in the world as a unit quaternion $(x, y, z, w)$. Split it into ZYX Euler
+angles, $R_{wb} = R_z(\psi)\,R_y(\theta)\,R_x(\phi)$: yaw $\psi$, then pitch $\theta$, then roll $\phi$. The two tilt angles of
+the standard conversion are</p>
+<p>$$
+\phi = \operatorname{atan2}\!\big(2(wx + yz),\; 1 - 2(x^2 + y^2)\big), \qquad
+\theta = \arcsin\!\big(2(wy - zx)\big).
+$$</p>
+<p><code>base_footprint</code> keeps the trunk's heading but not its tilt, so it is the world frame turned by $R_z(\psi)$ alone. The rotation
+from <code>base_link</code> into it is therefore what is left of $R_{wb}$ after the yaw is taken off:</p>
+<p>$$
+R = R_z(\psi)^\top R_{wb} = R_y(\theta)\,R_x(\phi)
+  = \begin{bmatrix} \cos\theta &amp; \sin\theta\sin\phi &amp; \sin\theta\cos\phi \\ 0 &amp; \cos\phi &amp; -\sin\phi \\
+    -\sin\theta &amp; \cos\theta\sin\phi &amp; \cos\theta\cos\phi \end{bmatrix}.
+$$</p>
+<p>ZYX is the order that makes this work: yaw is the outermost rotation, so removing it leaves exactly the tilt. In another
+order the heading would leak into the tilt as soon as both are non-zero.</p>
+<p><em>Height.</em> Rotate each foot centre $f_i$ (in <code>base_link</code>) into the levelled frame, $f_i' = R\,f_i$. On flat ground the feet that
+carry weight are the lowest ones, and their centres sit one foot radius $r$ above the floor. In a trot two feet are on the
+ground at a time, so the node takes the two lowest:</p>
+<p>$$
+h = -\tfrac{1}{2}\left(f'_{(1),z} + f'_{(2),z}\right) + r, \qquad r = 0.02\ \mathrm{m},
+$$</p>
+<p>where $f'_{(1)}$ and $f'_{(2)}$ are the feet with the smallest $z'$. Units: metres throughout, angles in radians.</p>
+<p>Worked example, from the standing robot above. TF gave the foot centres in <code>base_link</code> (<code>tf2_echo base_link lf_foot_link</code> and the
+other three) as lf (0.201, 0.148, −0.208), rf (0.202, −0.148, −0.208), lh (−0.185, 0.147, −0.206) and rh (−0.184, −0.147, −0.206)
+m. An IMU sample from the same standing period, read at a different instant from the <code>tf2_echo</code> block above (not the one
+it shows), was the quaternion (0.00018, −0.00149, −0.00314, 0.99999), which gives $\phi = 0.0004$ rad (0.02°) and
+$\theta = -0.0030$ rad (−0.17°). The third row of $R$ gives each levelled height,
+$z' = -x\sin\theta + y\cos\theta\sin\phi + z\cos\theta\cos\phi$. For lf:
+$-0.201 \times (-0.0030) + 0.148 \times 0.0004 - 0.208 = -0.2073$ m. The four are −0.2073 (lf), −0.2075 (rf), −0.2065 (lh) and
+−0.2066 (rh) m: the nose-up pitch ($\theta &lt; 0$; under REP-103 a positive pitch turns $x$ toward $-z$, nose down) raises the
+front feet by $0.20 \times 0.003 = 0.6$ mm and lowers the hind ones by about as much. The two lowest are the front feet, so
+$h = 0.2074 + 0.020 = 0.2274$ m, the 0.228 m that TF printed. With the tilt of the <code>tf2_echo</code> sample instead (0.095°, −0.206°)
+the same steps give $h = 0.2273$ m: the tilt of a standing robot moves $h$ by a tenth of a millimetre. Without the rotation the
+hind feet, 2 mm higher in <code>base_link</code>, would make no difference here; at the 2.3° of roll seen while walking, a foot 0.15 m to
+the side moves by $0.15 \sin 2.3° = 6$ mm, which is why the feet are levelled first.</p>
+<p>Why 0.228 m and not the 0.2156 m of <code>/odom_gt</code>. The 1.2 cm is the simulator, not the formula: in Gazebo the 0.02 m foot sphere
+sinks about 12 mm into the floor until the calf's collision box takes the load, so the foot centres sit 0.8 cm above the floor,
+not 2.0 cm (<code>research/stack-improvements.md</code>, "Where the 1.2 cm comes from"). <code>sim.launch.py foot_radius:=0.008</code> makes the
+transform exact; it is not the default, because 0.02 m is the right value on other ground and on hardware, and three missions
+with it were not better. The consequence: with the default, <code>base_footprint</code> lies 1.2 cm under the real floor.</p>
+<p>What CHAMP would publish. CHAMP has its own estimator for this edge, <code>state_estimation_node</code> with <code>base_to_footprint_ekf</code>, and
+<code>sim.launch.py base_tf:=champ</code> uses it. It needs foot contacts, and <code>/foot_contacts</code> has no publisher here: the patch removed
+the Gazebo contact node, and the controller publishes contacts only when <code>publish_foot_contacts</code> is true and <code>gazebo</code> is false.
+Without contacts it falls back to the pose with all joint angles at zero, legs straight down. Started with <code>base_tf:=champ</code>,
+the same <code>tf2_echo</code> printed</p>
+<pre><code>At time 15.385000000
+- Translation: [0.000, 0.000, 0.426]
+- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+</code></pre>
+<p>at every stamp, standing or walking: 0.213 + 0.213 m, the thigh and calf lengths in <code>const.xacro</code>, with no tilt. <code>/odom_gt</code>
+read 0.2157 m at the same time, so in that mode <code>base_footprint</code> lies 0.426 − 0.216 = 0.210 m under the floor and the trunk's
+roll and pitch never reach TF. Earlier versions of this stack ran that way, and several figures and recorded runs in later
+chapters say so where they still show it.</p>
+<p><img width="1174" height="364" loading="lazy" alt="Side sketch: base_link 0.216 m above the floor; base_footprint 0.228 m below it with base_tf:=legs, 1.2 cm under the floor; and 0.426 m below it with base_tf:=champ, 0.210 m under the floor" src="../img/c00-01-footprint-offset.png" /></p>
+<p><em>Where <code>base_footprint</code> ends up in this simulation with each publisher; vertical distances to scale.</em></p>
+<p>Expert notes.</p>
+<ul>
+<li>The rotation is as good as the IMU's attitude. Gazebo's IMU reports the true orientation (the URDF adds noise only to the
+  rates and accelerations), so here roll and pitch come out 0.07 to 0.11° RMSE from the truth (<code>trunk_eval.py</code> on three
+  missions, <code>docs/runs/</code>). A real Go2's attitude comes from an onboard filter, and under trot accelerations its error can reach
+  the degree this transform corrects. A tilt error $\delta$ moves a lidar return at range $d$ by $d\tan\delta$ in height:
+  $10 \tan 1° = 0.17$ m at 10 m. Measure the attitude error on the robot before trusting a height band at long range.</li>
+<li>"The two lowest feet are on the ground" holds on flat ground in a trot. Standing on a step, in a crawl or with a foot in the
+  air at the moment of a stumble it is wrong; a real estimator uses contact detection (foot force or the joint torques) and
+  the ground height under each foot.</li>
+<li>The leg kinematics use the measured joint angles. Joint offsets or a calibration error of a few milliradians in the knee
+  change the height by millimetres per leg; on hardware, check the standing height against a tape measure once.</li>
+</ul>
+<p>Check: standing, the translation is 0.22 to 0.23 m and roll and pitch are a fraction of a degree; walking, the height moves by a
+few millimetres and roll and pitch by a degree or two; <code>/foot_contacts</code> has no publisher.</p>
+<p>Common mistakes: giving <code>sim.launch.py</code> and <code>estimation.launch.py</code> different <code>base_tf</code> values. The height bands of the
+estimation layer assume the frame the simulation layer publishes. With <code>sim.launch.py base_tf:=champ</code> and the default
+estimation, <code>lidar_odom.py</code> logs</p>
+<pre><code>[lidar_odom]: height band starts -0.12 m above the floor (base_footprint -&gt; base_link z = 0.426 m, band from 0.09 m): give sim.launch.py and estimation.launch.py the same base_tf
+</code></pre>
+<p>and <code>/scan</code> fills with the floor: in that run 866 of its 901 beams read under 1.5 m, median 1.18 m (the lowest lidar ring
+on the floor), against 216 beams, the two walls behind A, with matching arguments. <code>scripts/up.sh</code> passes no arguments, so it is
+consistent.</p>
+<h2 id="exercise">Exercise</h2>
+<p><code>src/go2_nav_sim/config/scan.yaml</code> turns the 3D lidar into the 2D <code>/scan</code> and keeps only points between <code>min_height: 0.09</code> and
+<code>max_height: 0.69</code>, measured in <code>target_frame: base_footprint</code> (<code>estimation.launch.py</code> sets the same band for <code>base_tf:=legs</code>).
+Using 4.2, which band above the real floor is that? What would <code>min_height: 0.05</code>, common on wheeled robots, do here, and what
+would the 0.09 m do if the simulation ran with <code>base_tf:=champ</code>?</p>
+<p>Answer: with the default transform <code>base_footprint</code> lies 0.228 − 0.216 = 0.012 m under the floor, so the band is 0.078 to
+0.678 m above the floor. The floor itself reads +0.012 m in <code>base_footprint</code>: <code>docs/exercises/floor_ring.py</code>
+(<a href="05-frames-and-tf2.html">chapter 5</a>, task 1.5) put the lowest lidar ring at a median of 0.012 to 0.013 m and a minimum of 0.002 m
+in three scans of the standing robot. <code>min_height: 0.05</code> would therefore keep the floor out with 3.8 cm to spare at the mean;
+with a band edge that close, a tilt error of $\arctan(0.038 / 1.18) = 1.8°$ would bring the 1.18 m floor ring into the scan,
+and a farther ring needs even less. With <code>base_tf:=champ</code> the 0.09 m edge is 0.426 − 0.216 − 0.09 = 0.12 m below the real
+floor, every floor return becomes an obstacle, and <code>/scan</code> fills with the floor ring (the common mistake in 4.2).
+<code>estimation.launch.py base_tf:=champ</code> switches to a 0.30 to 0.90 m band for that reason. The comment at the top of <code>scan.yaml</code>
+gives the same numbers.</p>
+<p><img width="1085" height="590" loading="lazy" alt="Three bands drawn against the real floor: the default 0.09 to 0.69 m band at 0.078 to 0.678 m, a 0.05 m lower edge at 0.038 m, and the 0.09 to 0.69 m band with base_tf:=champ reaching 0.121 m into the floor" src="../img/c00-01-scan-band.png" /></p>
+<p><em>The bands of the exercise drawn against the floor; the dashed line under each is where <code>base_footprint</code> lies.</em></p>
+<h2 id="pitfalls-and-checks">Pitfalls and checks</h2>
+<p>Names and order. The same robot has two naming schemes and two joint orders in this repository. The expanded URDF lists its
+revolute joints as rf, lf, rh, lh (<code>xacro ... | grep 'type="revolute"'</code>); the MuJoCo Menagerie model used by the modules
+lists FL, FR, RL, RR (<code>grep '&lt;joint name=' modules/assets/unitree_go2/go2.xml</code>). <code>hind</code> (h) is Unitree's rear (R), and
+<code>upper_leg</code> / <code>lower_leg</code> are <code>thigh</code> / <code>calf</code>. Index joints by name, never by position in an array.</p>
+<p>Limits differ between files. The knee effort limit is 35.55 N·m in the URDF and 45.43 N·m (<code>ctrlrange</code>) in the Menagerie
+MJCF, and the URDF gives the hind thighs the front range, −1.5708 to 3.4907 rad, where the MJCF gives them −0.5236 to
+4.5379 rad. Say which model a limit comes from.</p>
+<p>Signs. The knee range, −2.7227 to −0.83776 rad, is entirely negative: a bent knee has a negative angle in both files. Under
+REP-103 a positive pitch turns x towards −z, nose down, so the standing robot in Task 4.2 with $\theta = -0.0030$ rad is
+pitched nose up. Quaternions in ROS messages are (x, y, z, w). MuJoCo's <code>qpos</code> stores (w, x, y, z); Pinocchio's free-flyer
+configuration stores (x, y, z, w), but its <code>pin.Quaternion(w, x, y, z)</code> constructor takes w first.</p>
+<p>Units. Effort limits in N·m, velocity limits in rad/s (30.1 for hip and thigh, 20.06 for the knee), lengths in metres, IMU
+acceleration in m/s². A standing IMU reads <code>az</code> near +9.8 m/s², not 0 and not −9.8: an accelerometer measures the support force
+per unit mass, which points up.</p>
+<p>What healthy looks like against broken, for <code>base_footprint</code> to <code>base_link</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Reading</th>
+<th>Healthy (<code>base_tf:=legs</code>)</th>
+<th>Broken</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>height standing</td>
+<td>0.22 to 0.23 m, 1.2 cm above <code>/odom_gt</code> (Task 4.2)</td>
+<td>0.426 m at every stamp: <code>base_tf:=champ</code>, no contacts</td>
+</tr>
+<tr>
+<td>roll and pitch</td>
+<td>a fraction of a degree standing, a few degrees walking (roll −2.1 to 3.6°, pitch −2.0 to 1.9° in chapter 7, Task 4.4)</td>
+<td>exactly zero while walking: the tilt is not reaching TF</td>
+</tr>
+<tr>
+<td><code>/scan</code> with the default band</td>
+<td>216 beams under 1.5 m at A, the walls</td>
+<td>866 of 901 under 1.5 m: the floor ring, mismatched <code>base_tf</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Quick checks: 12 revolute joints and 15.10 kg (Task 1.1); <code>stance_duration</code> 0.25 s and a 4.0 Hz trunk ripple (Task 2.1);
+<code>lidar_odom.py</code> prints no <code>height band starts ... below the floor</code> warning at start-up (Task 4.2).</p>
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="../modules/m01_anatomy/index.html">Module 01, anatomy</a>: the 18 degrees of freedom and why six of them, the base, have no
+  motor (<a href="../modules/m01_anatomy/index.html#degrees-of-freedom">degrees of freedom</a>,
+  <a href="../modules/m01_anatomy/index.html#what-the-base-rows-say">what the base rows say</a>), and a trunk that turns 12.4° in 5 joint
+  cycles with zero angular momentum.</li>
+<li><a href="../modules/m04_kinematics/index.html">Module 04, kinematics</a>: forward and closed-form inverse kinematics of one leg, the
+  <a href="../modules/m04_kinematics/index.html#worked-example-the-standing-pose">worked standing pose</a> that gives the foot positions
+  of Task 4.2, and the statics $\tau = J^\top f$.</li>
+<li><a href="../modules/m00_math/index.html#roll-pitch-yaw-from-the-matrix">Module 00, maths</a>: the roll, pitch and yaw extraction used in
+  Task 4.2, and what is lost at ±90° pitch (gimbal lock).</li>
+<li><a href="../modules/m09_locomotion/index.html#the-gait-scheduler">Module 09, locomotion</a> for the trot timing, and
+  <a href="07-make-it-walk.html#trot-timing">chapter 7</a> for the same derivation with CHAMP's numbers.</li>
+<li><a href="../modules/m11_estimation/index.html">Module 11, estimation</a>: leg odometry from stance feet, the measurement Task 2.2 says is
+  missing here, and where its height drifts.</li>
+</ul>
+<h2 id="further-reading">Further reading</h2>
+<ul>
+<li>R. Tedrake, <em>Underactuated Robotics</em>: https://underactuated.csail.mit.edu/</li>
+<li>M. Raibert, <em>Legged Robots That Balance</em>, MIT Press, 1986: https://books.google.com/books?id=EXRiBnQ37RwC</li>
+<li>P. Wensing et al., "Optimization-based control for dynamic legged robots", T-RO 2024: https://arxiv.org/abs/2211.11644</li>
+</ul><nav class="prevnext" aria-label="Previous and next"><a class="pn" href="00-overview.html"><span>Previous · Chapter 0</span>What you will build</a><a class="pn next" href="02-prerequisites.html"><span>Next · Chapter 2</span>Prerequisites</a></nav><p class="source">Source: <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/docs/01-legged-robot-foundations.md">docs/01-legged-robot-foundations.md</a></p></article></div>
+</main>
+<footer class="site"><div class="wrap">Simulation only. Source and issues on <a href="https://github.com/Armanasq/go2-nav-sim">GitHub</a>.</div></footer>
+<script type="module" src="../static/js/site.js"></script>
+</body>
+</html>

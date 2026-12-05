@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frames and TF2 · go2-nav-sim</title>
+<meta name="description" content="Frames and TF2">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../static/css/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%230a6a9c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})"></script>
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="inner">
+<a class="brand" href="../index.html">go2-nav-sim</a>
+<nav aria-label="Main"><a href="../tutorial/00-overview.html" aria-current="page">Learn</a><a href="../modules/index.html">Deep dives</a><a href="../reference.html">Reference</a></nav>
+<button class="theme-toggle" type="button" aria-label="Colour theme: auto">Theme: auto</button>
+</div></header>
+<main id="main">
+<div class="wrap doc"><details class="side" open><summary>Frames and TF2</summary><nav aria-label="Contents"><ol class="parts"><li><a class="part" href="00-overview.html">Start</a></li><li class="open"><p class="part">The robot</p><ol><li><a href="05-frames-and-tf2.html" aria-current="page"><span class="n">Ch 5</span><span>Frames and TF2</span></a><ul class="sections"><li><a href="#task-1-read-the-tree-of-the-running-stack">Task 1: Read the tree of the running stack</a></li><li><a href="#task-2-look-up-transforms-in-time">Task 2: Look up transforms in time</a></li><li><a href="#task-3-find-the-faults-in-a-broken-tree">Task 3: Find the faults in a broken tree</a></li><li><a href="#exercise">Exercise</a></li><li><a href="#pitfalls-and-checks">Pitfalls and checks</a></li><li><a href="#go-deeper">Go deeper</a></li><li><a href="#further-reading">Further reading</a></li></ul></li><li><a href="06-import-the-go2.html"><span class="n">Ch 6</span><span>Import the Go2</span></a></li><li><a href="../tasks/s01_import-and-inspect/index.html"><span class="n">Stage 1</span><span>Import and inspect the robot</span></a></li><li><a href="../tasks/s02_joint-and-leg-control/index.html"><span class="n">Stage 2</span><span>Joint and leg control</span></a></li><li><a href="../tasks/s03_posture-and-balance/index.html"><span class="n">Stage 3</span><span>Posture and balance</span></a></li><li><a href="07-make-it-walk.html"><span class="n">Ch 7</span><span>Make it walk</span></a></li><li><a href="../tasks/s04_basic-locomotion/index.html"><span class="n">Stage 4</span><span>Basic locomotion</span></a></li><li><a href="../tasks/s05_terrain/index.html"><span class="n">Stage 5</span><span>Terrain interaction</span></a></li></ol></li><li><a class="part" href="../projects/p02_teleop-and-safety/index.html">Move it</a></li><li><a class="part" href="08-robot-and-sensors.html">Sense and avoid</a></li><li><a class="part" href="09-state-estimation.html">Estimate and map</a></li><li><a class="part" href="../projects/p08_navigate-with-nav2/index.html">Navigate</a></li><li><a class="part" href="14-design-a-skill.html">Skills</a></li><li><a class="part" href="../projects/p14_test-the-stack/index.html">Beyond simulation</a></li></ol><p class="side-foot"><a href="../tasks/index.html">Task status by stage</a></p></nav></details><article class="prose"><p class="where">The robot · Chapter 5</p><h1>Frames and TF2</h1><dl class="summary"><div><dt>Goal</dt><dd>Read the TF tree of the running stack, look up a transform at the right time and explain an <code>ExtrapolationException</code>, and find a wrong and a missing transform in a broken tree.</dd></div><div><dt>Time</dt><dd>2.5 h</dd></div><div><dt>Before you start</dt><dd><a href="04-ros2-from-scratch.html">Chapter 4</a>: the stack starts with <code>scripts/up.sh</code>, and you can use <code>ros2 topic</code>, <code>ros2 param</code> and <code>use_sim_time</code>. Every terminal starts with <code>source env.sh</code> at the repository root.</dd></div><div><dt>You will learn</dt><dd>REP-103 axes and REP-105 frames; static and dynamic transforms; <code>view_frames</code>, <code>tf2_echo</code> and <code>tf2_monitor</code>; <code>lookup_transform</code> at the latest time and at a stamp; the three kinds of <code>ExtrapolationException</code>; the one transform in this stack that is wrong.</dd></div></dl><p>Every measurement on the robot is taken in some frame: the lidar measures from its own centre, the camera along its optical
+axis, the IMU in its own axes. To combine them, and to say where the robot is in the room, ROS 2 keeps a tree of frames and the
+transforms between them. The library is TF2.</p>
+<p>A transform from frame A to frame B is a rotation $R$ and a translation $t$ that give the pose of B in A. It converts B
+coordinates into A coordinates, $p_A = R\,p_B + t$. Chains of transforms multiply as 4×4 matrices
+(<a href="../modules/m00_math/index.html#se2-and-se3">module m00</a> has the formula). The tasks below only read transforms that TF has
+already composed; module m00 also <a href="../modules/m00_math/index.html#compose-a-chain-by-hand">composes one chain by hand</a>.</p>
+<p>The outputs come from sessions with the stack up (<code>scripts/up.sh</code>), except task 3, which runs with the stack stopped.</p>
+<h2 id="task-1-read-the-tree-of-the-running-stack">Task 1: Read the tree of the running stack</h2>
+<h3 id="11-check-the-axis-conventions">1.1 Check the axis conventions</h3>
+<p>Confirm that the sensor frames follow REP-103.</p>
+<p><a href="https://www.ros.org/reps/rep-0103.html">REP-103</a> fixes units and axes for all of ROS: metres, radians, seconds, right-handed
+frames, and for a body frame x forward, y left, z up. A positive yaw turns the robot left, so the <code>{angular: {z: 0.5}}</code>
+command of chapter 4 turned it anticlockwise. Camera optical frames are the exception: z forward along the optical axis, x
+right, y down.</p>
+<p><code>tf2_echo A B</code> prints the pose of B in A:</p>
+<pre><code class="language-bash">ros2 run tf2_ros tf2_echo base_link lidar_link
+</code></pre>
+<pre><code>At time 0.0
+- Translation: [0.000, 0.000, 0.100]
+- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+- Rotation: in RPY (radian) [0.000, -0.000, 0.000]
+- Rotation: in RPY (degree) [0.000, -0.000, 0.000]
+- Matrix:
+  1.000  0.000  0.000  0.000
+  0.000  1.000  0.000  0.000
+  0.000  0.000  1.000  0.100
+  0.000  0.000  0.000  1.000
+</code></pre>
+<p>The lidar is 0.1 m above <code>base_link</code> and not rotated. <code>At time 0.0</code> marks a static transform. The other fixed sensors:</p>
+<pre><code class="language-bash">ros2 run tf2_ros tf2_echo base_link camera_link     # Translation: [0.280, 0.000, 0.030], no rotation
+ros2 run tf2_ros tf2_echo base_link imu_link        # Translation: [0.000, 0.000, 0.000], no rotation
+</code></pre>
+<p><img width="1131" height="683" loading="lazy" alt="The Go2 drawn see-through with coordinate axes at base_link, lidar_link, camera_link, the four hips and the left front leg chain" src="../img/c04-go2-frames.png" /></p>
+<p><em>The MuJoCo Menagerie Go2 posed with the trunk 0.217 m above the floor, with this stack's URDF frame names: <code>lidar_link</code> 0.1 m above <code>base_link</code>, <code>camera_link</code> 0.28 m ahead and 0.03 m up, the four hips and the <code>lf_</code> leg chain. Axes x red, y green, z blue: REP-103 body axes, x forward, y left, z up. The sensor frames are placed at their URDF offsets on the Menagerie base, which has no sensors of its own.</em></p>
+<p>Check: the camera is 0.28 m ahead of <code>base_link</code> (+x) and the lidar 0.1 m above it (+z).</p>
+<h3 id="12-name-the-world-frames">1.2 Name the world frames</h3>
+<p>Find out who publishes each of the REP-105 frames.</p>
+<p><a href="https://www.ros.org/reps/rep-0105.html">REP-105</a> names the frames of a mobile robot and the rules they follow.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Frame</th>
+<th>Fixed to</th>
+<th>Rule</th>
+<th>Published here by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>map</code></td>
+<td>the world</td>
+<td>the robot's pose in it does not drift, but it may jump</td>
+<td>AMCL (<code>map</code> to <code>odom</code>)</td>
+</tr>
+<tr>
+<td><code>odom</code></td>
+<td>the world</td>
+<td>the robot's pose in it is continuous, but it drifts</td>
+<td><code>odom_ekf</code> (<code>odom</code> to <code>base_footprint</code>)</td>
+</tr>
+<tr>
+<td><code>base_footprint</code></td>
+<td>the robot, on the ground below the base, yaw only</td>
+<td></td>
+<td><code>trunk_tf</code> (<code>base_footprint</code> to <code>base_link</code>)</td>
+</tr>
+<tr>
+<td><code>base_link</code></td>
+<td>the robot's base</td>
+<td></td>
+<td>root of the URDF</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>base_footprint</code> comes from <a href="https://www.ros.org/reps/rep-0120.html">REP-120</a>, written for humanoids and used by most legged
+and wheeled robots since.</p>
+<p>Odometry integrates motion: it never jumps, so a controller can follow a path in it, but its error grows. AMCL compares the
+scan with a map: its error stays bounded, but each correction can move the estimate by centimetres or more in one step. So AMCL
+does not publish the robot's pose; it publishes <code>map</code> to <code>odom</code>, the correction that makes <code>map</code> to <code>odom</code> to <code>base_footprint</code>
+equal its estimate. The controller works in <code>odom</code>; the planner and the goal live in <code>map</code>.</p>
+<pre><code class="language-bash">ros2 topic info -v /tf | awk '/^Node name:/{n=$3} /Endpoint type: PUBLISHER/{print n}'
+</code></pre>
+<pre><code>state_estimation_node
+odom_ekf
+robot_state_publisher
+trunk_tf
+amcl
+base_to_footprint_ekf
+slam_toolbox
+slam_toolbox
+</code></pre>
+<p>The order changes from run to run. Three of these publishers send nothing. <code>slam_toolbox</code> is configured that way (task 1.4).
+CHAMP's <code>state_estimation_node</code> and <code>base_to_footprint_ekf</code> are started by CHAMP's bringup, but <code>sim.launch.py</code> cuts the input
+of <code>base_to_footprint_ekf</code> with a remap when <code>base_tf:=legs</code> (the default), so it never initialises and never sends its edge;
+<code>trunk_tf</code> sends <code>base_footprint</code> to <code>base_link</code> instead (task 1.5). Every edge <code>view_frames</code> draws in task 1.4 belongs to one
+of the other four: <code>amcl</code>, <code>odom_ekf</code>, <code>trunk_tf</code> and <code>robot_state_publisher</code>.</p>
+<p><img width="1352" height="557" loading="lazy" alt="Left: ground truth, odometry and AMCL paths of run w2 over the arena. Right: odometry and AMCL position error against time" src="../img/c04-amcl-vs-odom.png" /></p>
+<p><em>Run w2 from <code>site/data/runs/w2/run.json</code> (odometry aligned to ground truth on its first sample by <code>export_run.py</code>). The AMCL pose is held between its 170 updates, so its error saw-tooths while the robot walks; the odometry is continuous. Over the 97 s run the odometry error stays small here; chapter 4 shows how it grows when the robot is left standing.</em></p>
+<p>Check: <code>amcl</code>, <code>odom_ekf</code> and <code>trunk_tf</code> are in the list.</p>
+<h3 id="13-watch-map-jump-and-odom-not">1.3 Watch map jump and odom not</h3>
+<p>See the REP-105 split happen. <code>docs/exercises/map_odom.py</code> reads <code>map</code> to <code>odom</code> and <code>odom</code> to <code>base_footprint</code> (x, y, yaw)
+and composes them into the robot's pose in <code>map</code>. Run it, tell AMCL the robot is somewhere else, and run it again.
+<code>/initialpose</code> is what RViz's "2D Pose Estimate" button publishes:</p>
+<pre><code class="language-bash">ros2 topic echo --once /odom_gt --field pose.pose.position          # x: 0.043, y: 0.008: the robot stands near marker A (-4.5, -3.5)
+python3 docs/exercises/map_odom.py --ros-args -p use_sim_time:=true
+ros2 topic pub --once /initialpose geometry_msgs/msg/PoseWithCovarianceStamped \
+  &quot;{header: {frame_id: map}, pose: {pose: {position: {x: -3.81, y: -3.49}, orientation: {w: 1.0}}}}&quot;
+python3 docs/exercises/map_odom.py --ros-args -p use_sim_time:=true
+</code></pre>
+<p>The robot stands at marker A plus the <code>/odom_gt</code> offset: x = −4.5 + 0.043 = −4.457 and y = −3.5 + 0.008 = −3.492 in <code>map</code>
+in this session. Compute the two poses from your own <code>/odom_gt</code> x and y. The false one has x = −4.5 + x + 0.65, 0.65 m ahead
+of the truth (−3.81 here). The true one has x = −4.5 + x (−4.45 here, from x = 0.054, the value by the third run).
+Both have y = −3.5 + y (−3.49 here). The robot creeps while it stands (<code>/odom_gt</code> x went from 0.043 to 0.054 during these
+three runs, and further in longer sessions), so compute the poses from your own values instead of copying these. Then publish
+the true pose and run the script a third time:</p>
+<pre><code>map-&gt;odom (-4.517, -3.476, yaw -0.007 rad)  odom-&gt;base_footprint (0.048, -0.056, yaw 0.020 rad)  robot in map (-4.470, -3.533)
+map-&gt;odom (-3.858, -3.434, yaw -0.020 rad)  odom-&gt;base_footprint (0.055, -0.054, yaw 0.020 rad)  robot in map (-3.804, -3.490)
+map-&gt;odom (-4.514, -3.424, yaw -0.026 rad)  odom-&gt;base_footprint (0.071, -0.064, yaw 0.025 rad)  robot in map (-4.445, -3.490)
+</code></pre>
+<p><code>map</code> to <code>odom</code> moved by 0.66 m and then by 0.66 m, each in one step. <code>odom</code> to <code>base_footprint</code> moved by 7 mm and 19 mm, its
+slow drift while the robot stood, and did not react. The composed pose followed the pose you gave: the second line is 6 mm
+from the false pose, the third 5 mm from the published true pose. The first line, before any <code>/initialpose</code>, was 0.04 m from
+the truth; <code>/clock</code> read 25 s at that point.</p>
+<p>If your first line is metres away from marker A plus the <code>/odom_gt</code> offset, AMCL lost track while the robot stood; the
+<code>/initialpose</code> steps above reset it, and so does a restart with <code>scripts/up.sh</code>.</p>
+<p>The <code>map</code> to <code>odom</code> stamps run about 1 s ahead of the odometry (0.88 to 0.96 s in this session): AMCL stamps its transform
+<code>transform_tolerance</code> (1.0 s in <code>nav2_params.yaml</code>) into the future, so that lookups at the current time succeed between its
+updates.</p>
+<p>Check: after each <code>/initialpose</code>, <code>map</code> to <code>odom</code> moves by about the offset you gave, <code>odom</code> to <code>base_footprint</code> by 2 cm or
+less, and "robot in map" lands within a few centimetres of the pose you published.</p>
+<h3 id="14-draw-the-tree-with-view_frames">1.4 Draw the tree with view_frames</h3>
+<p>Get every edge of the tree with its rate.</p>
+<pre><code class="language-bash">ros2 run tf2_tools view_frames
+# [view_frames]: Listening to tf data for 5.0 seconds...
+# [view_frames]: Generating graph in frames.pdf file...
+ls
+# frames_2026-11-28_00.35.51.gv  frames_2026-11-28_00.35.51.pdf
+</code></pre>
+<p>The edges, from the <code>.gv</code> file:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parent to child</th>
+<th>Average rate</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>map</code> to <code>odom</code></td>
+<td>10.3 Hz</td>
+<td>dynamic (AMCL)</td>
+</tr>
+<tr>
+<td><code>odom</code> to <code>base_footprint</code></td>
+<td>50.3 Hz</td>
+<td>dynamic (EKF)</td>
+</tr>
+<tr>
+<td><code>base_footprint</code> to <code>base_link</code></td>
+<td>50.3 Hz</td>
+<td>dynamic (<code>trunk_tf</code>)</td>
+</tr>
+<tr>
+<td><code>base_link</code> to <code>trunk</code>, <code>lidar_link</code>, <code>camera_link</code>, <code>chase_cam</code></td>
+<td>"10000"</td>
+<td>static</td>
+</tr>
+<tr>
+<td><code>trunk</code> to <code>imu_link</code> and the four <code>*_hip_link</code></td>
+<td>static and 250 Hz</td>
+<td><code>imu_link</code> static; hips follow <code>/joint_states</code></td>
+</tr>
+<tr>
+<td><code>*_hip_link</code> to <code>*_upper_leg_link</code> to <code>*_lower_leg_link</code></td>
+<td>250 Hz</td>
+<td>dynamic (<code>robot_state_publisher</code>)</td>
+</tr>
+<tr>
+<td><code>*_lower_leg_link</code> to <code>*_foot_link</code>, <code>camera_link</code> to <code>camera_optical</code>, <code>lidar_link</code> to <code>lidar_visual</code></td>
+<td>"10000"</td>
+<td>static</td>
+</tr>
+</tbody>
+</table></div>
+<p>A second session gave 10.29, 50.29 and 50.29 Hz for the first three rows, a third (2026-11-29) 10.28, 50.32 and 50.28 Hz. Static transforms show a rate of 10000 and a most
+recent time of 0.0: they have no time. <code>robot_state_publisher</code> sends them once on <code>/tf_static</code> with <code>TRANSIENT_LOCAL</code>
+durability, so a listener that starts later still receives them (<a href="04-ros2-from-scratch.html#23-miss-a-message-that-was-published-before-you-subscribed">chapter 4</a>);
+every other transform is streamed on <code>/tf</code> with a stamp. Every edge says <code>Broadcaster: default_authority</code>, so <code>view_frames</code>
+does not tell you who publishes what; <code>ros2 topic info -v /tf</code> (task 1.2) does.</p>
+<p><img width="1487" height="992" loading="lazy" alt="The TF tree drawn from map down to the four feet and the sensor frames, edges coloured by publisher, static edges dashed" src="../img/c04-tf-tree.png" /></p>
+<p><em>The table above as a tree. Edge colour is the publisher, from the "Kind" column and <code>ros2 topic info -v /tf</code>; dashed edges are static. Leg prefixes <code>lf</code>, <code>rf</code>, <code>lh</code>, <code>rh</code> are the URDF names.</em></p>
+<video preload="metadata" controls muted playsinline src="../media/c04-go2-frames.mp4"></video>
+
+<p><em>Leg frames move with the joints, which in the ROS stack means <code>/tf</code> from <code>robot_state_publisher</code> and <code>/joint_states</code>; <code>lidar_link</code> and <code>camera_link</code> (orange spheres) stay fixed to <code>base_link</code>, which means <code>/tf_static</code>. MuJoCo Go2 with the legs moved kinematically in a trot pattern, not a recording of the Gazebo stack.</em></p>
+<p>Each frame has exactly one parent. If two nodes publish the same child frame, TF keeps whichever message arrived last, so the
+tree changes from message to message. This stack has three places where that could happen, and each is configured away:</p>
+<ul>
+<li><code>sim.launch.py</code> starts <code>gt_odom.py</code>, which also publishes <code>odom</code> to <code>base_footprint</code>, only with <code>odom:=gt</code>. Run it that way and
+  do not start <code>estimation.launch.py</code>.</li>
+<li><code>slam_toolbox</code> would publish its own <code>map</code> to <code>odom</code>. <code>config/slam.yaml</code> sets <code>map_frame: slam_map</code> and
+  <code>transform_publish_period: 0.0</code>, so it publishes no transform and AMCL stays the only parent of <code>odom</code>.</li>
+<li>CHAMP's own <code>footprint_to_odom</code> EKF is not started, through the <code>gt_odom</code> argument that the patch adds
+  (<a href="03-install-and-first-run.html#12-read-what-the-patch-changes">chapter 3</a>).</li>
+</ul>
+<p><img width="1196" height="422" loading="lazy" alt="Left: map to odom to base_footprint, one publisher per edge. Right: amcl and slam_toolbox both publishing a parent of odom" src="../img/c04-one-parent.png" /></p>
+<p><em>The second case from the list above, had <code>slam_toolbox</code> been left to publish its transform.</em></p>
+<p>Check: the tree has <code>map</code> at the root, and <code>map</code> to <code>odom</code> runs near 10 Hz while <code>odom</code> to <code>base_footprint</code> runs near 50 Hz.</p>
+<h3 id="15-read-the-transform-that-carries-the-tilt">1.5 Read the transform that carries the tilt</h3>
+<p><code>odom</code> to <code>base_footprint</code> should carry x, y and yaw; <code>base_footprint</code> to <code>base_link</code> should carry the rest: trunk height, roll
+and pitch. Check that it does, and see what the stack looked like when it did not.</p>
+<pre><code class="language-bash">ros2 run tf2_ros tf2_echo base_footprint base_link
+ros2 topic echo --once /odom_gt --field pose.pose.position.z
+</code></pre>
+<pre><code>At time 20.420000000
+- Translation: [0.000, 0.000, 0.228]
+- Rotation: in Quaternion (xyzw) [0.001, -0.002, 0.000, 1.000]
+- Rotation: in RPY (degree) [0.095, -0.206, 0.000]
+...
+0.21562221685796693
+</code></pre>
+<p><code>trunk_tf</code> computes this edge from the IMU's roll and pitch and the height of the two lowest feet;
+<a href="01-legged-robot-foundations.html#42-measure-base_footprint-to-base_link">chapter 1, task 4.2</a> derives it and works through these
+numbers. It reads 1.2 cm more than the true trunk height because Gazebo's foot spheres sink 12 mm into the floor, so
+<code>base_footprint</code> lies 1.2 cm under the floor.</p>
+<p>The floor confirms it. The lidar's lowest beam points 15 degrees down and hits the floor in a ring about 1.2 m around the
+robot. <code>docs/exercises/floor_ring.py</code> takes one <code>/lidar/points</code> message, keeps the points of the lowest elevation angle, and
+moves them into <code>base_footprint</code> with the full transform from TF (rotation and translation):</p>
+<pre><code class="language-bash">python3 docs/exercises/floor_ring.py --ros-args -p use_sim_time:=true
+</code></pre>
+<pre><code>lowest ring (-15 deg): 900 pts  horizontal distance median 1.177 m  z in base_footprint median 0.012  mean 0.021  min 0.002  max 0.250  (lidar_link z in base_footprint 0.328)
+gt z 0.2155
+</code></pre>
+<p>Two more scans gave medians of 0.013 and 0.013 m at 1.173 and 1.176 m. The median is the floor: +0.012 m in <code>base_footprint</code>,
+which is exactly the 0.228 − 0.2156 = 0.012 m that TF and ground truth disagree by. The mean and the maximum are pulled up by a
+few points that are not on the floor: a point of the −15° ring at z = 0.25 m is only $(0.328 - 0.25)/\tan 15° = 0.29$ m from
+the lidar, where the robot's own legs are (my inference from the geometry; I did not plot those points). The geometry checks out the other way too: the
+lidar is 0.328 − 0.012 = 0.316 m above the floor, and $0.316 / \tan 15° = 1.18$ m is where the beam should land; the slant
+range along it is $0.316 / \sin 15° = 1.22$ m.</p>
+<p>What it was before. Until this stack published the edge itself, CHAMP's <code>base_to_footprint_ekf</code> did, and it still can:
+<code>sim.launch.py base_tf:=champ</code>. Its estimator needs foot contacts, and nothing publishes <code>/foot_contacts</code> here (<code>ros2 doctor</code>
+in chapter 4 flagged it), so it assumes straight legs. On a stack started that way:</p>
+<pre><code>At time 15.385000000
+- Translation: [0.000, 0.000, 0.426]
+- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+</code></pre>
+<pre><code class="language-bash">ros2 topic echo --once /base_to_footprint_pose --field pose.pose     # position z: 0.4259999990463257 (published in both modes)
+</code></pre>
+<pre><code>lowest ring (-15 deg): 900 pts  horizontal distance median 1.177 m  z in base_footprint median 0.211  mean 0.220  min 0.200  max 0.448  (lidar_link z in base_footprint 0.526)
+gt z 0.2160
+</code></pre>
+<p>The same floor now reads +0.211 m: <code>base_footprint</code> lies 0.426 − 0.216 = 0.210 m under the floor, everything expressed in
+<code>base_footprint</code> or <code>odom</code> is 0.21 m too high, and roll and pitch never reach TF.</p>
+<p><img width="1229" height="500" loading="lazy" alt="Side view of the Go2 to scale with base_tf:=champ: base_link 0.217 m above the floor, base_footprint 0.426 m below base_link and 0.209 m below the floor, and the lowest lidar beam reaching the floor" src="../img/c04-footprint-error.png" /></p>
+<p><em>The <code>base_tf:=champ</code> case to scale, MuJoCo Go2 posed at the ground-truth height of 0.217 m in an earlier session. The dashed line is where CHAMP's transform puts <code>base_footprint</code>; the lowest beam, drawn from the 0.1 m lidar offset, reaches the floor 1.18 m ahead, as the ring measured above. With the default <code>base_tf:=legs</code> the dashed line moves up to 1.2 cm under the floor.</em></p>
+<p>Why it matters. The roll and pitch are what make a height band work at range. Picture the trunk pitched nose-down by a small
+angle $\delta$ that TF does not know about: every point the lidar sees is then reported as if the sensor were level, so a
+point far ahead appears higher than it is, by an amount that grows with its distance.</p>
+<p>The derivation, for pitch (roll is the same with $y$ in place of $x$ and $R_x$ in place of $R_y$). Take a point at horizontal
+distance $d$ ahead and height $z$, both measured in the levelled frame centred on the lidar: $p = (d, 0, z)^\top$. The real
+sensor frame is the levelled one turned by $R_y(\delta)$, so the sensor measures the same point as</p>
+<p>$$
+p_s = R_y(\delta)^\top p
+    = \begin{bmatrix} \cos\delta &amp; 0 &amp; -\sin\delta \\ 0 &amp; 1 &amp; 0 \\ \sin\delta &amp; 0 &amp; \cos\delta \end{bmatrix}
+      \begin{bmatrix} d \\ 0 \\ z \end{bmatrix}
+    = \begin{bmatrix} d\cos\delta - z\sin\delta \\ 0 \\ d\sin\delta + z\cos\delta \end{bmatrix}.
+$$</p>
+<p>A pipeline that believes the sensor is level takes $p_s$ as the levelled coordinates, so it reports the height
+$z' = d\sin\delta + z\cos\delta$ and the error is</p>
+<p>$$
+\Delta z = z' - z = d\sin\delta + z(\cos\delta - 1) \approx d\sin\delta \approx d\,\delta ,
+$$</p>
+<p>because $z(\cos\delta - 1) \approx -z\delta^2/2$ is second order (0.7 mm at 3.6° for a floor point, $z = -0.33$ m below the lidar). A positive $\delta$ (nose
+down under REP-103) raises the reported point. The same error is often written $d\tan\delta$: that is the picture of a beam
+that leaves the lidar horizontal in the sensor frame and hits a wall at horizontal distance $d$, where the hit is
+$d\tan\delta$ off the height the level assumption gives it. In both forms $d$ is the horizontal distance to the point, not the
+slant range along the beam, and for small $\delta$ the two agree to first order
+($\sin\delta \approx \tan\delta \approx \delta$ in radians).</p>
+<p>Worked example. At the 3.6° of roll measured while walking in chapter 7, a wall 3 m to the side moves by
+$3 \sin 3.6° = 0.188$ m ($3 \tan 3.6° = 0.189$ m, $3 \times 0.0628 = 0.188$ m), which is a third of the 0.6 m scan band.
+<a href="../modules/m00_math/index.html#height-error-from-an-uncorrected-tilt">Module m00</a> works the same case for a general rotation. <code>lidar_odom.py</code> and <code>pointcloud_to_laserscan</code>
+both transform through <code>base_footprint</code>, so with <code>trunk_tf</code> they get the tilt for free; with CHAMP's constant they could not,
+and their bands sat 0.21 m higher in that frame (<code>estimation.launch.py base_tf:=champ</code> still uses 0.30 to 0.90 m and 0.30 to
+1.0 m for that reason).</p>
+<p>Check: <code>tf2_echo base_footprint base_link</code> prints z between 0.22 and 0.23 m with roll and pitch of a fraction of a degree,
+<code>/odom_gt</code> puts the trunk near 0.216 m, and <code>floor_ring.py</code> puts the floor at about +0.012 m.</p>
+<p>Common mistakes: reading a moved robot. <code>floor_ring.py</code> assumes the robot stands on open floor; within 1.2 m of a wall or a box
+part of the ring lands on it and the mean goes up, so compare medians. And a robot that is still walking (CHAMP keeps the last
+<code>/cmd_vel</code>) gives a median that changes from scan to scan; publish a zero command first.</p>
+<h3 id="16-read-the-camera-optical-frame">1.6 Read the camera optical frame</h3>
+<p>Confirm that <code>camera_optical</code> follows the optical convention. <code>sensors.xacro</code> attaches it to <code>camera_link</code> with
+<code>rpy="-1.5707963 0 -1.5707963"</code>:</p>
+<pre><code class="language-bash">ros2 run tf2_ros tf2_echo camera_link camera_optical
+</code></pre>
+<pre><code>At time 0.0
+- Translation: [0.000, 0.000, 0.000]
+- Rotation: in Quaternion (xyzw) [-0.500, 0.500, -0.500, 0.500]
+- Rotation: in RPY (radian) [-1.571, 0.000, -1.571]
+- Rotation: in RPY (degree) [-90.000, 0.000, -90.000]
+- Matrix:
+  0.000  0.000  1.000  0.000
+ -1.000  0.000  0.000  0.000
+ -0.000 -1.000  0.000  0.000
+  0.000  0.000  0.000  1.000
+</code></pre>
+<p>The columns of the rotation are the optical axes written in <code>camera_link</code>: optical x is (0, −1, 0), to the right; optical y
+is (0, 0, −1), down; optical z is (1, 0, 0), forward. How the matrix follows from the URDF <code>rpy</code> is worked through in
+<a href="../modules/m00_math/index.html#camera-optical-frame">module m00</a>. A depth pixel on the optical axis at depth $d$ is
+$(0, 0, d)$ in <code>camera_optical</code> and $(d, 0, 0)$ in <code>camera_link</code>: straight ahead.</p>
+<p><img width="1262" height="540" loading="lazy" alt="Three 3-D axis triads: camera_link, camera_optical, and both at the same origin" src="../img/c04-optical-frame.png" /></p>
+<p><em>The columns of $R$ drawn: optical z lies on link x, optical x on link −y, optical y on link −z.</em></p>
+<p>Check: the third column of the matrix is (1, 0, 0), so the optical axis points along <code>camera_link</code> x.</p>
+<h2 id="task-2-look-up-transforms-in-time">Task 2: Look up transforms in time</h2>
+<h3 id="21-ask-for-the-latest-transform-and-for-one-at-a-stamp">2.1 Ask for the latest transform and for one at a stamp</h3>
+<p>Run a node that asks TF for <code>odom</code> to <code>base_footprint</code> at four times. Code uses TF through a buffer and a listener;
+<code>docs/exercises/tf_lookup.py</code> does this:</p>
+<pre><code class="language-python">buf = Buffer()                                         # keeps 10 s of history by default
+listener = TransformListener(buf, node, spin_thread=True)
+buf.lookup_transform('odom', 'base_footprint', Time())                              # the latest it has
+buf.lookup_transform('odom', 'base_footprint', now - Duration(seconds=30.0))        # 30 s ago
+buf.lookup_transform('odom', 'base_footprint', now + Duration(seconds=0.5))         # 0.5 s ahead
+buf.lookup_transform('odom', 'base_footprint', now + Duration(seconds=0.5), Duration(seconds=3.0))   # same, wait up to 3 s
+</code></pre>
+<p><code>lookup_transform(target, source, time)</code> returns the transform that maps source coordinates into target coordinates, like
+<code>tf2_echo target source</code>. The script asks once at start-up, waits 3 s of wall time, then asks the four questions:</p>
+<pre><code class="language-bash">python3 docs/exercises/tf_lookup.py --ros-args -p use_sim_time:=true
+</code></pre>
+<pre><code>at once, now           ExtrapolationException: Lookup would require extrapolation at time 56.980000, but only time 56.971000 is in the buffer, when looking up transform from frame [base_footprint] to frame [odom]
+now = 58.775 s
+latest, Time()         ok, stamp 58.751
+now - 30 s             ExtrapolationException: Lookup would require extrapolation into the past.  Requested time 28.775000 but the earliest data is at time 58.039000, when looking up transform from frame [base_footprint] to frame [odom]
+now + 0.5 s            ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 59.275000 but the latest data is at time 58.751000, when looking up transform from frame [base_footprint] to frame [odom]
+now + 0.5 s, wait 3 s  ok, stamp 59.275
+</code></pre>
+<ul>
+<li><code>Time()</code> (zero) means "the latest you have", whatever its stamp. It does not fail for lack of time coverage, and it may be
+  stale.</li>
+<li>A stamp means "interpolated at this instant". For sensor data this is the right choice: the robot moved between the scan and
+  now, and the latest transform would place the points where the robot is now, not where it measured.</li>
+<li>The listener holds only what it has heard since it started: here 0.7 s of simulated time, so 30 s ago is not there.</li>
+<li>A time that has not happened yet fails at once; with a timeout the lookup waits, and succeeds once the publisher reaches it.</li>
+</ul>
+<p>Check: <code>Time()</code> and the lookup with a timeout succeed; the other two print <code>into the past</code> and <code>into the future</code>.</p>
+<p>Common mistakes: the first line varies with how much the listener has heard. In two other runs it was
+<code>LookupException: "odom" passed to lookupTransform argument target_frame does not exist</code>: no message had arrived yet.</p>
+<h3 id="22-read-an-extrapolationexception">2.2 Read an ExtrapolationException</h3>
+<p>Learn which side and by how much from the message alone. An earlier probe on the loaded machine (load average above 40)
+produced the three kinds:</p>
+<pre><code>tf2.ExtrapolationException: Lookup would require extrapolation into the past.  Requested time 880.096000 but the earliest data is at time 880.100000, when looking up transform from frame [lidar_link] to frame [base_footprint]
+ExtrapolationException : Lookup would require extrapolation into the future.  Requested time 935.490000 but the latest data is at time 934.979000, when looking up transform from frame [base_footprint] to frame [odom]
+ExtrapolationException : Lookup would require extrapolation into the past.  Requested time 904.990000 but the earliest data is at time 934.400000, when looking up transform from frame [base_footprint] to frame [odom]
+</code></pre>
+<p>The first came from a node that had just started: its listener had 4 ms less history than the first scan it received needed.
+The lidar lookup can fail at all because the chain from <code>lidar_link</code> to <code>base_footprint</code> includes the dynamic <code>base_footprint</code>
+to <code>base_link</code>; a chain of static transforms has no time and never raises these errors. The second asked for <code>now + 0.5 s</code>, the
+third for <code>now − 30 s</code>. A stamped lookup that fails into the future by a few tens of milliseconds means the publisher is late,
+and a timeout fixes it.</p>
+<p><img width="1201" height="587" loading="lazy" alt="Three time axes, one per exception, each showing the span of the buffer and the requested time outside it" src="../img/c04-lookup-time.png" /></p>
+<p><em>The three messages above on their own time axes (note the different scales): 4 ms before the earliest data, 0.511 s after the latest, 29.4 s before the earliest.</em></p>
+<p><code>lidar_odom.py</code> uses both forms: a stamped lookup with a 0.3 s timeout, and the latest transform as a fallback when the
+stamped one fails on a loaded machine (<a href="09-state-estimation.html#22-read-the-six-steps">chapter 9</a>).</p>
+<p>Check: for each of the three messages you can say whether the request was before the buffer or after it, and by how much.</p>
+<h3 id="23-diagnose-a-lookup-on-the-wrong-clock">2.3 Diagnose a lookup on the wrong clock</h3>
+<p>Run the same script without <code>use_sim_time</code> and explain the result:</p>
+<pre><code class="language-bash">python3 docs/exercises/tf_lookup.py
+</code></pre>
+<pre><code>at once, now           LookupException: &quot;odom&quot; passed to lookupTransform argument target_frame does not exist.
+now = 1795846701.248 s
+latest, Time()         ok, stamp 61.757
+now - 30 s             ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 1795846671.247732 but the latest data is at time 62.740000, when looking up transform from frame [base_footprint] to frame [odom]
+now + 0.5 s            ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 1795846701.747732 but the latest data is at time 62.740000, when looking up transform from frame [base_footprint] to frame [odom]
+now + 0.5 s, wait 3 s  ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 1795846701.747732 but the latest data is at time 64.839000, when looking up transform from frame [base_footprint] to frame [odom]
+</code></pre>
+<p>The node's clock is the system clock, so "now" is a Unix time near 1.8e9 s, while the transforms are stamped in simulated
+seconds. Even <code>now − 30 s</code> is "in the future", and no timeout helps. Only <code>Time()</code> works, because it ignores the clock. This
+is the TF form of the silent echo of <a href="04-ros2-from-scratch.html#24-measure-on-the-right-clock">chapter 4</a>.</p>
+<p><img width="1202" height="572" loading="lazy" alt="Troubleshooting ladder for an ExtrapolationException: a Unix requested time, into the future, into the past by a few ms at start-up, into the past beyond the buffer, each with its cause" src="../img/c04-tf-lookup-tree.png" /></p>
+<p><em>The three probe messages as a checklist. The first row is not one of them: it is the wall-clock mismatch of <a href="04-ros2-from-scratch.html">chapter 4</a>, task 2.4, as a TF lookup would meet it.</em></p>
+<p>Check: the requested times are about 1.8e9 s and the data at the simulated time that <code>/clock</code> shows; with
+<code>-p use_sim_time:=true</code> both are at that simulated time.</p>
+<h3 id="24-let-tf-compose-a-chain">2.4 Let TF compose a chain</h3>
+<p>Ask for a transform across several edges; TF multiplies them for you:</p>
+<pre><code class="language-bash">ros2 run tf2_ros tf2_echo odom lidar_link
+</code></pre>
+<pre><code>At time 28.110000000
+- Translation: [-0.009, 0.028, 0.328]
+- Rotation: in Quaternion (xyzw) [0.001, -0.003, -0.005, 1.000]
+</code></pre>
+<p>The height is 0.1 m (<code>base_link</code> to <code>lidar_link</code>) plus about 0.228 m (<code>base_footprint</code> to <code>base_link</code>); x, y and yaw are the
+drift of <code>odom</code> to <code>base_footprint</code> while the robot stood, and the small x and y parts of the rotation are the trunk's tilt,
+which <code>trunk_tf</code> passes on. With <code>base_tf:=champ</code> the lidar sat at z = 0.526 m in <code>base_footprint</code> (0.1 + 0.426, the last field
+of <code>floor_ring.py</code> in task 1.5) and carried no tilt.</p>
+<p>Module m00 does the same multiplication <a href="../modules/m00_math/index.html#compose-a-chain-by-hand">by hand</a> for one lidar point.</p>
+<p>Check: the z of <code>odom</code> to <code>lidar_link</code> is 0.1 m more than the z that <code>tf2_echo base_footprint base_link</code> prints, about 0.33 m.</p>
+<h2 id="task-3-find-the-faults-in-a-broken-tree">Task 3: Find the faults in a broken tree</h2>
+<p><code>docs/exercises/broken_tree.launch.py</code> publishes a small version of this robot's sensor tree with static transforms only. It
+has two faults: one transform is wrong and one frame has no parent. Find both with the three tools before you read 3.5. Do
+not read the launch file below its docstring, which lists the expected tree:</p>
+<pre><code>base_footprint -&gt; base_link -&gt; lidar_link, camera_link -&gt; camera_optical, trunk -&gt; imu_link
+</code></pre>
+<h3 id="31-start-the-broken-tree">3.1 Start the broken tree</h3>
+<p>Start the five static publishers of the exercise on their own. The frame names are the robot's, so stop the stack first:</p>
+<pre><code class="language-bash">scripts/stop.sh
+ros2 launch docs/exercises/broken_tree.launch.py
+</code></pre>
+<pre><code>[INFO] [static_transform_publisher-1]: process started with pid [...]
+...
+[static_transform_publisher-1] [INFO] [...] [footprint_to_base]: Spinning until stopped - publishing transform
+</code></pre>
+<p>Check: <code>ros2 node list</code> in a second terminal shows five nodes: <code>/base_to_camera</code>, <code>/base_to_lidar</code>, <code>/camera_to_optical</code>,
+<code>/footprint_to_base</code>, <code>/trunk_to_imu</code>.</p>
+<h3 id="32-ask-tf2_echo">3.2 Ask tf2_echo</h3>
+<p>Look up each sensor from <code>base_link</code> and compare with task 1:</p>
+<pre><code class="language-bash">ros2 run tf2_ros tf2_echo base_link lidar_link       # Translation: [0.000, 0.000, 0.100], as on the robot
+ros2 run tf2_ros tf2_echo base_link imu_link
+</code></pre>
+<pre><code>[INFO] [...] [tf2_echo]: Waiting for transform base_link -&gt;  imu_link: Invalid frame ID &quot;base_link&quot; passed to canTransform argument target_frame - frame does not exist
+[INFO] [...] [tf2_echo]: Waiting for transform base_link -&gt;  imu_link: Could not find a connection between 'base_link' and 'imu_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+</code></pre>
+<pre><code class="language-bash">ros2 run tf2_ros tf2_echo camera_link camera_optical
+</code></pre>
+<pre><code>At time 0.0
+- Translation: [0.000, 0.000, 0.000]
+- Rotation: in Quaternion (xyzw) [-0.500, -0.500, 0.500, 0.500]
+- Rotation: in RPY (radian) [-1.571, 0.000, 1.571]
+- Rotation: in RPY (degree) [-90.000, 0.000, 90.000]
+- Matrix:
+  0.000 -0.000 -1.000  0.000
+  1.000  0.000  0.000  0.000
+ -0.000 -1.000  0.000  0.000
+  0.000  0.000  0.000  1.000
+</code></pre>
+<p>Check: <code>imu_link</code> cannot be reached from <code>base_link</code>, and the optical rotation differs from the one in task 1.6.</p>
+<p>Common mistakes: the first line of <code>tf2_echo</code> says <code>frame does not exist</code> even for a frame that is there; the listener has not
+heard anything yet. Read the second line.</p>
+<h3 id="33-ask-tf2_monitor">3.3 Ask tf2_monitor</h3>
+<p>Find the frame that has no parent. <code>tf2_monitor</code> listens for 10 s and lists every frame that has a parent:</p>
+<pre><code class="language-bash">ros2 run tf2_ros tf2_monitor
+</code></pre>
+<pre><code>Gathering data on all frames for 10 seconds...
+
+RESULTS: for all Frames
+
+Frames:
+Frame: base_link, published by &lt;no authority available&gt;, Average Delay: 59.9426, Max Delay: 59.9426
+Frame: camera_link, published by &lt;no authority available&gt;, Average Delay: 59.9373, Max Delay: 59.9373
+Frame: camera_optical, published by &lt;no authority available&gt;, Average Delay: 59.9426, Max Delay: 59.9426
+Frame: imu_link, published by &lt;no authority available&gt;, Average Delay: 59.9452, Max Delay: 59.9452
+Frame: lidar_link, published by &lt;no authority available&gt;, Average Delay: 59.9455, Max Delay: 59.9455
+
+All Broadcasters:
+Node: &lt;no authority available&gt; 384.467 Hz, Average Delay: 59.9426 Max Delay: 59.9455
+</code></pre>
+<p>The expected tree has six child frames; <code>trunk</code> is missing from the list, so nothing gives it a parent. The delay (about
+60 s in this run) is the time since the static publishers started: they stamp their transforms once, at start-up. With
+two frames, <code>ros2 run tf2_ros tf2_monitor base_link imu_link</code> repeats the <code>not part of the same tree</code> message of 3.2.</p>
+<p>Check: the list has five frames and no <code>trunk</code>.</p>
+<h3 id="34-draw-it-with-view_frames">3.4 Draw it with view_frames</h3>
+<p>See both faults' effect on the shape of the tree.</p>
+<pre><code class="language-bash">ros2 run tf2_tools view_frames
+</code></pre>
+<p><img width="1093" height="1136" loading="lazy" alt="view_frames output of the broken tree: base_footprint to base_link to camera_link, lidar_link and camera_optical in one tree, and trunk to imu_link as a second tree with no connection" src="../img/c05-broken-tree-frames.png" /></p>
+<p><em><code>view_frames</code> on the broken tree. Two trees: <code>trunk</code> to <code>imu_link</code> stands on its own, because nothing publishes <code>base_link</code> to <code>trunk</code>.</em></p>
+<p>The edges in the <code>.gv</code> file:</p>
+<pre><code>&quot;base_link&quot; -&gt; &quot;lidar_link&quot;
+&quot;base_footprint&quot; -&gt; &quot;base_link&quot;
+&quot;base_link&quot; -&gt; &quot;camera_link&quot;
+&quot;camera_link&quot; -&gt; &quot;camera_optical&quot;
+&quot;trunk&quot; -&gt; &quot;imu_link&quot;
+</code></pre>
+<p>Check: the drawing shows two separate trees.</p>
+<h3 id="35-fix-both-and-check">3.5 Fix both and check</h3>
+<p>Correct the launch file and confirm the fix with <code>tf2_echo</code> and RViz. The two faults:</p>
+<ul>
+<li>Missing frame: nothing publishes <code>base_link</code> to <code>trunk</code>. In the robot's URDF that joint is fixed with zero offset.</li>
+<li>Wrong transform: <code>camera_link</code> to <code>camera_optical</code> has yaw +1.5708 instead of −1.5708. Its rotation's third column is
+  (−1, 0, 0): the optical axis points backwards, and optical x points left.</li>
+</ul>
+<p>Copy the launch file, flip the yaw sign and add the missing edge:</p>
+<pre><code class="language-bash">cp docs/exercises/broken_tree.launch.py $HOME/fixed_tree.launch.py
+# edit: yaw=1.5707963 -&gt; yaw=-1.5707963, and add  static('base_to_trunk', 'base_link', 'trunk'),
+diff docs/exercises/broken_tree.launch.py $HOME/fixed_tree.launch.py
+</code></pre>
+<pre><code>22c22,23
+&lt;         static('camera_to_optical', 'camera_link', 'camera_optical', roll=-1.5707963, yaw=1.5707963),   # fault 1: yaw sign
+---
+&gt;         static('camera_to_optical', 'camera_link', 'camera_optical', roll=-1.5707963, yaw=-1.5707963),   # fault 1: yaw sign
+&gt;         static('base_to_trunk', 'base_link', 'trunk'),
+</code></pre>
+<p>Stop the broken tree (Ctrl-C) and start yours:</p>
+<pre><code class="language-bash">ros2 launch $HOME/fixed_tree.launch.py
+ros2 run tf2_ros tf2_echo camera_link camera_optical    # Quaternion (xyzw) [-0.500, 0.500, -0.500, 0.500], RPY degree [-90.000, -0.000, -90.000]
+ros2 run tf2_ros tf2_echo base_link imu_link            # Translation: [0.000, 0.000, 0.000]
+</code></pre>
+<p><code>view_frames</code> now draws one tree, with <code>base_link</code> to <code>trunk</code> to <code>imu_link</code>.</p>
+<p><img width="1110" height="587" loading="lazy" alt="Two panels of 3-D axes. Left, as launched: optical z points backwards along minus camera_link x, optical x points left. Right, fixed: optical z forward, x right, y down" src="../img/c05-broken-optical.png" /></p>
+<p><em>The rotation of <code>camera_link</code> to <code>camera_optical</code> from the two <code>tf2_echo</code> matrices above; faded axes are <code>camera_link</code>. Optical y points down in both, which is why the fault is easy to miss in a camera image that is only mirrored and rotated.</em></p>
+<p>Look at the same two trees in RViz. Start it on the course config with <code>base_link</code> as the fixed frame, once with the broken
+tree running and once with yours:</p>
+<pre><code class="language-bash">rviz2 -d src/go2_nav_sim/rviz/go2.rviz -f base_link
+</code></pre>
+<p>In the Displays panel, expand TF. With the broken tree its status is <code>Warn</code> (orange); with yours it is <code>Ok</code>. The figure
+below has the RobotModel display unticked, to leave only the frames.</p>
+<p><img width="930" height="446" loading="lazy" alt="RViz TF display of the broken and the fixed tree, seen from in front of the robot and to its left. Left: the camera_optical triad has its blue z axis pointing back towards base_link. Right: blue z points forward, away from the robot, red x to the robot's right, green y down" src="../img/c05-broken-optical-rviz.png" /></p>
+<p><em>RViz with <code>go2.rviz</code>, fixed frame <code>base_link</code>, TF names off and arrows on, seen from in front of the robot and to its left; the triad nearest the viewer is <code>camera_link</code> and <code>camera_optical</code> at the same origin, and behind it, from the top, <code>lidar_link</code>, <code>base_link</code> and <code>base_footprint</code>. Left, as launched: optical z (blue) points back along the body. Right, fixed: optical z points forward, towards the viewer, and optical x (red) to the robot's right.</em></p>
+<p>Check: <code>tf2_echo camera_link camera_optical</code> matches task 1.6, <code>tf2_echo base_link imu_link</code> prints a transform, and the TF
+display in RViz reads <code>Status: Ok</code>.</p>
+<p>Common mistakes: starting a second <code>static_transform_publisher</code> for <code>camera_link</code> to <code>camera_optical</code> next to the broken one
+did not fix it. Both publish the same child; the listener in my run kept the wrong one. Fix the publisher that is wrong, do not
+add a second. The same happens when the broken tree is still running while you start yours: in my run <code>tf2_echo</code> then printed
+the broken rotation <code>[-0.500, -0.500, 0.500, 0.500]</code>.</p>
+<p>Before you go on, stop the fixed tree with Ctrl-C in its terminal, then check with <code>ros2 node list</code> that none of the five
+publishers is left. <code>scripts/stop.sh</code> does not stop it (its patterns do not match <code>static_transform_publisher</code> or
+<code>ros2 launch</code> of a file outside the packages), and a tree left running keeps publishing a static <code>base_footprint</code> to
+<code>base_link</code> at z = 0.217 and its own camera frames next to the robot's publishers. Then start the stack again with
+<code>scripts/up.sh</code> for the exercise.</p>
+<h2 id="exercise">Exercise</h2>
+<p>A depth pixel on the optical axis of the robot's camera reads 2.0 m. Where is that point in <code>base_link</code>? Work it out from
+task 1.1 and 1.6, then check it with <code>lookup_transform('base_link', 'camera_optical', Time())</code> on the running stack.</p>
+<p>Answer: in <code>camera_link</code> the point is $R\,(0,0,2)^\top = (2, 0, 0)$; adding the 0.28 m forward and 0.03 m up of <code>camera_link</code>
+gives (2.28, 0, 0.03) m in <code>base_link</code>. TF printed <code>[2.28000000e+00 5.35897930e-08 3.00000536e-02]</code>.</p>
+<h2 id="pitfalls-and-checks">Pitfalls and checks</h2>
+<p>Direction. <code>tf2_echo A B</code> and <code>lookup_transform(A, B, t)</code> give the pose of B in A, the transform that maps B coordinates
+into A. Swapping the arguments gives the inverse,</p>
+<p>$$
+T_{AB} = \begin{bmatrix} R &amp; t \\ 0 &amp; 1 \end{bmatrix}
+\quad\Longrightarrow\quad
+T_{BA} = T_{AB}^{-1} = \begin{bmatrix} R^\top &amp; -R^\top t \\ 0 &amp; 1 \end{bmatrix},
+$$</p>
+<p>which follows from solving $p_A = R\,p_B + t$ for $p_B$. Only when $R = I$ is the inverse translation just $-t$. On the
+running stack, <code>tf2_echo base_link lidar_link</code> printed <code>[0.000, 0.000, 0.100]</code> and <code>tf2_echo lidar_link base_link</code>
+<code>[0.000, 0.000, -0.100]</code>; <code>base_link camera_link</code> printed <code>[0.280, 0.000, 0.030]</code> and <code>camera_link base_link</code>
+<code>[-0.280, 0.000, -0.030]</code>, all with the identity rotation. With a rotation, as for <code>lf_foot_link</code> (quaternion
+<code>[0.009, -0.519, -0.006, 0.854]</code> in <code>base_link</code>, standing), negating the translation is wrong.</p>
+<p>Conventions to keep straight.</p>
+<ul>
+<li>REP-103 body axes: x forward, y left, z up; optical frames z forward, x right, y down (1.6).</li>
+<li>ROS quaternions are (x, y, z, w); <code>tf2_echo</code> labels them <code>(xyzw)</code>. MuJoCo's are (w, x, y, z).</li>
+<li>URDF <code>rpy="r p y"</code> means $R = R_z(y)\,R_y(p)\,R_x(r)$: roll about the fixed x axis first, then pitch, then yaw.</li>
+<li><code>At time 0.0</code> marks a static transform; a static chain never raises an <code>ExtrapolationException</code>.</li>
+</ul>
+<p>Time. Looking up a scan's transform at <code>Time()</code> instead of at its stamp puts the points where the robot is now, not where it
+was. For a robot turning at $\omega$ and a lookup $\Delta t$ late, a point at range $d$ moves sideways by about</p>
+<p>$$
+\Delta y \approx d\,\omega\,\Delta t ,
+$$</p>
+<p>the arc length of a rotation $\omega\,\Delta t$ at radius $d$. Worked example: at $\omega$ = 0.5 rad/s, the 0.071 s by which
+<code>/lidar_odom</code> lags its scan (<a href="04-ros2-from-scratch.html#24-measure-on-the-right-clock">chapter 4</a>) and a wall 5 m away,
+$\Delta y = 5 \times 0.5 \times 0.071 = 0.18$ m, more than three 5 cm map cells. Use the stamp, with a timeout (2.1).</p>
+<p>Healthy against broken:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Healthy</th>
+<th>Broken</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>view_frames</code></td>
+<td>one tree from <code>map</code> down to every sensor and foot (1.4)</td>
+<td>two trees, or a frame missing: a publisher is absent (3.4)</td>
+</tr>
+<tr>
+<td><code>tf2_echo base_footprint base_link</code></td>
+<td>z 0.22 to 0.23 m, small roll and pitch (1.5)</td>
+<td>z 0.426 m, zero tilt: <code>base_tf:=champ</code></td>
+</tr>
+<tr>
+<td><code>floor_ring.py</code> median z</td>
+<td>+0.012 m (1.5)</td>
+<td>+0.211 m: <code>base_footprint</code> 0.21 m under the floor</td>
+</tr>
+<tr>
+<td><code>tf2_echo camera_link camera_optical</code></td>
+<td>third column (1, 0, 0) (1.6)</td>
+<td>optical axis along another link axis: wrong <code>rpy</code> (3.5)</td>
+</tr>
+<tr>
+<td>requested time in an <code>ExtrapolationException</code></td>
+<td>a few ms to s from the buffer: a late publisher or a young listener</td>
+<td>near 1.8e9 s: a node on the wall clock (2.3)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Quick checks: a rotation matrix from <code>tf2_echo</code> has orthonormal columns and determinant +1, and a printed quaternion has norm
+1 to three decimals; the Exercise's point (2.28, 0, 0.03) m checks the whole camera chain at once. When a frame is wrong,
+find it with <code>tf2_echo</code> and <code>tf2_monitor</code> (3.2, 3.3), then fix the launch file or URDF that publishes it; a second publisher
+for the same child does not override the first (3.5).</p>
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="../modules/m00_math/index.html">Module 00, maths</a>: <a href="../modules/m00_math/index.html#rodrigues-formula">Rodrigues' formula</a>,
+  <a href="../modules/m00_math/index.html#quaternion-to-matrix-and-back">quaternion to matrix and back</a>,
+  <a href="../modules/m00_math/index.html#se2-and-se3">SE(2) and SE(3)</a>, the <a href="../modules/m00_math/index.html#camera-optical-frame">optical frame</a>
+  from the URDF <code>rpy</code>, and the <a href="../modules/m00_math/index.html#height-error-from-an-uncorrected-tilt">height error from an uncorrected tilt</a>,
+  each checked against scipy and Pinocchio.</li>
+<li><a href="../modules/m18_ros2/index.html#9-tf2-lookups-and-time">Module 18, tf2 lookups and time</a>: how often a lookup at <code>now()</code>
+  succeeds on simulated time (0.46 of the time, because <code>/tf</code> comes at half the <code>/clock</code> rate there), and what a timeout and
+  a separate listener node change.</li>
+<li><a href="../modules/m06_sensors/index.html#time-offset-by-cross-correlation">Module 06, sensors</a>: a 6 ms delay between two IMUs found
+  from their data, the case where the stamps themselves are wrong.</li>
+</ul>
+<h2 id="further-reading">Further reading</h2>
+<ul>
+<li>ROS 2 documentation, Humble: <code>Tf2/Debugging-Tf2-Problems.rst</code> in https://github.com/ros2/ros2_documentation (the tools of
+  task 3 on a different broken tree).</li>
+<li>K. M. Lynch and F. C. Park, <em>Modern Robotics</em>, chapter 3 (rigid-body motions): https://hades.mech.northwestern.edu/index.php/Modern_Robotics</li>
+</ul><nav class="prevnext" aria-label="Previous and next"><a class="pn" href="../projects/p01_first-steps/index.html"><span>Previous · Project 1</span>First steps: launch, inspect, walk, stop</a><a class="pn next" href="06-import-the-go2.html"><span>Next · Chapter 6</span>Import the Go2</a></nav><p class="source">Source: <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/docs/05-frames-and-tf2.md">docs/05-frames-and-tf2.md</a></p></article></div>
+</main>
+<footer class="site"><div class="wrap">Simulation only. Source and issues on <a href="https://github.com/Armanasq/go2-nav-sim">GitHub</a>.</div></footer>
+<script type="module" src="../static/js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,1175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Capstone: an autonomous patrol mission · go2-nav-sim</title>
+<meta name="description" content="Capstone: an autonomous patrol mission">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../static/css/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%230a6a9c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})"></script>
+</head>
+<body data-root="../../">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="inner">
+<a class="brand" href="../../index.html">go2-nav-sim</a>
+<nav aria-label="Main"><a href="../../tutorial/00-overview.html" aria-current="page">Learn</a><a href="../../modules/index.html">Deep dives</a><a href="../../reference.html">Reference</a></nav>
+<button class="theme-toggle" type="button" aria-label="Colour theme: auto">Theme: auto</button>
+</div></header>
+<main id="main">
+<div class="wrap doc"><details class="side" open><summary>Capstone</summary><nav aria-label="Contents"><ol class="parts"><li><a class="part" href="../../tutorial/00-overview.html">Start</a></li><li><a class="part" href="../../tutorial/05-frames-and-tf2.html">The robot</a></li><li><a class="part" href="../p02_teleop-and-safety/index.html">Move it</a></li><li><a class="part" href="../../tutorial/08-robot-and-sensors.html">Sense and avoid</a></li><li><a class="part" href="../../tutorial/09-state-estimation.html">Estimate and map</a></li><li class="open"><p class="part">Navigate</p><ol><li><a href="../p08_navigate-with-nav2/index.html"><span class="n">Project 8</span><span>Navigate with Nav2</span></a></li><li><a href="../p09_see-and-reach/index.html"><span class="n">Project 9</span><span>See the goal and walk to it</span></a></li><li><a href="index.html" aria-current="page"><span class="n">Project 10</span><span>Capstone</span></a><ul class="sections"><li><a href="#set-up">Set up</a></li><li><a href="#steps">Steps</a></li><li><a href="#how-the-code-works">How the code works</a></li><li><a href="#results">Results</a></li><li><a href="#try-this">Try this</a></li><li><a href="#if-it-goes-wrong">If it goes wrong</a></li><li><a href="#what-you-can-now-do-on-your-own">What you can now do on your own</a></li></ul></li><li><a href="../../tasks/s10_autonomous-navigation/index.html"><span class="n">Stage 10</span><span>Autonomous navigation</span></a></li><li><a href="../p11_command-arbitration/index.html"><span class="n">Project 11</span><span>Command arbitration</span></a></li><li><a href="../p12_tune-nav2/index.html"><span class="n">Project 12</span><span>Tune Nav2 with evidence</span></a></li><li><a href="../p13_behaviour-trees/index.html"><span class="n">Project 13</span><span>Behaviour trees</span></a></li><li><a href="../../tasks/s11_perceptive-locomotion/index.html"><span class="n">Stage 11</span><span>Perceptive locomotion and terrain-aware navigation</span></a></li></ol></li><li><a class="part" href="../../tutorial/14-design-a-skill.html">Skills</a></li><li><a class="part" href="../p14_test-the-stack/index.html">Beyond simulation</a></li></ol><p class="side-foot"><a href="../../tasks/index.html">Task status by stage</a></p></nav></details><article class="prose"><p class="where">Navigate · Project 10</p><h1>Capstone: an autonomous patrol mission</h1><video preload="metadata" controls muted playsinline src="media/patrol_chase.mp4"></video>
+<dl class="summary"><div><dt>Goal</dt><dd><p>Put the pieces of the earlier projects into one mission and check every link of it on ground truth. The robot localises with
+AMCL on the map you built in project 7, patrols project 8's four waypoints with Nav2, and goes round a box that appears on its
+path and is not on the map. Every velocity command Nav2 sends passes through your project 2 safety node before it reaches
+CHAMP, and the mission refuses to start if anything else can drive the robot. The whole run goes into a rosbag, which you
+score with <code>bag_metrics.py</code> and turn into a dashboard video with <code>render_dashboard.py</code>. Then you break the chain on purpose:
+you pause Nav2's last node in the middle of a leg, as a hung process would, and measure how far the robot walks with and
+without the safety node. In my runs the robot stood still 1.18 s and 0.23 m after the last Nav2 command with the safety node
+(1.42 s and 0.26 m in a repeat), and walked 0.62 m through a pause of the same length without it (the pauses were 2.3 to
+2.5 s).</p>
+
+<p><em>Run <code>patrol_1</code>, chase camera, the whole 175 s recording (the 157 s patrol and the seconds around it) at 7.5 times speed: from marker A (green) east along the south wall,
+past the orange box that appears on the way up the east side, to marker B's corner (red), back along the south wall and home
+to A.</em></p>
+<p>Time: about 2 h of your own work, and about 4 min of wall-clock time per patrol on a machine that runs Gazebo near real time.</p></dd></div><div><dt>Before you start</dt><dd><p>This project uses what you built or measured in:</p></dd></div><div><dt>You will learn</dt><dd><ul>
+<li>Putting your own node into the command path of a stack you did not write, by remapping topics in a launch file
+  (<code>SetRemap</code>), and checking from code that the chain is the one you meant.</li>
+<li>Using a map that is not in the world frame: the SE(2) transform between project 7's map frame and the arena, derived and
+  tested, and what each part of it costs if you leave it out.</li>
+<li>How much delay a sample-and-hold node such as the safety node adds, why the simple answer (half a period) was wrong on
+  this simulator, and why it does not matter to Nav2's path follower while CHAMP's own lag does: a delay margin derived for
+  pure pursuit, then measured by adding delay until the robot weaves.</li>
+<li>Fault injection on a running stack: pausing one process with <code>SIGSTOP</code>, and predicting the stop from the dead-man's timeout
+  and ramp before you measure it.</li>
+<li>Reading a scoring tool's assumptions before trusting its numbers: <code>bag_metrics.py</code> assumes the map frame is the world
+  frame and that the goal is marker B; on this mission both are wrong, and you see by how much.</li>
+<li>Finishing the loop from a run to evidence: bag, metrics, figures, dashboard video under 25 s and 4 MB.</li>
+</ul></dd></div></dl><h2 id="set-up">Set up</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Project</th>
+<th>What this project takes from it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../p01_first-steps/index.html">1. First steps</a></td>
+<td>starting and stopping the stack, <code>/odom_gt</code>, a zero twist is the only way to stop CHAMP</td>
+</tr>
+<tr>
+<td><a href="../p02_teleop-and-safety/index.html">2. Teleoperation with a safety layer</a></td>
+<td><code>safety_node.py</code> and <code>limiter.py</code>, used unchanged; the stop-time formula and <code>measure_stop.stop_time</code></td>
+</tr>
+<tr>
+<td><a href="../p04_go-to-pose/index.html">4. Your own go-to-pose controller</a></td>
+<td>the hand-written version of what Nav2's controller does</td>
+</tr>
+<tr>
+<td><a href="../p07_build-a-map/index.html">7. Build a map with SLAM</a></td>
+<td><code>maps/arena_slam.yaml</code> and its fitted pose in the world, (-4.498, -3.513, +0.59°)</td>
+</tr>
+<tr>
+<td><a href="../p08_navigate-with-nav2/index.html">8. Navigate with Nav2</a></td>
+<td>the four waypoints, the box spawn and its scoring (<code>patrol_logic.py</code>), the service helpers in <code>patrol.py</code>, the yaw tolerance of π</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chapter 3 (<a href="../../tutorial/03-install-and-first-run.html">install and first run</a>) shows <code>run_mission.sh</code>, <code>record_bag.sh</code> and
+<code>bag_metrics.py</code> on the A-to-B mission; chapter 4 (<a href="../../tutorial/04-ros2-from-scratch.html">ROS 2 from scratch</a>) covers launch
+arguments, remapping and bags.</p>
+<p>Every terminal starts with:</p>
+<pre><code class="language-bash">cd go2-nav-sim
+source env.sh
+</code></pre>
+<p>Nothing is built and nothing outside this folder is changed. The scripts run with <code>python3 projects/p10_autonomous-patrol/&lt;script&gt;</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>capstone.launch.py</code></td>
+<td>Nav2 + AMCL on a map you choose (<code>nav.launch.py</code>, unchanged) with its two velocity outputs remapped to <code>nav/cmd_vel</code>, and project 2's <code>safety_node.py</code> from <code>nav/cmd_vel</code> to <code>cmd_vel</code></td>
+</tr>
+<tr>
+<td><code>mission.py</code></td>
+<td>checks the chain, localises AMCL in the map's frame, runs the patrol with the box, optionally pauses <code>velocity_smoother</code> (<code>--freeze</code>), writes <code>results/NAME.json</code> and <code>.npz</code></td>
+</tr>
+<tr>
+<td><code>mission_logic.py</code></td>
+<td>the parts without ROS: map poses, world/map transforms, command age and its model, lateral error, the predicted dead-man stop</td>
+</tr>
+<tr>
+<td><code>test_mission_logic.py</code></td>
+<td>8 unit tests for <code>mission_logic.py</code></td>
+</tr>
+<tr>
+<td><code>delay_node.py</code></td>
+<td>experiment only: a pure delay before the safety node, started by <code>capstone.launch.py delay:=D</code> (Try this 4)</td>
+</tr>
+<tr>
+<td><code>record.py</code></td>
+<td>the camera recorder of <code>projects/common/record_cam.py</code>, changed so that Ctrl-C closes the file and prints its frame count (step 5)</td>
+</tr>
+<tr>
+<td><code>run_patrol.sh</code></td>
+<td>the whole mission in one command: fresh stack, the chain, bag and chase-camera recorders, <code>mission.py</code>, <code>bag_metrics.py</code></td>
+</tr>
+<tr>
+<td><code>stop_capstone.sh</code></td>
+<td>stops the capstone, then the stack (<code>scripts/stop.sh</code> alone leaves the safety node running, see "If it goes wrong")</td>
+</tr>
+<tr>
+<td><code>plot.py</code></td>
+<td>the figures and the results table</td>
+</tr>
+<tr>
+<td><code>results/</code>, <code>logs/</code></td>
+<td>my runs: <code>patrol_1</code>, <code>patrol_2</code>, <code>freeze_safety</code>, <code>freeze_amax08</code>, <code>patrol_arena</code>, <code>freeze_direct</code>, the repeats <code>freeze_safety_2</code> and <code>freeze_direct_2</code>, <code>try1_no_frame_fix</code> (Try this 1), <code>delay_000</code> to <code>delay_080</code> (Try this 4), and the console logs of the two failures in "If it goes wrong". Name your runs <code>my_...</code>; both scripts refuse a name that is already in <code>results/</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>A bag takes about 10 MiB per second (my 188 s bag of <code>patrol_1</code> is 1.9 GB), so check <code>df -h .</code> before you record.</p>
+<h2 id="steps">Steps</h2>
+<h3 id="1-run-the-unit-tests">1. Run the unit tests</h3>
+<pre><code class="language-bash">/usr/bin/python3 -m pytest -q projects/p10_autonomous-patrol
+</code></pre>
+<pre><code>........                                                                 [100%]
+8 passed in 0.15s
+</code></pre>
+<p>The tests check that marker A lands at (-0.002, 0.013) in project 7's map (the number project 7 printed), that the transform
+and its inverse round-trip, that skipping the rotation part costs θ·|d| at a waypoint, that an unknown map is refused, the
+command-age function and its model (uniform when Nav2 publishes exactly every 50 ms, shorter when it publishes more often), the
+signed lateral error against a path, the pure-pursuit pole with a delay (it must reach the stability limit at the delay
+margin derived in "How the code works"), and the dead-man prediction against project 2's numbers.</p>
+<p>Check: <code>8 passed</code>.</p>
+<h3 id="2-start-the-stack-and-put-the-safety-node-in-the-chain">2. Start the stack and put the safety node in the chain</h3>
+<p><code>scripts/up.sh</code> starts Nav2 publishing straight to <code>/cmd_vel</code>. Stop that Nav2 and start the capstone's, on project 7's map:</p>
+<pre><code class="language-bash">scripts/up.sh                                   # prints &quot;stack up&quot;
+scripts/stop.sh nav                             # stops Nav2 + AMCL; Gazebo and the estimator keep running
+ros2 launch projects/p10_autonomous-patrol/capstone.launch.py map:=$PWD/projects/p07_build-a-map/maps/arena_slam.yaml
+</code></pre>
+<p>Leave the launch running in this terminal. Among its output:</p>
+<pre><code>[cmd_safety]: teleop/cmd_vel -&gt; cmd_vel  v_max [0.3, 0.25, 0.5]  a_max [0.5, 0.5, 1.0]  timeout 0.6 s  20.0 Hz
+[lifecycle_manager_localization]: Managed nodes are active
+[lifecycle_manager_navigation]: Managed nodes are active
+</code></pre>
+<p>In a second terminal, check who publishes where:</p>
+<pre><code class="language-bash">ros2 topic info /cmd_vel -v | grep -E &quot;count|Node name&quot;
+ros2 topic info /nav/cmd_vel -v | grep -E &quot;count|Node name&quot;
+</code></pre>
+<pre><code>Publisher count: 1
+Node name: cmd_safety
+Node namespace: /
+Subscription count: 1
+Node name: quadruped_controller_node
+Node namespace: /
+Publisher count: 6
+Node name: velocity_smoother
+Node namespace: /
+Node name: behavior_server
+Node namespace: /
+...
+Subscription count: 1
+Node name: cmd_safety
+Node namespace: /
+</code></pre>
+<p>The <code>cmd_safety</code> line still says <code>teleop/cmd_vel -&gt; cmd_vel</code>. That is not the remap failing: <code>safety_node.py</code> logs a fixed
+string with the names it was written with, and a remap changes the topic the node talks to without changing its log text. The
+test of the remap is the <code>ros2 topic info</code> output above: <code>cmd_safety</code> subscribes to <code>/nav/cmd_vel</code>.</p>
+<p>The pattern also matches the <code>Node namespace</code> lines. <code>behavior_server</code> appears five times on <code>/nav/cmd_vel</code>, once per
+behaviour plugin, and I cut four of them above.</p>
+<p>Check: <code>/cmd_vel</code> has exactly one publisher, <code>cmd_safety</code>, and <code>ros2 param get /map_server yaml_filename</code> ends in
+<code>arena_slam.yaml</code>.</p>
+<h3 id="3-start-the-recorders">3. Start the recorders</h3>
+<p>In a third terminal the bag, in a fourth the chase camera (this project's <code>record.py</code>; step 5 says why not project 2's
+<code>record_reliable.py</code>):</p>
+<pre><code class="language-bash">mkdir -p ~/p10_runs
+scripts/record_bag.sh ~/p10_runs/my_patrol                                                                  # terminal 3
+python3 projects/p10_autonomous-patrol/record.py ~/p10_runs/my_patrol_chase.mp4 --topic /chase/cam/image_raw --width 640   # terminal 4
+</code></pre>
+<p>Check: <code>ls ~/p10_runs/my_patrol</code> shows an <code>.mcap</code> file that grows.</p>
+<h3 id="4-run-the-mission">4. Run the mission</h3>
+<p>The robot must be standing on A, which it is after <code>scripts/up.sh</code>. In the second terminal:</p>
+<pre><code class="language-bash">python3 projects/p10_autonomous-patrol/mission.py my_patrol
+</code></pre>
+<pre><code>[basic_navigator]: map arena_slam.yaml at -4.498, -3.513, 0.59 deg; chain {'/cmd_vel': ['cmd_safety'], '/nav/cmd_vel': [...]}; localised True
+[basic_navigator]: patrol started, 4 waypoints, box=True, freeze=None
+[basic_navigator]: waypoint 0 done at 36.4 s
+[basic_navigator]: box spawned at world (3.89, -0.37): SpawnEntity: Successfully spawned entity [surprise_box]
+[basic_navigator]: waypoint 1 done at 71.9 s
+[basic_navigator]: waypoint 2 done at 135.6 s
+{&quot;name&quot;: &quot;my_patrol&quot;, &quot;map&quot;: &quot;arena_slam.yaml&quot;, ..., &quot;result&quot;: &quot;SUCCEEDED&quot;, &quot;missed_waypoints&quot;: [], &quot;time_s&quot;: 157.1,
+ &quot;leg_times_s&quot;: [36.4, 35.5, 63.7, 21.5], &quot;path_m&quot;: 30.2, &quot;final_error_m&quot;: 0.23, &quot;amcl_rmse_m&quot;: 0.046, &quot;amcl_max_m&quot;: 0.085, ...
+ &quot;cmd&quot;: {..., &quot;vx_max_in&quot;: 0.25, &quot;vx_max_out&quot;: 0.25, &quot;age_ms_median&quot;: 20.0, &quot;age_ms_p95&quot;: 45.0, &quot;age_ms_max&quot;: 65.0},
+ &quot;box_run&quot;: {..., &quot;plan_before_clear_m&quot;: 0.0, &quot;replan_after_s&quot;: 0.4, &quot;plan_after_clear_m&quot;: 0.59, &quot;robot_clear_m&quot;: 0.72}}
+</code></pre>
+<p>This is my run <code>patrol_1</code>. Times are simulated seconds from the start of the patrol.</p>
+<p>Check: <code>"localised": true</code>, <code>"result": "SUCCEEDED"</code> and <code>"missed_waypoints": []</code> (project 8 showed that <code>SUCCEEDED</code> alone
+does not mean the waypoints were reached), and a <code>replan_after_s</code> value in <code>box_run</code>.</p>
+<p>Know what each of these proves. <code>"localised": true</code> only says that AMCL accepted the pose <code>mission.py</code> gave it: <code>localise()</code>
+publishes the true pose, converted with the map pose it looked up, and waits until <code>/amcl_pose</code> echoes that pose back. If the
+map pose itself is wrong, AMCL echoes the wrong pose just as readily, so this check cannot see a wrong frame. I ran exactly
+that case (Try this 1): with the frame transform switched off, 5.7 m wrong, the JSON still said <code>"localised": true</code> and
+<code>"result": "SUCCEEDED"</code>. Two fields do catch it. <code>"missed_waypoints"</code> was <code>[0, 1, 2, 3]</code> and <code>"plans"</code> was 0, because no goal
+could be planned to; and <code>amcl_rmse_m</code>, which compares AMCL with the ground truth after the transform, was 1.83 m instead of a
+few centimetres. On a real robot, with no ground truth, the equivalent check is whether the scan lines up with the map at the
+AMCL pose (in RViz, the laser points on the walls).</p>
+<h3 id="5-stop-the-recorders-and-score-the-bag">5. Stop the recorders and score the bag</h3>
+<p>Press Ctrl-C in terminals 3 and 4 and wait for both to exit. The bag recorder ends with <code>Recording stopped</code>, the camera
+recorder with one line, mine <code>/home/arman/p10_runs/my_patrol_chase.mp4: 1881 frames</code> in the rerun I made for this page. Check
+the file:</p>
+<pre><code class="language-bash">ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames,width,height:format=duration \
+        -of csv=p=0 ~/p10_runs/my_patrol_chase.mp4
+</code></pre>
+<pre><code>640,360,1881
+188.100000
+</code></pre>
+<p>The decoder counted the same 1881 frames the recorder printed, and the length is frames / 10 frames per second. The number
+of frames is set by simulated time, not wall-clock time: the recorder writes frame $n$ while $n \le \lfloor (t - t_0)\,f
+\rfloor$, where $t$ is the stamp of the newest image, $t_0$ that of the first and $f = 10$ s⁻¹, so after $T$ simulated
+seconds it has written $\lfloor T f \rfloor + 1$ frames and repeats an image when the camera falls behind. 1881 frames is
+188.0 s of simulated time, close to the bag's 187.2 s (<code>duration_s</code> below). A file with far fewer frames than 10 per simulated second means images were lost, not that the robot was slow.</p>
+<p>Why <code>record.py</code> and not project 2's <code>record_reliable.py</code>: Ctrl-C in a terminal sends SIGINT to every process in the
+terminal's foreground process group, and that includes the <code>ffmpeg</code> the recorder started. With <code>record_reliable.py</code> two
+things then race. rclpy's own SIGINT handler shuts the ROS context down while <code>rclpy.spin()</code> runs, and the next pass of the
+executor fails, either with <code>ExternalShutdownException</code> or, when the signal lands while the image callback runs, with
+<code>RCLError: failed to initialize wait set: the given context is not valid</code> from <code>record_cam.py</code> line 47. Either way the
+<code>except KeyboardInterrupt</code> never runs and the frame count is not printed. Project 2's "If it goes wrong" describes the same
+handler. I measured how often: 8 times out of 8 on the 640 × 360 chase camera of a standing robot, <code>record_reliable.py</code>
+stopped cleanly, and so did it at the end of my 188 s rerun. On the 960 × 540 spectator camera at <code>--fps 30</code>, which keeps
+the recorder busy in its callback, it failed 11 times out of 12 (4 <code>RCLError</code>, 7 <code>ExternalShutdownException</code>). So a
+recorder that worked in a short test can still fail at the end of the patrol. Project 5's <code>record.py</code> keeps rclpy's handler
+out (<code>SignalHandlerOptions.NO</code>) and only sets a flag on Ctrl-C. Under the same load it failed 2 times out of 12, with a new
+error, <code>BrokenPipeError</code> in <code>record_cam.py</code> line 32: <code>ffmpeg</code> had received the same Ctrl-C, finished its file and exited,
+and the callback was still writing an image into its input. This project's <code>record.py</code> adds one change: it starts <code>ffmpeg</code>
+in its own session (<code>start_new_session=True</code>), so Ctrl-C reaches only the Python script, which stops the loop, closes
+<code>ffmpeg</code>'s input, and waits for it to encode everything it was given. Under the same load it stopped cleanly 12 times out of
+12, and the printed count equalled <code>ffprobe</code>'s count every time. <code>kill -TERM</code> (what <code>run_patrol.sh</code> sends) stopped it in
+0.31 s with the same result, and after <code>kill -9</code> of the script alone <code>ffmpeg</code> read the end of its input and still left a
+playable 63-frame file.</p>
+<p>If you used another recorder and see one of these tracebacks, the MP4 is usually still complete, because <code>ffmpeg</code> finished
+it on its own Ctrl-C: in all 13 failures above <code>ffprobe</code> read the file (109 to 214 frames). Run the <code>ffprobe</code> line above
+before you record again. The file is lost only when <code>ffmpeg</code> itself dies before it closes the file: it writes the MP4 index
+(the <code>moov</code> atom, which <code>+faststart</code> moves to the front) only at the end. When I killed <code>ffmpeg</code> with <code>kill -9</code> 7 s into a
+recording, it left 48 bytes that <code>ffprobe</code> rejected with <code>moov atom not found</code>.</p>
+<p>Then score the bag:</p>
+<pre><code class="language-bash">python3 src/go2_nav_sim/scripts/bag_metrics.py ~/p10_runs/my_patrol
+</code></pre>
+<p>My <code>patrol_1</code> bag gave (<code>results/patrol_1_bag.json</code>, abridged):</p>
+<pre><code>&quot;duration_s&quot;: 174.2,  &quot;path_m&quot;: 30.3,
+&quot;odom_ate_aligned_cm&quot;: 3.8,  &quot;odom_final_err_cm&quot;: 21.0,  &quot;odom_yaw_final_deg&quot;: -2.83,  &quot;odom_rpe_1m_pct&quot;: 2.28,
+&quot;amcl_rmse_cm&quot;: 564.2,
+&quot;goal_error_m&quot;: 10.54
+</code></pre>
+<p>The rerun I made for this page (<code>mission.py</code> reported <code>SUCCEEDED</code>, nothing missed, 148.0 s, legs 36.5, 37.5, 52.9, 21.2 s)
+gave 187.2 s, 30.03 m, ATE 4.6 cm, final error 8.9 cm and -1.97°, RPE 3.89 %, <code>amcl_rmse_cm</code> 563.2 and <code>goal_error_m</code>
+10.52.</p>
+<p>The odometry numbers are valid: <code>/odom</code> lives in its own frame, which <code>bag_metrics.py</code> aligns. The last two are not.
+<code>bag_metrics.py</code> compares <code>/amcl_pose</code> with the ground truth without any transform, so on project 7's map it measures the
+5.7 m between the two frames' origins, not AMCL. And <code>goal_error_m</code> is the distance to marker B, the goal of chapter 3's
+mission; this patrol ends at A. <code>mission.py</code> scores AMCL after the transform (<code>amcl_rmse_m</code> 0.046 m) and the end against A
+(<code>final_error_m</code> 0.23 m). On the arena map, whose frame is the world frame, the two tools agree: <code>patrol_arena</code> gave 5.6 cm
+from <code>bag_metrics.py</code> and 0.056 m from <code>mission.py</code>.</p>
+<p>Check: your <code>odom_ate_aligned_cm</code> is a few centimetres, and <code>amcl_rmse_cm</code> is about 564, which tells you the bag was
+recorded on project 7's map.</p>
+<h3 id="6-draw-the-figures-and-the-table">6. Draw the figures and the table</h3>
+<pre><code class="language-bash">python3 projects/p10_autonomous-patrol/plot.py patrol my_patrol.png my_patrol
+python3 projects/p10_autonomous-patrol/plot.py chain my_chain.png my_patrol freeze_safety
+python3 projects/p10_autonomous-patrol/plot.py table my_patrol patrol_1
+</code></pre>
+<p>The first writes the trajectories on the arena, the second the command-age histogram next to my dead-man stop, the third
+prints your row of the results table next to mine. <code>plot.py ages my_patrol</code> prints the command-age numbers and tests of
+"How the code works" for your run. Your run needs a <code>results/my_patrol_bag.json</code> for the odometry column; the
+table prints <code>-</code> without it (<code>run_patrol.sh</code> in step 8 writes it for you).</p>
+<p>Check: in <code>figures/my_patrol.png</code> the violet AMCL dots lie on the grey true track. If they sit 5.7 m off, see "If it goes wrong".</p>
+<h3 id="7-render-the-dashboard-video-and-cut-it">7. Render the dashboard video and cut it</h3>
+<p>The renderer draws every frame at 1920 × 1080 from the bag; on my machine the 2819 frames of <code>patrol_1</code> took 12 min 53 s. Run one render at a
+time:</p>
+<pre><code class="language-bash">python3 src/go2_nav_sim/scripts/render_dashboard.py ~/p10_runs/my_patrol ~/p10_runs/my_dashboard.mp4
+ffmpeg -y -v error -i ~/p10_runs/my_dashboard.mp4 -vf &quot;setpts=PTS/9,fps=15,scale=1280:-2&quot; -c:v libx264 -preset slow -crf 28 \
+       -pix_fmt yuv420p -movflags +faststart -an ~/p10_runs/my_dashboard_cut.mp4
+ffprobe -v error -show_entries format=duration -of csv=p=0 ~/p10_runs/my_dashboard_cut.mp4; ls -l ~/p10_runs/my_dashboard_cut.mp4
+</code></pre>
+<p><code>setpts=PTS/9</code> plays it 9 times faster; pick the factor as (length in seconds) / 24. My 209 s render of <code>patrol_arena</code> became
+23.3 s and 3.6 MB.</p>
+<video preload="metadata" controls muted playsinline src="media/patrol_dashboard.mp4"></video>
+
+<p><em>Dashboard of <code>patrol_arena</code> (the run on the arena map), 9 times speed. The map panel draws the AMCL pose and the plan in the
+world frame, which is why this video comes from the arena-map run; the "distance to goal" card is the distance to B.</em></p>
+<p>The same render of <code>patrol_1</code>, on project 7's map, draws the plan several metres east of the arena and reports a localisation error of
+562.5 cm, because the dashboard makes the same assumption as <code>bag_metrics.py</code>:</p>
+<p><img width="1280" height="720" loading="lazy" alt="Dashboard frame of the run on project 7's map: the amber plan and the robot's pose are drawn outside the arena on the right, and the localisation error card reads 562.5 cm" src="figures/dashboard_wrong_frame.png" /></p>
+<p>The chase video at the top of this page is the step 3 recording cut the same way. The recorder writes 10 frames per second
+for as long as it ran, so pick the factor from your file's length:</p>
+<pre><code class="language-bash">D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 ~/p10_runs/my_patrol_chase.mp4)
+F=$(python3 -c &quot;print(round($D / 24, 2))&quot;); echo &quot;length $D s, speed-up $F&quot;
+ffmpeg -y -v error -i ~/p10_runs/my_patrol_chase.mp4 -vf &quot;setpts=PTS/$F,fps=20&quot; -c:v libx264 -preset slow -crf 28 \
+       -pix_fmt yuv420p -movflags +faststart -an ~/p10_runs/my_patrol_chase_cut.mp4
+</code></pre>
+<p>My 175 s recording of <code>patrol_1</code> became <code>media/patrol_chase.mp4</code> with a factor of 7.5: 23.35 s, 640 × 360, 20 frames per
+second, 1.15 MB. A 210 s recording needs a factor of 8.8. <code>fps=20</code> keeps every third or fourth source frame; without it the
+file would keep every frame and play at 75 frames per second or more. On the 64 s chase recording of a later run
+(<code>delay_000</code>) the cut took 1.9 s and gave 24.0 s and 0.7 MB.</p>
+<p>Check: both cuts are under 25 s and under 4 MB.</p>
+<h3 id="8-do-the-whole-mission-in-one-command">8. Do the whole mission in one command</h3>
+<p>Steps 2 to 5 are what <code>run_patrol.sh</code> does. Stop what is running (Ctrl-C in the launch terminal, then
+<code>projects/p10_autonomous-patrol/stop_capstone.sh</code>), then:</p>
+<pre><code class="language-bash">projects/p10_autonomous-patrol/run_patrol.sh my_patrol2
+</code></pre>
+<pre><code>stack: ROS_DOMAIN_ID=42 GAZEBO_MASTER_URI=http://localhost:11345
+stack up
+chain up on arena_slam.yaml
+[basic_navigator]: map arena_slam.yaml at -4.498, -3.513, 0.59 deg; ...
+...
+wrote projects/p10_autonomous-patrol/results/my_patrol2_bag.json
+bag bags/p10_my_patrol2, chase video bags/p10_my_patrol2_chase.mp4; the stack is still up (stop it with projects/p10_autonomous-patrol/stop_capstone.sh)
+</code></pre>
+<p>A second argument picks another map, for example <code>install/go2_nav_sim/share/go2_nav_sim/maps/arena_fine.yaml</code> (my
+<code>patrol_arena</code>); <code>BAG=dir</code> puts the bag elsewhere.</p>
+<p>Check: the last line appears and <code>results/my_patrol2.json</code> and <code>results/my_patrol2_bag.json</code> exist.</p>
+<h3 id="9-break-it-on-purpose-hang-nav2-in-the-middle-of-a-leg">9. Break it on purpose: hang Nav2 in the middle of a leg</h3>
+<p><code>--freeze 20</code> makes <code>mission.py</code> send <code>SIGSTOP</code> to <code>velocity_smoother</code>, the last Nav2 node before the safety node, 20 s into
+the patrol, while the robot walks east along the south wall at 0.25 m/s, and <code>SIGCONT</code> 2.5 simulated seconds later. Predict
+the stop first ("How the code works"), then run it with the safety node and without:</p>
+<pre><code class="language-bash">projects/p10_autonomous-patrol/run_patrol.sh my_freeze &quot;&quot; --freeze 20                     # with the safety node
+DIRECT=1 projects/p10_autonomous-patrol/run_patrol.sh my_freeze_direct &quot;&quot; --freeze 20     # up.sh's Nav2, no safety node
+</code></pre>
+<p>My runs printed (<code>results/freeze_safety.json</code>, <code>results/freeze_direct.json</code>; the repeats <code>freeze_safety_2</code> and
+<code>freeze_direct_2</code> are in the pause table under "Results"):</p>
+<pre><code>freeze_safety  &quot;freeze&quot;: {..., &quot;v_out_at_freeze&quot;: 0.25, &quot;zero_out_after_s&quot;: 1.08, &quot;standstill_after_s&quot;: 1.18, &quot;walked_m&quot;: 0.23, &quot;predicted&quot;: [1.1, 0.212]}
+freeze_direct  &quot;freeze&quot;: {..., &quot;v_out_at_freeze&quot;: 0.25, &quot;zero_out_after_s&quot;: null, &quot;standstill_after_s&quot;: null, &quot;walked_m&quot;: 0.624}
+</code></pre>
+<p>Both patrols then finished with every waypoint reached. <code>DIRECT=1</code> is for this experiment only: it lets <code>mission.py</code> run
+with Nav2 driving <code>/cmd_vel</code> directly.</p>
+<p>What the fields mean, all counted from the last Nav2 command before the pause:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zero_out_after_s</code></td>
+<td>the first all-zero <code>/cmd_vel</code> message sent during the pause; <code>null</code> if none came before the smoother resumed</td>
+</tr>
+<tr>
+<td><code>standstill_after_s</code></td>
+<td>when the true speed stayed below 0.02 m/s over a 0.5 s window (project 2's criterion); <code>null</code> if it never did during the pause</td>
+</tr>
+<tr>
+<td><code>walked_m</code></td>
+<td>true distance walked until the standstill, or until the smoother resumed</td>
+</tr>
+<tr>
+<td><code>predicted</code></td>
+<td>$T + v_0/a$ and $v_0T + v_0^2/2a$ with the safety node's defaults, $T$ = 0.6 s and $a$ = 0.5 m/s²</td>
+</tr>
+</tbody>
+</table></div>
+<p>Without the safety node nothing sends a zero during the pause, so <code>zero_out_after_s</code> is <code>null</code>. In my first version the
+search for the zero ran to the end of the patrol, and in <code>freeze_direct</code> it found Nav2's own stop at waypoint 0, 15.71 s
+later, which looked like a result. It now stops at the resume.</p>
+<p>Check, with the safety node: <code>zero_out_after_s</code> between 1.05 and 1.10 s (the prediction, 1.10 s, rounded down to the node's
+50 ms ticks, "How the code works"), <code>standstill_after_s</code> between 1.1 and 1.5 s, and <code>walked_m</code> between 0.21 and 0.27 m. The
+standstill range is wide because the robot's side of the stop varies from run to run: my two runs with the defaults stood
+after 1.18 and 1.42 s, having walked 0.230 and 0.259 m. A value below 1.1 s, or no standstill at all, means the dead-man did
+not stop the robot. Without the safety node: <code>zero_out_after_s</code> and <code>standstill_after_s</code> are <code>null</code>, and <code>walked_m</code> is close
+to 0.25 m/s times the pause (0.624 and 0.595 m in my two runs, for 0.63 m predicted).</p>
+<p>Stop everything when you are done:</p>
+<pre><code class="language-bash">projects/p10_autonomous-patrol/stop_capstone.sh
+</code></pre>
+<h2 id="how-the-code-works">How the code works</h2>
+<h3 id="the-chain-remapping-someone-elses-launch-file">The chain: remapping someone else's launch file</h3>
+<p>Nav2's bring-up (<code>nav2_bringup/launch/navigation_launch.py</code>) wires its velocity outputs like this: <code>controller_server</code>
+publishes <code>cmd_vel_nav</code>, <code>velocity_smoother</code> reads it and publishes <code>cmd_vel_smoothed</code>, which the bring-up remaps to
+<code>cmd_vel</code>; <code>behavior_server</code> (spin, back up, wait) publishes <code>cmd_vel</code> itself. Two nodes, two topics to catch.
+<code>capstone.launch.py</code> does not edit that file. It wraps it:</p>
+<pre><code class="language-python">GroupAction([
+    SetRemap('cmd_vel_smoothed', 'nav/cmd_vel'),
+    SetRemap('behavior_server:cmd_vel', 'nav/cmd_vel'),
+    IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(share('go2_nav_sim'), 'launch/nav.launch.py')),
+                             launch_arguments={'map': LaunchConfiguration('map')}.items()),
+]),
+ExecuteProcess(cmd=['python3', SAFETY, '--ros-args', '-r', 'teleop/cmd_vel:=nav/cmd_vel', '-p', ['a_max:=', LaunchConfiguration('a_max')]],
+               output='screen'),
+</code></pre>
+<p>A <code>SetRemap</code> inside a <code>GroupAction</code> is added in front of every remap rule of every node launched in the group, and ROS
+applies the first rule that matches a name. So <code>cmd_vel_smoothed</code> becomes <code>nav/cmd_vel</code> before the bring-up's own rule
+could turn it into <code>cmd_vel</code>. The <code>behavior_server:</code> prefix limits the second rule to that node. My reading of the rule order is that an
+unprefixed <code>cmd_vel</code> rule would also win over the bring-up's own rules in <code>controller_server</code> and <code>velocity_smoother</code>, so the
+controller's raw output would land on <code>nav/cmd_vel</code> next to the smoothed one; I did not run that variant. The safety node keeps every project 2 default and only moves its input.</p>
+<p>A remap that silently misses leaves the robot driven directly, and nothing looks wrong until the safety node is needed. So
+<code>mission.py</code> checks the result before it sends a goal:</p>
+<pre><code class="language-python">chain = {'/cmd_vel': publishers(log, '/cmd_vel'), '/nav/cmd_vel': publishers(log, '/nav/cmd_vel')}
+if chain['/cmd_vel'] != ['cmd_safety'] and not a.direct:
+    sys.exit(...)
+</code></pre>
+<p><code>publishers()</code> returns a sorted list of node names, not a set. My first version used a set, and a second <code>cmd_safety</code> left over
+from an earlier run would have collapsed into one name and passed. With a list, the check caught exactly that case in my
+first run (<code>logs/fail_two_safety.mission.log</code>). <code>Log</code>, the recording node, publishes only <code>/initialpose</code>; nothing in
+<code>mission.py</code> publishes velocity, so the check stays true while the mission runs.</p>
+<h3 id="frames-patrolling-on-a-map-that-is-not-in-the-world-frame">Frames: patrolling on a map that is not in the world frame</h3>
+<p>Project 7's map has its origin where the robot stood when <code>slam_toolbox</code> started, which is marker A, slightly turned. The
+waypoints, the box and the ground truth are in the world frame of <code>make_arena.py</code>. Picture the map as a transparent sheet laid
+on the arena: to find a world point on the sheet you slide the sheet's origin to the point and undo the sheet's turn.</p>
+<p>Let the map frame M sit in the world W at position $t = (t_x, t_y)$, turned by $\theta$. A point with map coordinates
+$p_M$ is at</p>
+<p>$$p_W = R(\theta)\,p_M + t, \qquad R(\theta) = \begin{pmatrix}\cos\theta &amp; -\sin\theta\\ \sin\theta &amp; \cos\theta\end{pmatrix}.$$</p>
+<p>$R$ is orthogonal, $R(\theta)^{-1} = R(\theta)^\top = R(-\theta)$, so solving for $p_M$:</p>
+<p>$$p_M = R(-\theta)\,(p_W - t), \qquad \psi_M = \psi_W - \theta ,$$</p>
+<p>where $\psi$ is a heading. Written out, with $d = p_W - t$: $x_M = \cos\theta\,d_x + \sin\theta\,d_y$ and
+$y_M = -\sin\theta\,d_x + \cos\theta\,d_y$. That is <code>to_map</code> in <code>mission_logic.py</code>; <code>to_world</code> is the first equation.
+Both sides are in metres; $\theta$ in radians.</p>
+<p>Worked numbers, with project 7's fit $t = (-4.498, -3.513)$ m and $\theta = 0.59° = 0.010297$ rad ($\cos\theta = 0.999947$,
+$\sin\theta = 0.010297$):</p>
+<ul>
+<li>Marker A, $p_W = (-4.5, -3.5)$: $d = (-0.002, 0.013)$, so $x_M = -0.0020 + 0.0001 = -0.0019$ and
+  $y_M = 0.00002 + 0.0130 = 0.0130$. That is (-0.002, 0.013), the value project 7 printed; the first unit test checks it.</li>
+<li>Waypoint 1, $p_W = (4.0, 1.5)$: $d = (8.498, 5.013)$, $|d| = 9.866$ m, $p_M = (8.549, 4.925)$.</li>
+</ul>
+<p>What each part of the transform is worth: leaving out the rotation moves a point by
+$|R(-\theta)d - d| = 2|d|\sin(\theta/2) \approx \theta|d|$, which at waypoint 1 is $0.010297 \times 9.866 = 0.10$ m. That is
+almost half of the 0.25 m goal tolerance, from a turn too small to see on the map. Leaving out the translation costs
+$|t| = \sqrt{4.498^2 + 3.513^2} = 5.71$ m, and puts waypoint 0, (4.0, -3.8), at world (-0.46, -7.27) once the map is read
+in its own frame: 2.3 m outside the south wall. The <code>amcl_rmse_no_frame_fix_m</code> field (5.64 to 5.65 m in my four runs on this
+map) is that offset seen in the data, and it is what <code>bag_metrics.py</code> reports.</p>
+<p><code>mission.py</code> reads the map file name from <code>map_server</code> and looks its pose up in <code>MAP_POSES</code>; a name it does not know stops
+the mission with a message instead of a guess:</p>
+<pre><code class="language-python">map_file = call(log, GetParameters, '/map_server/get_parameters', GetParameters.Request(names=['yaml_filename'])).values[0].string_value
+try:
+    T = ml.map_pose(map_file)
+except KeyError:
+    sys.exit(f'{map_file}: unknown map frame; add its pose in the world to MAP_POSES in mission_logic.py')
+</code></pre>
+<p>Everything that talks to Nav2 is converted to the map frame (the initial pose for AMCL, the four goals, the robot's position
+when the box is placed on the plan). Everything that talks to Gazebo or to the scoring is converted back (the box's spawn
+pose, AMCL and the plans in <code>results/*.npz</code>).</p>
+<p>Expert notes. The map pose is a fit with its own error: project 7's map comparison reports 3.8 cm RMS over the matched cells for
+this map (<code>projects/p07_build-a-map/results/analyze_output.txt</code>), so a few centimetres of the 4.4 to 4.6 cm AMCL RMSE on this map can be the fit, not AMCL. The box is spawned with yaw 0
+in the world, which in the map is turned by -0.59°; <code>box_clearance</code> treats it as axis-aligned, an error of at most
+0.4 m × 0.0103 = 4 mm. On a real robot there is no ground truth to fit the map to; the map frame is wherever mapping started,
+and the transform to anything else (a building plan, GPS, a previous session) has to be estimated and carries uncertainty
+that ends up in every waypoint.</p>
+<h3 id="what-the-safety-node-costs-in-delay">What the safety node costs in delay</h3>
+<p>The safety node is a sample-and-hold: <code>on_cmd</code> stores the newest Nav2 command, a 20 Hz timer publishes it. Picture a
+conveyor that only leaves the station on the tick: a parcel that arrives just after a departure waits almost a full period.</p>
+<p>Let the output timer tick at $t_k = k\Delta$, $\Delta = 1/f = 0.05$ s, and let the newest input before tick $k$ have arrived
+at $s$. Its age when it leaves is $a = t_k - s$. The first model I wrote down assumed that Nav2 also publishes every
+$\Delta$ and that the phase between the two timers wanders, so that $s$ is anywhere in the period before $t_k$ with equal
+probability and $a$ is uniform on $[0, \Delta)$:</p>
+<p>$$E[a] = \int_0^\Delta \frac{a}{\Delta}\,da = \frac{\Delta}{2} = 25\ \text{ms}, \qquad a_{95} = 0.95\,\Delta = 47.5\ \text{ms}.$$</p>
+<p><code>hold_age</code> measures the age on the recorded messages: for every non-zero <code>/cmd_vel</code> message, the time since the newest
+<code>/nav/cmd_vel</code> message, both on the simulated clock of my recording node. The uniform model does not fit the data, and
+finding out why took two measurements.</p>
+<p>The first is the clock itself. Gazebo publishes <code>/clock</code> at 200 Hz of simulated time: in a 35 s probe during <code>delay_000</code> all
+6624 steps of the stamp were exactly 5.0 ms, arriving at 189 Hz of wall-clock time at a real-time factor of 0.946. A node on
+simulated time sees time advance only in those steps, so every time <code>mission.py</code> records, and every age, is a multiple of
+5 ms (in <code>patrol_1</code> the 3089 ages took 12 distinct values, 0 to 65 ms). Medians and 95th percentiles therefore move in
+5 ms steps; read them as ±5 ms. The same grid decides how to draw the histogram: put the bin edges halfway between grid
+values (-2.5 to 2.5 ms, 2.5 to 7.5 ms, and so on). With edges on the multiples of 5 ms, a value stored as 19.99999 ms falls
+into one bin and 20.00001 ms into the next, and the histogram grows a comb that is not in the data. My first version of
+<code>plot.py</code> used 2.5 ms bins and showed exactly that comb.</p>
+<p>The second is that Nav2's <code>velocity_smoother</code> does not tick on simulated time, although its <code>use_sim_time</code> is true. In the
+same probe its output, <code>/nav/cmd_vel</code>, arrived at 19.8 Hz of wall-clock time and 20.9 Hz of simulated time, while the safety
+node's <code>/cmd_vel</code> arrived at 20.0 Hz of simulated time and 19.0 Hz of wall-clock time. The smoother keeps a 20 Hz wall-clock
+period, so in simulated time its gaps are about $50\ \text{ms} \times$ the real-time factor: 47.8 ms in <code>delay_000</code>, 46.3 ms
+in <code>patrol_1</code>, 35.2 ms in <code>patrol_arena</code>, which ran at a real-time factor of 0.70. A shorter gap means a fresher command.</p>
+<p>So the general question is: if inputs arrive with gaps $G$ of any distribution, mean $\mu$, how old is the newest one at a
+tick that falls at a random moment? A tick is more likely to land in a long gap than a short one, in proportion to the
+gap's length: a gap of length $g$ catches it with probability density $g f(g)/\mu$. Inside that gap the age is uniform on
+$[0, g)$, with density $1/g$. Adding over every gap longer than $a$:</p>
+<p>$$f_A(a) = \int_a^\infty \frac{g f(g)}{\mu}\cdot\frac{1}{g}\,dg = \frac{P(G &gt; a)}{\mu}, \qquad
+E[A] = \int_0^\infty a\,\frac{P(G&gt;a)}{\mu}\,da = \frac{E[G^2]}{2\mu}.$$</p>
+<p>The last step integrates by parts ($\int_0^\infty a\,P(G&gt;a)\,da = E[G^2]/2$). Units: s²/s = s. On the 5 ms grid ($h$) the
+same argument gives $P(A = kh) = P(G &gt; kh)\,h/\mu$ and $E[A] = E[G^2]/(2\mu) - h/2$; that is <code>age_pmf</code> in
+<code>mission_logic.py</code>. Two checks: if every gap is $\Delta$, $P(G &gt; a) = 1$ for $a &lt; \Delta$, the age is uniform again, and the
+mean is $\Delta/2 - h/2 = 22.5$ ms on the grid. If every gap is 35 ms, the ages are 0 to 30 ms and the mean is 15 ms (both
+are unit tests). This is the "inspection paradox" of renewal theory: the bus you wait for comes from a longer-than-average
+gap.</p>
+<p><code>plot.py ages</code> tests both models on each run. Chi-square compares the counts $O_i$ in each 5 ms bin with the counts $E_i$ a
+model predicts, $\chi^2 = \sum_i (O_i - E_i)^2/E_i$, and has (number of bins − 1) degrees of freedom when nothing is fitted
+to the counts: the total is shared, so the last bin follows from the others. The two tests use different bins. The uniform
+test has 10 bins, 0 to 45 ms, each expecting a tenth of the ages below 50 ms; it leaves out the ages of 50 ms and more (24 of
+the 3089 in <code>patrol_1</code>), so it has 9 degrees of freedom and its 95 % point is 16.9. The renewal test (<code>age_test</code> in
+<code>plot.py</code>) has 11 bins, the same ten plus one for 50 ms and more, so 10 degrees of freedom and a 95 % point of 18.3 (<code>plot.py
+ages</code> prints <code>(10 dof)</code>); its expected counts $E_i$ come from the gaps between Nav2's commands measured in the same run, with
+<code>age_pmf</code>, and a bin expecting fewer than 5 would be dropped with its degree of freedom (none was in these four runs). To
+recompute a p-value by hand, take the observed and expected lists <code>plot.py ages</code> prints and
+<code>scipy.stats.chi2.sf(chi2, dof)</code>. I did it for <code>patrol_1</code>: the uniform test gives 79.7 and p 1.8e-13 again; the renewal test
+gives 39.4 and p 2.1e-5 from the printed expected counts, which are rounded to whole numbers, against 39.1 and 2.4e-5 from the
+unrounded ones.</p>
+<pre><code class="language-bash">python3 projects/p10_autonomous-patrol/plot.py ages patrol_1 patrol_2 patrol_arena delay_000
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Ages</th>
+<th>Nav2 gap mean (ms)</th>
+<th>Mean age, measured / renewal model (ms)</th>
+<th>Median / 95 % (ms)</th>
+<th>Uniform: χ² (p)</th>
+<th>Renewal: χ² (p)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>patrol_1</td>
+<td>3089</td>
+<td>46.3</td>
+<td>21.4 / 21.5</td>
+<td>20 / 45</td>
+<td>79.7 (2e-13)</td>
+<td>39.1 (2e-5)</td>
+</tr>
+<tr>
+<td>patrol_2</td>
+<td>2919</td>
+<td>43.9</td>
+<td>19.9 / 20.2</td>
+<td>20 / 40</td>
+<td>176.7 (2e-33)</td>
+<td>12.6 (0.24)</td>
+</tr>
+<tr>
+<td>patrol_arena</td>
+<td>2631</td>
+<td>35.2</td>
+<td>15.2 / 16.8</td>
+<td>15 / 35</td>
+<td>751.1 (7e-156)</td>
+<td>82.9 (1e-13)</td>
+</tr>
+<tr>
+<td>delay_000</td>
+<td>886</td>
+<td>47.8</td>
+<td>20.9 / 21.9</td>
+<td>25 / 45</td>
+<td>156.3 (4e-29)</td>
+<td>143.1 (1e-25)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The uniform model fails in every run. The renewal model predicts the mean to within 1.6 ms in all four, and the shape in
+one (<code>patrol_2</code>). What it still misses, I think, is that the two timers are not independent: when the real-time factor is
+near 1 the smoother's period in simulated time is near 50 ms, the phase between the timers drifts slowly, and a run spends
+long stretches at one age (in <code>patrol_1</code> the age stayed at 20 ms for 44 ticks in a row, 2.2 s, and runs of 30 or more equal ages occurred six times). The 45 s run
+<code>delay_000</code> shows it most: its histogram has two humps, at 0 and at 25 ms. The left panel of the figure below shows
+<code>patrol_1</code>, with both models.</p>
+<p>For the rest of this section the shape does not matter. The age is bounded: below one smoother gap plus transport, 65 ms in
+the worst of my runs; median 15 to 25 ms depending on the real-time factor, 95th percentile 35 to 45 ms.</p>
+<p>Is 25 ms a problem? Nav2's controller here is Regulated Pure Pursuit, so look at pure pursuit's own loop. Picture a dog
+on a lead that always walks towards a point a fixed distance ahead on the path: the further ahead the point, the gentler
+the turns.</p>
+<p>Take a straight path along $x$, a robot at lateral error $e$ (to the left of the path, positive) with heading error
+$\psi$, walking at constant speed $v$, and the lookahead point on the path at distance $L$ ahead of the robot. Assume small
+angles and $e \ll L$.</p>
+<p>The lookahead point in the robot's frame. In the path frame the robot is at $(x_r, e)$ and the lookahead point at
+$(x_r + \sqrt{L^2 - e^2},\ 0) \approx (x_r + L,\ 0)$. Subtract the robot's position, $d = (L, -e)$, then rotate by $-\psi$
+into the robot's frame:</p>
+<p>$$\begin{pmatrix}x_L\\ y_L\end{pmatrix} = \begin{pmatrix}\cos\psi &amp; \sin\psi\\ -\sin\psi &amp; \cos\psi\end{pmatrix}
+\begin{pmatrix}L\\ -e\end{pmatrix} = \begin{pmatrix}L\cos\psi - e\sin\psi\\ -L\sin\psi - e\cos\psi\end{pmatrix}
+\approx \begin{pmatrix}L\\ -(e + L\psi)\end{pmatrix},$$</p>
+<p>using $\sin\psi \approx \psi$, $\cos\psi \approx 1$ and dropping the product $e\psi$. A robot left of the path ($e &gt; 0$)
+or pointing left ($\psi &gt; 0$) sees the point to its right ($y_L &lt; 0$).</p>
+<p>The arc through it. Pure pursuit drives the circle that leaves the robot along its heading (the $x$ axis of its frame) and
+passes through the lookahead point. Such a circle has its centre on the robot's $y$ axis, at $(0, R)$. The point lies on it:</p>
+<p>$$x_L^2 + (y_L - R)^2 = R^2 \;\Rightarrow\; x_L^2 + y_L^2 = 2R\,y_L \;\Rightarrow\; L^2 = 2R\,y_L
+\;\Rightarrow\; \kappa = \frac{1}{R} = \frac{2y_L}{L^2},$$</p>
+<p>because the point is at distance $L$ from the robot, $x_L^2 + y_L^2 = L^2$. The curvature is in 1/m and its sign follows
+$y_L$: positive turns left. At walking speed $v$ the yaw rate is $\dot\psi = v\kappa$, so</p>
+<p>$$\dot\psi = v\kappa = -\frac{2v}{L^2}(e + L\psi), \qquad \dot e = v\sin\psi \approx v\psi .$$</p>
+<p>Differentiate $\dot e$ once and substitute: $\ddot e = v\dot\psi = -\frac{2v^2}{L^2}e - \frac{2v}{L}\dot e$. With
+$a \equiv v/L$ (units 1/s) the characteristic equation is</p>
+<p>$$s^2 + 2a\,s + 2a^2 = 0 \quad\Rightarrow\quad \omega_n = \sqrt{2}\,a,\qquad \zeta = \frac{2a}{2\omega_n} = \frac{1}{\sqrt 2}\approx 0.71 ,$$</p>
+<p>the same damping at every speed. To see how much delay the loop tolerates, open it at the steering command. The plant from
+yaw rate $\omega$ to $e$ is $v/s^2$; the controller is $\omega = -(2v/L^2)e - (2/L)\dot e$ (a PD law, using
+$\psi = \dot e / v$). The open-loop gain is</p>
+<p>$$G(s) = \frac{2a^2 + 2a\,s}{s^2}, \qquad |G(j\omega)| = \frac{2a\sqrt{a^2 + \omega^2}}{\omega^2}.$$</p>
+<p>Setting $|G| = 1$ gives $\omega^4 - 4a^2\omega^2 - 4a^4 = 0$, so $\omega_c^2 = (2 + 2\sqrt2)\,a^2$ and
+$\omega_c = 2.197\,a$. The phase of $G$ at $\omega_c$ is $\arctan(\omega_c/a) - 180°$, so the phase margin is
+$\arctan(2.197) = 65.5°$. A pure delay $\tau$ removes $\omega_c\tau$ of phase, so the loop goes unstable at the delay margin</p>
+<p>$$\tau_{\max} = \frac{65.5° \cdot \pi/180}{\omega_c} = \frac{1.143}{2.197\,a} = 0.520\,\frac{L}{v}.$$</p>
+<p>Worked numbers for this stack (<code>config/nav2_params.yaml</code>): <code>desired_linear_vel</code> 0.25 m/s, velocity-scaled lookahead
+$L = v \cdot$ <code>lookahead_time</code> $= 0.25 \times 1.5 = 0.375$ m (inside the 0.3 to 0.9 m limits). Then $a = 0.667$ s⁻¹,
+$\omega_c = 1.47$ rad/s and $\tau_{\max} = 0.78$ s. The safety node's 95th-percentile 45 ms takes $1.47 \times 0.045 = 0.066$ rad,
+3.8° of the 65.5°. CHAMP is the larger delay in the loop: project 2 measured 0.35 to 0.39 s from a zero command to a standing
+robot, about half of the 0.78 s margin.</p>
+<p>A detail of the velocity-scaled lookahead: since $L = v\,t_{la}$, $a = v/L = 1/t_{la}$ and $\tau_{\max} = 0.520\,t_{la}$,
+whatever the speed, as long as $L$ stays between its limits (here for 0.2 to 0.6 m/s). Below 0.2 m/s $L$ stays at 0.3 m,
+$a$ falls with $v$ and the margin grows. Lengthening <code>lookahead_time</code> buys margin and costs corner cutting.</p>
+<p>The margin says where the loop stops being stable, not how it degrades on the way. <code>mission_logic.pursuit_pole</code> solves the
+loop with the delay in it, $s^2 + (2as + 2a^2)e^{-s\tau} = 0$, for the slowest pole. At $a = 0.667$ s⁻¹:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Total delay τ (s)</th>
+<th>0</th>
+<th>0.2</th>
+<th>0.4</th>
+<th>0.5</th>
+<th>0.6</th>
+<th>0.7</th>
+<th>0.8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Damping ratio ζ</td>
+<td>0.71</td>
+<td>0.71</td>
+<td>0.60</td>
+<td>0.37</td>
+<td>0.20</td>
+<td>0.08</td>
+<td>-0.02</td>
+</tr>
+<tr>
+<td>Oscillation period (s)</td>
+<td>9.4</td>
+<td>7.9</td>
+<td>4.8</td>
+<td>4.0</td>
+<td>3.9</td>
+<td>4.1</td>
+<td>4.3</td>
+</tr>
+</tbody>
+</table></div>
+<p>Up to about 0.3 s a delay costs almost nothing; between 0.4 and 0.8 s the damping collapses and a weave with a period near
+4 s appears. Try this 4 adds a known delay in front of the safety node and measures it: at 445 ms of chain lag the yaw rate
+sent to CHAMP had a 3.2 s weave on top of the gait's 0.5 s sway, at 635 ms a 4.4 s weave, and at 840 ms a 5.3 s weave that
+swung between about -0.3 and +0.3 rad/s, and the robot did not finish leg 0 in 45 s. It did not diverge: the yaw rate
+flattened at about ±0.3 rad/s (I did not track down which of Regulated Pure Pursuit's limits sets that level), and Nav2
+replans about once per second from where the robot is, which keeps the lateral error to the plan it is following small
+(1.7 cm RMS without delay, 3.2 cm at 840 ms). A real robot weaving at ±0.3 rad/s on a corridor would still be a fault.</p>
+<p><img width="1638" height="538" loading="lazy" alt="Left: yaw rate sent to CHAMP on leg 0 for five runs with 30, 240, 445, 635 and 840 ms of lag between Nav2 and CHAMP; the trace changes from a fast small sway to a slow square-topped weave of about 5 s period. Right: the yaw-rate RMS grows from 0.09 to 0.24 rad/s and the lateral error to the followed plan from 1.7 to 3.2 cm as the lag grows" src="figures/delay.png" /></p>
+<p><em><code>python3 projects/p10_autonomous-patrol/plot.py delay delay.png delay_000 delay_020 delay_040 delay_060 delay_080</code>.</em></p>
+<p>Expert notes. The model assumes constant speed, small angles and a robot that turns exactly at the commanded rate. Regulated
+Pure Pursuit slows down on tight curves and turns on the spot when the heading error is above 0.6 rad, and CHAMP's gait adds a
+lag and a sway at the step frequency (the 0.5 s ripple in the yaw rate without delay), so the measured weave appeared at a
+smaller added delay than 0.78 s: by my reading, CHAMP's own response is the rest of the loop's delay. The estimate also sits
+in the loop. AMCL updates after 0.05 m or 0.1 rad of motion (<code>update_min_d</code>, <code>update_min_a</code>) and post-dates the map → odom
+transform it publishes by its <code>transform_tolerance</code>, 1.0 s (<code>nav2_params.yaml</code> line 33), so that other nodes can use it until
+the next update; the controller accepts a transform up to its own <code>transform_tolerance</code>, 0.2 s, old (line 139). On hardware
+the network between the computer and the robot adds its own delay and, worse, jitter, which is why a dead-man belongs as close
+to the motors as possible.</p>
+<h3 id="what-the-safety-node-changes-in-a-stop">What the safety node changes in a stop</h3>
+<p>Picture the dead-man as a stopwatch that restarts with every command: when it runs out, the node brakes at its own
+deceleration, not at whatever Nav2 had in mind.</p>
+<p>With the last command at $t = 0$ and speed $v_0$, the output stays at $v_0$ for the timeout $T$, then falls at $a_{\max}$:</p>
+<p>$$v(t) = \begin{cases} v_0 &amp; 0 \le t &lt; T\\ v_0 - a_{\max}(t - T) &amp; T \le t \le T + v_0/a_{\max}\end{cases}
+\qquad\Rightarrow\qquad t_0 = T + \frac{v_0}{a_{\max}},\quad d_0 = \int_0^{t_0} v\,dt = v_0T + \frac{v_0^2}{2a_{\max}} .$$</p>
+<p>Units: s + (m/s)/(m/s²) = s, and m/s · s + (m/s)²/(m/s²) = m. This is <code>ramp_stop</code> in <code>mission_logic.py</code>. For the frozen
+smoother, $v_0 = 0.25$ m/s (Nav2's desired speed; both ends of the chain read 0.25 at the pause), $T = 0.6$ s,
+$a_{\max} = 0.5$ m/s²: $t_0 = 0.6 + 0.5 = 1.1$ s and $d_0 = 0.15 + 0.0625 = 0.21$ m. CHAMP then needs its own 0.35 to 0.39 s and
+0.035 to 0.041 m (project 2), which puts the true standstill near 1.5 s and 0.25 m.</p>
+<p>Measured in <code>freeze_safety</code> (middle panel below): the zero left the safety node 1.08 s after the last Nav2 command, and the
+robot was standing (true speed below 0.02 m/s over a 0.5 s window, project 2's criterion) after 1.18 s, having walked 0.23 m.
+The zero came on time. The tick explains the 0.02 s: the node notices the timeout on the first tick after 0.6 s and already
+takes the first 0.025 m/s step on that tick, so the zero follows 9 ticks later, between 1.05 and 1.10 s. The standstill came
+0.3 s earlier than "command time plus CHAMP's delay", as in project 2: CHAMP walks slower than commanded at low speed, so the
+robot drops below 0.02 m/s before the command reaches zero.</p>
+<p>The repeat, <code>freeze_safety_2</code>, sent the zero after 1.07 s and stood after 1.42 s, having walked 0.259 m. The command side
+repeated to within one tick; the robot side moved by 0.24 s between two identical runs, and this time came close to
+"command time plus CHAMP's delay". Two runs are not enough to say which is typical. What they do show is where to look for
+variation: the safety node's output is deterministic up to its tick, and the spread comes from the legs (my guess, which I did not
+test: where in its gait cycle CHAMP receives the ramp).</p>
+<p>Without the safety node (<code>freeze_direct</code>) CHAMP walked on at its last command for the whole pause. Predicted:
+0.25 m/s × 2.5 s = 0.625 m; measured 0.624 m, and no standstill (right panel). The repeat walked 0.595 m in a 2.52 s
+pause, 5 % short of the prediction.</p>
+<p>The ramp also works in the other direction, and this I had not planned for. When <code>velocity_smoother</code> resumed, it published
+0.25 m/s at once: it runs open loop (<code>feedback: OPEN_LOOP</code>) and still held its last output, although the robot was standing.
+The blue <code>/cmd_vel</code> line in the middle panel climbs from 0 to 0.25 m/s in 0.5 s instead: the safety node turned a step into a
+ramp. Without it, CHAMP received the step.</p>
+<p><img width="2180" height="494" loading="lazy" alt="Left: histogram of how old each Nav2 command was when the safety node passed it on, in 5 ms bins centred on the clock's grid values from 0 to 45 ms plus a last bin for 50 ms and more; the counts lie between about 300 and 400 up to 25 ms and fall to 220 at 45 ms; the flat uniform line misses them and the renewal model built from Nav2's gaps follows them more closely. Middle: Nav2's command, the safety node's output and the true speed around the pause; the output ramps to zero 1.08 s after the last Nav2 command and the robot stands after 1.18 s. Right: true speed in the three pause runs; with the safety node the speed falls to zero near 1.2 to 1.3 s, without it the robot keeps walking at about 0.25 m/s through the pause" src="figures/chain.png" /></p>
+<p><em><code>python3 projects/p10_autonomous-patrol/plot.py chain chain.png patrol_1 freeze_safety freeze_direct freeze_amax08</code>. Times
+are simulated seconds after the last Nav2 command my recorder received.</em></p>
+<p>The symmetric limit has a cost in normal driving too: Nav2's smoother may brake at 0.8 m/s² (<code>max_decel</code>), the safety node
+only at 0.5. A stop from 0.25 m/s that Nav2 asks for takes $0.25/0.5 = 0.5$ s and $0.25^2/(2 \cdot 0.5) = 0.063$ m through the
+safety node, instead of 0.31 s and 0.039 m. On this mission 2.4 cm more is harmless; next to a person it is the wrong
+direction. Real safety layers therefore brake harder than they accelerate (Try this 2).</p>
+<h3 id="the-patrol-loop">The patrol loop</h3>
+<p>The loop is project 8's, run in the map frame, with the fault injection added. <code>mission.py</code> reuses project 8's helpers
+(<code>patrol_logic</code> for the waypoints, the box placement and the plan scoring; <code>call</code>, <code>pose</code> and <code>yaw_tolerance</code> from
+<code>patrol.py</code>) and project 2's <code>stop_time</code>:</p>
+<pre><code class="language-python">goals = [pose(nav, *ml.to_map(T, *w)) for w in pl.WAYPOINTS]
+nav.followWaypoints(goals)
+try:
+    while not nav.isTaskComplete():
+        fb, (t, *g) = nav.getFeedback(), log.gt[-1]
+        x, y, _ = ml.to_map(T, *g)                                          # robot in the map frame, like the plans
+        ...
+        if smoother and not freeze and t - t0 &gt; a.freeze:
+            os.kill(smoother, signal.SIGSTOP); ...
+            while log.now() - freeze['t'] &lt; FREEZE_S and time.time() - w0 &lt; FREEZE_WALL_MAX:
+                time.sleep(0.02)
+            os.kill(smoother, signal.SIGCONT); ...
+except KeyboardInterrupt:                          # Ctrl-C: a goal left active keeps Nav2 driving after this script exits
+    nav.cancelTask(); nav.warn('interrupted, patrol cancelled')
+finally:
+    if freeze and 't_resume' not in freeze:
+        os.kill(freeze['pid'], signal.SIGCONT)
+</code></pre>
+<p>Three details matter. The <code>except</code> cancels the goal: Nav2 is a server, and a goal outlives the script that sent it, so a
+Ctrl-C without a cancel leaves the robot walking the patrol. The <code>finally</code> resumes the paused process whatever happens, or
+Nav2 stays frozen. And the pause is measured in simulated seconds but capped at 3.5 s of wall time: Nav2's lifecycle managers
+exchange heartbeats ("bonds") with their nodes and treat a node that has been silent for <code>bond_timeout</code> as dead and take
+the stack down; Nav2's configuration guide gives 4.0 s as the default, and <code>nav2_params.yaml</code> does not change it. I kept below that and did not test what happens above it.</p>
+<p><code>pid_of</code> finds the smoother by reading <code>/proc/&lt;pid&gt;/cmdline</code> and <code>/proc/&lt;pid&gt;/environ</code>, and takes only a process with the same
+<code>ROS_DOMAIN_ID</code>; on a machine with two stacks a pause by name would hit the other one too.</p>
+<p>The time of a patrol is set mainly by the route. Leg 2, from waypoint 1 back to waypoint 2, can go through the gap between the
+brick box and the pallet or round the pallet along the south wall (project 8). The true track went round the south side in
+five of the eight runs in "Results", <code>patrol_1</code>, <code>patrol_2</code>, <code>freeze_amax08</code>, <code>freeze_safety_2</code> and <code>freeze_direct_2</code> (leg 2:
+63.7, 51.3, 52.9, 56.8, 52.2 s), and through the gap in the other three, <code>freeze_safety</code>, <code>patrol_arena</code> and <code>freeze_direct</code> (36.7 to 38.0 s).
+Over the whole patrol the mean speed was 0.19 m/s in <code>patrol_1</code> (30.2 m in 157.1 s) against the 0.25 m/s that Regulated
+Pure Pursuit asks for on a straight: it slows on curves tighter than 0.9 m radius and turns on the spot when the path turns
+by more than 0.6 rad.</p>
+<h2 id="results">Results</h2>
+<p>All runs: fresh stack from <code>scripts/up.sh</code> per run, robot starting on A, box on the way up the east side, yaw tolerance π,
+started with <code>run_patrol.sh</code>. Real-time factor from the bag's wall-clock length and its simulated length: 0.88 to 0.93, except
+<code>freeze_safety</code> (0.73) and <code>patrol_arena</code> (0.70), which ran while I rendered a dashboard. <code>freeze_safety_2</code> and
+<code>freeze_direct_2</code> are repeats I ran later with the fixed <code>zero_out_after_s</code> (real-time factor 0.93 and 0.98, from the wall-clock
+stamps of their mission logs). Times are simulated seconds.</p>
+<pre><code class="language-bash">python3 projects/p10_autonomous-patrol/plot.py table patrol_1 patrol_2 freeze_safety freeze_amax08 patrol_arena freeze_direct freeze_safety_2 freeze_direct_2
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Map</th>
+<th>Result</th>
+<th>Missed</th>
+<th>Time (s)</th>
+<th>Legs 0-3 (s)</th>
+<th>Walked (m)</th>
+<th>End error (m)</th>
+<th>AMCL RMSE / max (m)</th>
+<th>AMCL RMSE, no frame fix (m)</th>
+<th>Replan after (s)</th>
+<th>Robot clearance to box (m)</th>
+<th>Odometry ATE / RPE 1 m (bag)</th>
+<th>Command age median / 95 % (ms)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>patrol_1</td>
+<td>arena_slam.yaml</td>
+<td>SUCCEEDED</td>
+<td>[]</td>
+<td>157.1</td>
+<td>36.4, 35.5, 63.7, 21.5</td>
+<td>30.2</td>
+<td>0.23</td>
+<td>0.046 / 0.085</td>
+<td>5.642</td>
+<td>0.4</td>
+<td>0.72</td>
+<td>3.8 cm / 2.28 %</td>
+<td>20.0 / 45.0</td>
+</tr>
+<tr>
+<td>patrol_2</td>
+<td>arena_slam.yaml</td>
+<td>SUCCEEDED</td>
+<td>[]</td>
+<td>148.6</td>
+<td>36.5, 39.5, 51.3, 21.3</td>
+<td>29.82</td>
+<td>0.22</td>
+<td>0.044 / 0.107</td>
+<td>5.646</td>
+<td>0.9</td>
+<td>0.71</td>
+<td>6.4 cm / 2.81 %</td>
+<td>20.0 / 40.0</td>
+</tr>
+<tr>
+<td>freeze_safety</td>
+<td>arena_slam.yaml</td>
+<td>SUCCEEDED</td>
+<td>[]</td>
+<td>133.5</td>
+<td>38.3, 35.0, 36.7, 23.6</td>
+<td>27.01</td>
+<td>0.28</td>
+<td>0.044 / 0.089</td>
+<td>5.649</td>
+<td>0.3</td>
+<td>0.76</td>
+<td>5.4 cm / 2.81 %</td>
+<td>15.0 / 40.0</td>
+</tr>
+<tr>
+<td>freeze_amax08</td>
+<td>arena_slam.yaml</td>
+<td>SUCCEEDED</td>
+<td>[]</td>
+<td>153.6</td>
+<td>38.6, 40.6, 52.9, 21.5</td>
+<td>30.29</td>
+<td>0.26</td>
+<td>0.046 / 0.107</td>
+<td>5.641</td>
+<td>0.9</td>
+<td>0.73</td>
+<td>6.5 cm / 3.2 %</td>
+<td>20.0 / 45.0</td>
+</tr>
+<tr>
+<td>patrol_arena</td>
+<td>arena_fine.yaml</td>
+<td>SUCCEEDED</td>
+<td>[]</td>
+<td>134.0</td>
+<td>36.1, 36.3, 37.6, 24.0</td>
+<td>26.91</td>
+<td>0.33</td>
+<td>0.056 / 0.121</td>
+<td>0.056</td>
+<td>0.9</td>
+<td>0.76</td>
+<td>4.2 cm / 3.65 %</td>
+<td>15.0 / 35.0</td>
+</tr>
+<tr>
+<td>freeze_direct</td>
+<td>arena_xfine.yaml</td>
+<td>SUCCEEDED</td>
+<td>[]</td>
+<td>140.5</td>
+<td>36.6, 40.7, 38.0, 25.3</td>
+<td>27.32</td>
+<td>0.3</td>
+<td>0.056 / 0.098</td>
+<td>0.056</td>
+<td>0.5</td>
+<td>0.75</td>
+<td>2.1 cm / 2.12 %</td>
+<td>0.0 / 0.0</td>
+</tr>
+<tr>
+<td>freeze_safety_2</td>
+<td>arena_slam.yaml</td>
+<td>SUCCEEDED</td>
+<td>[]</td>
+<td>155.9</td>
+<td>38.6, 39.3, 56.8, 21.2</td>
+<td>30.41</td>
+<td>0.25</td>
+<td>0.045 / 0.098</td>
+<td>5.642</td>
+<td>1.0</td>
+<td>0.72</td>
+<td>5.0 cm / 2.72 %</td>
+<td>20.0 / 45.0</td>
+</tr>
+<tr>
+<td>freeze_direct_2</td>
+<td>arena_xfine.yaml</td>
+<td>SUCCEEDED</td>
+<td>[]</td>
+<td>144.1</td>
+<td>36.1, 35.5, 52.2, 20.3</td>
+<td>29.4</td>
+<td>0.3</td>
+<td>0.06 / 0.109</td>
+<td>0.06</td>
+<td>0.6</td>
+<td>0.75</td>
+<td>2.8 cm / 2.24 %</td>
+<td>0.0 / 0.0</td>
+</tr>
+</tbody>
+</table></div>
+<p>"End error" is the true distance from A at the end; Nav2 stops once its own estimate is inside the 0.25 m goal tolerance,
+so values near 0.25 m are the tolerance plus localisation error. "Replan after" is the time from the box's spawn to the first
+plan that keeps the 0.33 m robot radius off it; "robot clearance" is the true body centre's closest distance to the box's
+faces, so the body (radius 0.33 m) cleared the box by 0.38 to 0.43 m. In the two <code>freeze_direct</code> runs Nav2 drives <code>/cmd_vel</code> itself, so the
+command age is 0 by construction. Its map is <code>arena_xfine.yaml</code> because the default map of <code>nav.launch.py</code> changed between my
+runs ("If it goes wrong").</p>
+<p>The pauses, from <code>results/freeze_*.json</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Safety node a_max (m/s²)</th>
+<th>Pause (s)</th>
+<th>Predicted zero output, $T + v_0/a$ (s)</th>
+<th>Zero output after (s)</th>
+<th>Standstill after (s)</th>
+<th>Walked from the last command (m)</th>
+<th>Predicted $v_0T + v_0^2/2a$ (m)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>freeze_safety</td>
+<td>0.5</td>
+<td>2.29</td>
+<td>1.10</td>
+<td>1.08</td>
+<td>1.18</td>
+<td>0.230</td>
+<td>0.212</td>
+</tr>
+<tr>
+<td>freeze_amax08</td>
+<td>0.8</td>
+<td>2.52</td>
+<td>0.91</td>
+<td>0.95</td>
+<td>1.29</td>
+<td>0.249</td>
+<td>0.189</td>
+</tr>
+<tr>
+<td>freeze_direct</td>
+<td>none</td>
+<td>2.51</td>
+<td>never</td>
+<td>never (<code>null</code>)</td>
+<td>none during the pause</td>
+<td>0.624</td>
+<td>0.625 ($v_0 \times$ pause)</td>
+</tr>
+<tr>
+<td>freeze_safety_2</td>
+<td>0.5</td>
+<td>2.52</td>
+<td>1.10</td>
+<td>1.07</td>
+<td>1.42</td>
+<td>0.259</td>
+<td>0.212</td>
+</tr>
+<tr>
+<td>freeze_direct_2</td>
+<td>none</td>
+<td>2.52</td>
+<td>never</td>
+<td>never (<code>null</code>)</td>
+<td>none during the pause</td>
+<td>0.595</td>
+<td>0.629 ($v_0 \times$ pause)</td>
+</tr>
+</tbody>
+</table></div>
+<p><img width="2078" height="682" loading="lazy" alt="Three top-down views of the arena with the four numbered waypoints: patrol_1 and freeze_safety on project 7's map, patrol_arena on the arena map. Ground truth grey, odometry blue, AMCL violet, the box hatched with the plan before and after it in amber; in freeze_safety a red square marks where velocity_smoother was paused on the south leg" src="figures/patrol.png" /></p>
+<p><em><code>python3 projects/p10_autonomous-patrol/plot.py patrol patrol.png patrol_1 freeze_safety patrol_arena</code>. AMCL is drawn in
+the world frame after the transform; on project 7's map it lies on the true track.</em></p>
+<p>What the numbers say, and what they do not:</p>
+<ul>
+<li>All eight patrols reached all four waypoints and went round the box; the first clear plan came 0.3 to 1.0 s after the
+  spawn, within the 1.3 s worst case derived in project 8.</li>
+<li>AMCL on project 7's map (4.4 to 4.6 cm RMSE, five runs) was no worse than on the arena's drawn maps (5.6 to 6.0 cm, three
+  runs). Eight runs cannot rank the maps; they show that a map you built yourself is good enough to localise on in this arena.</li>
+<li>The odometry's final error was 21.0, 32.9 and 34.0 cm in the first three runs whose leg 2 went the south way, and 3.0 to
+  8.2 cm in the three that went through the gap; the final heading error was -2.8° to -4.5° against -1.4° to +0.2°
+  (<code>results/*_bag.json</code>, <code>odom_final_err_cm</code>, <code>odom_yaw_final_deg</code>). The south route is about 3 m longer and has more
+  turning, and heading error times distance walked becomes position error. The two repeats I ran later both went south:
+  <code>freeze_safety_2</code> fits the pattern (24.7 cm, -4.14°), <code>freeze_direct_2</code> does not (9.4 cm, -1.31°, inside the gap runs'
+  heading range). So the route explains part of the spread at most; it is a hypothesis from eight runs, not a finding. The test that would refute it: force the route (put a waypoint in the gap, or one
+  on the south wall) for five runs each and compare the final heading error; if it does not differ, the route is not the cause.
+  AMCL does not care: it corrects the drift against the map.</li>
+<li>Raising the safety node's deceleration to 0.8 m/s² brought the zero output 0.13 s earlier, as predicted, but in this single
+  run the robot stood 0.11 s later and 0.019 m further than with 0.5. Project 2's four identical stops spread over 0.15 s, so
+  one run each cannot separate the two; the command-side number agrees with the formula, the robot-side number needs repeats.</li>
+</ul>
+<h2 id="try-this">Try this</h2>
+<ol>
+<li>Run the patrol on project 7's map with the frame transform switched off, and predict what happens first. This one-liner
+   sets the <code>arena_slam.yaml</code> entry of <code>MAP_POSES</code> to (0, 0, 0) in memory and runs <code>mission.py</code> with it, so no file changes
+   (start the chain as in step 2 first; <code>--limit 90</code> cancels after 90 simulated seconds):</li>
+</ol>
+<p><code>bash
+   python3 -c "import sys, runpy; sys.path.insert(0, 'projects/p10_autonomous-patrol'); import mission_logic as m; m.MAP_POSES['arena_slam.yaml'] = (0.0, 0.0, 0.0); sys.argv = ['mission.py', 'my_no_frame_fix', '--limit', '90']; runpy.run_path('projects/p10_autonomous-patrol/mission.py', run_name='__main__')"</code></p>
+<p>Answer, from my run (<code>results/try1_no_frame_fix.json</code>, <code>logs/try1_no_frame_fix.*.log</code>). I expected <code>localise</code> to fail;
+   it did not. The JSON said <code>"localised": true</code>, <code>"result": "SUCCEEDED"</code>, <code>"missed_waypoints": [0, 1, 2, 3]</code>, <code>"plans": 0</code>,
+   <code>path_m</code> 4.36 in 80.8 s and <code>amcl_rmse_m</code> 1.826.</p>
+<ul>
+<li><code>localise()</code> passes because it only checks that <code>/amcl_pose</code> echoes the pose it was just given. It gave AMCL the robot's
+     world coordinates, (-4.5, -3.5), as if they were map coordinates, and AMCL accepted them. On the map that point is 5.7 m
+     from where the robot stands (the robot is at about (0, 0) in project 7's map), but nothing in the check compares the
+     pose with the scan.</li>
+<li>Every goal was read in the map frame too, so waypoint 0, (4.0, -3.8), lay at world (-0.46, -7.27), 2.3 m outside the
+     south wall (<code>python3 -c "import sys; sys.path.insert(0, 'projects/p10_autonomous-patrol'); import mission_logic as m; print(m.to_world(m.MAP_POSES['arena_slam.yaml'], 4.0, -3.8))"</code>
+     with the transform in place). The planner logged <code>failed to create plan with tolerance 0.30</code> 56 times, so no plan was
+     ever published (<code>"plans": 0</code>). The waypoint follower skipped each waypoint after its recoveries and then reported
+     <code>SUCCEEDED</code> with all four missed, as project 8 showed it does.</li>
+<li>The robot never left A by more than about 0.6 m. Its 4.36 m were recoveries: <code>behavior_server</code> ran spin, back-up and
+     wait 6 times each. Spin asked for 1.0 rad/s, the safety node passed on 0.5 rad/s (<code>wz_max_in</code> 1.0, <code>wz_max_out</code> 0.5),
+     and the forward speed never exceeded the back-up's 0.05 m/s.</li>
+<li>AMCL did not stay on its wrong pose. Compared with the true position in the map frame, it was 5.70 m off at the start
+     and 3.17 m off after 80 s: the scan kept pulling the particles towards where the walls fit, but 80 s was not enough.
+     <code>amcl_rmse_m</code> (1.83 m) measures the same drift from the other side, because with the transform switched off it compares
+     AMCL with the world coordinates it was seeded with. Expect a different value in your run: it depends on how far the
+     filter drifts in the time allowed.</li>
+</ul>
+<p>The lesson for step 4: <code>"localised": true</code> cannot detect a wrong frame; <code>"missed_waypoints"</code>, <code>"plans"</code> and AMCL against
+   the truth (or, on a real robot, the scan against the map) can.
+2. Give the safety node a deceleration limit equal to Nav2's and predict the commanded stop of the pause test:
+   <code>LAUNCH_ARGS="a_max:=[0.8,0.5,1.0]" projects/p10_autonomous-patrol/run_patrol.sh my_amax08 "" --freeze 20</code>.
+   Answer: $t_0 = 0.6 + 0.25/0.8 = 0.91$ s and $d_0 = 0.15 + 0.25^2/1.6 = 0.19$ m to the zero output; my run (<code>freeze_amax08</code>)
+   sent the zero after 0.95 s, within one 0.05 s tick of the prediction. Compare <code>standstill_after_s</code> with <code>freeze_safety</code>'s 1.18 s
+   and with <code>freeze_safety_2</code>'s 1.42 s, and decide how many repeats you would need before you believe a difference. (The <code>predicted</code> field in the JSON always uses
+   0.5 m/s²; compute the 0.8 value by hand.) A real safety layer would use separate acceleration and deceleration limits;
+   adding that to <code>limiter.py</code> is a two-line change plus a unit test.
+3. Compute the delay margin of pure pursuit at the shortest lookahead the parameters allow, $L = 0.3$ m, at 0.25 m/s, and say
+   which link of the chain uses most of it.
+   Answer: $a = v/L = 0.833$ s⁻¹, $\omega_c = 2.197 \times 0.833 = 1.83$ rad/s, $\tau_{\max} = 1.143/1.83 = 0.62$ s. The safety
+   node's 45 ms (95th percentile) is 7 % of it; CHAMP's 0.35 to 0.39 s stop response is more than half. Check your algebra
+   against <code>0.520 * L / v</code>.
+4. Measure the delay margin instead of trusting it. <code>capstone.launch.py delay:=D</code> starts <code>delay_node.py</code>, which holds every
+   Nav2 command for D simulated seconds before the safety node sees it (the safety node itself is unchanged). Run leg 0
+   without the box for each delay, a fresh stack each time:</p>
+<p><code>bash
+   for d in 0.0 0.2 0.4 0.6 0.8; do
+     LAUNCH_ARGS="delay:=$d" projects/p10_autonomous-patrol/run_patrol.sh my_delay_${d/./} "" --no-box --limit 45
+   done
+   python3 projects/p10_autonomous-patrol/plot.py delay my_delay.png my_delay_00 my_delay_02 my_delay_04 my_delay_06 my_delay_08</code></p>
+<p>Predict first, from the table of damping ratios in "How the code works": at which delay does the yaw rate start to weave,
+   and with what period? Then check <code>figures/my_delay.png</code>. Before trusting the result, check that the delay was applied:
+   <code>plot.py delay</code> prints the chain's lag, found by shifting the yaw rate that reached CHAMP until it best matches Nav2's.
+   <code>cmd.age_ms_median</code> in the JSON does not show the delay, because by the time a held command leaves, a newer one has
+   always arrived; this took me a run to notice (<code>delay_020</code> printed a median age of 20 ms).</p>
+<p>Answer, from my runs <code>delay_000</code> to <code>delay_080</code> (<code>results/delay_*.json</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Added delay (s)</th>
+<th>Measured lag Nav2 to CHAMP (ms)</th>
+<th>Yaw rate RMS (rad/s)</th>
+<th>Strongest yaw-rate period (s)</th>
+<th>Lateral error to the plan, RMS / max (cm)</th>
+<th>Leg 0 (s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>30</td>
+<td>0.089</td>
+<td>0.5 (gait sway)</td>
+<td>1.7 / 4.5</td>
+<td>36.6</td>
+</tr>
+<tr>
+<td>0.2</td>
+<td>240</td>
+<td>0.096</td>
+<td>2.6</td>
+<td>1.9 / 5.5</td>
+<td>36.2</td>
+</tr>
+<tr>
+<td>0.4</td>
+<td>445</td>
+<td>0.126</td>
+<td>3.2</td>
+<td>2.9 / 7.7</td>
+<td>36.3</td>
+</tr>
+<tr>
+<td>0.6</td>
+<td>635</td>
+<td>0.185</td>
+<td>4.4</td>
+<td>2.9 / 8.0</td>
+<td>38.7</td>
+</tr>
+<tr>
+<td>0.8</td>
+<td>840</td>
+<td>0.238</td>
+<td>5.3</td>
+<td>3.2 / 7.7</td>
+<td>not done in 45 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>The weave the model predicts was there: its period grew from 3 to 5 s, near the model's 3.9 to 4.8 s, and the yaw rate
+   RMS grew 2.7 times. It came at a smaller added delay than the 0.78 s margin because CHAMP's response is part of the loop
+   (my inference; I did not measure CHAMP's turning lag separately). Past the margin the loop did not blow up: the yaw rate
+   flattened at about ±0.3 rad/s and the once-a-second replan from the robot's pose kept the lateral error to the followed
+   plan near 3 cm. A path follower that weaves with constant amplitude is in a limit cycle; on a real robot, look for it as a
+   slow square-topped yaw rate in a log, as in the 840 ms trace. One run per delay cannot say how repeatable the RMS values
+   are; the trend across five delays is the result.</p>
+<h2 id="if-it-goes-wrong">If it goes wrong</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mission.py</code> exits at once: <code>/cmd_vel publishers ['cmd_safety', 'cmd_safety']</code> (my first run, <code>logs/fail_two_safety.mission.log</code>; the message has been made clearer since)</td>
+<td><code>scripts/stop.sh</code> stops the Nav2 nodes but neither <code>capstone.launch.py</code> nor the <code>safety_node.py</code> it started match its patterns. I had stopped the stack with it, and the old safety node was still running when the next capstone started a second one</td>
+<td>stop with <code>projects/p10_autonomous-patrol/stop_capstone.sh</code>; <code>run_patrol.sh</code> calls it before it starts anything</td>
+</tr>
+<tr>
+<td><code>mission.py</code> exits: <code>.../maps/arena_xfine.yaml: unknown map frame</code> (<code>logs/fail_unknown_map.mission.log</code>)</td>
+<td>between two of my runs the default map of <code>nav.launch.py</code> changed from <code>arena_fine.yaml</code> to <code>arena_xfine.yaml</code> (1.25 cm cells), and <code>mission.py</code> refuses a map whose pose in the world it does not know</td>
+<td>if the new map is drawn from <code>make_arena.py</code> (its YAML has origin (-6.5, -5.5) like the others), add it to <code>MAP_POSES</code> with pose (0, 0, 0), as I did. Never add a SLAM map with (0, 0, 0) without fitting it first</td>
+</tr>
+<tr>
+<td><code>bag_metrics.py</code> says <code>amcl_rmse_cm</code> ≈ 564 and the dashboard draws the plan outside the arena</td>
+<td>both tools assume the map frame is the world frame; on project 7's map it is 5.71 m and 0.59° away</td>
+<td>expected on this map; read AMCL from <code>results/NAME.json</code> (<code>amcl_rmse_m</code>), and use an arena-map run for the dashboard video</td>
+</tr>
+<tr>
+<td><code>goal_error_m</code> is about 10.5 m although every waypoint was reached</td>
+<td><code>bag_metrics.py</code> measures the distance to marker B, the goal of chapter 3's mission; the patrol ends at A</td>
+<td>use <code>final_error_m</code> from <code>results/NAME.json</code></td>
+</tr>
+<tr>
+<td>a <code>terminate called without an active exception</code> line after <code>mission.py</code> exits on a check</td>
+<td><code>sys.exit</code> from the main thread while the recording node's executor thread is still spinning</td>
+<td>harmless; the message before it is the one that matters</td>
+</tr>
+<tr>
+<td><code>bag_metrics.py</code> fails with <code>IndexError</code> after a mission that stopped early</td>
+<td>the bag holds a few seconds and no AMCL update</td>
+<td><code>run_patrol.sh</code> only scores the bag when <code>mission.py</code> succeeded; rerun the mission</td>
+</tr>
+<tr>
+<td>the robot keeps walking the patrol after you press Ctrl-C in a terminal running another script</td>
+<td>a Nav2 goal belongs to the server, not to the script; only <code>mission.py</code> cancels its goal on Ctrl-C</td>
+<td><code>ros2 action send_goal</code> cannot cancel another client's goal; stop Nav2 (<code>stop_capstone.sh</code>), and the safety node's dead-man stops the robot 0.6 s after Nav2 goes silent</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-you-can-now-do-on-your-own">What you can now do on your own</h2>
+<ul>
+<li>Start, inspect and stop the simulated Go2 stack, and stop the robot with a zero twist (<a href="../p01_first-steps/index.html">project 1</a>).</li>
+<li>Write a node in the command path with velocity limits and a dead-man, test its logic without ROS, and predict its stopping
+  distance (<a href="../p02_teleop-and-safety/index.html">project 2</a>).</li>
+<li>Drive shapes open loop and closed loop, and tell the two apart in the data (<a href="../p03_move-in-shapes/index.html">project 3</a>).</li>
+<li>Write a go-to-pose controller and tune its gains (<a href="../p04_go-to-pose/index.html">project 4</a>).</li>
+<li>Read the lidar scan and stop before an obstacle (<a href="../p05_sense-and-stop/index.html">project 5</a>).</li>
+<li>Avoid obstacles without a map (<a href="../p06_avoid-obstacles/index.html">project 6</a>).</li>
+<li>Build a map with SLAM, save it, score it and place it in the world (<a href="../p07_build-a-map/index.html">project 7</a>).</li>
+<li>Send Nav2 goals and waypoint patrols from Python and check whether each waypoint was reached (<a href="../p08_navigate-with-nav2/index.html">project 8</a>).</li>
+<li>Find a target in the camera image and walk to it (<a href="../p09_see-and-reach/index.html">project 9</a>).</li>
+<li>Combine all of it into one mission on your own map, keep your safety node between the planner and the robot and prove it,
+  record the run, score it with the right frame, render it, and break it on purpose to see that the safety layer works (this
+  project).</li>
+</ul><nav class="prevnext" aria-label="Previous and next"><a class="pn" href="../p09_see-and-reach/index.html"><span>Previous · Project 9</span>See the goal and walk to it</a><a class="pn next" href="../../tasks/s10_autonomous-navigation/index.html"><span>Next · Stage 10 tasks</span>Autonomous navigation</a></nav><p class="source">Source: <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/projects/p10_autonomous-patrol/README.md">projects/p10_autonomous-patrol/README.md</a></p></article></div>
+</main>
+<footer class="site"><div class="wrap">Simulation only. Source and issues on <a href="https://github.com/Armanasq/go2-nav-sim">GitHub</a>.</div></footer>
+<script type="module" src="../../static/js/site.js"></script>
+</body>
+</html>
