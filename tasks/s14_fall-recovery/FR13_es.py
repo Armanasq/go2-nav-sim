@@ -3,6 +3,8 @@ Dev seeds only: posture left (roll) or inverted (flip), seeds 4000 upward; slope
 import concurrent.futures as cf
 import json
 import sys
+import tempfile
+import pathlib
 
 import numpy as np
 
@@ -44,6 +46,6 @@ if __name__ == '__main__':
             if imp:
                 best, rs, x = out[j][0], out[j][1], cand[j]
                 P = json.loads(json.dumps(P0)); P[key] = [float(v) for v in x]
-                json.dump(P, open(f'/tmp/claude-1000/-home-arman-project-slam-paper/7cb5e33f-9fe9-469b-8cb5-2ecc66553abc/scratchpad/best_{what}.json', 'w'))
+                json.dump(P, open(pathlib.Path(tempfile.gettempdir()) / f'best_{what}.json', 'w'))
             sg = sg * (1.15 if imp else 0.9)
             print(f'gen {g} best {best:.3f} cand-best {out[j][0]:.3f} sigma {sg:.3f} succ {np.mean([r["ok"] for r in rs]):.2f} slide max {max(r["slide"] for r in rs):.2f} mean {np.mean([r["slide"] for r in rs]):.2f}', flush=True)

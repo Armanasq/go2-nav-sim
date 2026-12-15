@@ -45,7 +45,7 @@ before the task that has to meet it is run, and none is loosened afterwards.
 | `tests/` | 97 fast tests, no simulator: acceptance and results agree, README status agrees with `results/<id>.json`, run.py reaches every task, seeds disjoint, lock and changes, worlds, statics, survey |
 
 ```bash
-cd /home/arman/project/slam_paper/go2-nav-sim
+cd go2-nav-sim   # repository root
 .venv-modules/bin/python tasks/s13_posture-and-gestures/run.py PB03 --split tuning
 MUJOCO_GL=glfw DISPLAY=:1 flock /tmp/go2_render.lock .venv-modules/bin/python tasks/s13_posture-and-gestures/run.py PB03 --split heldout --video
 .venv-modules/bin/python -m pytest -q tasks/s13_posture-and-gestures/tests

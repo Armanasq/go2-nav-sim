@@ -200,7 +200,7 @@ AMCL pose (in RViz, the laser points on the walls).
 ### 5. Stop the recorders and score the bag
 
 Press Ctrl-C in terminals 3 and 4 and wait for both to exit. The bag recorder ends with `Recording stopped`, the camera
-recorder with one line, mine `/home/arman/p10_runs/my_patrol_chase.mp4: 1881 frames` in the rerun I made for this page. Check
+recorder with one line, mine `my_patrol_chase.mp4: 1881 frames` in the rerun I made for this page. Check
 the file:
 
 ```bash

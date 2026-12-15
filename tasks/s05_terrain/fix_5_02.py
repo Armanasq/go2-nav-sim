@@ -1,5 +1,5 @@
 """5.02 fix experiments: crawl uphill with a slower CoM shift / load; slip by phase. usage: fix_5_02.py <deg> <tag> [T0 T1 T2 T3]"""
-import json, sys, time
+import json, sys, time, tempfile, os
 import numpy as np
 import run as R
 from run import G, DT, LEGS
@@ -40,4 +40,4 @@ if __name__ == '__main__':
     sl = R.stance_slip(log) if log is not None else []
     res = dict(tag=tag, deg=deg, T=T, kw=kw, **R.slim(r), by_phase=slip_by_phase(log, ev) if log is not None else None, wall_s=time.time() - t0)
     print(json.dumps({k: (round(v, 4) if isinstance(v, float) else v) for k, v in res.items()}), flush=True)
-    json.dump(res, open(f'/tmp/claude-1000/-home-arman-project-slam-paper/3afa93a3-7b29-42b2-9ac5-335af634d1d1/scratchpad/f502_{tag}.json', 'w'))
+    json.dump(res, open(os.path.join(tempfile.gettempdir(), f'f502_{tag}.json'), 'w'))

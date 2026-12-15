@@ -1,9 +1,9 @@
 """PB09 development diagnostic: python PB09_placement_diag.py task_PB09.py 3,6,8 [--joints] prints, per seed (not held-out), the FL world distance from its first sample at t = 1, 2, 5, 6, 6.5, 7 s and the end joint errors."""
 import sys, importlib.util, pathlib, json
-sys.path.insert(0, "/home/arman/project/slam_paper/go2-nav-sim/skills")
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'skills'))
 import motionlab, numpy as np
 mod = sys.argv[1]; seeds = [int(s) for s in sys.argv[2].split(',')]
-sd = pathlib.Path('/home/arman/project/slam_paper/go2-nav-sim/tasks/s13_posture-and-gestures')
+sd = pathlib.Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('tk', sd/mod); tk = importlib.util.module_from_spec(spec); spec.loader.exec_module(tk)
 entry = json.load(open(sd/'acceptance.json'))['PB09']
 ml = tk.ml

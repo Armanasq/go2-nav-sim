@@ -1,4 +1,4 @@
-[INFO] [launch]: All log files can be found below /home/arman/.ros/log/2026-11-28-10-20-06-980618-arman-Titan-GT77HX-13VI-502120
+[INFO] [launch]: All log files can be found below <ros_log>/2026-11-28-10-20-06-980618-arman-Titan-GT77HX-13VI-502120
 [INFO] [launch]: Default logging verbosity is set to INFO
 test_sensors_odometry_and_tf (smoke.launch.TestStackComesUp) ... [INFO] [robot_state_publisher-1]: process started with pid [502240]
 [INFO] [quadruped_controller_node-2]: process started with pid [502242]
@@ -54,7 +54,7 @@ test_sensors_odometry_and_tf (smoke.launch.TestStackComesUp) ... [INFO] [robot_s
 [lifecycle_manager-11] [INFO] [1795848608.170287849] [lifecycle_manager_localization]: [34m[1mStarting managed nodes bringup...[0m[0m
 [lifecycle_manager-11] [INFO] [1795848608.170369658] [lifecycle_manager_localization]: [34m[1mConfiguring map_server[0m[0m
 [map_server-9] [INFO] [1795848608.170685606] [map_server]: Configuring
-[map_server-9] [INFO] [1795848608.170790762] [map_io]: Loading yaml file: /home/arman/project/slam_paper/go2-nav-sim/install/go2_nav_sim/share/go2_nav_sim/maps/arena.yaml
+[map_server-9] [INFO] [1795848608.170790762] [map_io]: Loading yaml file: install/go2_nav_sim/share/go2_nav_sim/maps/arena.yaml
 [map_server-9] [INFO] [1795848608.171161152] [map_io]: resolution: 0.05
 [map_server-9] [INFO] [1795848608.171174594] [map_io]: origin[0]: -6.5
 [map_server-9] [INFO] [1795848608.171182433] [map_io]: origin[1]: -5.5
@@ -63,8 +63,8 @@ test_sensors_odometry_and_tf (smoke.launch.TestStackComesUp) ... [INFO] [robot_s
 [map_server-9] [INFO] [1795848608.171203436] [map_io]: occupied_thresh: 0.65
 [map_server-9] [INFO] [1795848608.171210868] [map_io]: mode: trinary
 [map_server-9] [INFO] [1795848608.171218517] [map_io]: negate: 0
-[map_server-9] [INFO] [1795848608.171433387] [map_io]: Loading image_file: /home/arman/project/slam_paper/go2-nav-sim/install/go2_nav_sim/share/go2_nav_sim/maps/arena.pgm
-[map_server-9] [INFO] [1795848608.177983183] [map_io]: Read map /home/arman/project/slam_paper/go2-nav-sim/install/go2_nav_sim/share/go2_nav_sim/maps/arena.pgm: 260 X 220 map @ 0.05 m/cell
+[map_server-9] [INFO] [1795848608.171433387] [map_io]: Loading image_file: install/go2_nav_sim/share/go2_nav_sim/maps/arena.pgm
+[map_server-9] [INFO] [1795848608.177983183] [map_io]: Read map install/go2_nav_sim/share/go2_nav_sim/maps/arena.pgm: 260 X 220 map @ 0.05 m/cell
 [lifecycle_manager-11] [INFO] [1795848608.181984835] [lifecycle_manager_localization]: [34m[1mConfiguring amcl[0m[0m
 [amcl-10] [INFO] [1795848608.182298613] [amcl]: Configuring
 [amcl-10] [INFO] [1795848608.182427813] [amcl]: initTransforms
@@ -115,7 +115,7 @@ test_sensors_odometry_and_tf (smoke.launch.TestStackComesUp) ... [INFO] [robot_s
 [gzserver-5] [INFO] [1795848611.636219770] [gazebo_ros2_control]: Starting gazebo_ros2_control plugin in ros 2 node: gazebo_ros2_control
 [gzserver-5] [INFO] [1795848611.641517934] [gazebo_ros2_control]: connected to service!! robot_state_publisher
 [gzserver-5] [INFO] [1795848611.642498668] [gazebo_ros2_control]: Received urdf from param server, parsing...
-[gzserver-5] [INFO] [1795848611.642617446] [gazebo_ros2_control]: Loading parameter files /home/arman/project/slam_paper/go2-nav-sim/install/go2_description/share/go2_description/config/ros_control/ros_control.yaml
+[gzserver-5] [INFO] [1795848611.642617446] [gazebo_ros2_control]: Loading parameter files install/go2_description/share/go2_description/config/ros_control/ros_control.yaml
 [gzserver-5] [INFO] [1795848611.658400294] [gazebo_ros2_control]: Loading joint: rf_hip_joint
 [gzserver-5] [INFO] [1795848611.658462303] [gazebo_ros2_control]: 	State:
 [gzserver-5] [INFO] [1795848611.658482246] [gazebo_ros2_control]: 		 position
@@ -241,7 +241,7 @@ FAIL
 FAIL: test_sensors_odometry_and_tf (smoke.launch.TestStackComesUp)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/home/arman/project/slam_paper/go2-nav-sim/projects/p14_test-the-stack/smoke.launch.py", line 84, in test_sensors_odometry_and_tf
+  File "projects/p14_test-the-stack/smoke.launch.py", line 84, in test_sensors_odometry_and_tf
     self.assertEqual(fails, [], 'smoke test failed:\n  ' + '\n  '.join(fails))
 AssertionError: Lists differ: ['/scan: no message within 120 s', '/odom:[73 chars]0 s'] != []
 

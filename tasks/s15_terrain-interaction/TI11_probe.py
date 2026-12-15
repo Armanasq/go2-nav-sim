@@ -1,5 +1,5 @@
 import sys, json, pathlib, collections
-ROOT=pathlib.Path('/home/arman/project/slam_paper/go2-nav-sim'); ST=ROOT/'tasks/s15_terrain-interaction'
+ROOT=pathlib.Path(__file__).resolve().parents[2]; ST=ROOT/'tasks/s15_terrain-interaction'
 sys.path.insert(0,str(ROOT/'skills')); sys.path.insert(0,str(ST))
 import numpy as np, task_TI11 as T, motionlab as ml, sim
 from motionlab import skill as sk

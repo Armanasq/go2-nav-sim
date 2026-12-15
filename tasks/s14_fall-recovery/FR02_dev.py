@@ -1,13 +1,13 @@
 """FR02 development: compare detectors offline on cached tuning/development runs (FR02_cache.py).
 usage: python FR02_dev.py"""
-import pathlib, sys
+import pathlib, sys, tempfile
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import task_FR02 as T
 import FR02_v2 as V2
 
 SEEDS = [0, 1, 2, 3005, 3013, 3061, 3065, 3068, 3113, 3117, 3133, 3141, 3161, 3201, 3256]
-CACHE = pathlib.Path('/tmp/claude-1000/fr02')
+CACHE = pathlib.Path(tempfile.gettempdir()) / 'fr02'
 
 
 def adaptive(Fm, wmin=8, wmax=150, z_reset=5.0, k_on=4.5, k_off=1.3, sigma=T.SIGMA_F, recent=8):

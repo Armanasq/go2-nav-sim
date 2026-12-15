@@ -1,5 +1,5 @@
 """FR13 dev sweep on seeds that are neither tuning nor held-out: python FR13_dev.py first n [slope_deg]"""
-import concurrent.futures as cf, sys, pathlib, json
+import concurrent.futures as cf, sys, pathlib, json, tempfile
 import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1] / 'skills'))
@@ -13,4 +13,4 @@ if __name__ == '__main__':
               f"t {r['recovery_s'] and round(r['recovery_s'], 1)} slide {r['max_slide_m']:.2f} tilt {r['final_tilt_to_slope_deg']:.1f} refall {r['refall']} {[x[1] for x in r['attempts']]}")
     sl_ = [r['max_slide_m'] for r in res]
     print('success', np.mean([r['success'] for r in res]), 'slide max', max(sl_), 'p90', np.percentile(sl_, 90), 'n>0.5', sum(x > 0.5 for x in sl_), 'refalls', sum(r['refall'] for r in res))
-    json.dump([{k: v for k, v in r.items() if k != 'trace'} for r in res], open(f'/tmp/claude-1000/-home-arman-project-slam-paper/7cb5e33f-9fe9-469b-8cb5-2ecc66553abc/scratchpad/dev_{a}_{n}_{int(sl)}.json', 'w'))
+    json.dump([{k: v for k, v in r.items() if k != 'trace'} for r in res], open(pathlib.Path(tempfile.gettempdir()) / f'dev_{a}_{n}_{int(sl)}.json', 'w'))
