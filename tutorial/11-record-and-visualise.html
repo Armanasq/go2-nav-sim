@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Record and visualise (optional video appendix) · go2-nav-sim</title>
+<meta name="description" content="Record and visualise (optional video appendix)">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../static/css/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%230a6a9c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})"></script>
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="inner">
+<a class="brand" href="../index.html">go2-nav-sim</a>
+<nav aria-label="Main"><a href="../tutorial/00-overview.html" aria-current="page">Learn</a><a href="../modules/index.html">Deep dives</a><a href="../reference.html">Reference</a></nav>
+<button class="theme-toggle" type="button" aria-label="Colour theme: auto">Theme: auto</button>
+</div></header>
+<main id="main">
+<div class="wrap doc"><details class="side" open><summary>Record and visualise (optional video appendix)</summary><nav aria-label="Contents"><ol class="parts"><li><a class="part" href="00-overview.html">Start</a></li><li><a class="part" href="05-frames-and-tf2.html">The robot</a></li><li><a class="part" href="../projects/p02_teleop-and-safety/index.html">Move it</a></li><li><a class="part" href="08-robot-and-sensors.html">Sense and avoid</a></li><li><a class="part" href="09-state-estimation.html">Estimate and map</a></li><li><a class="part" href="../projects/p08_navigate-with-nav2/index.html">Navigate</a></li><li><a class="part" href="14-design-a-skill.html">Skills</a></li><li class="open"><p class="part">Beyond simulation</p><ol><li><a href="../projects/p14_test-the-stack/index.html"><span class="n">Project 14</span><span>Test the stack</span></a></li><li><a href="11-record-and-visualise.html" aria-current="page"><span class="n">Ch 11</span><span>Record and visualise (optional video appendix)</span></a><ul class="sections"><li><a href="#task-1-record-and-score-a-mission">Task 1: Record and score a mission</a></li><li><a href="#task-2-render-the-video">Task 2: Render the video</a></li><li><a href="#derivations-behind-the-numbers">Derivations behind the numbers</a></li><li><a href="#pitfalls-and-checks">Pitfalls and checks</a></li><li><a href="#exercise">Exercise</a></li><li><a href="#go-deeper">Go deeper</a></li><li><a href="#further-reading">Further reading</a></li></ul></li><li><a href="13-toward-the-real-go2.html"><span class="n">Ch 13</span><span>Toward the real Go2</span></a></li></ol></li></ol><p class="side-foot"><a href="../tasks/index.html">Task status by stage</a></p></nav></details><article class="prose"><p class="where">Beyond simulation · Chapter 11</p><h1>Record and visualise (optional video appendix)</h1><dl class="summary"><div><dt>Goal</dt><dd>Record one mission to a bag with one command and render the dashboard video from the bag alone. Optional: no later chapter needs it. Scoring a bag is core and is taught in <a href="09-state-estimation.html">chapter 9</a>, Task 4.2.</dd></div><div><dt>Time</dt><dd>1 h, optional (most of it waiting for the mission and the render)</dd></div><div><dt>Before you start</dt><dd><a href="09-state-estimation.html">Chapter 9</a>, Task 4.2, which explains the numbers.</dd></div><div><dt>You will learn</dt><dd>why the video is rendered from a bag and not from the live simulator; which topics the recording holds; what each dashboard panel is drawn from.</dd></div></dl><p>The stack records to a rosbag and renders the dashboard from the bag. That keeps the simulator out of the rendering path, so the
+same run can be re-rendered or re-analysed later.</p>
+<p><img width="1547" height="650" loading="lazy" alt="Pipeline from run_mission.sh to the bag, then to bag_metrics.py, render_dashboard.py and export_run.py and their outputs" src="../img/c09-ch11-pipeline.png" />
+<em>One recording feeds three offline tools; the topic count is from <code>scripts/record_bag.sh</code>, the size and render time are run w2's (Task 1.1, Task 2.1).</em></p>
+<h2 id="task-1-record-and-score-a-mission">Task 1: Record and score a mission</h2>
+<h3 id="11-run-the-mission-script">1.1 Run the mission script</h3>
+<p>Objective: a fresh stack, a bag and a drive from A to B in one command.</p>
+<pre><code class="language-bash">scripts/run_mission.sh bags/run1      # fresh stack, record, drive A to B, stop (about 3 minutes)
+</code></pre>
+<p>Every output in this task comes from run w2, recorded with <code>scripts/run_mission.sh bags/w2</code>. Its last line, from
+<code>site/evidence/missions.txt</code>:</p>
+<pre><code>RESULT SUCCEEDED  sim_time 54.8 s  ground-truth final error 0.22 m  final pos (3.79, 2.95)
+</code></pre>
+<p>The script starts its recorder with <code>setsid</code>, so the recorder leads its own process group, and at the end it stops only that group
+(<code>kill -INT -- -"$REC"</code>). A recording you run beside it in another terminal keeps running.</p>
+<p>The bag is MCAP with zstd chunk compression. Topics are listed in <code>scripts/record_bag.sh</code>; the timestamps that matter are in the
+message headers (simulation time).</p>
+<pre><code class="language-bash">ros2 bag info bags/w2 | grep -E &quot;Bag size|Duration|Messages&quot;      # bags/run1 for your own run
+</code></pre>
+<pre><code>Bag size:          660.7 MiB
+Duration:          97.397691864s
+Messages:          54541
+</code></pre>
+<p><code>Duration</code> is wall-clock time, from the recorder's start to its stop. The <code>/clock</code> messages in the same bag span 63.5 s of
+simulated time, so the recording took 10.4 MiB per simulated second, close to the 10.5 MiB in the header of <code>record_bag.sh</code>.
+Per wall-clock second it was 6.8 MiB, a figure that changes with the real-time factor.</p>
+<p>Check: <code>RESULT SUCCEEDED</code>, and <code>ros2 bag info</code> lists the 18 topics of <code>record_bag.sh</code>.</p>
+<h3 id="12-score-it">1.2 Score it</h3>
+<p>Objective: the ATE, RPE and AMCL numbers for this run.</p>
+<pre><code class="language-bash">python3 src/go2_nav_sim/scripts/bag_metrics.py bags/run1 --json results/run1.json
+</code></pre>
+<p>The output, its definitions and a comparison with the three reference runs are in
+<a href="09-state-estimation.html#42-from-a-bag-for-a-whole-mission">chapter 9, Task 4.2</a>.</p>
+<p>Check: <code>goal_error_m</code> close to the 0.25 m <code>goal_tolerance_m</code>. Above it means AMCL was off when Nav2 stopped, as in run w3
+(0.34 m, <a href="09-state-estimation.html#42-from-a-bag-for-a-whole-mission">chapter 9</a>).</p>
+<h2 id="task-2-render-the-video">Task 2: Render the video</h2>
+<h3 id="21-render-the-dashboard-from-the-bag">2.1 Render the dashboard from the bag</h3>
+<p>Objective: a 1080p video and a still, with no simulator running.</p>
+<pre><code class="language-bash">python3 src/go2_nav_sim/scripts/render_dashboard.py bags/run1 videos/run1.mp4 --cards --still videos/run1.png
+</code></pre>
+<p>The script ends with a <code>wrote videos/run1.mp4: &lt;n&gt; frames</code> line. Run w2's video, <code>media/go2_a2b_dashboard.mp4</code>, was rendered
+this way from <code>bags/w2</code>:</p>
+<pre><code class="language-bash">ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames,r_frame_rate,duration -of default=nw=1 media/go2_a2b_dashboard.mp4
+</code></pre>
+<pre><code>r_frame_rate=15/1
+duration=103.466667
+nb_frames=1552
+</code></pre>
+<p><code>--cards</code> adds a 2.5 s title card (37 frames) and a 4 s closing card (60 frames). The other 1455 frames, 97.0 s at 15 fps, step
+through the bag from the first moment that has ground truth, a camera image and a lidar cloud; the bag's <code>Duration</code> is 97.4 s.
+The render took about three minutes on an idle machine. Fonts are Roboto and DejaVu Sans Mono if present, with a fallback.</p>
+<p><img width="1200" height="675" loading="lazy" alt="Dashboard with each panel numbered and labelled with the topic it is drawn from" src="../img/c09-ch11-dashboard.png" />
+<em>The dashboard still of run w2 (<code>docs/img/dashboard.png</code>), each panel labelled with the topics <code>render_dashboard.py</code> draws it from.</em></p>
+<p>Panels: the external camera, the onboard RGB image, depth in a turbo colour map with its range, a perspective view of the current
+lidar sweep coloured by height, the map with the plan, the lidar scan and both trajectories, run metrics, and the IMU over the last
+eight seconds. <code>--cards</code> adds a title card and a closing card with the run summary. The metrics panel uses ground truth and says
+so.</p>
+<video preload="metadata" controls muted playsinline src="../media/c09-ch11-dashboard.mp4"></video>
+
+<p><em>Twelve seconds of the run w2 video (<code>media/go2_a2b_dashboard.mp4</code>, scaled to 1280 × 720) in the middle of the mission.</em></p>
+<p>Check: <code>ffprobe -v error -show_entries stream=width,height -of csv=p=0 videos/run1.mp4</code> prints <code>1920,1080</code>, and the still shows
+the robot between A and B.</p>
+<h2 id="derivations-behind-the-numbers">Derivations behind the numbers</h2>
+<h3 id="the-size-of-a-bag">The size of a bag</h3>
+<p>Each topic $k$ adds its rate times its message size for every second recorded, and the storage divides the sum by a
+compression ratio $c$:</p>
+<p>$$
+B = \frac{T}{c}\sum_k f_k\,s_k .
+$$</p>
+<p>An image's size is its pixel count times the bytes per pixel: <code>rgb8</code> at 640 × 360 is $640\cdot 360\cdot 3 = 691{,}200$ B, and
+<code>32FC1</code> depth $640\cdot 360\cdot 4 = 921{,}600$ B. I read every message of <code>bags/w2</code> with <code>rosbag2_py</code> and summed the serialized
+sizes per topic; the largest six:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Messages</th>
+<th>Serialized</th>
+<th>Per message</th>
+<th>Share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/spectator/cam/image_raw</code></td>
+<td>405</td>
+<td>600.7 MiB</td>
+<td>1555.3 kB</td>
+<td>28.7 %</td>
+</tr>
+<tr>
+<td><code>/camera/depth/image_raw</code></td>
+<td>584</td>
+<td>513.3 MiB</td>
+<td>921.7 kB</td>
+<td>24.5 %</td>
+</tr>
+<tr>
+<td><code>/camera/image_raw</code></td>
+<td>628</td>
+<td>414.0 MiB</td>
+<td>691.3 kB</td>
+<td>19.8 %</td>
+</tr>
+<tr>
+<td><code>/chase/cam/image_raw</code></td>
+<td>620</td>
+<td>408.7 MiB</td>
+<td>691.3 kB</td>
+<td>19.5 %</td>
+</tr>
+<tr>
+<td><code>/lidar/points</code></td>
+<td>635</td>
+<td>122.5 MiB</td>
+<td>202.2 kB</td>
+<td>5.8 %</td>
+</tr>
+<tr>
+<td><code>/tf</code></td>
+<td>22819</td>
+<td>19.6 MiB</td>
+<td>0.9 kB</td>
+<td>0.9 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>The 54,541 messages sum to 2094.2 MiB, and <code>du -sb bags/w2</code> gives 692,763,287 bytes (660.7 MiB), so zstd chunk compression
+gave $c = 3.17$. Per simulated second that is $2094.2/63.5 = 33.0$ MiB raw and 10.4 MiB on disk, the figure in Task 1.1. The
+four cameras are 92.5 % of the raw bytes, and the two that only the video uses (spectator and chase) 48.2 %. The three topics of
+the Exercise below are 4.5 MiB serialized for the whole run.</p>
+<p>The counts check the rates: $6293/63.5 = 99.1$ Hz for <code>/imu/data</code>, $3171/63.5 = 49.9$ Hz for <code>/odom_gt</code> and 10.0 Hz for
+<code>/lidar/points</code>, all nominal, but 9.9 Hz for the RGB image, 9.2 Hz for depth and 6.4 Hz for the spectator camera against
+10 Hz asked for. The rendered cameras fell behind in that run; the physics did not.</p>
+<h3 id="the-frames-of-the-video">The frames of the video</h3>
+<p>At $f_v = 15$ fps the bag part of the video has $15 \cdot 97.0 = 1455$ frames. <code>--cards</code> adds $\lfloor 15\cdot 2.5\rfloor = 37$
+and $15\cdot 4 = 60$, which gives the 1552 frames <code>ffprobe</code> counted.</p>
+<h3 id="what-holding-a-pose-between-updates-costs">What holding a pose between updates costs</h3>
+<p>AMCL publishes a pose only when the robot has moved enough, so a comparison at every ground-truth sample has to hold the last
+pose. If a pose is updated every $s$ metres of travel and held in between, its error grows from 0 to $s$ and starts again, and
+the RMS of that sawtooth is</p>
+<p>$$
+\sqrt{\frac1s\int_0^s x^2\,dx} = \frac{s}{\sqrt3}.
+$$</p>
+<p>Run w2 had 171 AMCL updates over 11.6 m, 6.8 cm apart on average, so holding adds $6.8/\sqrt3 = 3.9$ cm. Added in quadrature
+to the 12.0 cm at the updates this gives $\sqrt{12.0^2 + 3.9^2} = 12.6$ cm, against the 13.1 cm the held comparison measured
+(the pairing figure in <a href="09-state-estimation.html#42-from-a-bag-for-a-whole-mission">chapter 9</a>). The two errors are not
+independent, so read this as a check of size. It is why <code>bag_metrics.py</code> compares AMCL only at its own stamps.</p>
+<h2 id="pitfalls-and-checks">Pitfalls and checks</h2>
+<ul>
+<li>Time: <code>Duration</code> in <code>ros2 bag info</code> is wall clock, header stamps are simulated time. Divide counts by the <code>/clock</code> span
+  (63.5 s for w2), not by <code>Duration</code> (97.4 s), or every rate reads 35 % low.</li>
+<li>Replay: nodes with <code>use_sim_time:=true</code> wait for <code>/clock</code>. <code>ros2 bag play</code> publishes it only with <code>--clock</code>; without it they
+  never see time move.</li>
+<li>Storage: <code>-s mcap</code>, or Humble writes SQLite and <code>bag_metrics.py</code> cannot open the bag.</li>
+<li>Disk: at 10.4 MiB per simulated second a 10 min mission needs about 6.1 GiB. For an analysis bag, leave out the spectator and
+  chase cameras.</li>
+<li>Stopping: stop the recorder with SIGINT (Ctrl-C, or <code>kill -INT</code> as <code>run_mission.sh</code> does) so it closes the file itself.</li>
+<li>A healthy video starts with the ground-truth and odometry paths on top of each other at A, fills the map panel as the robot
+  walks, and keeps every panel moving. A panel that freezes or stays empty means its topic is missing or sparse in the bag:
+  compare the counts of <code>ros2 bag info</code> with rate times the <code>/clock</code> span, as above.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>You only want the numbers of chapter 9, Task 4.2, not the video. Record the smallest bag that <code>bag_metrics.py</code> can score.</p>
+<p>Answer: <code>bag_metrics.py</code> reads only <code>/odom</code>, <code>/odom_gt</code> and <code>/amcl_pose</code> (the topic filter in its <code>main()</code>), and it opens the bag
+as MCAP. So</p>
+<pre><code class="language-bash">ros2 bag record -s mcap -o bags/small /odom /odom_gt /amcl_pose
+</code></pre>
+<p>is enough. Without <code>-s mcap</code> the recorder writes SQLite on Humble and <code>bag_metrics.py</code> cannot open it.</p>
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="../modules/m18_ros2/index.html">Module 18 · ROS 2 system integration</a>: section
+  <a href="../modules/m18_ros2/index.html#10-bags-record-once-replay-on-simulated-time">10</a> records the MuJoCo bridge, replays it at 1×
+  and 2× on simulated time and measures the <code>--clock</code> pitfall, and section
+  <a href="../modules/m18_ros2/index.html#2-which-instant-a-message-describes">2</a> says which instant a stamp describes, which decides how
+  to pair messages offline.</li>
+<li><a href="../modules/m11_estimation/index.html#scoring-ate-with-umeyama-alignment-rpe">Module 11</a> derives ATE with Umeyama alignment and
+  RPE, the numbers <code>bag_metrics.py</code> prints.</li>
+<li><a href="../modules/m17_validation/index.html">Module 17 · System validation</a> on how many recorded runs a claim needs: Wilson intervals
+  for success rates and paired tests for comparing two settings on the same seeds.</li>
+</ul>
+<h2 id="further-reading">Further reading</h2>
+<ul>
+<li>Frey et al., "GrandTour": 49 ANYmal-D missions with lidar, cameras and proprioception against RTK-GNSS and total-station reference trajectories, used to benchmark 63 open-source estimators under one protocol: https://arxiv.org/abs/2602.18164</li>
+<li>Yang et al., "Cerberus": visual-inertial-leg odometry with bags from a Unitree A1 (260 m) and a Go1 (350 m) that include joint encoders and contact sensors: https://arxiv.org/abs/2209.07654</li>
+</ul><nav class="prevnext" aria-label="Previous and next"><a class="pn" href="../projects/p14_test-the-stack/index.html"><span>Previous · Project 14</span>Test the stack: a launch smoke test</a><a class="pn next" href="13-toward-the-real-go2.html"><span>Next · Chapter 13</span>Toward the real Go2</a></nav><p class="source">Source: <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/docs/11-record-and-visualise.md">docs/11-record-and-visualise.md</a></p></article></div>
+</main>
+<footer class="site"><div class="wrap">Simulation only. Source and issues on <a href="https://github.com/Armanasq/go2-nav-sim">GitHub</a>.</div></footer>
+<script type="module" src="../static/js/site.js"></script>
+</body>
+</html>

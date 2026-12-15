@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Import and inspect the robot · go2-nav-sim</title>
+<meta name="description" content="Import and inspect the robot">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../static/css/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%230a6a9c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})"></script>
+</head>
+<body data-root="../../">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="inner">
+<a class="brand" href="../../index.html">go2-nav-sim</a>
+<nav aria-label="Main"><a href="../../tutorial/00-overview.html" aria-current="page">Learn</a><a href="../../modules/index.html">Deep dives</a><a href="../../reference.html">Reference</a></nav>
+<button class="theme-toggle" type="button" aria-label="Colour theme: auto">Theme: auto</button>
+</div></header>
+<main id="main">
+<div class="wrap doc"><details class="side" open><summary>Import and inspect the robot</summary><nav aria-label="Contents"><ol class="parts"><li><a class="part" href="../../tutorial/00-overview.html">Start</a></li><li class="open"><p class="part">The robot</p><ol><li><a href="../../tutorial/05-frames-and-tf2.html"><span class="n">Ch 5</span><span>Frames and TF2</span></a></li><li><a href="../../tutorial/06-import-the-go2.html"><span class="n">Ch 6</span><span>Import the Go2</span></a></li><li><a href="index.html" aria-current="page"><span class="n">Stage 1</span><span>Import and inspect the robot</span></a><ul class="sections"><li><a href="#101-import-the-go2-model" class=task>1.01 Import the Go2 model</a></li><li><a href="#102-display-the-model-in-rviz" class=task>1.02 Display the model in RViz</a></li><li><a href="#103-identify-the-12-actuated-joints" class=task>1.03 Identify the 12 actuated joints</a></li><li><a href="#104-move-one-joint-and-check-the-rotation" class=task>1.04 Move one joint and check the rotation</a></li><li><a href="#105-move-the-three-joints-of-one-leg" class=task>1.05 Move the three joints of one leg</a></li><li><a href="#106-modify-a-joint-limit-in-a-copy-of-the-urdf" class=task>1.06 Modify a joint limit in a copy of the URDF</a></li><li><a href="#107-add-a-sensor-link-and-check-tf" class=task>1.07 Add a sensor link and check TF</a></li><li><a href="#108-spawn-in-an-empty-gazebo-world" class=task>1.08 Spawn in an empty Gazebo world</a></li><li><a href="#109-floor-and-obstacles-with-collision-geometry" class=task>1.09 Floor and obstacles with collision geometry</a></li><li><a href="#110-read-joint-states" class=task>1.10 Read joint states</a></li></ul></li><li><a href="../s02_joint-and-leg-control/index.html"><span class="n">Stage 2</span><span>Joint and leg control</span></a></li><li><a href="../s03_posture-and-balance/index.html"><span class="n">Stage 3</span><span>Posture and balance</span></a></li><li><a href="../../tutorial/07-make-it-walk.html"><span class="n">Ch 7</span><span>Make it walk</span></a></li><li><a href="../s04_basic-locomotion/index.html"><span class="n">Stage 4</span><span>Basic locomotion</span></a></li><li><a href="../s05_terrain/index.html"><span class="n">Stage 5</span><span>Terrain interaction</span></a></li></ol></li><li><a class="part" href="../../projects/p02_teleop-and-safety/index.html">Move it</a></li><li><a class="part" href="../../tutorial/08-robot-and-sensors.html">Sense and avoid</a></li><li><a class="part" href="../../tutorial/09-state-estimation.html">Estimate and map</a></li><li><a class="part" href="../../projects/p08_navigate-with-nav2/index.html">Navigate</a></li><li><a class="part" href="../../tutorial/14-design-a-skill.html">Skills</a></li><li><a class="part" href="../../projects/p14_test-the-stack/index.html">Beyond simulation</a></li></ol><p class="side-foot"><a href="../index.html">Task status by stage</a></p></nav></details><article class="prose"><p class="where">The robot · Stage 1 tasks</p><h1>Import and inspect the robot</h1><p>At the end of this stage you can load the Go2 description, see every link in RViz, name the 12 joints with their axes and
+limits, check that the transforms RViz draws match forward kinematics, change a copy of the URDF (a joint limit, a sensor
+frame), and put the robot into Gazebo on a floor with obstacles. All ten tasks pass. Task 1.10 needed a changed description: <code>/joint_states</code>
+on the standard stack has no effort values, so the task reads them from the same stack with an effort state interface on every joint.</p>
+<p>Run everything from the repository root after <code>source env.sh</code>:</p>
+<pre><code class="language-bash">cd tasks/s01_import-and-inspect
+/usr/bin/python3 run.py all          # 2 min 29 s here, longer on a busy machine; or one task: /usr/bin/python3 run.py 1.04
+/usr/bin/python3 -m pytest -q tests  # 10 checks, no ROS needed
+</code></pre>
+<p><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/run.py"><code>run.py</code></a> starts what each task needs (robot_state_publisher, RViz, Gazebo), measures, stops it again and writes
+<code>results/&lt;id&gt;.json</code>. Thresholds are in <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/acceptance.json"><code>acceptance.json</code></a>, written before the first run. Tasks 1.02 and 1.05 open an RViz window, so
+they need a desktop session. Use <code>/usr/bin/python3</code>, the interpreter <code>rclpy</code> is built for.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Capability</th>
+<th>Status</th>
+<th>Key number</th>
+<th>Where it lives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.01</td>
+<td>Import the Go2 model</td>
+<td class="st verified">verified</td>
+<td>24 links, 12 revolute joints, root <code>base_link</code></td>
+<td><a href="../../tutorial/06-import-the-go2.html#task-1-find-the-files-and-render-the-urdf">docs/06 Task 1</a></td>
+</tr>
+<tr>
+<td>1.02</td>
+<td>Display in RViz</td>
+<td class="st verified">verified</td>
+<td>24 of 24 links resolved in tf2</td>
+<td><a href="../../tutorial/06-import-the-go2.html#task-2-inspect-the-robot-in-rviz">docs/06 Task 2</a>, <a href="figures/1-02_rviz.png"><code>figures/1-02_rviz.png</code></a></td>
+</tr>
+<tr>
+<td>1.03</td>
+<td>The 12 actuated joints</td>
+<td class="st verified">verified</td>
+<td>hips about x (4), thighs and knees about y (8)</td>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/results/1.03.json"><code>results/1.03.json</code></a></td>
+</tr>
+<tr>
+<td>1.04</td>
+<td>Move one joint</td>
+<td class="st verified">verified</td>
+<td>tf2 vs FK foot error 2.6e-16 m</td>
+<td><a href="figures/1-04_one_joint.png"><code>figures/1-04_one_joint.png</code></a></td>
+</tr>
+<tr>
+<td>1.05</td>
+<td>Move the three joints of one leg</td>
+<td class="st verified">verified</td>
+<td>25 poses, max link error 2.8e-16 m</td>
+<td><a href="figures/1-05_leg_poses.png"><code>figures/1-05_leg_poses.png</code></a></td>
+</tr>
+<tr>
+<td>1.06</td>
+<td>Modify a joint limit</td>
+<td class="st verified">verified</td>
+<td>edited joint stopped at 0.3008 rad of a 0.6 rad command</td>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/urdf/go2_rig.urdf"><code>urdf/go2_rig.urdf</code></a>, <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/launch/rig.launch.py"><code>launch/rig.launch.py</code></a></td>
+</tr>
+<tr>
+<td>1.07</td>
+<td>Add a sensor link</td>
+<td class="st verified">verified</td>
+<td><code>rear_cam_link</code> at (-0.25, 0, 0.06), error 0</td>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/urdf/go2_extra.xacro"><code>urdf/go2_extra.xacro</code></a>, <a href="../../tutorial/06-import-the-go2.html#task-4-add-a-sensor-link">docs/06 Task 4</a></td>
+</tr>
+<tr>
+<td>1.08</td>
+<td>Spawn in an empty world</td>
+<td class="st verified">verified</td>
+<td>stands at 0.2154 m, tilt 0.008 rad</td>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/worlds/empty.world"><code>worlds/empty.world</code></a></td>
+</tr>
+<tr>
+<td>1.09</td>
+<td>Floor and obstacles</td>
+<td class="st verified">verified</td>
+<td>stopped 0.2405 m from the box face, predicted 0.2394 m</td>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/worlds/obstacles.world"><code>worlds/obstacles.world</code></a>, <a href="media/1-09_walk_into_box.mp4"><code>media/1-09_walk_into_box.mp4</code></a></td>
+</tr>
+<tr>
+<td>1.10</td>
+<td>Read joint states</td>
+<td class="st verified">verified</td>
+<td>246.4 to 246.6 Hz, effort finite, foot forces sum to 151.2 to 151.6 N for a 147.96 N weight</td>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/results/1.10.json"><code>results/1.10.json</code></a>, <a href="figures/1-10_effort.png"><code>figures/1-10_effort.png</code></a>, <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/launch/sim_effort.launch.py"><code>launch/sim_effort.launch.py</code></a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="101-import-the-go2-model">1.01 Import the Go2 model <span class="st verified">verified</span></h3>
+<p><strong>Objective.</strong> Expand the xacro into a URDF and confirm that it parses.</p>
+<p><strong>Prerequisites.</strong> The workspace built as in <a href="../../tutorial/03-install-and-first-run.html">chapter 3</a>.</p>
+<p><strong>Theory.</strong> None. A URDF is a tree: one root link, and every other link has exactly one parent joint.</p>
+<p><strong>Implementation.</strong> No new code. The commands are the ones in <a href="../../tutorial/06-import-the-go2.html#13-render-the-model-without-starting-anything">docs/06 Task 1.3</a>; <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/run.py"><code>run.py</code></a> runs them and counts links and joints with <code>urdf_fk.Urdf</code>.</p>
+<p><strong>Execution.</strong></p>
+<pre><code class="language-bash">xacro src/go2_nav_sim/urdf/go2_nav.xacro | check_urdf /dev/stdin | head -n 3
+/usr/bin/python3 tasks/s01_import-and-inspect/run.py 1.01
+</code></pre>
+<p><strong>Demonstration.</strong></p>
+<pre><code>robot name is: go2
+---------- Successfully Parsed XML ---------------
+root Link: base_link has 4 child(ren)
+</code></pre>
+<p><strong>Measurement.</strong> 24 links, 12 revolute joints, 11 fixed joints, root <code>base_link</code>.</p>
+<p><strong>Acceptance.</strong> Parsed, root <code>base_link</code>, 24 links, 12 revolute joints. Verified.</p>
+<p><strong>Failure analysis.</strong> Nothing failed. If <code>xacro</code> reports <code>package not found: go2_description</code>, <code>env.sh</code> was not sourced.</p>
+<p><strong>Next task.</strong> 1.02 draws the same 24 links.</p>
+<h3 id="102-display-the-model-in-rviz">1.02 Display the model in RViz <span class="st verified">verified</span></h3>
+<p><strong>Objective.</strong> See every link of the URDF in RViz with the course's shared config.</p>
+<p><strong>Prerequisites.</strong> 1.01.</p>
+<p><strong>Theory.</strong> RViz draws a link only if tf2 can chain transforms from the fixed frame to it. <code>robot_state_publisher</code> publishes
+the fixed joints once on <code>/tf_static</code> and the moving joints on <code>/tf</code> each time <code>/joint_states</code> arrives.</p>
+<p><strong>Implementation.</strong> No new code: <a href="../../tutorial/06-import-the-go2.html#21-open-the-shared-rviz-config">docs/06 Task 2.1</a> starts
+<code>robot_state_publisher</code>, a joint state publisher and RViz with <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_nav_sim/rviz/go2.rviz"><code>src/go2_nav_sim/rviz/go2.rviz</code></a>. <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/run.py"><code>run.py</code></a> uses the
+non-GUI <code>joint_state_publisher</code>, looks up <code>base_link</code> to every link with tf2 and captures the RViz window with ImageMagick <code>import</code>.</p>
+<p><strong>Execution.</strong> The three commands from docs/06 Task 2.1, then</p>
+<pre><code class="language-bash">/usr/bin/python3 tasks/s01_import-and-inspect/run.py 1.02
+</code></pre>
+<p><strong>Demonstration.</strong></p>
+<p><img width="1100" height="769" loading="lazy" alt="RViz with the shared go2.rviz config, fixed frame base_link: the Go2 meshes with every TF frame labelled and Global Status Ok" src="figures/1-02_rviz.png" /></p>
+<p><strong>Measurement.</strong> 24 of 24 links resolved in tf2. RViz ran for 12.2 s without exiting, and the screenshot's grey-level standard
+deviation is 93.3, so the window was not blank.</p>
+<p><strong>Acceptance.</strong> 24 links resolved, RViz up for at least 10 s, pixel standard deviation at least 5. Verified.</p>
+<p><strong>Failure analysis.</strong> The map, scan, costmap and plan displays in <code>go2.rviz</code> show warnings here because nothing publishes those
+topics yet; that is expected. One run failed with RViz up for 9.9 s: the test read the clock right after the screenshot, so a
+window that opened quickly was observed for less than 10 s. <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/run.py"><code>run.py</code></a> now keeps watching RViz until 12 s after the start and
+records how long it stayed up.</p>
+<p><strong>Next task.</strong> 1.03 reads the joints that connect these links.</p>
+<h3 id="103-identify-the-12-actuated-joints">1.03 Identify the 12 actuated joints <span class="st verified">verified</span></h3>
+<p><strong>Objective.</strong> List the actuated joints with name, axis and limits, read from the URDF and not from memory.</p>
+<p><strong>Prerequisites.</strong> 1.01.</p>
+<p><strong>Theory.</strong> A revolute joint turns its child about a unit axis $\hat a$ given in the joint frame. CHAMP's leg model expects the
+hip about $x$ and the thigh and knee about $y$ (<a href="../../tutorial/06-import-the-go2.html#54-adapt-this-to-your-own-quadruped">docs/06 Task 5.4</a>).</p>
+<p><strong>Implementation.</strong> <code>urdf_fk.Urdf</code> parses the expanded URDF. <code>run.py 1.03</code> compares the actuated joints with the first three
+names per leg in <code>go2_config/config/joints/joints.yaml</code>.</p>
+<p><strong>Execution.</strong> <code>/usr/bin/python3 tasks/s01_import-and-inspect/run.py 1.03</code></p>
+<p><strong>Demonstration.</strong> Read from <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/results/1.03.json"><code>results/1.03.json</code></a>. The left legs have the same limits as the right.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Joint (each leg: lf, rf, lh, rh)</th>
+<th>Axis</th>
+<th>Lower [rad]</th>
+<th>Upper [rad]</th>
+<th>Effort [N m]</th>
+<th>Velocity [rad/s]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;leg&gt;_hip_joint</code></td>
+<td>x</td>
+<td>-1.0472</td>
+<td>1.0472</td>
+<td>23.7</td>
+<td>30.1</td>
+</tr>
+<tr>
+<td><code>&lt;leg&gt;_upper_leg_joint</code></td>
+<td>y</td>
+<td>-1.5708</td>
+<td>3.4907</td>
+<td>23.7</td>
+<td>30.1</td>
+</tr>
+<tr>
+<td><code>&lt;leg&gt;_lower_leg_joint</code></td>
+<td>y</td>
+<td>-2.7227</td>
+<td>-0.83776</td>
+<td>35.55</td>
+<td>20.06</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="../../img/c06-go2-joints.png">docs/img/c06-go2-joints.png</a> shows where each joint sits on the robot.</p>
+<p><strong>Measurement.</strong> 12 actuated joints; 4 hip axes are $x$ and 8 thigh and knee axes are $y$; 12 of 12 have lower &lt; upper and
+positive effort and velocity limits; the set of names equals CHAMP's joint map.</p>
+<p><strong>Acceptance.</strong> All six checks in <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/acceptance.json"><code>acceptance.json</code></a>. Verified.</p>
+<p><strong>Failure analysis.</strong> Nothing failed. The knee range does not contain 0, so a joint state publisher starts the knee at
+-1.78023 rad, the middle of its range.</p>
+<p><strong>Next task.</strong> 1.04 moves one of these joints.</p>
+<h3 id="104-move-one-joint-and-check-the-rotation">1.04 Move one joint and check the rotation <span class="st verified">verified</span></h3>
+<p><strong>Objective.</strong> Rotate <code>lf_upper_leg_joint</code> and check that the foot moves where forward kinematics says, in the right direction.</p>
+<p><strong>Prerequisites.</strong> 1.02, 1.03.</p>
+<p><strong>Theory.</strong> The pose of a link is the product along its chain of the fixed joint origin and the joint rotation:</p>
+<p>$$T_{\text{base}\to\text{foot}}=\prod_k T(\text{xyz}_k,\text{rpy}_k)\,R(\hat a_k,q_k),\qquad
+R(\hat a,q)=I+\sin q\,K+(1-\cos q)\,K^2,$$</p>
+<p>where $K$ is the cross-product matrix of $\hat a$. For a point $p$ below a $+y$ axis ($p_z&lt;0$), $\dot p=\omega\times p$ gives
+$\dot p_x=\dot q\,p_z&lt;0$: a positive thigh angle swings the foot backwards.</p>
+<p><strong>Implementation.</strong> <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/urdf_fk.py"><code>urdf_fk.py</code></a> (numpy) implements the product above. <code>run.py 1.04</code> publishes <code>/joint_states</code> itself, with
+the thigh at 11 angles from -0.6 to 1.4 rad and the other joints at the slider defaults, and reads <code>base_link</code> to <code>lf_foot_link</code>
+from tf2 at the stamp of each message. With the slider window from docs/06 Task 2.3 you do the same by hand.</p>
+<p><strong>Execution.</strong> <code>/usr/bin/python3 tasks/s01_import-and-inspect/run.py 1.04</code></p>
+<p><strong>Demonstration.</strong></p>
+<p><img width="1082" height="452" loading="lazy" alt="Foot x and z in base_link against the thigh angle: the tf2 points lie on the forward-kinematics curve; x falls from 0.46 to 0.06 m as the angle rises" src="figures/1-04_one_joint.png" /></p>
+<p><strong>Measurement.</strong> Largest foot position difference 2.6e-16 m; largest rotation difference of the joint 2.1e-8 rad (the
+precision of <code>arccos</code> near 1). Foot x in tf2 falls monotonically from 0.4606 m at -0.6 rad to 0.0626 m at 1.4 rad.</p>
+<p><strong>Acceptance.</strong> Foot error ≤ 1e-6 m, rotation error ≤ 1e-6 rad, foot moves backwards for a positive angle. Verified.</p>
+<p><strong>Failure analysis.</strong> A <code>/joint_states</code> message that omits a joint leaves its frames out of <code>/tf</code>, and the lookup then fails
+with an extrapolation error rather than a wrong number. <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/run.py"><code>run.py</code></a> always publishes all 12 joints.</p>
+<p><strong>Next task.</strong> 1.05 moves all three joints of the leg.</p>
+<h3 id="105-move-the-three-joints-of-one-leg">1.05 Move the three joints of one leg <span class="st verified">verified</span></h3>
+<p><strong>Objective.</strong> Move hip, thigh and knee together and check every link of the leg.</p>
+<p><strong>Prerequisites.</strong> 1.04.</p>
+<p><strong>Theory.</strong> The same product as in 1.04 with three non-zero angles.</p>
+<p><strong>Implementation.</strong> <code>run.py 1.05</code> draws 25 configurations uniformly inside the limits (seed 1), publishes each and compares
+<code>lf_hip_link</code>, <code>lf_upper_leg_link</code>, <code>lf_lower_leg_link</code> and <code>lf_foot_link</code> with forward kinematics. It then holds hip 0.6, thigh -0.4,
+knee -0.9 rad and captures RViz with <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/params/leg_view.rviz"><code>params/leg_view.rviz</code></a> (a copy of <code>go2.rviz</code> with the TF display off and the camera on the
+left front leg).</p>
+<p><strong>Execution.</strong> <code>/usr/bin/python3 tasks/s01_import-and-inspect/run.py 1.05</code></p>
+<p><strong>Demonstration.</strong></p>
+<p><img width="1024" height="518" loading="lazy" alt="Side and front views of 25 foot positions: every tf2 point sits inside its forward-kinematics circle" src="figures/1-05_leg_poses.png" /></p>
+<p><img width="1100" height="961" loading="lazy" alt="RViz: the left front leg swung out at the hip and stretched forward while the other legs stay at the default pose" src="figures/1-05_rviz_leg.png" /></p>
+<p><strong>Measurement.</strong> Largest error over 25 poses and 4 links: 2.8e-16 m.</p>
+<p><strong>Acceptance.</strong> At least 25 poses, foot and link errors ≤ 1e-6 m. Verified.</p>
+<p><strong>Failure analysis.</strong> Nothing failed. RViz and tf2 accept any pose inside the limits, including ones with the foot above the
+hip (z &gt; 0 in the side view); they do not check collisions. Gazebo does (1.09).</p>
+<p><strong>Next task.</strong> Stage 2 task 2.07 checks the same forward kinematics against a physics model.</p>
+<h3 id="106-modify-a-joint-limit-in-a-copy-of-the-urdf">1.06 Modify a joint limit in a copy of the URDF <span class="st verified">verified</span></h3>
+<p><strong>Objective.</strong> Change one joint limit in a copy of the URDF and see the simulator enforce it.</p>
+<p><strong>Prerequisites.</strong> 1.03.</p>
+<p><strong>Theory.</strong> Gazebo turns the URDF <code>&lt;limit lower upper&gt;</code> into a joint stop. The trajectory controller does not clamp targets
+to the limits, so a command past the limit is stopped by the physics alone.</p>
+<p><strong>Implementation.</strong> <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/run.py"><code>run.py</code></a> (<code>make_rig</code>) expands upstream <code>robot.xacro</code> (no lidar or cameras), sets <code>lf_hip_joint</code> upper to
+0.3 rad (was 1.0472), adds a <code>world</code> link fixed to <code>base_link</code> so the robot hangs in the air without CHAMP, and writes
+<a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/urdf/go2_rig.urdf"><code>urdf/go2_rig.urdf</code></a>. <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/launch/rig.launch.py"><code>launch/rig.launch.py</code></a> starts <code>gzserver</code> with <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/worlds/empty.world"><code>worlds/empty.world</code></a>, spawns the copy and the two controllers.
+The test commands both front hips 0.6 rad outward through <code>/joint_group_effort_controller/joint_trajectory</code>.</p>
+<p><strong>Execution.</strong></p>
+<pre><code class="language-bash">/usr/bin/python3 tasks/s01_import-and-inspect/run.py 1.06   # writes the copy, starts the rig, measures, stops it
+</code></pre>
+<p>To look at the rig by hand instead, run only the launch line below, not together with <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/run.py"><code>run.py</code></a>: both start a <code>gzserver</code>,
+and two on one Gazebo master conflict.</p>
+<pre><code class="language-bash">ros2 launch tasks/s01_import-and-inspect/launch/rig.launch.py urdf:=$PWD/tasks/s01_import-and-inspect/urdf/go2_rig.urdf
+</code></pre>
+<p><strong>Demonstration.</strong></p>
+<p><img width="962" height="452" loading="lazy" alt="Hip angle against time: both hips ramp up together, the edited left one stops flat at 0.3 rad, the right one continues to 0.59 rad" src="figures/1-06_limit.png" /></p>
+<p><strong>Measurement.</strong> <code>check_urdf</code> parses the copy and reads 0.3. Left hip maximum 0.3008 rad; right hip (limit unchanged) settled at
+0.5868 rad.</p>
+<p><strong>Acceptance.</strong> Copy parses, limit 0.3, edited joint ≤ 0.32 rad, unedited joint ≥ 0.57 rad. Verified.</p>
+<p><strong>Failure analysis.</strong> The first rig run never activated the controllers: <code>gazebo_ros2_control</code> hands the URDF to ROS as a YAML
+parameter (the same trap as in 1.07), and the colon-space in the copy's header comment made it fail with <code>Couldn't parse parameter override rule</code>. A URDF
+loaded this way must not contain <code>:</code> anywhere. The right hip stops 13.2 mrad short of 0.6 rad. Holding the leg out at 0.587 rad needs 1.29 N m
+against gravity (<code>Urdf.holding_effort</code>); at the controller's p = 100 N m/rad (<code>ros_control.yaml</code>) that is a 12.9 mrad error,
+plus or minus 2 mrad for the 0.2 N m joint friction.</p>
+<p><strong>Next task.</strong> 1.10 uses the same rig to read joint effort.</p>
+<h3 id="107-add-a-sensor-link-and-check-tf">1.07 Add a sensor link and check TF <span class="st verified">verified</span></h3>
+<p><strong>Objective.</strong> Add a sensor frame to a copy of the description and confirm its transform.</p>
+<p><strong>Prerequisites.</strong> 1.02.</p>
+<p><strong>Theory.</strong> A fixed joint with origin $(t, \text{rpy})$ gives the child pose $T(t,\text{rpy})$ in the parent frame. A yaw of
+$\pi$ is the quaternion $(0,0,1,0)$.</p>
+<p><strong>Implementation.</strong> <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/urdf/go2_extra.xacro"><code>urdf/go2_extra.xacro</code></a> is <code>go2_nav.xacro</code> plus the <code>rear_cam_link</code> and <code>rear_cam_joint</code> from
+<a href="../../tutorial/06-import-the-go2.html#task-4-add-a-sensor-link">docs/06 Task 4</a>. <code>run.py 1.07</code> starts <code>robot_state_publisher</code> on it and
+looks up <code>base_link</code> to <code>rear_cam_link</code>.</p>
+<p><strong>Execution.</strong></p>
+<pre><code class="language-bash">/usr/bin/python3 tasks/s01_import-and-inspect/run.py 1.07
+</code></pre>
+<p>By hand, in two terminals:</p>
+<pre><code class="language-bash">ros2 run robot_state_publisher robot_state_publisher --ros-args \
+  -p robot_description:=&quot;$(xacro tasks/s01_import-and-inspect/urdf/go2_extra.xacro)&quot;
+ros2 run tf2_ros tf2_echo base_link rear_cam_link
+</code></pre>
+<p><strong>Demonstration.</strong> tf2 returned translation (-0.25, 0.0, 0.06); docs/06 Task 4.3 shows the same frame in <code>view_frames</code>.</p>
+<p><strong>Measurement.</strong> 25 links in the copy, parent <code>base_link</code>, translation error 0 m, rotation error 0 rad.</p>
+<p><strong>Acceptance.</strong> 25 links, parent <code>base_link</code>, errors ≤ 1e-6. Verified.</p>
+<p><strong>Failure analysis.</strong> The first run failed at the lookup: <code>robot_state_publisher</code>, started with
+<code>-p robot_description:="$(xacro ...)"</code> as in docs/06, aborted because ROS parses that value as YAML and the copy's comment contained
+<code>Task 1.07: a copy</code>. The comment now reads <code>Task 1.07, a copy</code>, <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/tests/test_stage_files.py"><code>tests/test_stage_files.py</code></a> fails if a <code>:</code> comes back, and
+<a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/run.py"><code>run.py</code></a> passes the URDF in a parameter file, which is not affected. With the fix, the hand commands above print translation
+(-0.250, 0.000, 0.060). The simulator still loads <code>go2_nav.xacro</code>; the copy changes nothing there.</p>
+<p><strong>Next task.</strong> Stage 6 reads the real sensor frames (<code>lidar_link</code>, <code>camera_optical</code>) the same way.</p>
+<h3 id="108-spawn-in-an-empty-gazebo-world">1.08 Spawn in an empty Gazebo world <span class="st verified">verified</span></h3>
+<p><strong>Objective.</strong> Start the Go2 with CHAMP in a world that has only a floor, and check that it stands.</p>
+<p><strong>Prerequisites.</strong> 1.01; <a href="../../tutorial/06-import-the-go2.html#62-follow-the-spawn-and-the-controller-start-up">docs/06 Task 6.2</a> explains the start-up order.</p>
+<p><strong>Theory.</strong> CHAMP holds the feet <code>nominal_height</code> = 0.225 m below the hip axes (<code>gait.yaml</code>). The hip axes are at <code>base_link</code>
+height and the foot point is the centre of a 0.02 m sphere, so the predicted base height is $0.225+0.02=0.245$ m.</p>
+<p><strong>Implementation.</strong> <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/worlds/empty.world"><code>worlds/empty.world</code></a> has the arena's sun, physics (ODE, 1 ms step) and ground friction, and nothing else.
+<code>sim.launch.py</code> takes it through its <code>world</code> argument. <code>odom:=gt</code> publishes <code>/odom_gt</code> from the simulator.</p>
+<p><strong>Execution.</strong></p>
+<pre><code class="language-bash">ros2 launch go2_nav_sim sim.launch.py world:=$PWD/tasks/s01_import-and-inspect/worlds/empty.world odom:=gt
+/usr/bin/python3 tasks/s01_import-and-inspect/run.py 1.08   # starts and stops the simulator itself
+</code></pre>
+<p><strong>Demonstration.</strong> The launch log has <code>Successfully spawned entity [go2]</code>. Chase camera after 8 s:</p>
+<p><img width="640" height="360" loading="lazy" alt="The Go2 standing on a grey floor seen from behind and above" src="figures/1-08_spawned.png" /></p>
+<p><strong>Measurement.</strong> Over 10 s of sim time after an 8 s settle: base height 0.2154 m (std 0.0005 m; 0.2153 m in the run
+before), largest roll or pitch 0.008 rad, horizontal drift 0.006 m. Both controllers active.</p>
+<p><strong>Acceptance.</strong> Spawned, 2 controllers active, height error ≤ 0.03 m, tilt ≤ 0.1 rad, height std ≤ 0.01 m. Verified, with
+0.4 mm to spare on the height: the measured 0.2154 m is 29.6 mm under the prediction.</p>
+<p><strong>Failure analysis.</strong> The prediction assumes the joints reach CHAMP's targets. They do not quite: with p = 100 N m/rad the legs
+give a little under the robot's weight. That this explains all 29 mm was not measured here; stage 3 task 3.05 measures height
+tracking directly.</p>
+<p><strong>Next task.</strong> 1.09 adds obstacles to this world; stage 3 starts from this standing pose.</p>
+<h3 id="109-floor-and-obstacles-with-collision-geometry">1.09 Floor and obstacles with collision geometry <span class="st verified">verified</span></h3>
+<p><strong>Objective.</strong> Build a world with a floor and two obstacles, check their collision shapes, and see a collision stop the robot.</p>
+<p><strong>Prerequisites.</strong> 1.08.</p>
+<p><strong>Theory.</strong> The first collision shape to touch a wall straight ahead is the one furthest forward. In the URDF that is the hip
+cylinder (radius 0.046 m, axis y) at $x=0.1934$ m, so the robot should stop with <code>base_link</code>
+$0.1934+0.046=0.2394$ m from the face. The trunk box ends at 0.188 m, and the lidar and cameras have no collision shape.</p>
+<p><strong>Implementation.</strong> <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/worlds/obstacles.world"><code>worlds/obstacles.world</code></a> is <code>empty.world</code> plus a static box (0.4 × 1.2 × 0.5 m, front face 1.5 m ahead of the
+spawn point) and a static cylinder (r 0.15 m, 0.6 m) off the path. <code>run.py 1.09</code> reads each model's collision geometry back from
+Gazebo with <code>gz model -m &lt;name&gt; -i</code>, records the chase camera, and sends <code>/cmd_vel</code> 0.3 m/s forward for 12 s.</p>
+<p><strong>Execution.</strong></p>
+<pre><code class="language-bash">ros2 launch go2_nav_sim sim.launch.py world:=$PWD/tasks/s01_import-and-inspect/worlds/obstacles.world odom:=gt
+gz model -m box -i | grep -A3 'box {'
+/usr/bin/python3 tasks/s01_import-and-inspect/run.py 1.09
+</code></pre>
+<p><strong>Demonstration.</strong> <a href="media/1-09_walk_into_box.mp4">media/1-09_walk_into_box.mp4</a> (15 s, chase camera): the robot walks into
+the orange box and stays against it while the command lasts.</p>
+<p><img width="962" height="452" loading="lazy" alt="Gap between base_link and the box face against time: falls linearly from 1.48 m and flattens at 0.24 m after 4.4 s, on the predicted line" src="figures/1-09_gap.png" /></p>
+<p><strong>Measurement.</strong> Box and cylinder sizes from Gazebo equal the world file. Speed before contact 0.300 m/s. Gap over the last
+2 s 0.2405 m against 0.2394 m predicted (0.2403 m in an earlier run). Box moved 0 m. Standing height before the walk 0.2161 m,
+so <code>base_height_error_m</code> is 0.0289 m against the 0.03 m limit. The three runs on record gave 0.0289, 0.0291 and 0.0298 m.</p>
+<p><strong>Acceptance.</strong> Geometry matches, speed ≥ 0.15 m/s, gap error ≤ 0.05 m, box moved ≤ 1 mm, height error ≤ 0.03 m. Verified, with 0.2 to 1.1 mm to spare on the
+height over those three runs. This is the same 29-30 mm sag as in 1.08, so a run can fail on the height check alone; if it
+does, the cause is the leg stiffness described in 1.08, not the obstacle world.</p>
+<p><strong>Failure analysis.</strong> Pressed against the box, the trunk rolled or pitched by up to 0.079 rad and ended 0.061 m to the
+side of its start line. A box lower than the hips (0.2154 m) would meet the feet or the calves first and the prediction above would not hold.</p>
+<p><strong>Next task.</strong> Stage 6 task 6.13 stops before the same wall using the lidar instead of hitting it.</p>
+<h3 id="110-read-joint-states">1.10 Read joint states <span class="st verified">verified</span></h3>
+<p><strong>Objective.</strong> Read position, velocity and effort of the 12 joints from <code>/joint_states</code> and measure the rate.</p>
+<p><strong>Prerequisites.</strong> 1.08.</p>
+<p><strong>Theory.</strong> The rate is counted in sim time: $f=(N-1)/(t_N-t_1)$ over header stamps. The controller manager runs at 250 Hz
+(<code>ros_control.yaml</code>). A joint holding a pose against gravity must apply
+$\tau_j=-\hat a_j\cdot\sum_i (c_i-p_j)\times m_i g$, summed over the links below joint $j$ (<code>Urdf.holding_effort</code>).</p>
+<p>A finite number is not yet a torque, so the task checks it against the weight. A leg standing on the ground is static: with joint axis
+$\hat a_j$ (base frame), joint origin $p_j$, foot contact point $r$ and ground force $F$ on the foot,</p>
+<p>$$\tau_j=\mathrm{holding}_j-(\hat a_j\times(r-p_j))\cdot F .$$</p>
+<p>The second term is $-J^\top F$ for the foot Jacobian column $\partial r/\partial q_j=\hat a_j\times(r-p_j)$. The three joints of a leg give
+three equations for the three components of $F$, $AF=b$ with $A_{j\cdot}=(\hat a_j\times(r-p_j))^\top$ and $b_j=\mathrm{holding}_j-\tau_j$,
+solved by least squares (<code>Urdf.contact_force</code>). Rotated into the world with the mean base orientation from <code>/odom_gt</code> and summed over
+the four feet, $\sum F_z$ must equal $mg$ for a robot standing still.</p>
+<p><strong>Implementation.</strong> The upstream <code>&lt;ros2_control&gt;</code> blocks declare only <code>position</code> and <code>velocity</code> state interfaces, and
+<code>gazebo_ros2_control</code> exports exactly the declared ones. <code>run.py 1.10</code> first records <code>/joint_states</code> for 5 s of sim time on the stock
+stack (<code>metrics.stock</code>). It then writes <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/urdf/go2_nav_effort.urdf"><code>urdf/go2_nav_effort.urdf</code></a>, the same description with one <code>&lt;state_interface name="effort"/&gt;</code>
+per joint (<code>add_effort_state</code>, <code>make_effort_description</code>), and records the same 5 s on a stack started by
+<a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/launch/sim_effort.launch.py"><code>launch/sim_effort.launch.py</code></a>, a copy of the <code>sim.launch.py</code> node list that takes the description as a file. The shared launch and the
+upstream package are not touched. Standing still, <code>stance_forces</code> solves the foot forces above from the efforts. The 1.06 rig, whose
+copy declares the same interface through <code>add_effort_state</code>, holds a fixed pose and compares the reported effort with the gravity torque.</p>
+<p><strong>Execution.</strong></p>
+<pre><code class="language-bash">ros2 topic echo --once /joint_states --field effort    # with sim.launch.py running: all nan
+/usr/bin/python3 tasks/s01_import-and-inspect/run.py 1.10
+</code></pre>
+<p><strong>Demonstration.</strong></p>
+<p>From <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/results/1.10.json"><code>results/1.10.json</code></a>, stock stack (<code>metrics.stock</code>) and stack with the effort interface:</p>
+<pre><code>stock:  &quot;effort_finite_fraction&quot;: 0.0, &quot;effort_sample&quot;: [&quot;nan&quot;, &quot;nan&quot;, &quot;nan&quot;]
+effort: &quot;effort_finite_fraction&quot;: 1.0, &quot;effort_sample&quot;: [3.606, 3.331, 9.510]
+</code></pre>
+<p><img width="1442" height="482" loading="lazy" alt="Bar chart of holding effort per joint on the rig: measured and predicted bars agree within 0.2 N m for all 12 joints" src="figures/1-10_effort.png" /></p>
+<p><strong>Measurement.</strong> Stock stack: 1238 messages (1251 in the first run), effort NaN in every message. Stack with the effort interface, 4 runs: 1232 to 1235
+messages per 5 s, 12 names, 246.4 to 246.6 Hz in sim time (error 3.4 to 3.6 Hz), position, velocity and effort finite in every message.
+Standing still, the vertical foot forces solved from the efforts sum to 151.2 to 151.6 N for a model weight of 147.96 N (15.098 kg x 9.8),
++2.2 to +2.5 %; the horizontal sum is 2.6 to 2.9 N. In the last run the feet carry 35.9 N (lf), 36.2 N (rf), 39.7 N (lh) and 39.7 N (rh)
+(<code>weight.foot_force_world_n</code>); the hind legs carry about 10 % more than the front, which puts the centre of mass behind the middle of
+the feet (my inference). Per joint the standing effort fluctuates (std 0.26 to 0.29 N m on hips, 0.7 to 1.0 on thighs, 2.8 to 3.4 on
+knees), so use means over seconds. Rig: largest difference from the gravity torque 0.199 N m in all four runs, the joint friction set in
+the URDF (<code>&lt;dynamics friction="0.2"&gt;</code>). The sim-time rate is about 1.4 % under the 250 Hz update rate; I did not trace the cause. The
+wall-clock rate (149 Hz in the last run, 194 Hz in an earlier one) depends on machine load.</p>
+<p><strong>Acceptance.</strong> 12 names, rate within 10 Hz of 250, position, velocity and effort finite, on the stack whose description declares an
+effort state interface per joint. <strong>Passed</strong> (4 of 4 runs). No threshold changed; the <code>basis</code> string in <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/acceptance.json"><code>acceptance.json</code></a> now names the
+stack with the effort interface.</p>
+<p><strong>Failure analysis.</strong> Before the change the standard stack published effort = NaN in every message. NaN means "not exported", not
+"zero torque"; check <code>effort_finite_fraction</code> before using the column. The description is data the launch file hands to the stack, so
+the fix is a launch that passes a description with the interface, not a patch to the upstream package (<a href="https://github.com/Armanasq/go2-nav-sim/blob/main/patches/upstream.patch"><code>patches/upstream.patch</code></a>).
+Effort has the sign of the joint axis in the URDF. Foot forces use the contact point on the foot sphere, 0.02 m below the foot link
+origin, in the base frame through the measured tilt. The equation assumes static legs and point contact. On the real Go2 the motor
+reports a current-derived torque with its own offset and the hardware plugin must declare the same interface; the simulated column
+hides that calibration.</p>
+<p><strong>Next task.</strong> Stage 2 uses position and velocity from <code>/joint_states</code> for tracking error; torque tasks (2.04) use the effort column
+above, and contact estimation (stage 3) can use the foot forces as a contact signal.</p><nav class="prevnext" aria-label="Previous and next"><a class="pn" href="../../tutorial/06-import-the-go2.html"><span>Previous · Chapter 6</span>Import the Go2</a><a class="pn next" href="../s02_joint-and-leg-control/index.html"><span>Next · Stage 2 tasks</span>Joint and leg control</a></nav><p class="source">Source: <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/tasks/s01_import-and-inspect/README.md">tasks/s01_import-and-inspect/README.md</a></p></article></div>
+</main>
+<footer class="site"><div class="wrap">Simulation only. Source and issues on <a href="https://github.com/Armanasq/go2-nav-sim">GitHub</a>.</div></footer>
+<script type="module" src="../../static/js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Robot and sensors · go2-nav-sim</title>
+<meta name="description" content="Robot and sensors">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../static/css/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%230a6a9c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})"></script><script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="inner">
+<a class="brand" href="../index.html">go2-nav-sim</a>
+<nav aria-label="Main"><a href="../tutorial/00-overview.html" aria-current="page">Learn</a><a href="../modules/index.html">Deep dives</a><a href="../reference.html">Reference</a></nav>
+<button class="theme-toggle" type="button" aria-label="Colour theme: auto">Theme: auto</button>
+</div></header>
+<main id="main">
+<div class="wrap doc"><details class="side" open><summary>Robot and sensors</summary><nav aria-label="Contents"><ol class="parts"><li><a class="part" href="00-overview.html">Start</a></li><li><a class="part" href="05-frames-and-tf2.html">The robot</a></li><li><a class="part" href="../projects/p02_teleop-and-safety/index.html">Move it</a></li><li class="open"><p class="part">Sense and avoid</p><ol><li><a href="08-robot-and-sensors.html" aria-current="page"><span class="n">Ch 8</span><span>Robot and sensors</span></a><ul class="sections"><li><a href="#task-1-find-each-sensor-in-tf">Task 1: Find each sensor in TF</a></li><li><a href="#task-2-check-each-sensor-in-rviz">Task 2: Check each sensor in RViz</a></li><li><a href="#task-3-measure-the-rates">Task 3: Measure the rates</a></li><li><a href="#task-4-compare-with-the-real-go2">Task 4: Compare with the real Go2</a></li><li><a href="#derivations-behind-the-checks">Derivations behind the checks</a></li><li><a href="#pitfalls-and-checks">Pitfalls and checks</a></li><li><a href="#one-lidar-sweep-in-3d">One lidar sweep in 3D</a></li><li><a href="#exercise">Exercise</a></li><li><a href="#go-deeper">Go deeper</a></li><li><a href="#further-reading">Further reading</a></li></ul></li><li><a href="../tasks/s06_sensors-and-perception/index.html"><span class="n">Stage 6</span><span>Sensors and perception</span></a></li><li><a href="../projects/p05_sense-and-stop/index.html"><span class="n">Project 5</span><span>Sense obstacles and stop</span></a></li><li><a href="../projects/p06_avoid-obstacles/index.html"><span class="n">Project 6</span><span>Reactive obstacle avoidance without a map</span></a></li></ol></li><li><a class="part" href="09-state-estimation.html">Estimate and map</a></li><li><a class="part" href="../projects/p08_navigate-with-nav2/index.html">Navigate</a></li><li><a class="part" href="14-design-a-skill.html">Skills</a></li><li><a class="part" href="../projects/p14_test-the-stack/index.html">Beyond simulation</a></li></ol><p class="side-foot"><a href="../tasks/index.html">Task status by stage</a></p></nav></details><article class="prose"><p class="where">Sense and avoid · Chapter 8</p><h1>Robot and sensors</h1><dl class="summary"><div><dt>Goal</dt><dd>Find every simulated sensor in TF, see each one in RViz, measure its rate, and know which of them the real Go2 provides and how.</dd></div><div><dt>Time</dt><dd>2 h</dd></div><div><dt>Before you start</dt><dd><a href="07-make-it-walk.html">Chapter 7</a>, and <code>go2.rviz</code> from <a href="06-import-the-go2.html">chapter 6</a>, Task 2.1. Start the stack with <code>bash scripts/up.sh</code> (sim, estimation and Nav2; about a minute).</dd></div><div><dt>You will learn</dt><dd>which frame each topic is stamped in; how to check a lidar, a scan, a camera, a depth image and an IMU by eye; how rates drop when the simulator runs slow; what changes on the real robot.</dd></div></dl><p><code>src/go2_nav_sim/urdf/go2_nav.xacro</code> includes the upstream Go2 and adds the sensors from <code>sensors.xacro</code>. The upstream
+description files are not edited. All sensors hang off <code>base_link</code> through fixed joints.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sensor</th>
+<th>Topic</th>
+<th>Frame</th>
+<th>Rate</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3D lidar</td>
+<td><code>/lidar/points</code></td>
+<td><code>lidar_link</code></td>
+<td>10 Hz</td>
+<td>16 beams, ±15°, 900 samples per revolution, 0.3 to 20 m, 1 cm range noise. Mounted 0.10 m above <code>base_link</code>. Fields <code>x y z intensity</code>.</td>
+</tr>
+<tr>
+<td>RGB</td>
+<td><code>/camera/image_raw</code></td>
+<td><code>camera_optical</code></td>
+<td>10 Hz</td>
+<td>640×360, 1.2 rad horizontal field of view</td>
+</tr>
+<tr>
+<td>Depth</td>
+<td><code>/camera/depth/image_raw</code></td>
+<td><code>camera_optical</code></td>
+<td>10 Hz</td>
+<td>32FC1, metres, 0.3 to 8 m, 7 mm noise, <code>NaN</code> beyond range</td>
+</tr>
+<tr>
+<td>IMU</td>
+<td><code>/imu/data</code></td>
+<td><code>base_link</code></td>
+<td>100 Hz</td>
+<td>from upstream, gyro noise σ = 2e-4 rad/s</td>
+</tr>
+<tr>
+<td>Ground truth</td>
+<td><code>/odom_gt</code></td>
+<td><code>world</code></td>
+<td>50 Hz</td>
+<td>noise-free; read once by <code>go_to_goal.py</code> to initialise AMCL, otherwise used only for evaluation</td>
+</tr>
+<tr>
+<td>External cameras</td>
+<td><code>/spectator/cam/*</code>, <code>/chase/cam/*</code></td>
+<td></td>
+<td>10 Hz</td>
+<td>for video only, no algorithm reads them</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>/scan</code> is not a sensor: <code>estimation.launch.py</code> makes it from <code>/lidar/points</code> (<a href="09-state-estimation.html">chapter 9</a>).</p>
+<h2 id="task-1-find-each-sensor-in-tf">Task 1: Find each sensor in TF</h2>
+<h3 id="11-read-the-frame-each-topic-is-stamped-in">1.1 Read the frame each topic is stamped in</h3>
+<p>Objective: match every row of the table to a TF frame.</p>
+<pre><code class="language-bash">for t in /lidar/points /scan /camera/image_raw /camera/depth/image_raw /imu/data /odom_gt; do
+  echo &quot;$t $(ros2 topic echo --once $t --field header.frame_id | head -n 1)&quot;; done
+</code></pre>
+<pre><code>/lidar/points lidar_link
+/scan base_footprint
+/camera/image_raw camera_optical
+/camera/depth/image_raw camera_optical
+/imu/data base_link
+/odom_gt world
+</code></pre>
+<p><img width="1349" height="571" loading="lazy" alt="TF frames odom, base_footprint, base_link and the sensor frames, each sensor topic linked to the frame its messages are stamped in" src="../img/c06-sensor-frames.png" /></p>
+<p><em>Where each topic hangs in TF. Dashed edges are fixed joints with their offsets from <code>go2_nav.xacro</code>; to use a lidar point in <code>base_link</code>, TF applies the (0, 0, 0.10) edge. Only <code>odom_ekf</code> publishes <code>odom</code> to <code>base_footprint</code> (<a href="09-state-estimation.html">chapter 9</a>, Task 3).</em></p>
+<p><code>world</code> is not in the TF tree. <code>/odom_gt</code> is a separate answer key from the simulator, so RViz cannot draw it; read it with
+<code>ros2 topic echo</code>.</p>
+<p>Check: the four frames <code>lidar_link</code>, <code>base_footprint</code>, <code>camera_optical</code> and <code>base_link</code>, which you can find in the figure, and
+<code>world</code>, which you cannot.</p>
+<h3 id="12-measure-the-base_footprint-to-base_link-offset">1.2 Measure the base_footprint to base_link offset</h3>
+<p>Objective: see the transform that every sensor height inherits, and check it against ground truth.</p>
+<pre><code class="language-bash">ros2 run tf2_ros tf2_echo base_footprint base_link
+ros2 topic echo --once /odom_gt --field pose.pose.position.z
+</code></pre>
+<pre><code>At time 20.420000000
+- Translation: [0.000, 0.000, 0.228]
+- Rotation: in Quaternion (xyzw) [0.001, -0.002, 0.000, 1.000]
+...
+0.21562221685796693
+</code></pre>
+<p><code>trunk_tf.py</code> publishes this edge from the IMU's roll and pitch and the height of the two lowest feet
+(<a href="01-legged-robot-foundations.html#42-measure-base_footprint-to-base_link">chapter 1</a>, task 4.2, derives it with these numbers).
+The trunk stands 0.216 m above the floor by ground truth, so every sensor sits 0.228 − 0.216 = 0.012 m too high in TF: the
+foot spheres sink 12 mm into Gazebo's floor and the transform assumes they do not. Over three recorded missions <code>trunk_eval.py</code>
+gave the same 1.2 cm mean height error and 0.07 to 0.11° RMSE in roll and pitch (<code>docs/runs/run_n*.json</code>, key <code>trunk</code>).</p>
+<p>What the 1.2 cm means for each sensor. A lidar return keeps its height error unchanged at any range, so the scan band sits
+1.2 cm lower above the floor than its numbers say (task 2.3). A tilt error is different: it grows with range as
+$d\tan\delta$, so the 0.1° of roll error here moves a wall return 10 m away by $10 \tan 0.1° = 1.7$ cm, the same as the
+height error, and a 1° error by 17 cm. In simulation the IMU's attitude is the true one; on a real Go2 it comes from a filter,
+and that error is the one to measure first.</p>
+<p>With <code>sim.launch.py base_tf:=champ</code> the same echo printed <code>Translation: [0.000, 0.000, 0.426]</code> and the identity rotation at
+every stamp: CHAMP's <code>base_to_footprint</code> estimator gets no foot contacts in this setup and assumes straight legs, so every
+sensor sat 0.426 − 0.216 = 0.21 m too high and the trunk's tilt never reached TF. Earlier versions of this stack ran that way,
+and chapter 9's step 1 of Task 2.2 explains what the estimator did about it.</p>
+<p><img width="1078" height="341" loading="lazy" alt="Side section of the Go2 standing on the floor with the 16 lidar beams fanning from lidar_link, the camera's vertical field of view from camera_link, the lowest beam meeting the floor 1.18 m ahead, base_footprint 0.228 m below base_link and 1.2 cm under the floor, and with base_tf:=champ 0.426 m below base_link" src="../img/c06-sensor-mounts.png" /></p>
+<p><em>Mount offsets from <code>go2_nav.xacro</code>, drawn on the MuJoCo Go2 posed by IK with <code>base_link</code> at the 0.216 m standing height of <a href="07-make-it-walk.html#44-measure-how-the-trunk-moves-while-walking">chapter 7</a>. Beams every 2° over ±15°. The 42.1° vertical field of view follows from 1.2 rad horizontal at 640 × 360.</em></p>
+<p>Check: translation (0, 0, 0.22 to 0.23) with roll and pitch of a fraction of a degree while standing, and <code>/odom_gt</code> z about
+1.2 cm lower.</p>
+<h3 id="13-read-the-cameras-optical-frame">1.3 Read the camera's optical frame</h3>
+<p>Objective: know which way the image axes point before you use a depth pixel.</p>
+<p><code>camera_optical</code> follows the optical convention (z forward, x right, y down) through a fixed joint with
+<code>rpy = (-π/2, 0, -π/2)</code> from <code>camera_link</code>. URDF applies roll, then pitch, then yaw about fixed axes, so the rotation from
+<code>camera_optical</code> to <code>camera_link</code> is</p>
+<p>$$
+R = R_z(-\tfrac{\pi}{2})\,R_y(0)\,R_x(-\tfrac{\pi}{2})
+  = \begin{bmatrix} 0 &amp; 0 &amp; 1 \\ -1 &amp; 0 &amp; 0 \\ 0 &amp; -1 &amp; 0 \end{bmatrix}.
+$$</p>
+<p>Its columns are the optical axes in <code>camera_link</code>: optical x is (0, -1, 0), to the right; optical y is (0, 0, -1), down;
+optical z is (1, 0, 0), forward. <code>docs/img/c06-figures.py</code> asserts this product.</p>
+<p><img width="1234" height="428" loading="lazy" alt="Two 3-D axis triads, camera_link with x forward, y left, z up and camera_optical with z forward, x right, y down, next to a 640 by 360 image with u to the right, v down and the optical axes at the image centre" src="../img/c06-camera-optical.png" /></p>
+<p><em>Pixel column u grows along optical x, row v along optical y, and depth is measured along optical z.</em></p>
+<pre><code class="language-bash">ros2 run tf2_ros tf2_echo camera_link camera_optical
+</code></pre>
+<pre><code>- Translation: [0.000, 0.000, 0.000]
+- Rotation: in Quaternion (xyzw) [-0.500, 0.500, -0.500, 0.500]
+- Rotation: in RPY (radian) [-1.571, 0.000, -1.571]
+</code></pre>
+<p>Check: the RPY line matches the <code>rpy</code> of the joint.</p>
+<h2 id="task-2-check-each-sensor-in-rviz">Task 2: Check each sensor in RViz</h2>
+<h3 id="21-open-go2rviz-and-add-the-two-image-displays">2.1 Open go2.rviz and add the two image displays</h3>
+<p>Objective: one RViz window with every sensor.</p>
+<pre><code class="language-bash">rviz2 -d src/go2_nav_sim/rviz/go2.rviz --ros-args -p use_sim_time:=true
+</code></pre>
+<p><code>go2.rviz</code> already shows the model, TF, <code>/scan</code> (LaserScan) and <code>/lidar/points</code> (PointCloud2, Best Effort). Add the cameras:
+Add, then By topic, then <code>/camera/image_raw</code> Image, and again for <code>/camera/depth/image_raw</code> Image. Save your copy with File,
+Save Config As (for example <code>~/go2_sensors.rviz</code>) so you do not edit the shared file.</p>
+<p><img width="1300" height="592" loading="lazy" alt="RViz with the Go2 in the arena: the lidar cloud coloured by height with rings on the floor and columns on the boxes, the red scan outlining walls and boxes, and two image panels with the depth image (near is dark) and the RGB view of the floor grid and boxes" src="../img/c08-rviz-sensors.png" /></p>
+<p><em><code>go2.rviz</code> with the two Image displays added, robot standing. Lidar rings on the floor, the red <code>/scan</code> on walls and
+boxes only, depth dark near and white far, the RGB view with the 1 m floor grid.</em></p>
+<p>Check: the RobotModel is drawn, and both image panels update.</p>
+<h3 id="22-lidar-rings-on-the-floor-columns-on-obstacles">2.2 Lidar: rings on the floor, columns on obstacles</h3>
+<p>Objective: confirm <code>/lidar/points</code> is in the right place and the right way up.</p>
+<p>Look at LidarPoints. The downward beams draw circles on the floor around the robot, and every box and cylinder shows as a
+vertical column of short arcs.</p>
+<p><img width="1194" height="467" loading="lazy" alt="Left: side view of the 16 beams from 0.316 m, the eight downward beams meeting the floor at 1.18, 1.37, 1.63, 2.00, 2.57 and 3.61 m. Right: the same intersections as rings seen from above, with the 0.3 m minimum range" src="../img/c06-lidar-rings.png" /></p>
+<p><em>Where the downward beams meet a flat floor, from the beam angles in <code>sensors.xacro</code> and the lidar at 0.216 + 0.10 m. The -3°
+and -1° beams would reach the floor at 6.0 and 18.1 m.</em></p>
+<p>Check: concentric rings, the innermost about 1.2 m from the robot.</p>
+<p>Common mistakes: a PointCloud2 display added by hand starts with Reliability Policy Reliable. <code>go2.rviz</code> sets Best Effort for
+LidarPoints and LaserScan; keep that when you build your own config.</p>
+<h3 id="23-scan-walls-only-no-floor">2.3 Scan: walls only, no floor</h3>
+<p>Objective: confirm the floor rings never reach <code>/scan</code>.</p>
+<p>Look at LaserScan (red). It outlines the walls and the sides of boxes and cylinders that face the robot. There must be no red
+circle on open floor.</p>
+<p>The lowest beams hit the floor 1.2 m ahead, at +0.012 m in <code>base_footprint</code> (Task 1.2). The band of <code>config/scan.yaml</code>,
+0.09 to 0.69 m in that frame, starts 7.8 cm above the floor, so the floor rings stay out of <code>/scan</code>. A band whose frame is wrong
+keeps them: with <code>sim.launch.py base_tf:=champ</code> and the default estimation, 866 of the 901 beams of <code>/scan</code> read under 1.5 m,
+the floor ring as a circle of phantom walls (<a href="01-legged-robot-foundations.html#42-measure-base_footprint-to-base_link">chapter 1</a>,
+Common mistakes). <a href="10-mapping-and-navigation.html#52-the-scan-plane">Chapter 10</a> derives the band.</p>
+<p>Check: red only on walls and obstacles.</p>
+<h3 id="24-camera-and-depth-grid-and-distance">2.4 Camera and depth: grid and distance</h3>
+<p>Objective: confirm both images come from the same, forward-looking camera.</p>
+<p>The world has a 1 m floor grid made of visual-only lines. It gives the camera perspective and a scale reference. The arena, its
+obstacles and the matching occupancy map are generated from one list in <code>src/go2_nav_sim/scripts/make_arena.py</code>, so the world
+and the map cannot disagree.</p>
+<p>For a closer look at depth values:</p>
+<pre><code class="language-bash">ros2 topic echo --once /camera/camera_info
+ros2 run rqt_image_view rqt_image_view          # pick /camera/depth/image_raw, untick Dynamic depth range, set max range to 8
+</code></pre>
+<p>Then walk the robot towards the boxes for 8 s and stop it (CHAMP keeps walking on the last command, so always end with zero):</p>
+<pre><code class="language-bash">timeout 8 ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist &quot;{linear: {x: 0.2}}&quot;
+ros2 topic pub -t 5 -r 10 /cmd_vel geometry_msgs/msg/Twist &quot;{}&quot;
+</code></pre>
+<p>From A this walked the robot 1.38 m (<code>/odom_gt</code>), and the nearest depth on the horizon rows in the box just left of the image
+centre fell from 6.1 m to 4.8 m.</p>
+<p><img width="1244" height="770" loading="lazy" alt="Sensor views" src="../img/sensors.png" /></p>
+<video preload="metadata" controls muted playsinline src="../media/c06-sensors.mp4"></video>
+
+<p><em>Twelve seconds of the recorded A-to-B run (<code>media/go2_a2b_dashboard.mp4</code> from 0:40): spectator camera, <code>/camera/image_raw</code>, <code>/camera/depth/image_raw</code> and <code>/lidar/points</code> while the robot passes the obstacles.</em></p>
+<p>Check: the same box appears in both images at the same pixel position, and it gets darker in the depth view while the robot walks
+towards it.</p>
+<h3 id="25-imu-gravity-points-up">2.5 IMU: gravity points up</h3>
+<p>Objective: check the IMU axes against REP-103 (x forward, y left, z up). RViz has no IMU display in this install, so read the
+numbers.</p>
+<p>One sample is not enough. Standing, z is noisy: over 8 s (694 samples) it ranged from 6.7 to 13.0 m/s², with a standard
+deviation of 1.0, and only half of the samples fell between 9 and 10.5. Average five seconds instead:</p>
+<pre><code class="language-bash">PYTHONUNBUFFERED=1 timeout --foreground 5 ros2 topic echo /imu/data --field linear_acceleration 2&gt;/dev/null | awk \
+  '/^x:/ {x += $2; n++} /^z:/ {z += $2; zz += $2 * $2} END {printf &quot;samples %d  mean x %.3f  mean z %.2f  sd z %.2f\n&quot;, n, x / n, z / n, sqrt(zz / n - (z / n) ^ 2)}'
+</code></pre>
+<pre><code>samples 291  mean x 0.074  mean z 9.80  sd z 0.71
+</code></pre>
+<p><code>PYTHONUNBUFFERED=1</code> makes <code>ros2 topic echo</code> write each sample at once, so none is lost when <code>timeout</code> stops it, and
+<code>--foreground</code> stops only <code>ros2 topic echo</code>, not <code>awk</code>. <code>ros2 topic echo</code> drops samples it cannot print in time, so the count
+is lower than 100 per second.</p>
+<p>An accelerometer at rest measures the reaction to gravity, so a correct z axis averages about +9.8 m/s². The small positive x is
+the trunk standing slightly nose-up: x = −g sin(pitch) gives a pitch of −asin(0.074 / 9.80) = −0.4°, and <code>/odom_gt</code> read a mean
+pitch of −0.36° (−0.55 to −0.08°) over 8 s of standing in the same session. TF does not carry this tilt (Task 1.2).</p>
+<p>Check: mean z between 9.6 and 10.0 while standing. A mean near -9.8 means the IMU frame is upside down.</p>
+<h2 id="task-3-measure-the-rates">Task 3: Measure the rates</h2>
+<h3 id="31-rates-in-simulation-time">3.1 Rates in simulation time</h3>
+<p>Objective: compare each sensor's rate with the table.</p>
+<pre><code class="language-bash">timeout 5 gz stats -d 2 2&gt;/dev/null | tail -n 1
+for t in /lidar/points /scan /camera/image_raw /imu/data /odom_gt /joint_states; do
+  echo &quot;$t $(timeout 12 ros2 topic hz -s $t --window 20 2&gt;/dev/null | grep -m1 average)&quot;; done
+</code></pre>
+<pre><code>Factor[0.96] SimTime[145.93] RealTime[162.40] Paused[F]
+/lidar/points average rate: 10.042
+/scan average rate: 9.959
+/camera/image_raw average rate: 5.018
+/imu/data average rate: 100.000
+/odom_gt average rate: 50.000
+/joint_states average rate: 250.000
+</code></pre>
+<p><code>gz stats</code> can print <code>Exception sending a multicast message:Network is unreachable</code> on stderr before the <code>Factor</code> line; it is
+harmless, and <code>2&gt;/dev/null</code> hides it. <code>grep -m1</code> exits after the first match, and <code>ros2 topic hz</code> then prints a
+<code>BrokenPipeError</code> traceback as it writes its next line; <code>2&gt;/dev/null</code> hides that too. <code>-s</code> measures in simulation time. The
+lidar, IMU and ground truth keep their nominal rates. The camera did not: the machine was busy
+(load average 62 on 32 threads), and the camera, which is rendered, fell to 5.0 Hz against the 10 Hz that <code>sensors.xacro</code> asks
+for.</p>
+<p>Run the same loop without <code>-s</code> and compare the rates with the <code>Factor</code> from <code>gz stats</code>: wall-clock rates scale with it.</p>
+<p><img width="1104" height="337" loading="lazy" alt="Tick marks for each message over 0.3 s: 250 Hz joint states, 100 Hz IMU, 50 Hz ground truth and 10 Hz lidar, RGB and depth" src="../img/c06-sensor-rates.png" /></p>
+<p><em>Nominal rates from the table. Anything that fuses the lidar with the IMU has ten IMU samples per sweep.</em></p>
+<p>Check: lidar and scan near 10 Hz, IMU 100 Hz, <code>/odom_gt</code> 50 Hz in simulation time.</p>
+<p>Common mistakes: running <code>ros2 topic hz</code> without <code>-s</code> and reading a slow simulator as a broken sensor. Check the <code>Factor</code> from
+<code>gz stats</code> first.</p>
+<h2 id="task-4-compare-with-the-real-go2">Task 4: Compare with the real Go2</h2>
+<h3 id="41-read-the-sim-vs-real-table">4.1 Read the sim-vs-real table</h3>
+<p>Objective: know what to change before data from the real robot reaches this stack.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>This simulation</th>
+<th>Real Go2 (<code>unitree_ros2</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lidar topic and frame</td>
+<td><code>/lidar/points</code> in <code>lidar_link</code>, upright, 0.10 m above <code>base_link</code></td>
+<td><code>utlidar/cloud</code> in <code>utlidar_lidar</code>, mounted inverted and tilted; CMU's <code>autonomy_stack_go2</code> rotates it into the body by a pitch of 2.878 rad</td>
+</tr>
+<tr>
+<td>Lidar</td>
+<td>16 beams, ±15°, 10 Hz, 0.3 m minimum range</td>
+<td>L1: 360° × 90°, 21,600 points/s, 11 Hz, 0.05 m blind zone. Newer units list the L2 (360° × 96°); check which one yours has</td>
+</tr>
+<tr>
+<td>IMU</td>
+<td><code>/imu/data</code> in <code>base_link</code></td>
+<td><code>utlidar/imu</code> inside the lidar (needs a one-time calibration), and the body IMU inside <code>sportmodestate</code></td>
+</tr>
+<tr>
+<td>Camera</td>
+<td><code>sensor_msgs/Image</code> on <code>/camera/image_raw</code>, plus depth</td>
+<td>an H.264 video stream; republish it as <code>sensor_msgs/Image</code> first. The product page lists one HD wide-angle camera</td>
+</tr>
+<tr>
+<td>TF and URDF</td>
+<td>full tree from <code>robot_state_publisher</code></td>
+<td>none published; you publish <code>odom</code> to <code>base_link</code> and the lidar's static transform yourself</td>
+</tr>
+<tr>
+<td>Robot's own odometry</td>
+<td>none used (chapter 9)</td>
+<td><code>sportmodestate</code> <code>position</code> and <code>velocity</code>, with no TF</td>
+</tr>
+<tr>
+<td>Foot contacts</td>
+<td>not published</td>
+<td><code>foot_force</code> in <code>sportmodestate</code> and <code>lowstate</code>; force sensors on EDU only</td>
+</tr>
+<tr>
+<td>Velocity command</td>
+<td><code>/cmd_vel</code> (Twist)</td>
+<td>no <code>/cmd_vel</code>; <code>unitree_api/msg/Request</code> on <code>/api/sport/request</code> (Move)</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>simulation time on <code>/clock</code></td>
+<td>robot stamps, not host time; CMU computes a one-off offset</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sources: <code>research/go2-real-robot.md</code>, sections 1.2 (<code>unitree_ros2</code>), 1.8 (<code>autonomy_stack_go2</code>), 1.9 (product and L1 pages)
+and 1.10 (<code>unilidar_sdk</code>).</p>
+<p>Check: name the two transforms you would have to publish yourself before <code>go2.rviz</code> could show <code>utlidar/cloud</code> (answer in the
+table: <code>odom</code> to <code>base_link</code> and <code>base_link</code> to <code>utlidar_lidar</code>).</p>
+<h2 id="derivations-behind-the-checks">Derivations behind the checks</h2>
+<p>Each check above rests on a short piece of geometry or physics. This part derives each one with this robot's numbers, so you
+can redo it for another mount, camera or IMU. The measured values marked "my run" come from two fresh starts of
+<code>sim.launch.py</code> and <code>estimation.launch.py</code> in a separate ROS domain (<code>ROS_DOMAIN_ID=92</code>) on 2026-11-29, with real-time
+factors of 0.99 to 1.01 by <code>gz stats</code>.</p>
+<h3 id="where-the-downward-beams-meet-the-floor">Where the downward beams meet the floor</h3>
+<p>A beam leaving the lidar tilted down by $\theta$ drops $\tan\theta$ metres for every metre it travels, so it meets a flat floor
+where the drop equals the lidar's height $h$:</p>
+<p>$$
+h = d\tan\theta \quad\Longrightarrow\quad d = \frac{h}{\tan\theta}.
+$$</p>
+<p><code>sensors.xacro</code> spreads 16 beams evenly over ±15° (<code>min_angle</code> −0.261799, <code>max_angle</code> 0.261799 rad), so neighbours are
+$30°/15 = 2°$ apart: −15°, −13°, …, −1°, +1°, …, +15°. The lidar sits 0.10 m above <code>base_link</code>, which stands 0.216 m above the
+floor, so $h = 0.316$ m:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Beam</th>
+<th>−15°</th>
+<th>−13°</th>
+<th>−11°</th>
+<th>−9°</th>
+<th>−7°</th>
+<th>−5°</th>
+<th>−3°</th>
+<th>−1°</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>$d$ (m)</td>
+<td>1.18</td>
+<td>1.37</td>
+<td>1.63</td>
+<td>2.00</td>
+<td>2.57</td>
+<td>3.61</td>
+<td>6.03</td>
+<td>18.1</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are the rings of Task 2.2. The same formula says how errors move them. A height error $\delta h$ moves a ring by
+$\delta h/\tan\theta$: the 1.2 cm of Task 1.2 moves the −15° ring by 4.5 cm and the −1° ring by 0.69 m. A pitch changes the
+beam angle itself. In my run the trunk stood at a mean pitch of −0.30° (nose up), which lifts the forward-pointing −1° beam to
+−0.7° and puts its floor hit at $0.316/\tan 0.7° = 25.9$ m, beyond the 20 m maximum range, while the rear-pointing −1° beam
+drops to −1.3° and meets the floor at 13.9 m. The shallow rings are not round, and they move with every step; only the steep
+ones are a usable check.</p>
+<h3 id="the-cameras-focal-length-from-its-field-of-view">The camera's focal length from its field of view</h3>
+<p>A pinhole camera maps a point $(X, Y, Z)$ in <code>camera_optical</code> to the pixel</p>
+<p>$$
+u = f_x\,\frac{X}{Z} + c_x, \qquad v = f_y\,\frac{Y}{Z} + c_y .
+$$</p>
+<p>The image edge, $W/2$ pixels right of the centre, sees the ray at half the horizontal field of view, where
+$X/Z = \tan(\mathrm{hfov}/2)$. Solving for the focal length in pixels:</p>
+<p>$$
+f_x = \frac{W/2}{\tan(\mathrm{hfov}/2)} = \frac{320}{\tan 0.6} = 467.74\ \mathrm{px}.
+$$</p>
+<p>With square pixels $f_y = f_x$, and the vertical field of view follows from the half-height:</p>
+<p>$$
+\mathrm{vfov} = 2\arctan\frac{H/2}{f_y} = 2\arctan\frac{180}{467.74} = 42.10°.
+$$</p>
+<p>In my run <code>ros2 topic echo --once /camera/camera_info --field k</code> printed</p>
+<pre><code>[467.74270306   0.         320.5          0.         467.74270306
+ 180.5          0.           0.           1.        ]
+</code></pre>
+<p>so Gazebo uses this model. Its principal point is $(c_x, c_y) = (320.5, 180.5)$, which is $((W+1)/2, (H+1)/2)$, half a pixel
+from the $(320, 180)$ you might assume.</p>
+<p>Inverting the projection gives the 3-D point of a depth pixel, $X = (u - c_x)Z/f_x$ and $Y = (v - c_y)Z/f_y$. Worked example:
+pixel $(400, 180.5)$ reads 3.00 m. Then $X = (400 - 320.5)\cdot 3.00/467.74 = 0.510$ m, $Y = 0$ and $Z = 3.00$ m in
+<code>camera_optical</code>. With $R$ from Task 1.3 that is $(3.00, -0.510, 0)$ in <code>camera_link</code>, 0.51 m to the robot's right, and the
+joint offset puts it at $(3.28, -0.510, 0.03)$ in <code>base_link</code>. One pixel at 3 m spans $3.00/467.74 = 6.4$ mm, about the 7 mm
+depth noise of the table, so at that range the half-pixel of $c_x$ (3.2 mm) is below the noise.</p>
+<h3 id="what-the-accelerometer-reads-at-rest">What the accelerometer reads at rest</h3>
+<p>An accelerometer measures specific force, its acceleration minus gravity, in its own frame:</p>
+<p>$$
+\mathbf f_b = R^\top\left(\mathbf a_w - \mathbf g_w\right), \qquad \mathbf g_w = (0,\ 0,\ -g)^\top .
+$$</p>
+<p>At rest $\mathbf a_w = \mathbf 0$, so $\mathbf f_b = R^\top(0, 0, g)^\top$, which is $g$ times the third row of $R$. For a
+pitch $\theta$ alone, $R = R_y(\theta)$ and</p>
+<p>$$
+R_y(\theta)^\top \begin{bmatrix}0\\0\\g\end{bmatrix}
+= \begin{bmatrix}\cos\theta &amp; 0 &amp; -\sin\theta\\ 0 &amp; 1 &amp; 0\\ \sin\theta &amp; 0 &amp; \cos\theta\end{bmatrix}
+  \begin{bmatrix}0\\0\\g\end{bmatrix}
+= \begin{bmatrix}-g\sin\theta\\ 0\\ g\cos\theta\end{bmatrix}
+\quad\Longrightarrow\quad
+\theta = -\arcsin\frac{f_x}{g}.
+$$</p>
+<p>A roll $\phi$ alone gives $(0,\ g\sin\phi,\ g\cos\phi)$ the same way. Under REP-103 a positive pitch is nose down, so a positive
+mean $f_x$ means the nose is up. My two standing probes averaged <code>/imu/data</code> and the <code>/odom_gt</code> attitude over the same 10 s of
+simulated time (1001 IMU samples each), before any command:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>Mean $f_x$ (m/s²)</th>
+<th>Mean $f_z$ (m/s²)</th>
+<th>$-\arcsin(f_x/g)$</th>
+<th><code>/odom_gt</code> mean pitch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run 1</td>
+<td>+0.050</td>
+<td>9.800</td>
+<td>−0.29°</td>
+<td>−0.299°</td>
+</tr>
+<tr>
+<td>run 2</td>
+<td>+0.060</td>
+<td>9.800</td>
+<td>−0.35°</td>
+<td>−0.361°</td>
+</tr>
+</tbody>
+</table></div>
+<p>The averaged accelerometer gives the pitch to about 0.01°. A single sample does not: the standard deviation of $f_z$ was 0.82
+and 1.10 m/s², 48 and 65 times the 1.7e-2 m/s² that the upstream <code>gazebo.xacro</code> adds as noise. The rest is the trunk vibrating
+under the standing controller, and averaging removes it because it has zero mean.</p>
+<h3 id="gyro-noise-against-a-gyro-offset">Gyro noise against a gyro offset</h3>
+<p>Integrate a rate $\omega_k = b + n_k$ sampled every $\Delta t$, where $n_k$ is white noise of standard deviation $\sigma_g$ and
+$b$ a constant offset. After $N = T/\Delta t$ samples</p>
+<p>$$
+\psi_N = \sum_{k=1}^{N}\omega_k\,\Delta t = bT + \sum_{k=1}^{N} n_k\,\Delta t,
+\qquad
+\operatorname{Var}\Big[\sum_{k=1}^{N} n_k\,\Delta t\Big] = N\sigma_g^2\,\Delta t^2 = T\,\sigma_g^2\,\Delta t ,
+$$</p>
+<p>so the noise part grows as $\sigma_g\sqrt{T\Delta t}$ and the offset part as $bT$. With the plugin's
+$\sigma_g = 2\times10^{-4}$ rad/s at 100 Hz, 25 s give $2\times10^{-4}\sqrt{25\cdot 0.01} = 1.0\times10^{-4}$ rad, 0.006°.</p>
+<p>In my second run I let the robot stand for 25 s after the moves of chapter 9's Task 4.1 (turn left, walk, turn back). The
+gyro's per-sample standard deviation was 0.0144 rad/s, 72 times the plugin's, because the trunk shakes; even as white noise
+that is only $0.0144\sqrt{0.25} = 0.0072$ rad, 0.41°. The integrated gyro moved −4.81° (mean −0.1925 °/s) while the
+<code>/odom_gt</code> yaw moved −0.078°. The error grows as $bT$, so it is an offset, and that is why chapter 9 treats it as a bias, not
+as noise. The offset depended on what the robot had just done: −0.0169 and −0.0072 °/s before any command in my two runs,
+−0.0229 °/s after an 8 s straight walk at 0.25 m/s, and −0.1925 °/s after the sequence with two turns. That is one run per
+case, a hint for the open question in chapter 9 rather than a result.</p>
+<h3 id="rates-samples-per-sweep-and-wall-clock-time">Rates, samples per sweep and wall-clock time</h3>
+<p>The IMU gives $f_{\mathrm{imu}}/f_{\mathrm{lidar}} = 100/10 = 10$ samples per lidar sweep, the number a lidar-inertial method
+has to bridge for each scan. In wall-clock time every rate is the simulated rate times the <code>gz stats</code> factor,
+$f_{\mathrm{wall}} = f_{\mathrm{sim}}\cdot\mathrm{Factor}$, so 10 Hz at a factor of 0.96 is 9.6 Hz on your clock. My probes
+counted 100.0 and 100.1 IMU samples per simulated second.</p>
+<p>A real spinning lidar also takes its 0.1 s to sweep. In a 0.5 rad/s turn the trunk turns $0.5\cdot 0.1 = 0.05$ rad (2.9°)
+during one sweep, which moves a point 5 m away by 0.25 m between the first and the last column. <code>lidar_odom.py</code> has no step
+that corrects points for motion within a sweep, so on a real robot expect turns to smear the scan unless the points are first
+corrected with the IMU.</p>
+<h2 id="pitfalls-and-checks">Pitfalls and checks</h2>
+<p>Sign and frame conventions:</p>
+<ul>
+<li><code>camera_link</code> is x forward, y left, z up; <code>camera_optical</code> is z forward, x right, y down. A depth point used in the wrong
+  one lands far away: the centre pixel at 3 m, read as (0, 0, 3.00) in <code>camera_link</code>, ends at (0.28, 0, 3.03) in <code>base_link</code>,
+  3 m above the robot instead of 3 m ahead. A correct depth cloud in RViz puts the floor under the robot.</li>
+<li>Standing, the accelerometer's z averages +9.8 m/s². A mean near −9.8 means the IMU frame is upside down; ±9.8 on x or y
+  means the axes are swapped or the sensor is on its side. In a left turn the gyro's z is positive (chapter 9, Task 3).</li>
+<li><code>/odom_gt</code> is in <code>world</code>, which is not in TF, and its twist is in <code>world</code> too (chapter 9, Task 3.1).</li>
+</ul>
+<p>Units:</p>
+<ul>
+<li>Depth here is <code>32FC1</code> in metres with <code>NaN</code> beyond range. Many real depth cameras publish <code>16UC1</code> in millimetres with 0 for no
+  return. Read <code>encoding</code> before you use a pixel, or a factor of 1000 ends up in your map.</li>
+<li>Messages carry rad/s; this course often quotes °/s. 0.0036 rad/s is 0.21 °/s (one radian is 57.3°).</li>
+<li>Gazebo's noise <code>stddev</code> is per sample. A datasheet gives a density in (rad/s)/√Hz; module 06 converts one into the other.</li>
+</ul>
+<p>What healthy and broken look like:</p>
+<ul>
+<li>Lidar cloud: rings on the floor, the first about 1.2 m out, and vertical columns on obstacles. Rings closer on one side than
+  the other mean a tilt is missing or wrong in TF; rings at the wrong radius mean a wrong height; no rings near the robot mean
+  a wrong frame or an inverted mount.</li>
+<li>The cloud is not organised and its size changes. In my run <code>/lidar/points</code> had <code>height</code> 1, <code>width</code> 12721 and <code>point_step</code>
+  16 (x, y, z and intensity as float32), against the 16 × 900 = 14,400 rays cast: rays with no return within 20 m are
+  dropped. Code that indexes the cloud as 16 rows of 900 breaks on this.</li>
+<li>IMU z while standing: centred on 9.8 with a spread of about ±1 m/s² (standard deviation 0.82 to 1.10 in my probes). A flat
+  line means repeated stale messages; a mean near 1 means values in g, not m/s².</li>
+</ul>
+<p>Quick sanity checks, each with the value from my runs:</p>
+<ul>
+<li><code>tf2_echo base_footprint base_link</code> z against <code>/odom_gt</code> z: 0.228 against 0.2155 to 0.2159 m, the 1.2 cm of Task 1.2.</li>
+<li><code>/scan</code> has 901 beams (<code>angle_increment</code> 0.00698 rad over ±π); at A all 901 were finite, the nearest 1.38 m.</li>
+<li>Rates with <code>-s</code>, read next to the <code>gz stats</code> factor.</li>
+</ul>
+<p>How to debug a sensor that looks wrong: go down this list and stop at the first item that fails. The message's
+<code>header.frame_id</code> (Task 1.1); a TF path from that frame to <code>base_link</code> (<code>tf2_echo</code>); the static offsets against
+<code>go2_nav.xacro</code>; the signs (gravity up, left turn positive); the rate in simulated time; only then the noise.</p>
+<h2 id="one-lidar-sweep-in-3d">One lidar sweep in 3D</h2>
+<p>Six moments from run w2. Drag to orbit; the RGB and depth images were taken at the same instant as the sweep.</p><div class="instrument" data-mount="cloud" data-run="w2"></div>
+<h2 id="exercise">Exercise</h2>
+<p>The centre pixel of <code>/camera/depth/image_raw</code> reads 3.00 m. Where is that point in <code>base_link</code>?</p>
+<p>Answer: the centre pixel lies on the optical axis, so the point is (0, 0, 3.00) in <code>camera_optical</code>. With R from Task 1.3 it is
+(3.00, 0, 0) in <code>camera_link</code>, and the <code>camera_joint</code> offset (0.28, 0, 0.03) from <code>sensors.xacro</code> puts it at (3.28, 0, 0.03) in
+<code>base_link</code>. <code>ros2 run tf2_ros tf2_echo base_link camera_optical</code> prints the offset you added, <code>[0.280, 0.000, 0.030]</code>, and the
+same rotation as in Task 1.3.</p>
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="../modules/m06_sensors/index.html">Module 06 · Sensors</a> models the gyro, the accelerometer, the joint encoders and foot
+  contact on the MuJoCo Go2. It derives <a href="../modules/m06_sensors/index.html#discrete-noise-from-continuous-densities">discrete noise from continuous densities</a>,
+  reads white noise and random walk off an <a href="../modules/m06_sensors/index.html#allan-variance">Allan variance</a> plot, works out
+  how long to average a <a href="../modules/m06_sensors/index.html#static-gyro-bias">static gyro bias</a>, calibrates an accelerometer, and
+  finds the <a href="../modules/m06_sensors/index.html#time-offset-by-cross-correlation">time offset between two IMUs by cross-correlation</a>,
+  which chapter 13 needs for the lidar's own IMU.</li>
+<li><a href="../modules/m12_perception/index.html">Module 12 · Perception</a> derives the <a href="../modules/m12_perception/index.html#pinhole-depth-camera">pinhole depth camera</a>,
+  its depth noise and a 16-beam lidar scan model, and checks its own ray caster against MuJoCo's.</li>
+<li><a href="../modules/m00_math/index.html">Module 00</a> covers the rotation conventions behind Task 1.3, and
+  <a href="../modules/m02_description/index.html">module 02</a> parses this stack's <code>go2_nav.xacro</code>, sensor links included, and checks it
+  against Pinocchio.</li>
+</ul>
+<h2 id="further-reading">Further reading</h2>
+<ul>
+<li>Nav2, "First-time robot setup guide", sensors page: https://docs.nav2.org/rolling/configuration_and_development/first_time_robot_setup_guide/</li>
+<li><code>jizhang-cmu/autonomy_stack_go2</code>: the real L1 cloud and IMU, their transforms and calibration on a Go2.</li>
+</ul><nav class="prevnext" aria-label="Previous and next"><a class="pn" href="../tasks/s08_feedback-movement/index.html"><span>Previous · Stage 8 tasks</span>Feedback movement</a><a class="pn next" href="../tasks/s06_sensors-and-perception/index.html"><span>Next · Stage 6 tasks</span>Sensors and perception</a></nav><p class="source">Source: <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/docs/08-robot-and-sensors.md">docs/08-robot-and-sensors.md</a></p></article></div>
+</main>
+<footer class="site"><div class="wrap">Simulation only. Source and issues on <a href="https://github.com/Armanasq/go2-nav-sim">GitHub</a>.</div></footer>
+<script type="module" src="../static/js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,2433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ROS 2 system integration · go2-nav-sim</title>
+<meta name="description" content="ROS 2 system integration">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../static/css/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%230a6a9c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})"></script>
+</head>
+<body data-root="../../">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="inner">
+<a class="brand" href="../../index.html">go2-nav-sim</a>
+<nav aria-label="Main"><a href="../../tutorial/00-overview.html">Learn</a><a href="../../modules/index.html" aria-current="page">Deep dives</a><a href="../../reference.html">Reference</a></nav>
+<button class="theme-toggle" type="button" aria-label="Colour theme: auto">Theme: auto</button>
+</div></header>
+<main id="main">
+<div class="wrap doc"><details class="side" open><summary>ROS 2 system integration</summary><nav aria-label="Contents"><ol class="parts"><li class="open"><a class="part" href="../index.html">All deep dives</a><ol><li><a href="../m00_math/index.html"><span class="n">00</span><span>Mathematical foundations</span></a></li><li><a href="../m01_anatomy/index.html"><span class="n">01</span><span>Robot anatomy</span></a></li><li><a href="../m02_description/index.html"><span class="n">02</span><span>Robot description</span></a></li><li><a href="../m03_simulation/index.html"><span class="n">03</span><span>Simulation</span></a></li><li><a href="../m04_kinematics/index.html"><span class="n">04</span><span>Kinematics (single leg)</span></a></li><li><a href="../m05_dynamics/index.html"><span class="n">05</span><span>Dynamics</span></a></li><li><a href="../m06_sensors/index.html"><span class="n">06</span><span>Sensors</span></a></li><li><a href="../m07_control/index.html"><span class="n">07</span><span>Low-level control</span></a></li><li><a href="../m08_balance/index.html"><span class="n">08</span><span>Balance and stability</span></a></li><li><a href="../m09_locomotion/index.html"><span class="n">09</span><span>Locomotion</span></a></li><li><a href="../m10_mpc/index.html"><span class="n">10</span><span>Motion control (MPC)</span></a></li><li><a href="../m11_estimation/index.html"><span class="n">11</span><span>State estimation</span></a></li><li><a href="../m11_state_estimation/index.html"><span class="n">11</span><span>appendix · The scan registration step of lidar_odom.py</span></a></li><li><a href="../m12_perception/index.html"><span class="n">12</span><span>Perception</span></a></li><li><a href="../m13_slam/index.html"><span class="n">13</span><span>Localization and mapping</span></a></li><li><a href="../m14_planning/index.html"><span class="n">14</span><span>Motion planning</span></a></li><li><a href="../m15_navigation/index.html"><span class="n">15</span><span>Autonomous navigation</span></a></li><li><a href="../m16_learning/index.html"><span class="n">16</span><span>learning-based locomotion</span></a></li><li><a href="../m17_validation/index.html"><span class="n">17</span><span>System validation</span></a></li><li><a href="../m18_ros2/index.html" aria-current="page"><span class="n">18</span><span>ROS 2 system integration</span></a><ul class="sections"><li><a href="#objective">Objective</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#theory">Theory</a></li><li><a href="#implementation">Implementation</a></li><li><a href="#experiment">Experiment</a></li><li><a href="#validation">Validation</a></li><li><a href="#failure-analysis">Failure analysis</a></li><li><a href="#skills-over-ros-2">Skills over ROS 2</a></li><li><a href="#references">References</a></li></ul></li></ol></li></ol></nav></details><article class="prose"><p class="where">Deep dive · module 18</p><h1>ROS 2 system integration</h1><h2 id="objective">Objective</h2>
+<p>Put the simulated Go2 and module 09's trotting controller behind a ROS 2 interface, the way a real robot driver sits behind
+one: an ament_cmake package, <a href="https://github.com/Armanasq/go2-nav-sim/tree/main/src/go2_mujoco_bridge"><code>src/go2_mujoco_bridge</code></a>, publishes <code>/clock</code>, <code>/joint_states</code>,
+<code>/imu/data</code>, <code>/odom</code> (module 11's leg odometry), <code>/odom_gt</code>, <code>/tf</code> and <code>/tf_static</code>, subscribes to <code>/cmd_vel</code>, serves a
+<code>DriveOnHeading</code> action, and runs the controller on what arrives. Since the skill curriculum it also executes discrete skills
+through an <code>/execute_skill</code> action under explicit controller ownership, and carries a C++ <code>ros2_control</code> hardware interface
+(<a href="#skills-over-ros-2">Skills over ROS 2</a>). The roadmap (<a href="https://github.com/Armanasq/go2-nav-sim/blob/main/site/data/roadmap.json">site/data/roadmap.json</a>, id 18) defines three levels;
+the table below says what this module does for each item, and what it does not do.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Roadmap item</th>
+<th>Here</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>nodes, topics</td>
+<td>the bridge, a probe node, two client nodes; rates, stamps and frames measured (Theory 1 to 3)</td>
+<td>done, measured</td>
+</tr>
+<tr>
+<td>1</td>
+<td>services</td>
+<td>the lifecycle <code>change_state</code> / <code>get_state</code> services and the parameter services, called by <code>ros2 lifecycle set</code> and <code>ros2 param get</code>; call times measured (Theory 7)</td>
+<td>done, measured; no custom <code>.srv</code></td>
+</tr>
+<tr>
+<td>1</td>
+<td>actions</td>
+<td><code>~/drive_on_heading</code> (<code>nav2_msgs/action/DriveOnHeading</code>): goal, 50 Hz feedback, cancel, result (Theory 8); <code>/execute_skill</code> (own <code>.action</code>): skills with feedback, cancel, timeout, explicit result (<a href="#skills-over-ros-2">Skills over ROS 2</a>)</td>
+<td>done, measured</td>
+</tr>
+<tr>
+<td>1</td>
+<td>parameters</td>
+<td>17 declared parameters, <code>config/bridge.yaml</code>, <code>ros2 param get</code></td>
+<td>done, measured</td>
+</tr>
+<tr>
+<td>1</td>
+<td>launch</td>
+<td><code>launch/bridge.launch.py</code>, plain and lifecycle node; node list and parameters checked after <code>ros2 launch</code></td>
+<td>done, checked</td>
+</tr>
+<tr>
+<td>2</td>
+<td>QoS</td>
+<td>request/offer matching, transient local, measured on live and replayed topics (Theory 4, 10)</td>
+<td>done, measured</td>
+</tr>
+<tr>
+<td>2</td>
+<td>TF2</td>
+<td><code>/tf</code> and <code>/tf_static</code> published; tf2 <code>Buffer</code> lookups with simulated and wall time (Theory 9)</td>
+<td>done, measured</td>
+</tr>
+<tr>
+<td>2</td>
+<td>lifecycle</td>
+<td><code>bridge_lifecycle</code> managed node (Theory 7)</td>
+<td>done, measured</td>
+</tr>
+<tr>
+<td>2</td>
+<td>executors and callback groups</td>
+<td>single- vs multi-threaded executor with a reentrant group for the action; the GIL shared by the sim and executor threads (Theory 8)</td>
+<td>done, measured</td>
+</tr>
+<tr>
+<td>2</td>
+<td>bags</td>
+<td><code>ros2 bag record</code> of the bridge, replay at 1x and 2x on simulated time, the <code>--clock</code> pitfall (Theory 10)</td>
+<td>done, measured</td>
+</tr>
+<tr>
+<td>3</td>
+<td>DDS tuning</td>
+<td>only a loopback-only Cyclone DDS profile (<code>config/cyclonedds.xml</code>) and a private domain id; no buffer, transport or shared-memory tuning measured</td>
+<td>not done</td>
+</tr>
+<tr>
+<td>3</td>
+<td>real-time scheduling</td>
+<td>CPU pinning (measured), choosing idle cores, the GIL switch interval (measured); <code>SCHED_FIFO</code> is not permitted for this user on this machine (measured <code>EPERM</code>, Theory 11)</td>
+<td>partial</td>
+</tr>
+<tr>
+<td>3</td>
+<td>ros2_control hardware interfaces</td>
+<td><code>Go2BridgeSystem</code>, a C++ <code>SystemInterface</code> plugin: 12 joints, position/velocity/effort, <code>joint_trajectory_controller</code> drives the simulated robot through it at 249 Hz; no IMU or foot-force interfaces, transport over DDS (<a href="#the-ros2_control-hardware-interface">Skills over ROS 2</a>)</td>
+<td>done, measured; limits listed</td>
+</tr>
+<tr>
+<td>3</td>
+<td>multi-machine</td>
+<td>not run: one machine, loopback only</td>
+<td>not done</td>
+</tr>
+</tbody>
+</table></div>
+<p>So levels 1 and 2 are covered with measurements, level 3 in its real-time-scheduling item (partly) and the hardware interface.
+Afterwards the reader can write a simulator bridge whose stamps, frames and QoS are right, predict from small models how fast
+the simulator can run and how long the robot takes to respond to a command, find out from the command line why a topic is
+silent or late, look up transforms on simulated time without extrapolation errors, record a bag that estimation and mapping
+can replay on simulated time, and see when Python threads in one node get in each other's way.</p>
+<p>The picture to keep in mind: the bridge stands between two kinds of time. On one side the simulator advances in exact 2 ms
+steps and knows the state at every instant. On the other side a set of processes exchange messages through DDS, each with
+its own scheduler, queue and clock. Every bug in this module came from the seam between the two: a sample stamped with the
+wrong instant, a velocity in the wrong frame, a subscriber whose QoS cannot match, a loop that sleeps a little too long
+each time, a timer that quietly drops periods, a callback waiting for a lock another thread holds, a lookup asking for a
+time that has not arrived yet. Each is cheap to check once you know where to look, and expensive to find from a robot that
+"feels a bit sluggish".</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<p><a href="../m09_locomotion/index.html">Module 09</a> (the <code>Locomotion</code> controller: command integrated into a moving target, PD wrench
+$F = m[K_p e + K_d \dot e + g]$, GRF QP, gait clock), <a href="../m06_sensors/index.html">module 06</a> (<code>build_model()</code>: gyro,
+accelerometer and orientation sensors at the <code>imu</code> site), <a href="../m11_estimation/index.html">module 11</a> (what an estimator needs
+from these topics: gyro, accelerometer, joint angles and rates, paired in time). ROS 2 basics (nodes, topics, QoS, <code>use_sim_time</code>,
+lifecycle commands) are in tutorial <a href="../../tutorial/04-ros2-from-scratch.html">chapter 4</a>, frames and tf2 in
+<a href="../../tutorial/05-frames-and-tf2.html">chapter 5</a>, bags in <a href="../../tutorial/11-record-and-visualise.html">chapter 11</a>; the QoS mismatch
+exercise is in <a href="../../reference.html#troubleshooting">chapter 12</a>. Maths: Laplace transforms of first- and second-order systems,
+partial fractions, floating-point representation, and one result from queueing (the residual time of a random arrival,
+derived in Theory 8).</p>
+<h2 id="theory">Theory</h2>
+<p>Notation: $h$ = 2 ms physics step, $T$ = 4 ms control period (<code>core.CTRL_DT</code>), $\rho$ the target real-time factor (1 here),
+$k$ tick index, $c_k$ the wall time tick $k$ occupies the sim thread (controller, two <code>mj_step</code>, publishing, the loop's own
+bookkeeping), $\varepsilon$ the oversleep of one <code>time.sleep</code> call. RTF (real-time factor) = simulated seconds per wall
+second. $m$ = 15.2064 kg, $g$ = 9.81 m/s². Run numbers: runs 1 and 2 are the two full runs of the first version of this
+module, run 3 and run 4 the two full runs after the review that led to this version. <code>results.json</code> holds the ROS runs of
+run 4, re-analysed with <code>--reuse</code> in this revision, and an offline part (conversions, pacing, GIL, step response) that
+<code>--reuse</code> re-ran at load 10.3. <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/modules/m18_ros2/history/run2.json">history/run2.json</a> and <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/modules/m18_ros2/history/run3.json">history/run3.json</a> hold runs 2
+and 3 as <code>validate.py</code> wrote them, <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/modules/m18_ros2/history/run4_reuse.json">history/run4_reuse.json</a> the run 4 file before this revision,
+and every <code>validate.py</code> call since writes its own copy, <code>history/&lt;date&gt;-&lt;time&gt;_&lt;mode&gt;.json</code>.</p>
+<h3 id="1-holding-250-hz-schedules-and-the-real-time-factor">1. Holding 250 Hz: schedules and the real-time factor</h3>
+<p>The simulator has no clock of its own; the bridge decides how fast simulated time runs. Three ways to do it, with the
+wall time of one loop iteration:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Wall time per tick</th>
+<th>RTF</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sleep(T)</code> after each tick</td>
+<td>$c + T + \varepsilon$</td>
+<td>$T / (c + T + \varepsilon)$</td>
+</tr>
+<tr>
+<td><code>sleep(T - c)</code> (relative)</td>
+<td>$T + \varepsilon$</td>
+<td>$T / (T + \varepsilon)$</td>
+</tr>
+<tr>
+<td>tick $k$ due at $d_k = t_0 + kT/\rho$ (absolute, <code>core.Pacer</code>)</td>
+<td>$T/\rho$ on average</td>
+<td>$\rho$ while $\bar c &lt; T/\rho$</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first two accumulate error: each iteration's lateness is never paid back, so after $N$ ticks the wall clock is
+$N\varepsilon$ (or $N(c + \varepsilon)$) ahead of simulated time. The absolute schedule computes each deadline from $t_0$,
+not from the previous wake-up, so the sleep error of tick $k$ shifts only tick $k$.</p>
+<p>The lag recursion. Let $\ell_k$ be how late tick $k$ starts: it starts at $s_k = d_k + \ell_k$ and the sim thread is busy
+until $s_k + c_k$. The next deadline is $d_{k+1} = d_k + T/\rho$. Two cases:</p>
+<ul>
+<li>if $s_k + c_k \ge d_{k+1}$ the loop is already late and starts tick $k+1$ at once: $\ell_{k+1} = s_k + c_k - d_{k+1} = \ell_k + c_k - T/\rho$;</li>
+<li>otherwise it sleeps until $d_{k+1}$ and wakes $\varepsilon_{k+1} \ge 0$ late: $\ell_{k+1} = \varepsilon_{k+1}$.</li>
+</ul>
+<p>Both cases in one line (Lindley's recursion for the waiting time of a single-server queue, with $\varepsilon_{k+1} = 0$ when the
+loop did not sleep):</p>
+<p>$$ \ell_{k+1} = \max\big(\ell_k + c_k - T/\rho,\ 0\big) + \varepsilon_{k+1}, \qquad
+\text{and if } \ell_{k+1} &gt; \ell_{max} = 0.1\ \text{s}: \ t_0 \leftarrow s_{k+1},\ k \leftarrow 0,\ \ell_{k+1} \leftarrow 0. $$</p>
+<p>The second part is <code>Pacer</code>'s re-anchor: the schedule is restarted at the current instant, so the lost $\ell$ seconds of
+wall time are given up instead of being paid back by a burst of back-to-back ticks. Two regimes follow from the recursion:</p>
+<ul>
+<li>$\bar c &lt; T/\rho$: the term $c_k - T/\rho$ has a negative mean, $\ell$ keeps returning to zero, and the long-run RTF is
+  $\rho$. A late tick is paid back: the following ticks start immediately until $\ell$ is back near zero, which runs
+  simulated time faster than real time for a moment (seen in run 3, Failure analysis 2).</li>
+<li>$\bar c &gt; T/\rho$: $\ell$ grows by $\bar c - T/\rho$ per tick, every tick starts as soon as the previous one ends, and the
+  wall time per tick is the mean of $c$. The long-run RTF is then
+  $$ \text{RTF} = \frac{T}{\mathbb E[c]} = \frac{T}{\mathbb E[c_{tick}] + \mathbb E[c_{pub}] + \mathbb E[c_{loop}]}. $$
+  Re-anchoring costs nothing here: it only resets a lag that no sleep was going to remove.</li>
+</ul>
+<p>What <code>Pacer.wait()</code> logs as lag. <code>wait()</code> runs at the start of tick $k$, before it sleeps, and returns
+$\lambda_k = t_{now} - d_k$. At that instant the clock reads $s_{k-1} + c_{k-1}$, so</p>
+<p>$$ \lambda_k = s_{k-1} + c_{k-1} - d_k = \ell_{k-1} + c_{k-1} - T/\rho , $$</p>
+<p>the argument of the max in the recursion, before the $\max(\cdot, 0)$ and before $\varepsilon$. A negative $\lambda_k$ is
+slack, the time the loop is about to sleep. In the P-core acceptance run its median was −1.63 ms (<code>rates.pcore.lag_ms</code>),
+about $T$ minus the 2.39 ms mean of tick plus publish. When $\lambda_k &gt; 0$ the loop does not sleep and $\ell_k = \lambda_k$,
+so for $x &gt; 0$ the fraction of ticks with $\lambda &gt; x$ equals the fraction with $\ell &gt; x$. The "fraction later than x"
+curves in <code>figures/rates_pacing.png</code> are therefore valid for $x &gt; 0$ only, and a negative lag p99 in a table (run 3's
+−0.3 ms in Failure analysis 1) means that even the 99th-percentile tick still had slack.</p>
+<p>Mean, not median. RTF is a ratio of sums (simulated time over wall time), so the statistic that predicts it is the mean of
+$c$; a right-skewed tick-time distribution has its mean above its median.</p>
+<p>Worked example (E-cores, run 4, <code>rates.ecore</code>, 20 s). The controller tick took 4.14 ms median and 4.28 ms mean, publishing
+0.31 ms median and 0.30 ms mean, and the loop's own bookkeeping (the pacer, the log row) 0.061 ms per tick
+(<code>loop_overhead_mean_ms</code>). Predictions:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>From</th>
+<th>$c$ (ms)</th>
+<th>$T/c$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>medians of tick and publish</td>
+<td>4.14 + 0.31 = 4.46</td>
+<td>0.898</td>
+</tr>
+<tr>
+<td>means of tick and publish</td>
+<td>4.28 + 0.30 = 4.58</td>
+<td>0.874</td>
+</tr>
+<tr>
+<td>means plus loop overhead = mean wall time per tick (<code>wall_per_tick_mean_ms</code>)</td>
+<td>4.64</td>
+<td>0.862</td>
+</tr>
+<tr>
+<td>measured</td>
+<td></td>
+<td>0.863 (<code>rtf</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>95.6 % of the E-core ticks started more than one tick late (<code>frac_ticks_late_over_T</code>), so the second regime holds and the
+mean predicts the measured RTF. In run 2 the same three steps gave 0.80 from medians and, from the means (tick plus
+publish 5.094 ms, plus 0.07 ms of loop overhead), $4/5.163 = 0.775$ against a measured 0.775 (<code>history/run2.json</code>,
+<code>rates.ecore</code>; the per-tick means are from that run's bridge log). The first version of this README attributed the
+gap between 0.80 and 0.775 to re-anchoring; that was wrong, by the argument above.</p>
+<p>The fundamental check runs the three schedules offline for 1.5 s each with the real controller tick, pinned to the two
+least busy P-cores. Worked example from run 3 (<code>history/run3.json</code>, <code>fundamental.pacing</code>, cpus 0 to 3, load 17.9): <code>sleep(T)</code>
+gave RTF 0.600, so one iteration took $4/0.600 = 6.67$ ms and $c + \varepsilon$ = 2.67 ms; <code>sleep(T - c)</code> gave 0.9823, an
+oversleep of $\varepsilon = T(1/\text{RTF} - 1)$ = 0.072 ms per call, small, but it costs 1.8 % of real time; the absolute
+schedule gave 1.00045. In run 4's file before this revision (<code>history/run4_reuse.json</code>, cpus 2 to 5, load 13.5) the same
+three gave 0.590, 0.967 and 0.965: the absolute schedule came out below the relative one. The two long-run regimes above do
+not explain that. The length of the window does.</p>
+<p>A finite window, and why one window can miss. Picture a train timetable. A train that is 60 ms late halfway along can make
+the time up by leaving each station as soon as it is ready; a train that is 60 ms late at the moment you stop the stopwatch
+carries all 60 ms into your measurement, however good its timetable. The absolute schedule is the timetable, and the 1.5 s
+check is the stopwatch.</p>
+<p>The window starts when the pacer anchors, at $t_0$. The loop reads the clock after each tick and stops at the first reading
+after 1.5 s, at $t_e$, after $N$ ticks. Without a re-anchor, tick $N$ would be due at $d_N = t_0 + NT/\rho$. Call
+$\lambda_{end} = t_e - d_N$ the lag the next <code>wait()</code> would have logged. Then</p>
+<p>$$ W = t_e - t_0 = \frac{NT}{\rho} + \lambda_{end}. $$</p>
+<p>A re-anchor $j$ moves $t_0$ forward to the current instant while the lag is $L_j &gt; \ell_{max}$, so $L_j$ seconds pass that no
+tick accounts for:</p>
+<p>$$ W = \frac{NT}{\rho} + \sum_j L_j + \lambda_{end}. $$</p>
+<p>Simulated time advanced $NT$. With $\rho = 1$,</p>
+<p>$$ \text{RTF} = \frac{NT}{W} = 1 - \frac{\sum_j L_j + \lambda_{end}}{W}. $$</p>
+<p>Three consequences, each with this module's numbers:</p>
+<ul>
+<li>With no re-anchor, the error is the lag at the instant the window is cut, divided by $W$. The check's threshold of 0.005
+  at $W$ = 1.5 s fails as soon as $\lambda_{end} &gt; 0.005 \times 1.5\ \text{s} = 7.5$ ms, that is when the last tick started
+  about two periods late. One late tick at the wrong moment is enough.</li>
+<li>One re-anchor costs at least $\ell_{max}$ = 0.1 s, an error of at least $0.1/1.5 = 0.067$. A window with a re-anchor
+  always fails.</li>
+<li>The lag at the cut is at least $-(T - c)$, the slack, so the best a healthy window can show is
+  $1 + (T - c)/W \approx 1 + 1.6/1500 = 1.0011$. The 1.0009 to 1.0011 of the healthy windows below are that slack, not a fault.</li>
+</ul>
+<p>How long a stall takes to pay back. After a stall of length $\delta$ the lag is $\delta$. Ticks then run back to back; each
+takes $c$ of wall time and moves the schedule on by $T$, so the lag shrinks by $T - c$ per tick:</p>
+<p>$$ n_{pay} = \frac{\delta}{T - c}, \qquad t_{pay} = n_{pay}\, c = \delta \frac{c}{T - c}, \qquad
+\text{stall plus catch-up} = \delta + t_{pay} = \delta \frac{T}{T - c}. $$</p>
+<p>With $c$ = 2.4 ms (the P-core mean of tick plus publish, 2.39 ms in run 4) and $\delta$ = 60 ms: 37.5 ticks, 90 ms of
+catch-up, 150 ms from the start of the stall until the schedule is clean again. A 60 ms stall that starts after
+$1.5 - 0.15 = 1.35$ s is still partly owed when the window is cut. The factor $T/(T - c)$ is where load enters: at
+$c$ = 3.6 ms it is 10, so the same stall needs 600 ms. Load raises $c$ (shared cores, a lower clock) and makes stalls more
+frequent, and both make a late cut more likely. The long-run statement "RTF = $\rho$ while $\bar c &lt; T/\rho$" survives; it
+is about $W \to \infty$, where $\lambda_{end}/W \to 0$.</p>
+<p>I broke the schedule on purpose to check this (<code>fundamental.pacing.stalls</code>, cpus 4 to 7, load 10.3): one <code>time.sleep</code>
+inside a tick, in four 1.5 s windows of the absolute schedule.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stall</th>
+<th>RTF</th>
+<th>lag at the cut $\lambda_{end}$</th>
+<th>re-anchors</th>
+<th>time given up $\sum L_j$</th>
+<th>formula $1 - (\sum L_j + \lambda_{end})/W$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none</td>
+<td>1.0011</td>
+<td>−1.7 ms</td>
+<td>0</td>
+<td>0</td>
+<td>1.0011</td>
+</tr>
+<tr>
+<td>60 ms at 0.5 s</td>
+<td>1.0012</td>
+<td>−1.8 ms</td>
+<td>0</td>
+<td>0</td>
+<td>1.0012</td>
+</tr>
+<tr>
+<td>60 ms at 1.45 s</td>
+<td>0.9612</td>
+<td>58.7 ms</td>
+<td>0</td>
+<td>0</td>
+<td>0.9612</td>
+</tr>
+<tr>
+<td>150 ms at 0.5 s</td>
+<td>0.9024</td>
+<td>−1.7 ms</td>
+<td>1</td>
+<td>148.3 ms</td>
+<td>0.9024</td>
+</tr>
+</tbody>
+</table></div>
+<p>The formula column follows from the other columns exactly, because $W = NT + \sum L_j + \lambda_{end}$ is an identity once
+the window is cut; what the table tests is the prediction that a 60 ms stall at 0.5 s costs nothing and the same stall at
+1.45 s costs $58.7/1510 = 3.9$ %. What surprised me was in the third row's trace (<code>figures/pacing.png</code>, right): a lag of
+about 50 ms appeared at 0.92 s that I had not injected, from another process on the pinned cores. It was paid back within
+about 0.1 s and cost nothing. Two disturbances of about the same size, 0 and 3.9 % of real time, depending only on when they
+hit. <code>test_end_of_window_lag_sets_rtf</code> checks the identity and the two 60 ms cases with a fake clock.</p>
+<p>The check now has a second row, the median of five back-to-back windows (<code>pacing_absolute_rtf_err_median</code>, same threshold
+0.005), and keeps the original single-window row. If each window missed independently with probability $p$, the median of
+five would miss when three or more do:</p>
+<p>$$ P_{miss} = \sum_{k=3}^{5} \binom{5}{k} p^k (1-p)^{5-k}, \qquad p = 0.2 \Rightarrow 0.058, \qquad p = 0.4 \Rightarrow 0.317. $$</p>
+<p>Back-to-back windows share the same load, so they are not independent and these numbers are optimistic (my inference). The
+median does not hide a CPU that is short of time for the whole check: when three of the five windows fall short, the
+median falls short with them, and the first window, which the single-window row scores, is one of the five. The three validation runs of
+this revision (Failure analysis 1) gave a miss on the first window and a pass on the median at load 12.6, and a pass on
+both at load 10.3.</p>
+<p>An rclpy timer behaves like neither schedule. I measured it directly (<code>timer_test</code>): a 4 ms timer whose every tenth callback
+takes 20 ms fired 716 times in 4 s instead of 1000, in run 2 and again in run 4. A late timer fires once, as soon as the
+executor gets to it, and the periods it missed are dropped, not caught up (that is what the count shows; I did not read the
+rcl timer source for it). In the <code>timer</code> run the bridge's physics ran from such a timer: mean wall time per tick 4.16 ms,
+of which the tick took 2.53 ms, publishing 0.26 ms and the executor and timer machinery 1.37 ms (<code>rates.timer</code>), RTF 0.962
+and a lag behind the absolute schedule that grew to 672 ms because nothing pays it back. In run 2, with slower ticks, the
+same mode gave RTF 0.7875. The executor's 1.37 ms per callback is the surprising number: a third of the budget goes to
+rclpy before any physics runs.</p>
+<h3 id="2-which-instant-a-message-describes">2. Which instant a message describes</h3>
+<p><code>mj_step</code> with the Euler integrator does, in order: forward dynamics at state $(q_k, v_k)$, which also evaluates the
+sensors; then $v_{k+1} = v_k + h\,\dot v_k$ and $q_{k+1} = q_k \oplus h\,v_{k+1}$ (semi-implicit Euler, module 03). After
+the call, <code>d.qpos</code>, <code>d.qvel</code> and <code>d.time</code> describe step $k+1$, while <code>d.sensordata</code>, <code>d.cvel</code> and everything else computed in
+the forward pass still describe step $k$. So the IMU sample must be stamped</p>
+<p>$$ t_{imu} = t_{k+1} - h = \texttt{d.time} - 2\ \text{ms}, $$</p>
+<p>and joint states and odometry, read from <code>qpos</code>/<code>qvel</code>, are stamped <code>d.time</code>. I checked this on a turning trot
+(<code>fundamental</code> in <code>results.json</code>): the gyro after <code>mj_step</code> equals the previous state's body angular velocity to
+4.7e-15 rad/s and differs from the current one by up to 0.131 rad/s. That difference is $h|\dot\omega|$, so the base reaches
+an angular acceleration of about $0.131/0.002 = 66$ rad/s² at touchdowns. For an estimator this is not cosmetic. Module 11's
+leg-velocity measurement is $v = -\omega \times r_f - J\dot q$ with $|r_f| \approx 0.3$ m from the IMU to a foot, so a gyro
+paired one step off injects up to $0.131 \times 0.3 = 0.04$ m/s of velocity error at each touchdown.</p>
+<p>The same trap caught my own check. I first compared the odometry twist with <code>mj_objectVelocity</code> and got 0.131 m/s
+disagreement, exactly the gyro number: <code>mj_objectVelocity</code> reads <code>d.cvel</code>, which is one step old after <code>mj_step</code>. Running
+<code>mj_forward</code> on a copy of the state first brought it to 4.2e-15. The second mistake was the object type: <code>mjOBJ_BODY</code> gives
+the velocity at the body's centre of mass in its inertial-frame orientation, which differs from the base frame by 0.591 m/s
+here; <code>mjOBJ_XBODY</code> is the body frame (<code>odom_twist_vs_mjOBJ_BODY_inertial_frame_max</code>).</p>
+<p>Nanoseconds. A stamp is <code>(sec, nanosec)</code> integers. <code>d.time</code> grows by 0.002 per step, which is not representable in binary, so
+<code>t</code> sits a few ulp above or below the exact multiple. The common split <code>sec = int(t); nsec = int((t - sec) * 1e9)</code> truncates,
+and when the float lands just below a nanosecond boundary it returns one nanosecond too few. Measured over 200 000 steps
+against the exact rational value of each float: truncation was right for 48.7 % of the stamps, <code>core.stamp()</code> (floor the
+seconds, round the fraction, carry) for 100 % (<code>stamp_naive_exact_frac</code>, <code>stamp_exact_frac</code>). A 1 ns error is harmless for
+control, but it breaks any code that joins messages by equal stamps, which is how the latency and bag analyses below work. The
+float sum itself drifts by 1.2e-9 s after 400 s of simulated time (<code>time_float_drift_after_200k_steps_s</code>), far below anything
+that matters here.</p>
+<p>Simulated time on the receiving side. A node with <code>use_sim_time:=true</code> sets its clock to the last <code>/clock</code> it received. The
+bridge publishes <code>/clock</code> first in each tick and the IMU message after it, stamped 2 ms earlier, so the "age" of an IMU message
+computed as <code>node.now() - stamp</code> is exactly 2.000 ms every time (<code>rates.pcore.imu_age_simtime_ms</code>): it measures the stamp
+convention, not latency. With <code>use_sim_time:=false</code> the same expression gives 1.796e9 s (<code>rates.ecore.imu_age_simtime_ms</code>, in
+ms there), the wall-clock epoch minus a few seconds of simulated time. Latency has to be measured on one wall clock, which is
+what the probe does (section 6).</p>
+<h3 id="3-frames-and-message-conventions">3. Frames and message conventions</h3>
+<p>Quaternions. MuJoCo stores $(w, x, y, z)$, ROS messages and SciPy use $(x, y, z, w)$. Read the wrong way round, $q = (w, x, y, z)$
+becomes $q' = (z, w, x, y)$ in MuJoCo's order; the rotation between them has angle $2\arccos|\langle q, q'\rangle|$ with
+$\langle q, q'\rangle = wz + xw + yx + zy$. For most rotations that product is small, so the error is large, not slightly
+off: on 1000 random rotations the median was 150.0° (<code>quat_wrong_order_angle_deg_median</code>), which corresponds to
+$|\langle q, q'\rangle| = \cos 75° = 0.26$. Even the identity $(1, 0, 0, 0)$ becomes $(0, 1, 0, 0)$, a 180° roll, so this
+bug shows on the first message: the robot appears upside down in RViz. The bridge's conversion equals SciPy to 8.9e-16 and
+MuJoCo's <code>mju_quat2Mat</code> to 5.6e-16.</p>
+<p>Odometry twist. <code>nav_msgs/Odometry</code> says the pose is in <code>header.frame_id</code> (<code>odom</code>) and the twist in <code>child_frame_id</code>
+(<code>base_link</code>). MuJoCo's free joint gives the linear velocity in the world frame and the angular velocity in the body frame, so</p>
+<p>$$ v_b = R^\top v_w, \qquad \omega_b = \texttt{qvel[3:6]}. $$</p>
+<p>Worked example: the robot yawed 90° and moving at 1 m/s along world $+y$ is moving at $(1, 0, 0)$ m/s in its own frame
+(<code>test_core.py::test_odom_twist_in_child_frame</code>). Publishing $v_w$ instead is invisible while the robot faces $+x$ and wrong
+by up to $2|v|$ when it faces the other way.</p>
+<p>IMU. The accelerometer measures specific force $f = R^\top(a - g_{vec})$, so a still robot reads $+9.81$ m/s² along its
+body $z$; REP 145 asks for exactly this (gravity not removed). Standing, the bridge read $(0.0022, 0.0000, 9.8133)$ m/s²,
+$|f| - g$ = 0.0033 m/s² (<code>imu_acc_standing_mean</code>); the remainder is the base still settling. The message carries no
+orientation estimate, so <code>orientation_covariance[0] = -1</code>, which <code>sensor_msgs/Imu</code> defines as "not provided". An estimator
+reading this topic (module 11) must estimate attitude itself, as it would on hardware with a raw IMU.</p>
+<h3 id="4-qos-who-matches-whom">4. QoS: who matches whom</h3>
+<p>A subscription requests a QoS, a publisher offers one, and DDS connects them only if the offer is at least as strong as the
+request in every policy. For the two policies that matter here the order is total:</p>
+<p>$$ \text{RELIABLE} \succ \text{BEST\_EFFORT}, \qquad \text{TRANSIENT\_LOCAL} \succ \text{VOLATILE}, \qquad
+   \text{match} \iff \text{offered} \succeq \text{requested}. $$</p>
+<p>So a best-effort subscription accepts every publisher, and a reliable one accepts only reliable publishers. The bridge's
+choices follow from that rule and from who the readers are:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Offered</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/imu/data</code>, <code>/joint_states</code>, <code>/odom_gt</code></td>
+<td>sensor data: best effort, keep last 5, volatile</td>
+<td>the newest sample is what matters; a resent old sample is worse than none</td>
+</tr>
+<tr>
+<td><code>/tf</code></td>
+<td>reliable, keep last 100</td>
+<td>tf2 listeners request reliable; a best-effort <code>/tf</code> would reach none of them</td>
+</tr>
+<tr>
+<td><code>/tf_static</code></td>
+<td>reliable, transient local, depth 1</td>
+<td>published once; a node that starts later still receives it</td>
+</tr>
+<tr>
+<td><code>/clock</code></td>
+<td>reliable, depth 1</td>
+<td>rclpy's clock subscription requests best effort depth 1 (<code>rclpy/time_source.py</code>); a reliable offer also serves reliable requests</td>
+</tr>
+<tr>
+<td><code>/cmd_vel</code> (subscribed)</td>
+<td>best effort, depth 1</td>
+<td>accepts <code>ros2 topic pub</code> (reliable), teleop and Nav2 alike; only the latest command matters</td>
+</tr>
+</tbody>
+</table></div>
+<p>Measured in every ROS run (<code>rates.*.qos</code>): a reliable subscription to <code>/imu/data</code> received 0 messages and 1
+incompatible-QoS event while the best-effort one received every message. The probe creates its two late <code>/tf_static</code>
+subscriptions <code>late_join</code> = 5 s after it starts, and it starts 2.5 s after the bridge, which publishes <code>/tf_static</code> once
+during start-up; so they appear at least 7.5 s after the transform was sent. The transient-local one received it (1), the
+volatile one did not (0). The bridge's own log printed the warning (<code>New subscription discovered on topic '/imu/data',
+requesting incompatible QoS. No messages will be sent to it.</code>); nothing failed and nothing else was printed, which is why this
+costs beginners days.</p>
+<p>Bandwidth, for scale: one <code>JointState</code> with 12 joints is about 0.57 KB, so 125 Hz is 71.7 KB/s. In run 4 all four
+<code>ros2 topic bw /joint_states</code> lines read 71.7 to 71.8 KB/s (<a href="media/cli_session.txt">media/cli_session.txt</a>, bridge pinned).
+In run 2 (bridge unpinned, losing time) the first line read 71.9 KB/s and the next three 64.7 to 65.5 KB/s: <code>bw</code> measures
+what arrives, so a bridge that falls behind shows up as lower bandwidth too. Loopback does not notice 72 KB/s; a Wi-Fi link
+to a laptop running RViz does, and best-effort sensor topics are what keep a slow link from stalling the robot's own nodes.</p>
+<h3 id="5-from-a-cmd_vel-step-to-motion">5. From a <code>/cmd_vel</code> step to motion</h3>
+<p>Module 09 integrates the command into a moving target $p_d$ and pushes the body towards it with
+$F_x = m(K_p e + K_d \dot e)$, $e = p_d - x$, $K_p = \omega_n^2$, $K_d = 2\omega_n$, $\omega_n$ = 6 rad/s
+(<code>Locomotion</code> defaults, $\zeta = 1$). If the stance feet deliver that force exactly, the body obeys
+$\ddot x = K_p(p_d - x) + K_d(\dot p_d - \dot x)$. With zero initial conditions, Laplace-transforming and writing
+$v = \dot x$, $v_d = \dot p_d$:</p>
+<p>$$ \frac{V(s)}{V_d(s)} = G(s) = \frac{K_d s + K_p}{s^2 + K_d s + K_p} = \frac{2\omega_n s + \omega_n^2}{(s + \omega_n)^2}. $$</p>
+<p>Step $v_d = V\,\mathbb 1(t)$, $V_d = V/s$. Partial fractions,</p>
+<p>$$ \frac{G(s)}{s} = \frac{A}{s} + \frac{B}{s + \omega_n} + \frac{C}{(s + \omega_n)^2}, \quad A = G(0) = 1,\quad
+C = \frac{-2\omega_n^2 + \omega_n^2}{-\omega_n} = \omega_n,\quad B = -A = -1 $$</p>
+<p>($B$ from the $s^2$ coefficient of the numerator, which is zero), so</p>
+<p>$$ \frac{v(t)}{V} = 1 - e^{-\omega_n t} + \omega_n t\,e^{-\omega_n t} = 1 - (1 - \omega_n t)\,e^{-\omega_n t}. $$</p>
+<p>The derivative is $\frac{d}{dt}\frac{v}{V} = \omega_n(2 - \omega_n t)\,e^{-\omega_n t}$, zero at $t = 2/\omega_n$ = 333 ms, where
+$v/V = 1 + e^{-2} = 1.135$: the zero of $G$ at $s = -\omega_n/2$ makes the critically damped loop overshoot a velocity step by
+13.5 % although it would not overshoot a position step. The latency figure draws this curve unclipped.</p>
+<p>Ramp $v_d = a t$ (the bridge's rate limit, <code>ACCEL</code> = 1 m/s², module 09's <code>ACC</code>). The velocity error is
+$E = V_d (1 - G) = \frac{a}{s^2}\frac{s^2}{(s+\omega_n)^2} = \frac{a}{(s + \omega_n)^2}$, so $e(t) = a t\, e^{-\omega_n t}$ and</p>
+<p>$$ v(t) = a t\left(1 - e^{-\omega_n t}\right) \qquad (0 \le t \le V/a). $$</p>
+<p>The error peaks at $t = 1/\omega_n$ = 0.167 s with $a/(\omega_n e)$ = 0.061 m/s and then dies out: the position term makes the
+loop follow a velocity ramp with no steady error. Early on $v \approx a\omega_n t^2$, a slow quadratic start.</p>
+<p>Worked example with this robot. Time for the body to reach 0.1 m/s after a 0 → 0.5 m/s command (<code>integration.step_cross_time</code>,
+<code>ramp_cross_time</code>): without the rate limit $1 - (1 - \omega_n t)e^{-\omega_n t} = 0.2$ gives $\omega_n t = 0.108$, 18.1 ms; with
+the 1 m/s² ramp, $t(1 - e^{-6t}) = 0.1$ gives 161 ms. Measured in simulation without ROS (<code>offline</code>, 10 command times spread
+over one trot cycle): 24 ms median (20 to 40 ms) and 204 ms median (180 to 228 ms). The step is slower than the model because
+the feet cannot push as hard as the law asks. At $t = 0$ it asks for $m K_d V = 15.2064 \times 12 \times 0.5 = 91$ N; over the
+first 100 ms the commanded $F_x$ averaged 80.0 N and the QP delivered 48.2 N (<code>offline.unlimited.Fx_cmd_mean_N</code>,
+<code>Fx_qp_mean_N</code>). With two feet down carrying $mg$ = 149 N, the friction pyramid alone allows $0.566 \times 149 = 84$ N; the rest
+of the shortfall I attribute to the QP's weights, which favour the body moments 20 to 1 over the forces (module 09, <code>S</code>), and a
+forward push at the feet pitches the body (my inference; I did not separate the two). The measured curves also never show the
+13.5 % overshoot: the force limit caps the early acceleration, so the body is still behind the target when the model would
+pass it. The latency repeats every 0.2 s of command timing, half the trot period: a command that arrives just as the diagonal
+pairs swap (phase 0 and 0.5) takes 40 ms, others 20 to 24 ms.</p>
+<h3 id="6-the-latency-budget">6. The latency budget</h3>
+<p>From the probe's <code>publish()</code> to the probe seeing motion in <code>/odom_gt</code> the path has five parts, each measured on one wall
+clock (<code>CLOCK_MONOTONIC</code>, shared by all processes on Linux):</p>
+<p>$$ L_{e2e} = \underbrace{t_{rx} - t_{pub}}_{\text{/cmd\_vel delivery}} + \underbrace{t_{tick} - t_{rx}}_{\text{wait for a tick}}
+ + \underbrace{t_{move} - t_{tick}}_{\text{physics}} + \underbrace{t_{odom} - t_{move}}_{\text{odom decimation}}
+ + \underbrace{t_{obs} - t_{odom}}_{\text{DDS out}}. $$</p>
+<p>$t_{rx}$ is when the bridge's <code>/cmd_vel</code> callback runs, not when DDS hands the bytes to the process. Expected sizes before
+measuring: DDS on loopback a few tenths of a millisecond; the wait for the next tick uniform on $[0, T)$, mean 2 ms;
+physics from section 5; the odometry is published every second tick, so that wait is uniform on $[0, 8)$ ms, mean 4 ms.</p>
+<p>The first expectation was wrong, and the reason is in the bridge's own design. The callback runs on the executor thread,
+the physics on the sim thread, and both are threads of one Python process. Only the thread holding the global interpreter
+lock (GIL) runs Python code. When a message arrives while the sim thread is inside a tick, the executor thread wakes in C,
+then waits for the GIL. Splitting all 565 messages of each latency run by whether the probe published inside a tick
+(<code>latency.*.cmd_split</code>, run 4):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>/cmd_vel</code> delivery, all 565 messages</th>
+<th>No rate limit</th>
+<th>1 m/s² rate limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>median (p95), all messages</td>
+<td>0.44 ms (2.51)</td>
+<td>0.91 ms (2.57)</td>
+</tr>
+<tr>
+<td>published while a tick was running: share, median</td>
+<td>58 %, 0.48 ms</td>
+<td>63 %, 1.58 ms</td>
+</tr>
+<tr>
+<td>published between ticks: median</td>
+<td>0.32 ms</td>
+<td>0.37 ms</td>
+</tr>
+<tr>
+<td>messages used by the first tick that started after the publish</td>
+<td>82.8 %</td>
+<td>96.1 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>In run 2 the verifier of the first version made the same split: 78 to 88 % of the messages were published inside a tick and
+took 1.45 to 1.8 ms (median), the others 0.30 to 0.35 ms. Between ticks the delivery is what loopback DDS plus rclpy cost; inside
+a tick it is that plus the wait for the GIL. Theory 8 derives the size of that wait and changes it on purpose. The two runs
+here publish at 20 Hz, a period of exactly 12.5 ticks, so the messages hit only two points of the tick cycle; that is why the
+shares and in-tick medians differ between the two columns more than the tick times do (Theory 8 explains this phase lock and
+uses a rate that avoids it).</p>
+<p>The last row is the one the controller feels. A message that arrives during tick $k$ cannot be used before tick $k+1$
+anyway, and tick $k+1$ starts 1 to 3 ms later, usually after the GIL wait has ended. The GIL wait therefore inflates the
+transport statistic far more than it delays the command.</p>
+<h3 id="7-the-lifecycle-variant">7. The lifecycle variant</h3>
+<p>A managed node has four primary states (unconfigured, inactive, active, finalized) and transitions between them that an
+outside tool triggers (<code>ros2 lifecycle set</code>, Nav2's lifecycle manager). Each transition is a call of the node's
+<code>~/change_state</code> service (<code>lifecycle_msgs/srv/ChangeState</code>), so this is also where the module measures services. The
+bridge maps the states onto the simulator:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Transition</th>
+<th>What <code>bridge_lifecycle</code> does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>configure</td>
+<td>build the model and controller, create the (lifecycle) publishers, the <code>/cmd_vel</code> subscription and the action server</td>
+</tr>
+<tr>
+<td>activate</td>
+<td>enable the publishers, reset the command filter, restart the pacer, publish <code>/tf_static</code>, start the sim thread</td>
+</tr>
+<tr>
+<td>deactivate</td>
+<td>stop the thread (simulated time freezes), disable the publishers</td>
+</tr>
+<tr>
+<td>cleanup</td>
+<td>destroy publishers, subscription and action server, drop the model</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two details are there because the state machine invites the bug. The command watchdog runs on simulated time, which stands
+still while the node is inactive, so a command received just before a pause would still count as fresh after it: activation
+therefore forgets the last command. And the pacer's schedule was anchored before the pause, so the first tick after a 4 s
+pause is 4 s late: with a fake clock, a pacer that re-anchors ran 26 ticks in the first 0.1 s after the pause (the normal 25
+plus the first), one that tried to catch up ran 51, twice real time, and would have kept that up for 4 s
+(<code>pacer_fake_burst_ticks</code>, <code>pacer_fake_burst_ticks_no_reanchor</code>). <code>/tf_static</code> is published on activation, not on
+configuration, because a lifecycle publisher drops whatever is published while it is inactive (rclpy's <code>LifecyclePublisher.publish</code>
+returns silently when not enabled).</p>
+<p>Launching it: <code>ros2 launch go2_mujoco_bridge bridge.launch.py lifecycle:=true</code> starts the node unconfigured
+(<code>ros2 lifecycle get</code> printed <code>unconfigured [1]</code>) next to a second node, <code>/launch_ros_&lt;pid&gt;</code>, which launch_ros creates to
+watch lifecycle events (<code>runs/launch.txt</code> under the work folder; <code>launch_node_and_params_ok</code>).</p>
+<h3 id="8-executors-callback-groups-and-the-gil">8. Executors, callback groups and the GIL</h3>
+<p>The physical picture: one kitchen with one knife. The cook (sim thread) holds the knife for most of every 4 ms; the waiter
+(executor thread) needs it for a moment to take an order (<code>/cmd_vel</code>), and gets it only when the cook puts it down. Python
+threads in one process give concurrency (they take turns), not parallelism (they never run Python at the same time).</p>
+<p>How long the waiter waits. Let the sim thread hold the GIL for the whole tick of length $c$ and release it at the end (in
+<code>time.sleep</code>), and let a message arrive at a uniformly random wall instant. It arrives inside a tick with probability</p>
+<p>$$ P_{in} = \frac{\mathbb E[c]}{\mathbb E[W]}, $$</p>
+<p>with $W$ the wall time per tick ($T$ when the loop keeps up). Given that it arrives inside a tick, the chance of landing in a
+particular tick is proportional to its length (long ticks catch more arrivals), so the tick it lands in has density
+$c f_C(c)/\mathbb E[c]$, and inside it the arrival is uniform, leaving a residual $R = c - U$, $U \sim \mathcal U(0, c)$:</p>
+<p>$$ \mathbb E[R] = \int \frac{c}{2}\,\frac{c f_C(c)}{\mathbb E[c]}\,dc = \frac{\mathbb E[c^2]}{2\,\mathbb E[c]}
+ = \frac{\mathbb E[c]}{2}\Big(1 + \frac{\operatorname{Var} c}{\mathbb E[c]^2}\Big). $$</p>
+<p>The variance term is why the mean wait is longer than half a typical tick. Python 3 also forces a hand-over: a thread
+that has waited <code>sys.getswitchinterval()</code> (5 ms by default) for the GIL asks the holder to drop it at its next bytecode
+boundary. With $s$ the switch interval and $\delta$ the time until the holder reaches such a boundary (long inside a C call
+that keeps the GIL),</p>
+<p>$$ \text{wait} \approx \min(R,\ s + \delta). $$</p>
+<p>At $s$ = 5 ms, longer than the whole tick, the forced hand-over never comes first, and the wait is the residual of the tick
+(shortened only where the tick releases the GIL itself). At $s$ = 50 µs the wait is set by $\delta$.</p>
+<p>Checks against the measurements:</p>
+<ul>
+<li>In-tick share. GIL run with the default interval (<code>gil.gil_default</code>, run 4, /cmd_vel at 47 Hz): $\mathbb E[c]$ = 3.06 ms
+  (tick plus publish) and $\mathbb E[W]$ = 4.10 ms predict 0.747; measured 0.777. With 50 µs (<code>gil.gil_50us</code>): 2.50 / 4.00 =
+  0.625 predicted, 0.624 measured. (I computed the predictions from the two bridge logs; they are not keys of <code>results.json</code>.)</li>
+<li>Offline, without ROS (<code>fundamental.gil</code>): a thread runs <code>SimCore</code> ticks on the <code>Pacer</code> schedule while the main thread sleeps
+  for random 1 to 4 ms and records how late it wakes; <code>time.sleep</code> releases the GIL and waking needs it back. Wake-ups due
+  inside a tick were 1.32 ms late (median) with the 5 ms interval and 0.18 ms with 50 µs; wake-ups due between ticks
+  0.06 ms. The residual model with releases only at the tick end gives about half a tick, 1.39 ms for the 2.78 ms median tick
+  (<code>tick_median_ms</code>); the measured wait is a little shorter, which fits the sim thread releasing the GIL inside the tick as
+  well (in run 2's logs, 81 to 85 % of the <code>/cmd_vel</code> callbacks ran while the controller and physics part of a tick was still
+  in progress, my check). That the release points are the two <code>mj_step</code> calls is my inference; I did not instrument them.</li>
+<li>In ROS (<code>gil</code>, 705 messages each): with the default interval the in-tick delivery was 0.79 ms median (p95 1.74 ms), with
+  <code>gil_switch_us:=50</code> 0.54 ms (p95 1.12 ms); between ticks 0.30 and 0.33 ms, so the waits are 0.49 and 0.21 ms, a ratio of 0.42 (<code>gil_in_tick_delay_ratio</code>).
+  The mean tick time did not grow: 1.67 ms against 1.58 ms, lower with 50 µs, because the load average changed from 2.9 to
+  2.7 between the two runs (<code>build.loads</code>); at this resolution the switch costs nothing I could measure.</li>
+<li>What the controller feels did not change: 94.6 % of the messages were used by the first tick after the publish in both
+  runs. The wait ends before the next tick starts in most cases, so the smaller interval shortens a statistic, not the
+  command latency.</li>
+</ul>
+<p>The phase lock, a mistake I made. In run 3 the GIL runs published at 50 Hz, a period of exactly five ticks. Probe and bridge
+both time themselves from <code>CLOCK_MONOTONIC</code>, so every message landed at nearly the same point of a tick: 38 % inside a
+tick with the default interval and 88 % with 50 µs, by chance of where the two schedules happened to start, and the in-tick
+ratio came out 0.69, a missed check (<code>history/run3.json</code>, <code>gil</code>). With 47 Hz the period is 5.32 ticks, the phase advances
+0.32 of a tick per message and covers the cycle; the shares then match $P_{in}$ above. Any periodic probe of a periodic system
+needs a period that is not a small multiple of the other's.</p>
+<p>Callback groups and a blocking action. <code>~/drive_on_heading</code> serves <code>nav2_msgs/action/DriveOnHeading</code>: walk <code>target.x</code> metres
+along the heading at goal start, at <code>speed</code>. Its execute callback blocks: it re-sends the target to the command filter every
+20 ms (like a 50 Hz publisher), publishes the distance as feedback, and returns when the distance is reached or a cancel was
+requested. It sits in a <code>ReentrantCallbackGroup</code>, so a second executor thread may run the server's other callbacks (the
+cancel request, the goal requests) at the same time. The client (<code>clients.action_main</code>) asks for 1.5 m at 0.4 m/s and
+requests a cancel 1 s after the goal is accepted (<code>action</code>, run 4):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Executor</th>
+<th>cancel answered after</th>
+<th>final status</th>
+<th>distance</th>
+<th>command back to zero after the cancel request</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SingleThreadedExecutor</code> (<code>executor:=single</code>, default)</td>
+<td>3056 ms, 0 goals cancelling</td>
+<td>SUCCEEDED</td>
+<td>1.511 m</td>
+<td>3.47 s</td>
+</tr>
+<tr>
+<td><code>MultiThreadedExecutor(2)</code> (<code>executor:=multi</code>)</td>
+<td>2.8 ms, 1 goal cancelling</td>
+<td>CANCELED</td>
+<td>0.288 m</td>
+<td>0.41 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>With one executor thread the blocking execute callback holds that thread for the whole goal; the cancel request waits in the
+queue until the goal has succeeded, and the robot walks the full 1.5 m. With two threads the cancel is answered in 2.8 ms and
+the robot stops: 0.41 s is the 1 m/s² rate limit taking 0.4 m/s to zero. Neither version is faster at Python: both executor
+threads still share the GIL with the sim thread. The callback group decides which callbacks may run concurrently; the number of
+executor threads decides whether any can; the GIL decides that no two run Python at the same instant. An <code>async def</code> execute
+callback that awaits instead of sleeping is the third fix, which I did not test.</p>
+<h3 id="9-tf2-lookups-and-time">9. tf2 lookups and time</h3>
+<p>A tf2 <code>Buffer</code> stores, for each parent-child pair, the transforms it received with their stamps, and answers a lookup at time
+$t$ by interpolating between the two stored transforms around $t$. It refuses to extrapolate: if $t$ is later than the
+newest stored stamp, the lookup fails with <code>ExtrapolationException</code>. A static transform is valid at every $t$.</p>
+<p>What $t$ = <code>now()</code> means. With <code>use_sim_time:=true</code>, <code>now()</code> is the last <code>/clock</code>, at 250 Hz. <code>/tf</code> comes at 125 Hz with the
+stamp of its tick. So the newest <code>/tf</code> stamp is either <code>now()</code> (on even ticks, once the <code>/tf</code> message of that tick has arrived)
+or <code>now()</code> − 4 ms, and a lookup at <code>now()</code> should succeed a bit less than half the time. With <code>use_sim_time:=false</code>, <code>now()</code>
+is the wall-clock epoch, 1.8e9 s, and every lookup of a dynamic transform fails.</p>
+<p>Measured (<code>tf</code>, run 4; 20 Hz lookups for 2 s after 1 s of warm-up, <code>clients.tf_main</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Lookup</th>
+<th>sim time, listener on its own node</th>
+<th>sim time, listener shares the node</th>
+<th>wall time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>odom → base_link</code> at <code>Time()</code> (latest)</td>
+<td>1.00</td>
+<td>1.00</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td>at <code>now()</code></td>
+<td>0.46</td>
+<td>0.00</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>at <code>now()</code> with a 0.1 s timeout</td>
+<td>1.00 (20 ms per call, median)</td>
+<td>0.00 (101 ms per call)</td>
+<td>0.00 (101 ms)</td>
+</tr>
+<tr>
+<td><code>base_link → imu_link</code> (static) at <code>now()</code></td>
+<td>1.00</td>
+<td>1.00</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td><code>odom → imu_link</code> (chain) at <code>now()</code></td>
+<td>1.00</td>
+<td>0.00</td>
+<td>0.00</td>
+</tr>
+</tbody>
+</table></div>
+<p>The failures quote the exact cause: <code>Requested time 4.412000 but the latest data is at time 4.408000</code> with simulated time, one
+4 ms tick, and <code>Requested time 1795918338.349044 but the latest data is at time 12.000000</code> with wall time, the "about 1.8e9 s
+into the future" of the health table below.</p>
+<p>Two details of the Python tf2 that are easy to miss. First, a timeout in <code>lookup_transform</code> polls <code>can_transform</code> every 20 ms
+with <code>time.sleep</code> and measures the timeout on the system clock, not on the node's clock (<code>tf2_ros/buffer.py</code>), so 0.1 s means
+0.1 wall seconds even on simulated time, and a successful wait costs at least 20 ms (the measured 20 ms). Second, the buffer is
+filled by the listener's subscription callback, which needs an executor that is free to run it. In the "shared node" column
+the listener was created with <code>spin_thread=True</code> on the node whose timer callback does the lookups; adding that node to my own
+executor afterwards moved it off the listener's thread (rclpy's <code>Node.executor</code> setter removes a node from its previous
+executor), so <code>/tf</code> was only processed between my callbacks, and each blocking lookup starved its own data. The latest
+transform <code>Time()</code> returned was then 692 ms older than <code>now()</code> (median, <code>latest_stamp_behind_now_ms_median</code>), against 4 ms with
+the listener on its own node: the lookup that always succeeds returned a pose more than half a second old without any error.</p>
+<p>What to do: look up at the stamp of the data you are processing (a scan's <code>header.stamp</code>), with a timeout, from a
+listener on its own node and thread; use <code>Time()</code> only when "the latest, however old" is what you mean, and check its stamp.</p>
+<h3 id="10-bags-record-once-replay-on-simulated-time">10. Bags: record once, replay on simulated time</h3>
+<p>A bag stores, for every message, its serialized bytes and the time the recorder received it, on the recorder's system clock
+(nanoseconds since the epoch; <code>ros2 bag info</code> printed <code>Start: ... (1795918...)</code>). The stamps inside the messages are the
+bridge's simulated time. <code>ros2 bag play -r r</code> publishes message $i$ at</p>
+<p>$$ t^{play}_i = t^{play}_0 + \frac{\tau_i - \tau_0}{r}, $$</p>
+<p>with $\tau_i$ the stored receive time. A node on simulated time follows the replayed <code>/clock</code>, whose values $c_i$ are the
+simulated times of the recording, so during the replay</p>
+<p>$$ \frac{\Delta\,\text{sim}}{\Delta\,\text{wall}} = \frac{c_j - c_i}{(\tau_j - \tau_i)/r} = r \cdot \text{RTF}_{rec}. $$</p>
+<p>The replay reproduces the recording's real-time factor, scaled by $r$, and everything stamped in simulated time stays
+consistent with the clock. Measured (<code>bag</code>, run 4; a 13.1 s, 3.9 MiB recording of the seven topics while the robot walked
+at 0.4 m/s and turned at 0.2 rad/s, recording RTF 0.996):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Replay</th>
+<th>sim s per wall s</th>
+<th>IMU stamps the bridge published</th>
+<th>IMU age on the replayed clock</th>
+<th>probe's <code>now()</code> jumps back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ros2 bag play</code></td>
+<td>0.999</td>
+<td>all 3219</td>
+<td>2.000 ms</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>ros2 bag play -r 2</code></td>
+<td>2.023</td>
+<td>all 3193</td>
+<td>2.000 ms</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>ros2 bag play -r 2 --clock 100</code></td>
+<td>2.020 (bag <code>/clock</code> only)</td>
+<td>all 3193</td>
+<td>2.000 ms (median)</td>
+<td>76</td>
+</tr>
+</tbody>
+</table></div>
+<p>The recording kept every IMU message: the bag holds 3250 <code>/imu/data</code> messages with distinct stamps, and they are exactly
+the 3250 the bridge published between the first and the last of them (<code>bag_record_imu_loss_frac</code> 0, read back
+with <code>rosbag2_py</code>). The 2x replay ran at 2.025 times the 1x rate (<code>bag_replay_r2_rate_rel_err</code>). The replay itself
+lost messages at the start: at 1x the 31 IMU messages missing at the probe were the first 31 of the bag, at 2x 56 of the 57
+missing were among the first 58. The earlier version of this README blamed discovery (the player publishing before it had
+matched the probe) and named <code>ros2 bag play -d 1</code> as the remedy without running it. Both were wrong, as follows.</p>
+<p>Two causes fit "the first messages are lost": the player writes the first messages before the probe's subscription is
+matched, or the player writes them in a burst faster than the probe takes them, and a best-effort, keep-last-5 subscription
+keeps only the newest 5. The arrival times alone cannot separate them, because the probe stamps a message when its callback
+runs, and a probe that drains a queue also shows short gaps. The DDS source timestamp can: it is the instant the player wrote
+the message. The probe now keeps it for every IMU message (<code>imu_info</code>, from the rmw message info that rclpy's executor
+otherwise drops), and has a parameter for the IMU history depth. Seven replays of the same bag, each watched by a fresh probe
+(<code>bag.burst</code>, <code>validate.py --reuse --bag-burst</code>, load 9.4 to 11.0):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Replay</th>
+<th>probe depth</th>
+<th>first write after message 0 was due</th>
+<th>burst (written &gt; one period late)</th>
+<th>lost in the burst</th>
+<th>lost later</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-r 1</code></td>
+<td>5</td>
+<td>97.4 ms</td>
+<td>34 messages</td>
+<td>30</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>-r 1</code></td>
+<td>2000</td>
+<td>96.9 ms</td>
+<td>34</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>-r 2</code></td>
+<td>5</td>
+<td>99.8 ms</td>
+<td>61</td>
+<td>56</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>-r 2</code></td>
+<td>2000</td>
+<td>98.6 ms</td>
+<td>60</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>-r 2 -d 1</code></td>
+<td>5</td>
+<td>99.6 ms</td>
+<td>61</td>
+<td>56</td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>-r 2 --read-ahead-queue-size 10</code></td>
+<td>5</td>
+<td>98.6 ms</td>
+<td>74</td>
+<td>47</td>
+<td>21</td>
+</tr>
+<tr>
+<td><code>-r 2 --start-paused</code>, resumed by service 2 s later</td>
+<td>5</td>
+<td>−0.03 ms</td>
+<td>0</td>
+<td>0</td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div>
+<p>With depth 5 the first message the probe received stands in for the first write; the burst is written within a fraction of
+a millisecond, so the difference is small. <code>figures/bag_burst.png</code> draws the lateness of every write for the deep-queue,
+<code>-d 1</code>, small read-ahead and paused replays.</p>
+<p>The player's first write came about 97 to 100 ms after the first message was due, in every setting that did not start
+paused. It then wrote the overdue messages back to back: 0.010 ms apart at 1x and 0.018 ms at 2x (median gap of the source
+timestamps, depth 2000), against 4 ms and 2 ms on schedule. With a 2000-deep queue the probe received every message of the
+burst, so discovery was complete before the first write; the loss was the subscriber's history overflowing. <code>-d 1</code> delays the
+whole start, the burst included (its log prints <code>Sleep 1000000000 ns</code> and then opens the bag), and changed nothing. The
+burst size follows from the delay $D$: the messages due before the first write are those with
+$(\tau_i - \tau_0)/r &lt; D$, counted from the stored receive times $\tau_i$ in the bag. That gives 35 at 1x and 61 at 2x
+against 34 and 60 to 61 measured. It is not simply $D \cdot r \cdot 250$ Hz (24 and 49), because the recorder stored its
+own first 40 messages 2.86 ms apart on average instead of 4 ms (<code>bag_imu.npy</code>). With depth $q$ the loss is about
+burst minus $q$: 34 − 5 = 29 against 30, 61 − 5 = 56 against 56.</p>
+<p>Where the 100 ms comes from I did not establish. My first guess was the read-ahead queue: the player waits for it to fill
+(<code>wait_for_filled_queue</code> in <code>rosbag2_transport/player.hpp</code>) while its clock already runs. A 10-message queue instead of
+1000 left the delay at 98.6 ms, so the queue size is not it; the burst only became slower and longer (74 messages, 1.1 ms
+apart), because the small queue could not feed the player fast enough. A fixed wait of 100 ms in that loop would fit all
+seven rows; I have not read the source to confirm it (my inference). What I can say from the measurements: the remedy is
+<code>--start-paused</code> and a resume once the consumers are up (0 lost at the start), or a subscriber depth larger than the burst.
+At 2x the burst is about 60 messages, so <code>qos_profile_sensor_data</code>'s depth of 5 is too small for any replay.</p>
+<p>The losses after the start-up burst (2 to 21 here, <code>lost_after_steady</code>) are best-effort messages dropped mid-replay, and
+this module does not separate their cause. Two mechanisms fit the description, and the stored fields cannot tell them
+apart: the consumer falling behind (the Python probe has to take 1750 messages per second at 2x, and a pause of
+$n$ periods loses about $n - q$ messages at depth $q$), or the player stalling and writing a short burst again, the same
+starved-queue effect as at the start. Telling them apart needs the write gap next to each loss: a loss after an arrival
+gap while the player wrote on schedule is the consumer's, a loss among write gaps far from $T_r$ is the player's. Neither
+waits for the other: a replay has no back-pressure on best-effort topics.</p>
+<p>The player re-offers the QoS it recorded: the late transient-local <code>/tf_static</code> subscription received the transform from the
+player (1) and the volatile one did not (0), and the probe's reliable <code>/imu/data</code> subscription got the same incompatible-QoS
+warning from <code>rosbag2_player</code> as from the bridge.</p>
+<p>The <code>--clock</code> pitfall. <code>--clock 100</code> makes the player publish its own <code>/clock</code> at 100 Hz from the stored receive times,
+which are epoch seconds. The bag also contains the bridge's <code>/clock</code>, so the probe had two clock sources: its <code>now()</code> jumped
+between about 10 s and 1.8e9 s 76 times in 5 s (654 of the 3854 clock messages were the player's).
+Any node that keeps a time-ordered buffer (tf2, a filter with a time window) breaks under that. Record <code>/clock</code> and replay
+without <code>--clock</code> (as here), or leave <code>/clock</code> out of the recording and replay with <code>--clock</code>; then simulated time is the
+recording's wall time and no longer matches the message stamps.</p>
+<p>Why this matters downstream: module 11's estimators and module 13's mapping want the same sensor stream more than once, at
+more than real time, with stamps that line up with the clock. A replay at 2x on simulated time gives exactly that, as long as
+the consumers keep up; a consumer that falls behind loses best-effort messages instead of slowing the replay.</p>
+<h3 id="11-real-time-scheduling">11. Real-time scheduling</h3>
+<p>Under Linux's default policy (<code>SCHED_OTHER</code>, the CFS scheduler) the sim thread competes for its CPU with every other runnable
+thread there, which is where most of the lag in Failure analysis 1 comes from. A thread with <code>SCHED_FIFO</code> priority $p$ runs
+until it blocks or a thread of higher real-time priority becomes runnable; no <code>SCHED_OTHER</code> thread can take its CPU. Two
+limits apply: real-time throttling (<code>sched_rt_runtime_us</code> / <code>sched_rt_period_us</code> = 950000 / 1000000 here, so real-time
+threads get at most 95 % of each CPU per second), and the kernel's preemption model (this kernel is <code>PREEMPT_DYNAMIC</code>, built
+with <code>CONFIG_PREEMPT_VOLUNTARY=y</code>), which bounds how long a high-priority thread waits for the kernel to let go.</p>
+<p>On this machine I could not use it: <code>chrt -f 10 true</code> failed with <code>Operation not permitted</code>; the user's <code>RLIMIT_RTPRIO</code> is
+0 (<code>rt</code> in <code>results.json</code>). Giving a group <code>rtprio</code> in <code>/etc/security/limits.d/</code>, or the capability <code>CAP_SYS_NICE</code>, is what a
+robot's computer is set up with; I did not change this shared machine. What I did instead: pin the bridge to the two least busy
+P-cores at the start of each validation (<code>quiet_pcores</code>, cpus 6, 7, 12, 13 in run 4), which removes migration and E-cores but not
+other processes on those cores.</p>
+<p>One expert note, my inference and not measured: in Python, real-time priority would not reach through the GIL. A <code>SCHED_FIFO</code>
+sim thread that needs the GIL while the executor thread holds it still waits for a lower-priority thread, a priority
+inversion that no scheduler setting removes. That is one reason real robots run the control loop in C++ (the Go2's
+low-level loop runs on its own board) and keep Python for the slower layers.</p>
+<h2 id="implementation">Implementation</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What</th>
+<th>Theory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_mujoco_bridge/go2_mujoco_bridge/core.py"><code>src/go2_mujoco_bridge/go2_mujoco_bridge/core.py</code></a></td>
+<td><code>SimCore</code> (module 06 sensors + module 09 controller, one tick = controller + 2 <code>mj_step</code>), <code>CmdFilter</code>, <code>Pacer</code> (the lag recursion and re-anchor of Theory 1), <code>stamp</code>, <code>quat_ros</code>, <code>odom_twist</code>. No rclpy.</td>
+<td>1, 2, 3, 7</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_mujoco_bridge/go2_mujoco_bridge/bridge.py"><code>bridge.py</code></a></td>
+<td><code>Bridge</code> (publishers, QoS, decimation, messages, logging, the <code>DriveOnHeading</code> server, <code>gil_switch_us</code>), <code>BridgeNode</code>, <code>BridgeLifecycleNode</code>, executor choice (<code>executor:=single/multi</code>); entry points <code>bridge</code>, <code>bridge_lifecycle</code></td>
+<td>2, 4, 7, 8</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_mujoco_bridge/go2_mujoco_bridge/probe.py"><code>probe.py</code></a></td>
+<td>measurement node: arrival times and stamps of every message, the DDS source timestamp of every IMU message (<code>imu_info</code>), the IMU history depth (<code>imu_depth</code>), a <code>/cmd_vel</code> schedule at <code>cmd_rate</code>, the two QoS checks</td>
+<td>4, 6, 10</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_mujoco_bridge/go2_mujoco_bridge/executive.py"><code>executive.py</code></a></td>
+<td>controller ownership, <code>/execute_skill</code>, <code>/skill_state</code>, <code>/safety_state</code>, safe stop, planning in a worker thread, the manual joint servo, recovery</td>
+<td>Skills over ROS 2</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_mujoco_bridge/src/go2_bridge_system.cpp"><code>src/go2_bridge_system.cpp</code></a>, <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_mujoco_bridge/urdf/go2_ros2_control.urdf"><code>urdf/go2_ros2_control.urdf</code></a>, <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_mujoco_bridge/launch/ros2_control.launch.py"><code>launch/ros2_control.launch.py</code></a>, <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_mujoco_bridge/config/controllers.yaml"><code>config/controllers.yaml</code></a></td>
+<td>the <code>ros2_control</code> hardware interface and its controller manager set-up</td>
+<td>Skills over ROS 2</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_mujoco_bridge/test/test_skills_ros.py"><code>test/test_skills_ros.py</code></a>, <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/modules/m18_ros2/skills_demo.py"><code>skills_demo.py</code></a></td>
+<td>the eight live tests; the measured run and its video (<code>skills_demo.json</code>)</td>
+<td>Skills over ROS 2</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_mujoco_bridge/go2_mujoco_bridge/clients.py"><code>clients.py</code></a></td>
+<td><code>tf_check</code> (five tf2 lookups at 20 Hz, listener on its own node or shared) and <code>action_check</code> (goal, feedback, cancel, result timing)</td>
+<td>8, 9</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_mujoco_bridge/launch/bridge.launch.py"><code>launch/bridge.launch.py</code></a>, <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_mujoco_bridge/config/bridge.yaml"><code>config/bridge.yaml</code></a></td>
+<td>launch with parameters; <code>lifecycle:=true</code> for the managed node</td>
+<td>7</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/modules/m18_ros2/integration.py"><code>integration.py</code></a></td>
+<td>environment (domain 61, PYTHONPATH), colcon build into <code>/tmp/m18_arman</code>, process control, statistics, the step and ramp models</td>
+<td>5, 6</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Armanasq/go2-nav-sim/blob/main/modules/m18_ros2/validate.py"><code>validate.py</code></a></td>
+<td>all experiments, <code>results.json</code> and its copy in <code>history/</code>, figures, video; <code>quiet_pcores</code>, <code>_absolute_window</code> (the window decomposition and stalls of Theory 1), <code>gil_offline</code>, <code>cmd_split</code>, the bag reader, <code>bag_burst_analysis</code></td>
+<td>all</td>
+</tr>
+</tbody>
+</table></div>
+<p>Design choices and their reasons:</p>
+<ul>
+<li>The physics runs in its own thread on an absolute schedule; the executor thread only serves <code>/cmd_vel</code>, the action and the
+  lifecycle services. Driving physics from an rclpy timer is kept as <code>pacing:=timer</code> only to measure why not (Theory 1).</li>
+<li><code>SimCore.tick</code> reproduces module 09's loop exactly: against <code>sim.run</code> + <code>Locomotion</code> as module 09's <code>trial()</code> uses them, the
+  base and joint positions after 625 ticks are bit-identical (<code>simcore_vs_module09_qpos_max</code> = 0). Anything the robot does
+  differently under ROS therefore comes from the command it received and when, not from a changed controller.</li>
+<li>Every stamp comes from <code>d.time</code>, never from the node's clock. The bridge is the clock source; whether someone sets
+  <code>use_sim_time</code> on it changes nothing it publishes. The launch file sets it false explicitly.</li>
+<li><code>/cmd_vel</code> is clamped to the envelope module 09 validated (−0.4 to 0.8 m/s forward, ±0.3 m/s sideways, ±1.5 rad/s), non-finite
+  values are rejected (<code>cmdfilter_rejected_nan</code> = 1, target unchanged), the result is rate-limited at module 09's
+  (1, 1, 2) m/s², m/s², rad/s², and a watchdog drops the target to zero 0.5 s of simulated time after the last message. Each
+  of these is a line a real driver has; the watchdog is the one that turns a crashed teleop into a stop instead of a runaway.</li>
+<li>The action feeds the same command filter as <code>/cmd_vel</code> (clamp, ramp, watchdog all apply). Its distance came from MuJoCo's
+  ground truth until the skill work; it now comes from module 11's leg odometry, the same estimate as <code>/odom</code> (Skills over
+  ROS 2). The measurements of Theory 8 were taken with the ground-truth version. A <code>/cmd_vel</code> message during a goal overrides it until the
+  action's next 20 ms re-send; I left that race in because it is what a teleop and a behaviour tree do to each other on a real
+  robot too.</li>
+<li><code>pose</code> (time, x, y, yaw after the last tick) is replaced as one tuple per tick, so the action thread never reads a
+  half-updated state; the GIL makes the reference swap atomic.</li>
+<li>Rates are integer decimations of the 250 Hz tick: <code>/clock</code> and <code>/imu/data</code> 250 Hz, <code>/joint_states</code>, <code>/odom_gt</code>, <code>/tf</code> 125 Hz.</li>
+<li>Skipped: per-link TF from <code>robot_state_publisher</code> (it needs a URDF; this package has only the MJCF, and the Gazebo URDF's
+  joint names differ), sensor noise (module 06's models are not applied; the IMU is exact) and a C++ executor. Add the first
+  when RViz should draw the legs, the second before tuning an estimator on these topics, the last when the controller moves
+  to C++.</li>
+</ul>
+<h2 id="experiment">Experiment</h2>
+<pre><code class="language-bash">.venv-modules/bin/python modules/m18_ros2/validate.py            # 457 s in run 3 (history/run3.json, wall_s): offline checks, the ROS runs below, figures, video
+.venv-modules/bin/python modules/m18_ros2/validate.py --reuse    # re-analyse the ROS runs kept in /tmp/m18_arman/runs (gone after a reboot: run the full command first); re-runs the offline part
+.venv-modules/bin/python modules/m18_ros2/validate.py --reuse --bag-burst   # also the seven start-up replays of the kept bag (Theory 10)
+.venv-modules/bin/python -m pytest -q modules/m18_ros2           # 9 tests, about 11 s (one live ROS run)
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 /usr/bin/python3 -m pytest -q src/go2_mujoco_bridge/test   # 5 core tests and the 8 skill tests, 67 to 73 s (Skills over ROS 2)
+/usr/bin/python3 modules/m18_ros2/skills_demo.py run /tmp/skills_demo      # about 60 s: the measured run of Skills over ROS 2; copy its skills_demo.json here
+MUJOCO_GL=glfw flock /tmp/go2_render.lock .venv-modules/bin/python modules/m18_ros2/skills_demo.py render /tmp/skills_demo   # media/skill_action.mp4
+</code></pre>
+<p>The ROS commands need Humble and this package sourced (<code>colcon build --symlink-install --packages-select go2_mujoco_bridge</code>),
+<code>ROS_DOMAIN_ID=61</code> and the module venv's site-packages appended to <code>PYTHONPATH</code>.</p>
+<p>By hand, in three terminals (what <code>integration.ros_env()</code> sets up):</p>
+<pre><code class="language-bash">source /opt/ros/humble/setup.bash
+colcon --log-base /tmp/m18_arman/log build --base-paths src/go2_mujoco_bridge \
+  --build-base /tmp/m18_arman/build --install-base /tmp/m18_arman/install --symlink-install
+source /tmp/m18_arman/install/setup.bash
+export ROS_DOMAIN_ID=61 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp CYCLONEDDS_URI=file://$PWD/config/cyclonedds.xml
+export GO2_MODULES_DIR=$PWD/modules PYTHONPATH=$PYTHONPATH:$PWD/.venv-modules/lib/python3.10/site-packages
+ros2 run go2_mujoco_bridge bridge --ros-args -p executor:=multi   # or: ros2 launch go2_mujoco_bridge bridge.launch.py
+ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist &quot;{linear: {x: 0.4}, angular: {z: 0.6}}&quot;
+ros2 action send_goal --feedback /mujoco_bridge/drive_on_heading nav2_msgs/action/DriveOnHeading &quot;{target: {x: 1.0}, speed: 0.3}&quot;
+ros2 topic hz /imu/data -w 1000;  ros2 topic info -v /imu/data;  ros2 node info /mujoco_bridge
+ros2 bag record -o /tmp/go2_bag /clock /imu/data /joint_states /odom_gt /tf /tf_static /cmd_vel
+ros2 bag play /tmp/go2_bag -r 2        # consumers with use_sim_time:=true; no --clock, the bag has /clock
+</code></pre>
+<p>The venv's site-packages go after the ROS paths in <code>PYTHONPATH</code>, so ROS's Python packages win and the venv supplies MuJoCo
+and NumPy 2.2.6 (system NumPy is 1.24.3 and MuJoCo 3.17 is built against 2.x). <code>ros2 run</code> starts the entry points with
+<code>/usr/bin/python3</code>.</p>
+<p>Runs in <code>validate.py</code>, one at a time; "P-cores" means the two least busy physical P-cores chosen at the start
+(<code>build.p_cores</code>, cpus 6, 7, 12, 13 in run 4), each run with the probe on simulated time unless stated. The 1-minute load average
+when each run started is in <code>build.loads</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Bridge</th>
+<th>Duration</th>
+<th>Measures</th>
+<th>Load (run 4)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>launch</code></td>
+<td><code>ros2 launch</code>, plain then lifecycle</td>
+<td>2 × 4 s</td>
+<td>node list, parameters, lifecycle state</td>
+<td></td>
+</tr>
+<tr>
+<td><code>inspect</code></td>
+<td>P-cores</td>
+<td>20 s</td>
+<td>rates while the CLI session of <a href="media/cli_session.txt">media/cli_session.txt</a> runs alongside</td>
+<td>7.3</td>
+</tr>
+<tr>
+<td><code>unpinned</code></td>
+<td>no <code>taskset</code></td>
+<td>15 s</td>
+<td>rates when the scheduler places the bridge</td>
+<td>9.7</td>
+</tr>
+<tr>
+<td><code>pcore</code></td>
+<td>P-cores</td>
+<td>20 s</td>
+<td>rates, jitter, RTF, QoS: the acceptance run</td>
+<td>9.2</td>
+</tr>
+<tr>
+<td><code>ecore</code></td>
+<td><code>taskset -c 24-27</code> (E-cores, 4.0 GHz); probe on wall time</td>
+<td>20 s</td>
+<td>the same on slow cores</td>
+<td>7.7</td>
+</tr>
+<tr>
+<td><code>timer</code></td>
+<td>P-cores, <code>pacing:=timer</code></td>
+<td>15 s</td>
+<td>rclpy timer pacing</td>
+<td>11.2</td>
+</tr>
+<tr>
+<td><code>gil_default</code>, <code>gil_50us</code></td>
+<td>P-cores, <code>gil_switch_us</code> 0 or 50</td>
+<td>15 s each</td>
+<td><code>/cmd_vel</code> (zero) at 47 Hz: delivery split by tick phase</td>
+<td>15.7, 13.7</td>
+</tr>
+<tr>
+<td><code>lat_limited</code>, <code>lat_unlimited</code></td>
+<td>P-cores, <code>accel_limit</code> default or 0</td>
+<td>28 s each</td>
+<td>6 steps 0 → 0.5 m/s, 4.13 s apart (not a multiple of the 0.4 s trot), <code>/cmd_vel</code> at 20 Hz</td>
+<td>12.9, 10.9</td>
+</tr>
+<tr>
+<td><code>lifecycle</code></td>
+<td><code>bridge_lifecycle</code>, P-cores</td>
+<td>27 s</td>
+<td>configure, activate, deactivate, activate, deactivate, cleanup via <code>ros2 lifecycle set</code></td>
+<td>8.8</td>
+</tr>
+<tr>
+<td><code>drive</code></td>
+<td>P-cores</td>
+<td>31 s</td>
+<td>four <code>ros2 topic pub -r 10 -t N</code> commands in sequence, then <code>-r 1 -t 6</code>; the video</td>
+<td>8.4</td>
+</tr>
+<tr>
+<td><code>tf_bag</code></td>
+<td>P-cores</td>
+<td>15 s</td>
+<td><code>ros2 bag record</code> while three <code>tf_check</code> runs and a probe driving 0.4 m/s</td>
+<td>9.3</td>
+</tr>
+<tr>
+<td><code>replay_r1</code>, <code>_r2</code>, <code>_clk</code></td>
+<td>none (bag)</td>
+<td>13, 7, 7 s</td>
+<td>replays watched by a probe on simulated time</td>
+<td>11.2, 10.1, 9.8</td>
+</tr>
+<tr>
+<td><code>burst_*</code> (this revision, <code>--bag-burst</code>)</td>
+<td>none (bag of <code>tf_bag</code>)</td>
+<td>7 × 7 to 16 s</td>
+<td>start-up burst: probe IMU depth 5 or 2000, <code>-d 1</code>, <code>--read-ahead-queue-size 10</code>, <code>--start-paused</code></td>
+<td>9.4 to 11.0</td>
+</tr>
+<tr>
+<td><code>action_single</code>, <code>action_multi</code></td>
+<td>P-cores, <code>executor</code> single or multi</td>
+<td>2 × 7 s</td>
+<td>DriveOnHeading 1.5 m, cancel after 1 s</td>
+<td>9.2, 9.4</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>--reuse</code> skips the ROS runs but still re-runs the offline part (conversions, the pacing windows and stalls, the GIL loop,
+the step responses) and overwrites those numbers; that is how a pacing miss at load 13.5 entered run 4's file
+(<code>history/run4_reuse.json</code>). Every call now also writes its result to <code>history/</code>, so a number from an earlier call keeps a
+file. This revision's calls: <code>history/20261129-063049_reuse+bag-burst.json</code> (load 12.6 at the pacing check) and
+<code>history/20261129-063322_reuse.json</code> (load 10.3), which is the current <code>results.json</code>.</p>
+<p>The machine is shared. The load average was 8.2 when the ROS runs of run 4 started and 9.9 when they ended
+(<code>build.load_average_start</code>, <code>load_average_end</code>), from other users' simulations; Failure analysis 1 compares runs at other
+loads. CPU: 13th Gen Intel Core i9-13980HX, 8 P-cores (16 threads, cpus 0 to 15, cpu $2i$ and $2i+1$ are one core) and 16
+E-cores (cpus 16 to 31).</p>
+<h2 id="validation">Validation</h2>
+<p><code>results.json</code>, key <code>checks</code>: 50 of 51 pass. It holds the ROS runs of run 4, re-analysed in this revision, and the offline
+part as <code>--reuse</code> re-ran it at load 10.3 (Experiment). The full run 4 wrote its own <code>results.json</code>, which the first <code>--reuse</code>
+re-analysis overwrote; no file of it is kept, so I no longer quote its numbers. The thresholds of the first 34 rows were set
+after a 10 s smoke run of the bridge and probe and the offline step-response prototypes, before run 1, and were not changed.
+The rows marked "run 3" were added after smoke runs of those experiments and before run 3; their thresholds were not changed
+after run 3 either. One definition changed: <code>cli_topic_hz_rel_err</code> used to take the last line <code>ros2 topic hz</code> printed; it
+now takes the worst of the lines whose window holds the full 1000 samples, with the bridge pinned (Failure analysis 1
+explains why the old definition passed for the wrong reason). The threshold is unchanged. One row was added in this
+revision, <code>pacing_absolute_rtf_err_median</code> (Theory 1), with the threshold of the single-window row; the single-window row
+stays as it was, and it missed in run 4's file (0.0346, load 13.5) and in this revision's first call (0.0566, load 12.6,
+<code>history/20261129-063049_reuse+bag-burst.json</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Measured</th>
+<th>Acceptance</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>quaternion conversion vs SciPy, max over 1000</td>
+<td>8.9e-16</td>
+<td>&lt; 1e-14</td>
+<td><code>quat_vs_scipy_max</code></td>
+</tr>
+<tr>
+<td>quaternion conversion vs MuJoCo <code>mju_quat2Mat</code></td>
+<td>5.6e-16</td>
+<td>&lt; 1e-14</td>
+<td><code>quat_vs_mujoco_max</code></td>
+</tr>
+<tr>
+<td>stamps equal exact rounding of <code>d.time</code>, 200 000 steps</td>
+<td>1.0</td>
+<td>≥ 1.0</td>
+<td><code>stamp_exact_frac</code></td>
+</tr>
+<tr>
+<td>odometry twist vs <code>mj_objectVelocity</code> (XBODY, local), trot with turn</td>
+<td>4.2e-15 m/s</td>
+<td>&lt; 1e-12</td>
+<td><code>odom_twist_vs_mj_objectVelocity_max</code></td>
+</tr>
+<tr>
+<td>IMU gyro vs body rate of the previous step</td>
+<td>4.7e-15 rad/s</td>
+<td>&lt; 1e-12</td>
+<td><code>imu_gyro_vs_previous_state_max</code></td>
+</tr>
+<tr>
+<td>standing accelerometer, $\lvert f\rvert - g$</td>
+<td>0.0033 m/s²</td>
+<td>&lt; 0.05</td>
+<td><code>imu_acc_standing_minus_g_abs</code></td>
+</tr>
+<tr>
+<td><code>SimCore</code> vs module 09's loop, qpos over 625 ticks</td>
+<td>0</td>
+<td>≤ 0</td>
+<td><code>simcore_vs_module09_qpos_max</code></td>
+</tr>
+<tr>
+<td>watchdog stop time vs timeout + v/a</td>
+<td>0 s</td>
+<td>≤ 0.004 s</td>
+<td><code>cmdfilter_stop_time_err_s</code></td>
+</tr>
+<tr>
+<td>ticks in 0.1 s after a 4 s pause (fake clock)</td>
+<td>26</td>
+<td>≤ 26</td>
+<td><code>pacer_fake_burst_ticks</code></td>
+</tr>
+<tr>
+<td>absolute pacing RTF error, offline, least busy P-cores, one 1.5 s window</td>
+<td>0.0014</td>
+<td>&lt; 0.005</td>
+<td><code>pacing_absolute_rtf_err</code></td>
+</tr>
+<tr>
+<td>the same, median of five back-to-back windows (this revision)</td>
+<td>0.0016</td>
+<td>&lt; 0.005</td>
+<td><code>pacing_absolute_rtf_err_median</code></td>
+</tr>
+<tr>
+<td>colcon build</td>
+<td>ok (2.2 s)</td>
+<td>ok</td>
+<td><code>build_ok</code></td>
+</tr>
+<tr>
+<td>topic rate error, worst topic, P-cores</td>
+<td>0.087 %</td>
+<td>&lt; 2 %</td>
+<td><code>rate_rel_err_max_pcore</code></td>
+</tr>
+<tr>
+<td>real-time factor, P-cores</td>
+<td>1.0000</td>
+<td>&gt; 0.99</td>
+<td><code>rtf_pcore</code></td>
+</tr>
+<tr>
+<td>inter-arrival p99 / nominal period, worst topic, P-cores</td>
+<td>1.16</td>
+<td>&lt; 2.5</td>
+<td><code>gap_p99_over_T_max_pcore</code></td>
+</tr>
+<tr>
+<td>reliable subscription to best-effort <code>/imu/data</code>: messages</td>
+<td>0</td>
+<td>= 0</td>
+<td><code>qos_reliable_sub_msgs</code></td>
+</tr>
+<tr>
+<td>incompatible-QoS events on it</td>
+<td>1</td>
+<td>≥ 1</td>
+<td><code>qos_incompatible_events</code></td>
+</tr>
+<tr>
+<td>late <code>/tf_static</code> subscription, transient local</td>
+<td>1</td>
+<td>= 1</td>
+<td><code>tf_static_late_transient</code></td>
+</tr>
+<tr>
+<td>late <code>/tf_static</code> subscription, volatile</td>
+<td>0</td>
+<td>= 0</td>
+<td><code>tf_static_late_volatile</code></td>
+</tr>
+<tr>
+<td>IMU age in simulated time</td>
+<td>2.000 ms</td>
+<td>= 2.0</td>
+<td><code>imu_age_simtime_ms</code></td>
+</tr>
+<tr>
+<td><code>ros2 topic hz /imu/data -w 1000</code> vs 250 Hz, worst full-window line, pinned (redefined)</td>
+<td>0.006 %</td>
+<td>&lt; 2 %</td>
+<td><code>cli_topic_hz_rel_err</code></td>
+</tr>
+<tr>
+<td><code>ros2 node list</code> shows bridge and probe</td>
+<td>yes</td>
+<td>yes</td>
+<td><code>cli_nodes_found</code></td>
+</tr>
+<tr>
+<td><code>ros2 launch</code>: node, <code>use_sim_time</code> false, <code>rate_imu</code> 250, lifecycle node unconfigured (run 3)</td>
+<td>yes</td>
+<td>yes</td>
+<td><code>launch_node_and_params_ok</code></td>
+</tr>
+<tr>
+<td>tf2 lookup at <code>Time()</code>, simulated time (run 3)</td>
+<td>1.00</td>
+<td>≥ 1.0</td>
+<td><code>tf_latest_ok_frac_simtime</code></td>
+</tr>
+<tr>
+<td>tf2 lookup at <code>now()</code> with 0.1 s timeout, listener on its own node (run 3)</td>
+<td>1.00</td>
+<td>≥ 0.99</td>
+<td><code>tf_now_timeout_ok_frac_own_listener</code></td>
+</tr>
+<tr>
+<td>the same, listener sharing the blocked node (run 3)</td>
+<td>0.00</td>
+<td>&lt; 0.5</td>
+<td><code>tf_now_timeout_ok_frac_shared_listener</code></td>
+</tr>
+<tr>
+<td>tf2 lookup at <code>now()</code>, wall time (run 3)</td>
+<td>0.00</td>
+<td>= 0</td>
+<td><code>tf_now_ok_frac_walltime</code></td>
+</tr>
+<tr>
+<td>bag: <code>/imu/data</code> messages the bridge published but the bag lacks (run 3)</td>
+<td>0</td>
+<td>&lt; 0.01</td>
+<td><code>bag_record_imu_loss_frac</code></td>
+</tr>
+<tr>
+<td>bag replays: replayed IMU stamps that the bridge published, worst replay (run 3)</td>
+<td>1.0</td>
+<td>≥ 1.0</td>
+<td><code>bag_replay_stamps_in_published_frac</code></td>
+</tr>
+<tr>
+<td>bag replay: IMU age on the replayed clock (run 3)</td>
+<td>2.000 ms</td>
+<td>= 2.0</td>
+<td><code>bag_replay_imu_age_ms</code></td>
+</tr>
+<tr>
+<td>bag replay <code>-r 2</code>: rate vs 2 × the 1x rate</td>
+<td>0.00004</td>
+<td>&lt; 0.05</td>
+<td><code>bag_replay_r2_rate_rel_err</code></td>
+</tr>
+<tr>
+<td>bag replay: late transient-local <code>/tf_static</code> (run 3)</td>
+<td>1</td>
+<td>= 1</td>
+<td><code>bag_replay_tf_static_late_transient</code></td>
+</tr>
+<tr>
+<td>bag replay with <code>--clock</code>: backward jumps of <code>now()</code></td>
+<td>6</td>
+<td>≥ 1</td>
+<td><code>bag_clock_flag_backward_jumps</code></td>
+</tr>
+<tr>
+<td><code>/cmd_vel</code> transport p95, both latency runs</td>
+<td>2.02 ms</td>
+<td>&lt; 5 ms</td>
+<td><code>cmd_transport_p95_ms</code></td>
+</tr>
+<tr>
+<td><code>/odom_gt</code> transport p95, P-cores</td>
+<td>0.68 ms</td>
+<td>&lt; 5 ms</td>
+<td><code>odom_transport_p95_ms</code></td>
+</tr>
+<tr>
+<td><code>/cmd_vel</code> arrival to the tick that uses it, max</td>
+<td>2.5 ms</td>
+<td>&lt; 6 ms</td>
+<td><code>cmd_to_tick_max_ms</code></td>
+</tr>
+<tr>
+<td>e2e median minus offline physics median, rate-limited</td>
+<td>4.0 ms</td>
+<td>&lt; 15 ms</td>
+<td><code>e2e_minus_offline_median_ms_limited</code></td>
+</tr>
+<tr>
+<td>the same without rate limit</td>
+<td>2.5 ms</td>
+<td>&lt; 15 ms</td>
+<td><code>e2e_minus_offline_median_ms_unlimited</code></td>
+</tr>
+<tr>
+<td>e2e median without rate limit</td>
+<td>26.5 ms</td>
+<td>&lt; 60 ms</td>
+<td><code>e2e_median_ms_unlimited</code></td>
+</tr>
+<tr>
+<td>lifecycle: messages while unconfigured or inactive</td>
+<td>0</td>
+<td>= 0</td>
+<td><code>lifecycle_msgs_while_not_active</code></td>
+</tr>
+<tr>
+<td>lifecycle: simulated time advanced while inactive</td>
+<td>0 s</td>
+<td>≤ 0</td>
+<td><code>lifecycle_sim_advance_while_inactive_s</code></td>
+</tr>
+<tr>
+<td>lifecycle: max <code>/clock</code> receive rate in 1 s windows, starting in the first s after activation (was 0.2 s windows: 325 Hz)</td>
+<td>260 Hz (251 and 261 in two earlier runs)</td>
+<td>&lt; 275 Hz</td>
+<td><code>lifecycle_clock_rate_after_activate_max_hz</code></td>
+</tr>
+<tr>
+<td>lifecycle: configure, inside the node</td>
+<td>333 ms</td>
+<td>&lt; 1000 ms</td>
+<td><code>lifecycle_configure_ms</code></td>
+</tr>
+<tr>
+<td>watchdog after the last <code>ros2 topic pub</code>: stop time vs 0.5 s + 1.0/2 s</td>
+<td>4 ms (1.004 s)</td>
+<td>≤ 12 ms</td>
+<td><code>watchdog_stop_err_s</code></td>
+</tr>
+<tr>
+<td><code>-r 1</code> stutter: mean speed vs prediction 0.2 m/s</td>
+<td>0.078 % (0.2002 m/s)</td>
+<td>&lt; 15 %</td>
+<td><code>stutter_mean_speed_rel_err</code></td>
+</tr>
+<tr>
+<td>video: H.264, yuv420p, ≤ 25 s, &lt; 6 MB</td>
+<td>24.5 s, 2.15 MB</td>
+<td>yes</td>
+<td><code>video_ok</code></td>
+</tr>
+<tr>
+<td>GIL: in-tick <code>/cmd_vel</code> delivery median minus the between-ticks median, 50 µs over default switch interval (was: without the subtraction, 0.54)</td>
+<td>0.42</td>
+<td>&lt; 0.5</td>
+<td><code>gil_in_tick_delay_ratio</code></td>
+</tr>
+<tr>
+<td>GIL: mean tick time, 50 µs over default</td>
+<td>0.95</td>
+<td>&lt; 1.1</td>
+<td><code>gil_tick_mean_ratio</code></td>
+</tr>
+<tr>
+<td>action, multi-threaded executor: cancel answered</td>
+<td>2.7 ms</td>
+<td>&lt; 50 ms</td>
+<td><code>action_cancel_ms_multi</code></td>
+</tr>
+<tr>
+<td>action, multi-threaded executor: status CANCELED (run 3)</td>
+<td>yes</td>
+<td>yes</td>
+<td><code>action_status_multi_canceled</code></td>
+</tr>
+<tr>
+<td>action, single-threaded executor: goal runs to SUCCEEDED despite the cancel (run 3)</td>
+<td>yes</td>
+<td>yes</td>
+<td><code>action_status_single_succeeded</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The lifecycle <code>/clock</code> rate row passes since its window was changed from 0.2 s to 1 s (Failure analysis 3); the threshold is as it was. The single-window pacing row passed in this call and
+missed in the two before it (Theory 1, Failure analysis 1). In run 3 (<code>history/run3.json</code>, load 13.9 to 16.4 at the runs that missed) four rows missed: <code>rtf_pcore</code> 0.9858,
+<code>cli_topic_hz_rel_err</code> 0.032 (worst full-window line 242.0 Hz), <code>lifecycle_clock_rate_after_activate_max_hz</code> 275 Hz (equal
+to the threshold), and <code>gil_in_tick_delay_ratio</code> 0.69 (the phase lock of Theory 8). Failure analysis 1 gives the loads. On the current code a first full run (load 2) gave <code>gil_in_tick_delay_ratio</code> 0.583 (50 of 51 checks, the other 50 passed); a second full run gave 0.420 (51 of 51), which is the run recorded here. The ratio tends to 1 as the tick gets shorter (Failure analysis 4), so on an idle machine this one row passes in some runs and misses in others.</p>
+<p><img width="1163" height="646" loading="lazy" alt="Block diagram of the bridge: sim thread and executor thread inside one process, the six published topics with their QoS and rates, /cmd_vel coming in, other nodes on simulated time" src="figures/bridge_diagram.png" /></p>
+<p><em>The bridge. One process, two threads (three with <code>executor:=multi</code>), sharing one GIL; each topic with the QoS it offers and
+its rate.</em></p>
+<p><img width="1562" height="497" loading="lazy" alt="Left: grey bars of real-time factor for sleep(dt) after the tick at 0.603, sleep(dt minus tick) at 0.972, the absolute schedule's median of five windows at 1.001 with each window as a dot, run 3's first window at 1.0005, run 4's first window at 0.965, the rclpy timer at 0.962 and the ROS acceptance run at 1.000. Right: lag against wall time in four 1.5 s windows of the absolute schedule; a 60 ms stall at 0.5 s is paid back, the same stall at 1.45 s leaves 59 ms at the end, a 150 ms stall triggers a re-anchor" src="figures/pacing.png" /></p>
+<p><em>Left: pacing strategies (Theory 1), all bars in one neutral colour; the grey band is the check's ±0.005. The offline rows
+are this call (cpus 4 to 7, load 10.3), where every window passed. The two "first window" rows are the original single-window
+check in earlier files: run 3 passed (1.00045, <code>history/run3.json</code>), run 4 missed (0.965 at load 13.5,
+<code>history/run4_reuse.json</code>) and lies below <code>sleep(dt - tick)</code> there. That is the end-of-window effect of Theory 1, not a sign
+that the relative schedule is better: over 20 s the absolute schedule held 1.0000 in the ROS run (bottom row), the relative
+one cannot exceed $T/(T + \varepsilon)$. Right: the stall experiment. Each line is the lag at every <code>wait()</code>; the dot is the
+lag when the window is cut, which sets the RTF error (7.5 ms at the cut = 0.005).</em></p>
+<p><img width="1382" height="512" loading="lazy" alt="Left: fraction of ticks later than x on log axes for four runs, P-cores lowest, unpinned higher, E-cores and the rclpy timer late almost always. Right: histogram of tick plus publish time, P-cores around 2 ms, E-cores around 4.5 ms, budget line at 4 ms" src="figures/rates_pacing.png" /></p>
+<p><em>Left: how late the ticks ran against the 250 Hz schedule (fraction of ticks later than x; lags are capped at 0.1 s by
+re-anchoring, the timer run has no such cap). Negative lags (slack) are not drawn, so the curves start below 1 for the pinned runs.
+In the acceptance run (P-cores, run 4) 2.7 % of the ticks started more than
+one 4 ms tick late, 170 of 5622 ticks overran, none re-anchored, and the lag p99 was 20.8 ms (<code>rates.pcore</code>). The receive-gap
+statistics in the table hide such a lag when it is constant: a tick that starts 20 ms late and its successors still arrive 4 ms
+apart. In run 2 the same run had 2407 of 5583 ticks overrun, about 40 % of them more than one tick late, lag p99 85.7 ms and 2
+re-anchors, with RTF 0.9918 and gap p99/T 1.42, both passing (<code>history/run2.json</code>). Right: wall time of controller tick plus
+publishing, for the ticks after the probe started (the window of <code>rates.*.tick_mean_ms</code>, as in Theory 1). On E-cores the
+mean, 4.58 ms, is above the 4 ms budget, so real time is lost on almost every tick.</em></p>
+<p><img width="1442" height="542" loading="lazy" alt="Left: body forward speed after a 0 to 0.5 m/s command at ten gait phases, grey, with the unclipped step model solid amber peaking at 0.568 m/s at 333 ms and the ramp model dashed; right: per-step horizontal bars on a linear axis, each split into five latency parts, dominated by the physical rise" src="figures/latency.png" /></p>
+<p><em>Left: what the physics needs, without ROS: ten command times over one trot cycle (grey), the models of section 5 (amber),
+the step model unclipped with its 13.5 % overshoot, the ramp model drawn while the command ramps (0.5 s). Right: each
+measured ROS step of run 4 split into the five parts of section 6, linear axis, so segment lengths are shares: the physical
+rise is 80.5 to 98.4 % of each bar (<code>latency.*.rise_share_of_e2e</code>).</em></p>
+<p>Measured latency parts, run 4; transport rows use all 565 messages, the others are medians of the 6 steps (<code>latency.*</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>No rate limit</th>
+<th>1 m/s² rate limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/cmd_vel</code> delivery (probe publish → bridge callback), all messages, median (p95)</td>
+<td>0.44 ms (2.51)</td>
+<td>0.91 ms (2.57)</td>
+</tr>
+<tr>
+<td>wait for the next tick</td>
+<td>1.0 ms</td>
+<td>1.1 ms</td>
+</tr>
+<tr>
+<td>physical rise to 0.1 m/s, wall (sim)</td>
+<td>21.8 ms (24 ms)</td>
+<td>194.3 ms (196 ms)</td>
+</tr>
+<tr>
+<td>odometry decimation</td>
+<td>0.2 ms</td>
+<td>4.2 ms</td>
+</tr>
+<tr>
+<td><code>/odom_gt</code> transport</td>
+<td>0.7 ms</td>
+<td>0.7 ms</td>
+</tr>
+<tr>
+<td>end to end</td>
+<td>23.1 ms</td>
+<td>202.0 ms</td>
+</tr>
+<tr>
+<td>offline physics, 10 phases</td>
+<td>24 ms</td>
+<td>204 ms</td>
+</tr>
+<tr>
+<td>model (section 5)</td>
+<td>18.1 ms</td>
+<td>161 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>All 565 <code>/cmd_vel</code> messages the probe published in each latency run arrived (<code>cmd_published</code>, <code>cmd_received</code>).</p>
+<p><img width="1412" height="512" loading="lazy" alt="Left: cumulative distributions of /cmd_vel delivery time, split into messages published inside a tick and between ticks, for the default GIL switch interval and 50 microseconds; right: distance fed back by DriveOnHeading against time after the cancel request, the single-threaded executor run continues to 1.5 m, the multi-threaded one stops at 0.29 m" src="figures/concurrency.png" /></p>
+<p><em>Left: the GIL runs of Theory 8, 47 Hz commands. Between ticks (dotted) delivery is about 0.3 ms either way; published during a
+tick (solid) it waits for the GIL, much less with a 50 µs switch interval. Right: the action run. With one executor thread
+the cancel (black line) is answered only when the goal has finished (dashed red); with two threads within 3 ms.</em></p>
+<p><img width="1650" height="514" loading="lazy" alt="Left: probe's simulated now() against wall time during bag replay at 1x and 2x, straight lines with slopes near 1 and 2; middle: now() during a replay with --clock, jumping between about 10 s and 1.8e9 s; right: success fraction of five tf2 lookups for simulated time with its own listener node, simulated time with a shared node, and wall time" src="figures/bag_tf.png" /></p>
+<p><em>Left and middle: the replays of Theory 10. Right: the tf2 lookups of Theory 9.</em></p>
+<p><img width="1502" height="497" loading="lazy" alt="Left: how late ros2 bag play wrote each of the first 120 IMU messages; at 1x and 2x with a deep queue, and with -d 1, the lateness starts near 100 ms and falls linearly to zero after 34 and 60 messages, with a small read-ahead queue it falls more slowly over 74 messages, and with --start-paused it is zero throughout. Right: IMU messages lost in the start-up burst, 30 and 56 with probe depth 5, 0 with depth 2000, 56 with -d 1, 47 with a 10-message read-ahead queue, 0 when started paused" src="figures/bag_burst.png" /></p>
+<p><em>The start-up burst of Theory 10. Left: lateness of each write (DDS source timestamp minus the message's due time on the
+steady schedule). A line that falls by one stored gap per message is a burst: the player writes overdue messages back to back
+until it has caught up. Right: what a best-effort subscription with 5 slots loses of it.</em></p>
+<p><img width="1262" height="662" loading="lazy" alt="Top: simulated time from /clock against wall time, flat where the node is inactive; amber bars mark each ros2 lifecycle set call. Bottom: received rate of /imu/data and /odom, zero outside the green active spans" src="figures/lifecycle.png" /></p>
+<p><em>Lifecycle run. Green: the node ticks. Simulated time stops at 5.888 s on deactivation and resumes at 5.892 s, one tick
+later (<code>lifecycle.sim_before_pause</code>, <code>sim_after_resume</code>). Each <code>ros2 lifecycle set</code> call took 1.74 to 2.26 s from start to
+return (<code>cli_ms</code>), while the transitions inside the node took 0.8 to 11 ms, and configure 463 ms (<code>node_ms</code>): the CLI's
+startup and discovery are the slow part, not the service call.</em></p>
+<p><img width="1292" height="752" loading="lazy" alt="Three panels of commanded and measured body velocity during the ros2 topic pub drive: forward, arc, sideways, turn, then six one-second pulses" src="figures/drive.png" /></p>
+<p><em>The drive: commands after the filter (amber), MuJoCo's body velocity (grey), <code>/cmd_vel</code> arrivals (blue ticks). Between
+two <code>ros2 topic pub</code> processes there is no publisher for 1.23 to 1.25 s (<code>drive.gaps_s</code>); the watchdog stops the robot in
+each gap. The last 6 s are <code>-r 1</code> against a 0.5 s watchdog.</em></p>
+<p><a href="media/drive_ros2_topic_pub.mp4"><img width="960" height="540" loading="lazy" alt="Go2 trotting in MuJoCo, driven by ros2 topic pub; the active command is printed at the top" src="media/drive_ros2_topic_pub.png" /></a></p>
+<p><em><a href="media/drive_ros2_topic_pub.mp4">Video</a>, 24.5 s: the <code>drive</code> run. The physics is the ROS run's: the bridge logged the full
+state every tick, and the frames were drawn afterwards from that log at 25 frames per simulated second, so rendering did not
+load the timing. Amber arrow: command after the filter; grey: measured base velocity; top: the <code>ros2 topic pub</code> command whose
+messages are arriving, or the watchdog note between publishers.</em></p>
+<p>Inspection without rqt (<a href="media/cli_session.txt">media/cli_session.txt</a>, captured during the <code>inspect</code> run). The two lines that
+answer most "why is my topic silent" questions:</p>
+<pre><code class="language-text">$ ros2 topic info -v /imu/data --no-daemon        # publisher: mujoco_bridge
+  Reliability: BEST_EFFORT      History (Depth): KEEP_LAST (5)      Durability: VOLATILE
+$ ros2 param get /bridge_probe use_sim_time --no-daemon
+Boolean value is: True
+</code></pre>
+<p><code>ros2 topic hz /imu/data -w 1000</code> printed 250.028, 250.013 and 250.015 Hz while its window filled (252, 502 and 753 samples)
+and then six full-window lines from 249.955 to 250.007 Hz, with the bridge pinned and RTF 1.0000. How to read <code>hz</code>: each line
+is the average over the samples currently in the window, and it prints the window size, so look at the lines with the full
+window, and at all of them, not the last one. In run 2 (unpinned, RTF 0.980) the same command printed 247.5, 227.6, 238.9,
+243.7, 244.0 and 253.3 Hz; the old check took the last line, 253.25 Hz, which passed only because it was a catch-up burst
+above 250 Hz after the bridge had fallen behind.</p>
+<h2 id="failure-analysis">Failure analysis</h2>
+<h3 id="1-timing-depends-on-which-core-runs-the-loop-and-on-who-else-is-running">1. Timing depends on which core runs the loop, and on who else is running</h3>
+<p>The same code in five full runs. Runs 1 and 2 are the first version (run 1's <code>results.json</code> was overwritten; its numbers are
+copied from its printed summary), the verifier's reproduction ran in an isolated copy on domain 73, runs 3 and 4 are this
+version (<code>history/run3.json</code>; run 4's ROS runs in <code>results.json</code>, its offline part as re-run in <code>history/run4_reuse.json</code>
+and in this revision's two calls).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Run 1</th>
+<th>Run 2</th>
+<th>Verifier</th>
+<th>Run 3</th>
+<th>Run 4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>load average, start → end of the ROS runs</td>
+<td>5.96 → 4.14</td>
+<td>2.23 → 21.25</td>
+<td>18 → about 45</td>
+<td>15.2 → 8.4</td>
+<td>8.2 → 9.9</td>
+</tr>
+<tr>
+<td>RTF P-cores / unpinned / E-cores / timer</td>
+<td>1.0000 / 0.9996 (with CLI) / 0.9779 / 0.9036</td>
+<td>0.9918 / 0.9804 (with CLI) / 0.7747 / 0.7875</td>
+<td>n/a</td>
+<td>0.9858 / 0.8800 / 0.8312 / 0.9952</td>
+<td>1.0000 / 0.9696 / 0.8633 / 0.9621</td>
+</tr>
+<tr>
+<td>lag p99, P-cores</td>
+<td>n/a</td>
+<td>85.7 ms</td>
+<td>n/a</td>
+<td>67.8 ms</td>
+<td>20.8 ms</td>
+</tr>
+<tr>
+<td>tick median P-cores / E-cores</td>
+<td>2.08 / 3.46 ms</td>
+<td>2.93 / 4.61 ms</td>
+<td>n/a</td>
+<td>2.45 / 4.31 ms</td>
+<td>2.09 / 4.14 ms</td>
+</tr>
+<tr>
+<td>e2e median, rate-limited / unlimited</td>
+<td>199.5 / 27.8 ms</td>
+<td>250.1 / 36.1 ms</td>
+<td>n/a</td>
+<td>187.7 / 32.9 ms</td>
+<td>202.0 / 23.1 ms</td>
+</tr>
+<tr>
+<td>checks passed</td>
+<td>33 of 34</td>
+<td>32 of 34</td>
+<td>31 of 34</td>
+<td>45 of 49</td>
+<td>48 of 50 (<code>history/run4_reuse.json</code>); 50 of 51 now</td>
+</tr>
+</tbody>
+</table></div>
+<p>Which checks depend on load, and where they failed:</p>
+<ul>
+<li><code>rtf_pcore</code> (&gt; 0.99): passed in runs 1, 2 and 4, missed in run 3 at 0.9858 with the <code>pcore</code> run started at load 13.9 on
+  cpus 4 to 7 (which <code>quiet_pcores</code> had picked as the least busy at 19 to 26 % busy each). Pinning does not reserve cores;
+  another process on the same cores takes time from the tick.</li>
+<li><code>pacing_absolute_rtf_err</code> (&lt; 0.005, one 1.5 s window): the verifier measured 0.0298 (absolute schedule RTF 0.970, below
+  the relative schedule's 0.980) at load 18 to 45 with the check pinned to cpus 4 to 7. Since run 3 it runs on the two least
+  busy P-cores, chosen from <code>/proc/stat</code> just before (<code>fundamental.pacing.cpus</code>). It passed in run 3 (0.00045 at load 17.9)
+  and missed in run 4's file (0.0346 at load 13.5, cpus 2 to 5, which were 8 to 23 % busy just before;
+  <code>history/run4_reuse.json</code>). In this revision it missed at load 12.6 (0.0566: the lag at the cut was 85.0 ms, and 240 of
+  354 ticks overran) and passed at load 10.3 (0.0028). A second review reported misses at load 8.6 to 9.4 as well (absolute
+  RTF 0.9604 in one of three tries); I did not repeat that run. The load average is a poor predictor because the check
+  measures something narrower than "is the CPU busy". By Theory 1 the single-window error is
+  $(\sum_j L_j + \lambda_{end})/W$: any re-anchor fails it, and so does a lag above 7.5 ms at the moment the window is cut,
+  which a stall of tens of milliseconds in the last 0.15 s produces (60 ms injected at 1.45 s: RTF 0.9612). The absolute
+  schedule loses real time only when $\bar c &gt; T$ over a stretch if the window is long; a 1.5 s window also loses whatever
+  lag is still owed at its end and whatever a re-anchor gave up.
+  The median of five windows (<code>pacing_absolute_rtf_err_median</code>) passed in both calls of this revision (0.0012 at load 12.6,
+  0.00096 at 10.3); by the formula of Theory 1 it misses once three windows in five run slow. A check on the lag itself
+  (count of re-anchors, lag p99 over many seconds) would say more than any single RTF number, and the ROS <code>pcore</code> run already
+  reports both.</li>
+<li><code>cli_topic_hz_rel_err</code> (&lt; 2 %): the verifier's reproduction printed 161.8 to 195.6 Hz with the unpinned bridge at RTF 0.691.
+  Since run 3 the <code>inspect</code> run is pinned and the check takes the worst full-window line: it missed in run 3 (242.0 Hz, RTF
+  0.990 at load 16.4) and passed in run 4 (249.955 Hz, load 7.3). It measures the bridge's real-time factor over 4 s windows,
+  so it fails whenever the bridge loses more than 2 % of real time in one window, which at loads above about 14 it did here.</li>
+</ul>
+<p>Before any ROS run, a plain loop of <code>SimCore</code> ticks gave 2.06 ms median on CPUs 4-7 and 3.97 ms on CPUs 24-27 (<code>taskset</code>, my
+first experiment, not in <code>results.json</code>). The E-cores need almost the whole 4 ms budget for the controller alone; with
+publishing on top, the bridge cannot hold real time there and lost 14 % of it in run 4, 22.5 % in run 2. Unpinned, the tick
+time depends on where the scheduler puts the bridge: in run 3 the unpinned run lost 12 % of real time with 21 re-anchors, in
+run 4 3 % with 5. Pinning has its own cost: if another process lands on the pinned CPUs the bridge cannot move away. I did not
+log CPU frequency, so I cannot say how much of a slow run was frequency reduction and how much was sharing the CPUs.</p>
+<p>Discovery costs the bridge time. In the 1.5 s after each new <code>ros2 topic pub</code> process starts (<code>drive.discovery</code>, 5 joins,
+about 1875 ticks near a join and 5300 elsewhere):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>tick p99 near a join / elsewhere</th>
+<th>lag p99 near a join / elsewhere</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run 1</td>
+<td>6.5 / 3.4 ms</td>
+<td>48.7 / 12.1 ms</td>
+</tr>
+<tr>
+<td>run 2</td>
+<td>10.4 / 5.17 ms</td>
+<td>91 / 94 ms</td>
+</tr>
+<tr>
+<td>run 3</td>
+<td>6.27 / 3.26 ms</td>
+<td>38.3 / −0.3 ms</td>
+</tr>
+<tr>
+<td>run 4</td>
+<td>7.00 / 4.22 ms</td>
+<td>47.5 / 4.7 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>The tick p99 near a join is 1.6 to 2.0 times that elsewhere in all four runs; only the lag p99 of run 2 hid the effect, because
+the load kept the lag high everywhere. New participants trigger DDS discovery work inside the bridge process (my inference
+from the timing; I did not profile the DDS threads).</p>
+<p>What I would do on the robot's computer: pin the controller to cores nothing else uses (<code>isolcpus</code> or a cpuset), give it a
+real-time policy (Theory 11), start every node the robot needs before it walks so discovery is over, and treat the RTF, the
+tick p99 and the lag p99 as health signals that are logged, not as constants.</p>
+<h3 id="2-end-to-end-latency-minus-offline-physics-rate-limited">2. End-to-end latency minus offline physics, rate-limited</h3>
+<p>The check compares the median of 6 ROS steps with the median of 10 offline command times. It missed in run 2 (46.1 ms,
+criterion &lt; 15 ms) and passed in runs 1, 3 and 4 (−4.5, −16.3, −2.0 ms). Six samples of a quantity that varies by 48 ms with
+gait phase (offline 180 to 228 ms) give a median that is not stable to 15 ms, so this check is weak; the per-step numbers say
+more.</p>
+<p>What ROS and pacing add, per step: end-to-end minus that step's own rise in simulated time
+(<code>latency.*.overhead_vs_own_rise_ms</code>). In run 2 it was 27.8, 4.4, 85.1, 22.1, 28.8 and 3.7 ms with the rate limit. The first
+version of this README explained the 24.9 ms median as a uniformly reduced RTF stretching the response. That does not add up:
+a uniform RTF of 0.97 stretches 230 ms by about 7 ms. The verifier computed, from run 2's bridge log, how much wall time exceeded
+simulated time inside each step's rise window: 22.8, 0.1, 82.0, 21.8, 21.1 and −2.6 ms, with the largest lag in each window
+21.9 to 99.8 ms. Those match the overheads step by step: the extra time came from discrete stalls of the sim thread during
+the rise (ticks that started tens of milliseconds late), not from a slow uniform drift. The old sentence "230 ms stretched to
+244 ms" also compared medians of different steps (230/0.97 = 237).</p>
+<p><code>validate.py</code> now records the stretch and the largest lag per step (<code>latency.*.steps[].stretch</code>, <code>lag_max</code>). In run 4 the
+overheads were 2.7 to 6.6 ms (median 5.2 ms) with the rate limit and −1.0 to 5.4 ms without; the stretch was −2.4 to −1.1 ms
+in every step and the largest lag 0.7 ms: no stalls, and what remains is delivery, the wait for a tick, decimation and transport.
+Run 3 showed the opposite sign once: step 4 of the rate-limited run had a lag of 29.7 ms at the start of its rise window,
+then the absolute schedule caught up by running ticks back to back, so 196 ms of simulated rise took 164.6 ms of wall time
+(stretch −31.4 ms) and the step's overhead came out −28.1 ms (<code>history/run3.json</code>). That is the pay-back of Theory 1, seen in
+a latency measurement.</p>
+<h3 id="3-fixed-clock-rate-after-activation-325-hz-in-02-s-windows-251-to-261-hz-in-1-s-windows-criterion-275-hz">3. Fixed: <code>/clock</code> rate after activation (325 Hz in 0.2 s windows, 251 to 261 Hz in 1 s windows, criterion &lt; 275 Hz)</h3>
+<p>What was wrong. The check was meant to catch a burst of catch-up ticks after a pause (51 ticks in 0.1 s in the fake-clock
+test, where 25 is real time). It did not find one: in the first wall second after each activation simulated time advanced
+1.004 s and 1.000 s (<code>lifecycle.sim_advance_first_wall_second_after_activate_s</code>), not the 4 s or so a catch-up would add. What it
+found was the ordinary pay-back of the absolute schedule: while the <code>ros2 lifecycle set</code> process and its discovery ran, the
+bridge fell a few ticks behind and then ran ticks back to back, which raised the receive rate in one window. It missed in runs 1
+to 4 and in the verifier's run, always at 0.2 s windows.</p>
+<p>Why the statistic was wrong, with numbers. A window of length $W$ holds $250W$ ticks at the nominal rate, and each tick of
+lag paid back inside it adds one: the measured rate moves by $\Delta f = n/W$ for $n$ extra ticks. At $W = 0.2$ s one tick is
+$5$ Hz, so $n = 5$ (20 ms of lag, well inside the 150 ms stall the pacer pays back) already gives $+25$ Hz = the whole
+10 % margin (275 Hz), and the 325 Hz of run 4 is $n = 15$ ticks (60 ms). At $W = 1$ s one tick is 1 Hz and the margin of
+25 Hz is 25 ticks = 0.1 s of pay-back. What the check must separate is that from the bug: a pacer that catches up a 4 s
+pause runs at twice real time, 500 Hz, for 4 s, which fills every 1 s window in full. So $W = 1$ s keeps the whole detection power (500 against 275) and
+drops the noise from the lag pay-back that the module does on purpose (the re-anchor limit, Theory 1).</p>
+<p>How it was fixed. <code>lifecycle_analysis</code> now counts <code>/clock</code> messages in 1 s windows starting every 0.2 s over the first second
+after each activation (<code>RATE_WIN</code>). The threshold stays 275 Hz; <code>validate.py</code> records the change in <code>ACCEPT_CHANGES</code> (old
+and new window, same threshold, reason). After: 251 Hz, 261 Hz and 260 Hz in three full runs (load average at start 29, 17, 9), with the
+simulated-time advance in the first wall second between 0.88 s (the load-29 run, which ran slow) and 1.004 s, never above it. The raw receive-side count is the same
+data as before; only its window changed, so a real catch-up burst (500 Hz) still fails the row.</p>
+<p>For the roadmap: the lifecycle item of level 2 is done. The node published nothing while inactive (0 messages), simulated
+time did not advance while inactive (0 s), and it resumed one tick after it stopped (5.888 s to 5.892 s); those are the
+properties a managed node has to have, and their rows pass.</p>
+<h3 id="4-missed-in-run-3-the-gil-ratio-because-of-a-phase-lock">4. Missed in run 3: the GIL ratio, because of a phase lock</h3>
+<p>Theory 8. The GIL runs published at 50 Hz, exactly every fifth tick; the in-tick share depended on where the two schedules
+started (38 % and 88 %), and the ratio of in-tick medians, 0.69, compared two different points of the tick. Run 4 publishes at
+47 Hz and measures 0.41. I keep it here because the same lock affects the latency runs: their 20 Hz commands land at two points
+of the tick only, which is why their in-tick shares (58 % and 63 %) are below $P_{in}$ = 0.64 and 0.71 from their tick times.</p>
+<p>Later, a second fault of the same check, on an idle machine. Four full runs at load 9 to 29 gave a ratio of 0.35 to 0.43; two at
+load 5 to 7 gave 0.54 and 0.54, a miss, with the same bridge. The in-tick delay is $F + W$: $F$ is what a message costs when
+the GIL is free (transport and executor wake-up; the median between ticks, 0.347 ms in both runs) and $W$ the GIL wait that the
+switch interval acts on. The ratio of medians is $(F + W_{50})/(F + W_{def})$, which tends to 1 as $F$ stops being small next to
+$W$. On the loaded machine the tick took 3.3 to 4.4 ms and $W_{def}$ was 1.5 to 2.0 ms; on the idle one the tick took 2.1 ms and
+$W_{def}$ was 0.67 ms, while $F$ did not move, so the ratio rose from about 0.4 to 0.54 with no change in what the
+switch interval does. The model of Theory 8 predicts $W$ only, so the check now compares $W$: (1.0186 − 0.3477) ms with the
+default interval and (0.5501 − 0.3472) ms with 50 µs give 0.67 and 0.20 ms, a ratio of <strong>0.30</strong> (before: 1.0186 → 0.5501,
+0.54). The threshold stays 0.5; the definition change is recorded in <code>ACCEPT_CHANGES</code> and the old ratio is kept as
+<code>gil.in_tick_delay_ratio_raw</code>. This is a re-analysis of the kept runs (<code>--reuse</code>, load 4), not a fresh ROS run.</p>
+<h3 id="5-a-command-that-arrives-as-a-single-message-or-once-a-second">5. A command that arrives as a single message, or once a second</h3>
+<p>The watchdog is a design choice with a visible cost. One message (<code>ros2 topic pub -1</code>) gives a 0.5 s target, and at 1 m/s² the
+command reaches only 0.5 m/s before the watchdog takes it away; that is why the filter check sends 10 Hz messages until
+1 s (<code>fundamental</code>). With <code>-r 1</code> the target is on for 0.5 s of every second. The rate-limited command ramps up for
+$\min(0.5, v/a)$ s, holds, and ramps down, so its mean is</p>
+<p>$$ \bar u = \frac{1}{T_{msg}}\left[\tfrac12 v\,\frac{v}{a} + v\left(\tau - \frac{v}{a}\right) + \tfrac12 v\,\frac{v}{a}\right]
+ = \frac{v\,\tau}{T_{msg}} = \frac{0.4 \times 0.5}{1} = 0.2 \text{ m/s} \quad (v/a \le \tau). $$</p>
+<p>Measured: mean command 0.2011 m/s and mean body speed 0.2002 m/s while 0.4 m/s was asked (<code>drive.stutter_*</code>). The robot moves at
+half the commanded speed in pulses, which looks like a controller fault from the outside. The fix belongs to the publisher (send
+at 10 Hz or more, as teleop and Nav2 do), not to the watchdog.</p>
+<h3 id="6-ros2-topic-pub-startup-gaps">6. <code>ros2 topic pub</code> startup gaps</h3>
+<p>Each <code>ros2 topic pub</code> process needed 0.86 to 0.91 s from start to its first message arriving (<code>drive.startup_s</code>), so a
+sequence of CLI commands leaves the robot without a command for 1.23 to 1.25 s between them, and it stops each time (drive
+figure, video). For scripted sequences, publish from one long-running node, as the probe does, or send an action goal.</p>
+<h3 id="7-mistakes-i-made-on-the-way-each-caught-by-a-check">7. Mistakes I made on the way, each caught by a check</h3>
+<ul>
+<li>My <code>mj_objectVelocity</code> comparison failed twice (0.131 m/s, then 0.591 m/s): <code>d.cvel</code> is one step old after <code>mj_step</code>, and
+  <code>mjOBJ_BODY</code> is the inertial frame (Theory 2).</li>
+<li>The probe crashed on start: <code>-p schedule:=[0, 0, 0, 0, 4, 0.5, ...]</code> is a list mixing YAML integers and floats, which rcl
+  rejects (<code>Sequence should be of same type</code>). <code>integration.params()</code> now writes every number as a float.</li>
+<li>The first command-filter check never reached its 0.8 m/s target: one message, a 0.5 s watchdog and a 1 m/s² ramp cannot get
+  there (Failure analysis 5).</li>
+<li>My first offline step response sent the command once; the watchdog ended it after 0.5 s, visible as the speed falling
+  in the first version of the latency figure. It now repeats at 20 Hz like the probe.</li>
+<li>My first <code>tf_check</code> gave its listener the same node as the blocking lookups and the 0.1 s timeout never helped (Theory 9);
+  I kept that version as the "shared node" column because it is the mistake to recognise.</li>
+<li>I blamed the replay's lost first messages on discovery and named <code>-d 1</code> as the fix without running it. When it was run,
+  and it changed nothing; the DDS source timestamps then showed a 100 ms start-up burst (Theory 10). A cause that has not
+  been separated from its rival by a measurement is a guess, however plausible.</li>
+<li>My first bag-loss check compared the bag's IMU count with the bridge's ticks inside the <code>/clock</code> span the replay probe saw
+  and came out at −0.46 % (more messages recorded than published): the IMU is stamped 2 ms before its tick's <code>/clock</code>, and the
+  replay probe had missed the first messages. Reading the stamps out of the bag with <code>rosbag2_py</code> gave the exact answer.</li>
+<li>The IMU stamps read back from the bag were cached in <code>bag_imu.npy</code> and read again whenever the file existed, so a second full
+  run compared its replays with the first run's bag (3115 stamps against 3171 recorded) and <code>bag_burst_analysis</code> stopped with an
+  index error on the 94 replayed stamps past the old file's end. The cache is now removed where the bag is re-recorded
+  (<code>run_tf_bag</code>); <code>--reuse</code> still reads the kept file, which belongs to the kept bag. A cache keyed on "the file exists" is
+  stale as soon as its input is rewritten.</li>
+</ul>
+<h3 id="checks-that-tell-a-healthy-bridge-from-a-broken-one">Checks that tell a healthy bridge from a broken one</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Look at</th>
+<th>Healthy</th>
+<th>Broken, and the usual cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ros2 topic hz /clock -w 1000</code> (wall), full-window lines</td>
+<td>250 ± 2 Hz, every line</td>
+<td>lower: tick too slow (E-core, load); check <code>taskset -p</code>, the tick p99 and lag p99 in the log</td>
+</tr>
+<tr>
+<td><code>ros2 topic info -v &lt;topic&gt;</code></td>
+<td>publisher and subscriber QoS compatible</td>
+<td>reliable subscriber on a best-effort topic: 0 messages, one warning in the publisher's log</td>
+</tr>
+<tr>
+<td><code>ros2 param get &lt;node&gt; use_sim_time</code></td>
+<td>true for every node except the bridge</td>
+<td>false: tf2 lookups at <code>now()</code> fail with "extrapolation into the future", requested 1.8e9 s (measured, Theory 9)</td>
+</tr>
+<tr>
+<td>tf2 lookup at <code>now()</code> on simulated time</td>
+<td>not used; look up at the data's stamp with a timeout</td>
+<td>fails about half the time by one 4 ms tick (Theory 9)</td>
+</tr>
+<tr>
+<td>stamp of the transform <code>Time()</code> returns</td>
+<td>within a few ms of <code>now()</code></td>
+<td>hundreds of ms old: the listener is starved by a blocking callback on its executor</td>
+</tr>
+<tr>
+<td>odometry twist with the robot turned 180°</td>
+<td>forward command, positive <code>twist.linear.x</code></td>
+<td>negative: twist published in the world frame</td>
+</tr>
+<tr>
+<td>IMU at rest</td>
+<td>$+9.81$ on body $z$</td>
+<td>$-9.81$: gravity sign; 0: gravity removed (not REP 145)</td>
+</tr>
+<tr>
+<td>gyro vs differentiated orientation</td>
+<td>equal when the stamps are paired</td>
+<td>shifted by one step: sensordata stamped with <code>d.time</code></td>
+</tr>
+<tr>
+<td>robot after the publisher stops</td>
+<td>stops within timeout + v/a</td>
+<td>keeps walking: no watchdog</td>
+</tr>
+<tr>
+<td>action cancel</td>
+<td>answered in ms, status CANCELED</td>
+<td>answered when the goal ends: blocking execute callback on a single-threaded executor</td>
+</tr>
+<tr>
+<td><code>now()</code> of a node during bag replay</td>
+<td>increases smoothly</td>
+<td>jumps to 1.8e9 s and back: <code>--clock</code> with <code>/clock</code> also in the bag</td>
+</tr>
+<tr>
+<td>first messages of a <code>ros2 bag play</code></td>
+<td>every message, first write on schedule</td>
+<td>the first 30 to 60 IMU messages missing: the player's start-up burst into a 5-deep best-effort queue; <code>--start-paused</code> and resume, or a deeper queue (Theory 10)</td>
+</tr>
+<tr>
+<td>RTF of a short window of the absolute schedule</td>
+<td>within $(T - c)/W$ above 1</td>
+<td>below 1: look at the lag when the window was cut and the re-anchor count before blaming the schedule; 7.5 ms at the cut costs 0.005 in 1.5 s (Theory 1)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="limits-of-this-model-and-what-the-real-go2-changes">Limits of this model, and what the real Go2 changes</h3>
+<p>The sensors here are exact and arrive on a perfect 4 ms grid; on the robot the IMU has noise and bias (module 06), the
+low-level state arrives from the motor controllers over DDS at its own rate, and the computer that runs the controller is not
+the one that runs the IMU. Clock offsets between machines then matter in the same way as the one-step pairing in Theory 2, and
+the stamp has to be taken where the sample was taken. Public legged datasets show what rates real stacks run at: the ANYmal
+recording in TartanGround carries a 400 Hz robot-state topic in its ROS 1 bag, and its 100 Hz IMU is shipped separately in
+<code>imu.zip</code>, not in the bag (vault note <code>25-lesson-tartanground-module-experiments</code>). 400 Hz is a rate this Python bridge
+could not hold on this CPU. A C++ node with a real-time scheduling policy on isolated cores is the usual answer; the
+measurements in this module are the tools to check that it worked. Open problems this leaves for later modules: how much the
+estimators of module 11 degrade with real transport jitter and stamp offsets (a test this bridge can run by delaying topics,
+or by replaying a bag with shifted stamps), whether a lifecycle manager should refuse to activate the controller until the
+estimator is publishing. The <code>ros2_control</code> hardware interface now exists (Skills over ROS 2); what it still lacks is listed
+there.</p>
+<h2 id="skills-over-ros-2">Skills over ROS 2</h2>
+<p>The skill curriculum (<a href="https://github.com/Armanasq/go2-nav-sim/blob/main/curriculum/skills-spec.md">curriculum/skills-spec.md</a>, "ROS 2 integration") asks for discrete
+behaviours (crouch, greet, climb a step) to be started, watched, cancelled and timed out from ROS 2, without two controllers
+ever commanding the motors at once. This section adds that to the bridge: an <code>/execute_skill</code> action that runs the motion lab's
+skills (<a href="https://github.com/Armanasq/go2-nav-sim/tree/main/skills/motionlab">skills/motionlab</a>), <code>/skill_state</code> and <code>/safety_state</code> topics, an explicit owner of the
+actuators, <code>DriveOnHeading</code> measured with the estimator instead of ground truth, and a C++ <code>ros2_control</code> hardware interface.
+Every number below comes from <code>skills_demo.json</code> (the run of 2026-11-30 14:48, load average 13.6, bridge pinned to cpus 0 to 15),
+from the bridge's tick log of that run, or from a run named where it is quoted.</p>
+<p><a href="media/skill_action.mp4"><img width="960" height="540" loading="lazy" alt="The Go2 in MuJoCo crouching and rising under /execute_skill; the owner and phase from /skill_state are printed at the top" src="media/skill_action.png" /></a></p>
+<p><em><a href="media/skill_action.mp4">Video</a>, 6.3 s: the first goal of <code>skills_demo.py</code>. The robot trots at 0.4 m/s under <code>/cmd_vel</code>, the
+goal <code>crouch_and_rise</code> arrives, locomotion stops, the skill runs, and the robot goes back to locomotion. The frames replay the
+bridge's logged <code>qpos</code> at 30 frames per simulated second; the banner is the last <code>/skill_state</code> received before each frame.</em></p>
+<h3 id="the-picture-one-steering-wheel">The picture: one steering wheel</h3>
+<p>Think of the actuators as one steering wheel. Nav2 (through <code>/cmd_vel</code>), a skill, a recovery routine and a person with a joint
+controller all want to hold it. If two hold it at once, each one's corrections fight the other's, and neither one's safety
+checks describe what the robot is doing. So exactly one owner holds it at any time, every handover is announced, and the one
+letting go first brings the robot to a state the next one can start from. That is all "controller ownership" means; the rest
+of this section is what each of those three clauses costs in code and in time.</p>
+<h3 id="interfaces">Interfaces</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>When</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/execute_skill</code></td>
+<td>action <code>go2_mujoco_bridge/action/ExecuteSkill</code></td>
+<td>per goal</td>
+<td>goal: <code>skill</code> (a file stem of <code>skills/library</code>, <code>return_to_stand</code> or <code>manual</code>), <code>parameters</code> (JSON overrides of the skill spec), <code>timeout</code> (s of simulated time, safe stop included; ≤ 0 for none). Feedback at 10 Hz: <code>phase</code> (stopping, running, holding), <code>elapsed</code>, <code>owner</code>, <code>tilt_est_deg</code>. Result: <code>success</code>, <code>status</code> (success, cancelled, timeout, aborted, precondition_failed, infeasible), <code>reason</code>, <code>stop_time</code>, <code>run_time</code>, <code>metrics</code> (JSON: the motion lab's metrics, planning times)</td>
+</tr>
+<tr>
+<td><code>/skill_state</code></td>
+<td><code>go2_mujoco_bridge/msg/SkillState</code></td>
+<td>10 Hz and on every change, reliable, transient local</td>
+<td><code>owner</code>, <code>skill</code>, <code>phase</code> (idle, stopping, running, holding, recovering, latched), <code>elapsed</code>, the last goal's skill, status and reason</td>
+</tr>
+<tr>
+<td><code>/safety_state</code></td>
+<td><code>go2_mujoco_bridge/msg/SafetyState</code></td>
+<td>10 Hz, reliable, transient local</td>
+<td><code>ok</code>, <code>fault</code>, estimated tilt and height (module 11), counters of refused <code>/cmd_vel</code>, <code>/joint_commands</code> and goals, the two watchdog flags</td>
+</tr>
+<tr>
+<td><code>/odom</code></td>
+<td><code>nav_msgs/Odometry</code></td>
+<td>125 Hz</td>
+<td>module 11's leg odometry (gyro, encoders, foot forces); <code>/odom_gt</code> stays for evaluation</td>
+</tr>
+<tr>
+<td><code>/joint_commands</code></td>
+<td><code>sensor_msgs/JointState</code></td>
+<td>from the hardware interface</td>
+<td>12 joints by name, position (velocity, effort optional); applied only while <code>manual</code> owns the actuators</td>
+</tr>
+</tbody>
+</table></div>
+<p>Transient local on the two state topics means a node that starts late still receives the current owner at once; the same
+reasoning as <code>/tf_static</code> (Theory 4). Every stamp on them is simulated time, like every other stamp of the bridge.</p>
+<h3 id="ownership-rules">Ownership rules</h3>
+<p>The sim thread reads the owner once per 4 ms tick and runs that owner's controller and no other; nothing else writes
+<code>d.ctrl</code> (<a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_mujoco_bridge/go2_mujoco_bridge/executive.py"><code>executive.py</code></a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Owner</th>
+<th>Commands the actuators with</th>
+<th>Gets them</th>
+<th>Gives them back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>locomotion</code></td>
+<td>module 09 on the filtered <code>/cmd_vel</code> (and <code>~/drive_on_heading</code>)</td>
+<td>at start, and after every handback</td>
+<td>when a goal is accepted</td>
+</tr>
+<tr>
+<td><code>skill</code></td>
+<td>a motion lab skill: its controller every 2 ms physics step</td>
+<td>an accepted goal naming a skill</td>
+<td>success, cancel, goal timeout, safety abort</td>
+</tr>
+<tr>
+<td><code>manual</code></td>
+<td>the joint servo $\tau = \tau_{ff} + K_p(q^* - q) + K_d(\dot q^* - \dot q)$ on <code>/joint_commands</code></td>
+<td>an accepted goal <code>manual</code></td>
+<td>after <code>duration</code>, cancel, timeout, tilt fault</td>
+</tr>
+<tr>
+<td><code>recovery</code></td>
+<td>a safe hold, then <code>return_to_stand</code></td>
+<td>a skill aborts, or estimated tilt above 30° during locomotion</td>
+<td><code>return_to_stand</code> succeeded; otherwise it keeps a latched joint hold until the bridge restarts</td>
+</tr>
+</tbody>
+</table></div>
+<p>The rules, each of which a test checks:</p>
+<ol>
+<li>A goal is accepted only while <code>locomotion</code> owns the robot and no goal is active. A second goal is rejected, not queued
+   (<code>test_ownership_rejection</code>).</li>
+<li>From the line in <code>on_goal</code> that sets the owner, under the same lock that <code>/cmd_vel</code> takes, every <code>/cmd_vel</code> message and
+   every new <code>DriveOnHeading</code> goal is refused and counted in <code>/safety_state</code>; a running <code>DriveOnHeading</code> goal is aborted. I chose
+   rejection over queueing: a velocity queued during a 3 s crouch would start the robot walking with a command its sender
+   stopped meaning long ago. In the demo run 163 messages were refused during the first goal (the client kept publishing at 20 Hz
+   for 8.3 s), and the base did not move forward (the test checks less than 3 cm on <code>/odom_gt</code>).</li>
+<li><code>/joint_commands</code> are applied only while <code>manual</code> owns the robot, and a command received before the goal started is dropped
+   (it was meant for a different posture).</li>
+<li>The owner changes only on the sim thread, between two ticks, and the outgoing owner's safe stop always runs first.</li>
+</ol>
+<p>The safe stop depends on who lets go:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Leaving</th>
+<th>Safe stop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>locomotion</code></td>
+<td>command ramped to zero at module 09's acceleration limit, stand gait switched in at a touchdown instant, then wait (at most 3 s) for the next owner's precondition; else <code>precondition_failed</code> and the robot stays with locomotion</td>
+</tr>
+<tr>
+<td><code>skill</code>, success</td>
+<td>the skill ends settled at its final posture; four feet down, then a fresh module 09 controller in the stand gait, the trot 0.5 s later</td>
+</tr>
+<tr>
+<td><code>skill</code>, cancel, timeout or abort</td>
+<td>the motion lab's abort hold for 1 s: <code>balance_hold</code> with four feet loaded, else a joint PD hold; after an abort, <code>recovery</code> takes over</td>
+</tr>
+<tr>
+<td><code>manual</code></td>
+<td>0.5 s joint hold where the joints are; during the goal, a <code>/joint_commands</code> stream older than 0.1 s turns into a damped hold at the posture of that moment (the watchdog)</td>
+</tr>
+<tr>
+<td><code>recovery</code></td>
+<td><code>return_to_stand</code> (feet planted, body shifted back over them), then locomotion; if not all four feet are down, a latched joint hold</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="safe-stop-on-handover-how-long-it-takes">Safe stop on handover: how long it takes</h3>
+<p>Locomotion has to stop before a skill whose precondition is "standing still" may start. The stop has three stages, and each
+has a closed form.</p>
+<p>Stage 1, the ramp. The command filter (<code>CmdFilter</code>, Theory 5) moves the command toward the target by at most $a\,\Delta t$ per
+tick. With the target set to zero at acceptance and a start speed $v_0$:</p>
+<p>$$ u_{k+1} = u_k - \min(u_k,\ a\,\Delta t) \quad\Rightarrow\quad u_k = \max(v_0 - k\,a\,\Delta t,\ 0), \qquad
+N_{ramp} = \left\lceil \frac{v_0}{a\,\Delta t} \right\rceil . $$</p>
+<p>The distance walked during the ramp is the area of the triangle under $u$:</p>
+<p>$$ s_{ramp} = \sum_{k=0}^{N-1} u_k\,\Delta t \approx \int_0^{v_0/a} (v_0 - a t)\,dt = \frac{v_0^2}{2a} . $$</p>
+<p>Stage 2, the touchdown wait. Switching the gait to "stand" makes every foot a stance foot. A foot switched while in the air
+would be commanded to push on nothing, so <code>stand_when_down</code> switches only at an instant when every swinging foot is due to land
+within 1.5 ticks. In the trot ($T = 0.4$ s, duty 0.5, module 09 <code>gaits()</code>) one diagonal pair is always in swing and lands
+every $T_{sw} = (1 - 0.5)\,T = 0.2$ s, so the wait is uniform on $[0, T_{sw})$: 0.1 s on average, 0.2 s at most.</p>
+<p>Stage 3, settling. The motion lab's <code>standing</code> precondition asks for four feet above 12 N, tilt below 5°, $|v| &lt; 0.05$ m/s and
+$|\omega| &lt; 0.2$ rad/s. Under module 09's base PD this takes a few ticks once the gait is "stand".</p>
+<p>$$ t_{stop} = N_{ramp}\,\Delta t + t_{td} + t_{settle}, \qquad t_{td} \in [0, T_{sw}) . $$</p>
+<p>Worked example (the demo run). $v_0$ = 0.4049 m/s (<code>/odom_gt</code> just before the goal), $a$ = 1 m/s², $\Delta t$ = 4 ms:
+$N_{ramp} = \lceil 0.4049 / 0.004 \rceil = 102$ ticks = 0.408 s, and $s_{ramp} = 0.4049^2 / 2 = 0.082$ m. The prediction is
+0.408 to 0.608 s plus settling. Measured <code>stop_time</code> = 0.516 s, so touchdown and settling took 0.108 s together. With the robot
+trotting in place ($v_0 = 0$) the cancel and timeout goals measured 0.124 s and 0.088 s: the touchdown wait and settling alone.
+<code>test_safe_stop_on_handover</code> walks at 0.5 m/s and asserts <code>stop_time</code> ≥ 0.5 s, the ramp's lower bound.</p>
+<p>Tip: if a skill reports <code>precondition_failed: base moving</code> right after a handover, compute $N_{ramp}$ before tuning anything.
+A command of 0.8 m/s needs 0.8 s of ramp, and the stop limit of 3 s leaves 2.2 s for the rest.</p>
+<h3 id="planning-without-stopping-the-clock">Planning without stopping the clock</h3>
+<p>A library skill plans its reference from the measured state, then checks it for feasibility (joint limits, reachability,
+slip, self-collision, torque) before anything moves. Offline, on this machine at load about 13, <code>crouch_and_rise</code> took 0.372 s to
+plan and 1.081 s to check. My first version called <code>motionlab.run_skill</code> on the sim thread, which does both at its start. The
+tick log of that version shows wall gaps of 1.598 s and 1.391 s between two ticks, one at the start of each skill: for 1.4 to
+1.6 s no <code>/clock</code>, no <code>/joint_states</code>, no <code>/safety_state</code>. In simulation the robot does not mind (its time stopped too), but
+every wall-clock watchdog downstream does: the <code>ros2_control</code> interface below declares the hardware failed after 0.5 s
+without <code>/joint_states</code>.</p>
+<p>The fix runs plan and check in a worker thread on a copy of <code>MjData</code>, while the sim thread keeps ticking. What it ticks
+matters. I first kept the stand gait running; the goal then failed with <code>joints moved 0.075 rad while planning</code>, because the
+stand gait was still settling the legs after the trot, and a reference planned from one posture would have started with a
+0.075 rad jump. A plain joint PD hold at the posture of the copy keeps them still: drift 0.0022, 0.0012 and 0.0019 rad in the
+three goals of the demo run, under the 0.02 rad the executive accepts. The skill then runs with the frozen plan and
+<code>feasibility=False</code> (the check has already run, its report is in <code>metrics.feasibility</code>).</p>
+<p>The price is the GIL. During planning the demo run's ticks took 12.69 ms median against a 4 ms budget, and the real-time factor
+fell to 0.24, with a longest gap of 157 ms instead of 1.6 s. A simple bound shows how much of this is the lock itself. The
+sim thread needs $c$ = 3.3 ms of CPU per tick at RTF 1 (walking, same run), the worker needs $W$ ≈ 1.45 s (offline). If the
+two shared one interpreter with no overhead, over a planning window of wall length $T_w$ at real-time factor $r$:</p>
+<p>$$ W + \frac{r\,T_w}{\Delta t}\,c = T_w \quad\Rightarrow\quad T_w = \frac{W}{1 - r\,c/\Delta t} . $$</p>
+<p>In the first of the two comparison runs described next, at Python's default 5 ms switch interval, the window lasted $T_w$ = 3.13 s with $r$ = 0.152. The equation then
+predicts $T_w = 1.45/(1 - 0.152 \cdot 0.825) = 1.65$ s; the measured window is 1.9 times that, so about 1.5 s of the 3.13 s
+neither thread ran Python (my inference: the hand-over cost of the GIL between a thread that sleeps every tick and one that
+never yields voluntarily, Theory 8). Shortening the switch interval to 1 ms (<code>gil_switch_us:=1000</code>, one run each, load 14.4
+and 13.7) moved the planning window from 3.13 s at RTF 0.152 to 2.17 s at RTF 0.224. Better, not solved. Planning in a separate
+process (no shared GIL) is the next step; I did not build it because skill execution below is slower still.</p>
+<h3 id="skill-execution-runs-slower-than-real-time">Skill execution runs slower than real time</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Window of the demo run (tick log)</th>
+<th>Tick median</th>
+<th>Real-time factor</th>
+<th>Longest gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>walking, locomotion</td>
+<td>3.27 ms</td>
+<td>1.00</td>
+<td>6 ms</td>
+</tr>
+<tr>
+<td>stopping</td>
+<td>3.35 ms</td>
+<td>1.01</td>
+<td>6 ms</td>
+</tr>
+<tr>
+<td>planning (worker thread)</td>
+<td>12.69 ms</td>
+<td>0.24</td>
+<td>157 ms</td>
+</tr>
+<tr>
+<td><code>crouch_and_rise</code> running</td>
+<td>7.28 ms</td>
+<td>0.52</td>
+<td>28 ms</td>
+</tr>
+<tr>
+<td>locomotion after the handback</td>
+<td>3.15 ms</td>
+<td>1.00</td>
+<td>5 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>A skill's controller runs every 2 ms physics step (module 07's computed torque with contact-consistent inverse dynamics, in
+Python), and the motion lab's monitor runs its own attitude estimate and logging after each step. Offline, without ROS, the same
+skill cost 3.54 ms per 2 ms step, a real-time factor of 0.56. In the bridge a tick is two steps plus <code>/odom</code> estimation and
+publishing, 7.28 ms, hence 0.52. The bridge cannot run faster than its slowest controller. Nothing breaks, because every
+duration in the executive (goal timeout, stop limit, abort hold, manual duration) is simulated time and the pacer re-anchors
+instead of bursting (Theory 1). What a client sees is wall-clock latency stretched by $1/r$: the cancel test below waited
+0.8 s of wall time after "running" and the result reports <code>cancelled at 0.36 s</code> of skill time.</p>
+<p>Watch for this on the real robot: there is no slowing down. A controller that needs 3.5 ms per 2 ms period misses deadlines, and
+the motors hold the last torque. The skill controllers have to move to C++ (or to a 250 Hz rate with a validated hold in
+between) before a skill runs on hardware.</p>
+<h3 id="driveonheading-on-the-estimate"><code>DriveOnHeading</code> on the estimate</h3>
+<p>The action used to measure its distance from MuJoCo's base position, which a real robot does not have. It now uses the pose
+module 11's leg odometry integrates every tick, the same estimate the bridge publishes on <code>/odom</code>:</p>
+<p>$$ p_{k+1} = p_k + R_k\,\hat v_{b,k}\,\Delta t, \qquad \psi_0 = \operatorname{atan2}(R_{0,21},\ R_{0,11}), \qquad
+s_k = (p_k - p_0)^\top \begin{bmatrix} \cos\psi_0 \\ \sin\psi_0 \\ 0 \end{bmatrix}, $$</p>
+<p>with $\hat v_b$ the mean stance-foot velocity in the body frame (rolling foot radius 0.0142 m, compliance
+6.15e-5 m/N, module 11 <code>results.json</code>) and $R_k$ integrated from the gyro. The goal ends when $|s_k|$ reaches the target. The
+yaw comes from the rotation matrix directly ($R_{21} = \cos\theta\sin\psi$, $R_{11} = \cos\theta\cos\psi$, the pitch factor
+cancels), so no quaternion convention can flip its sign.</p>
+<p>Worked example (demo run): target 1 m at 0.3 m/s. The action stops commanding when the estimate reads 1 m; the ramp adds
+$0.3^2/(2 \cdot 1) = 0.045$ m and one 20 ms polling period 0.006 m, so the estimate should end near 1.051 m. Measured 1.5 s after
+the result: estimate 1.076 m, ground truth 1.093 m. The estimate is 0.017 m (1.6 %) short of the truth, which is the error the
+action now carries, as it would on the robot. The extra 0.025 m beyond my prediction is the stand transition after the ramp
+(stage 2 above; inference, not separately measured).</p>
+<h3 id="the-ros2_control-hardware-interface">The ros2_control hardware interface</h3>
+<p>What is installed decides what can be built: ROS 2 Humble with <code>controller_manager</code> 2.54.4, <code>hardware_interface</code>,
+<code>joint_trajectory_controller</code>, <code>joint_state_broadcaster</code> and <code>realtime_tools</code>, all under <code>/opt/ros/humble</code>. That is enough for a
+C++ <code>SystemInterface</code> plugin, so the package became ament_cmake (pluginlib and rosidl need CMake) and builds one:
+<a href="https://github.com/Armanasq/go2-nav-sim/blob/main/src/go2_mujoco_bridge/src/go2_bridge_system.cpp"><code>go2_bridge_system.cpp</code></a>, exported as
+<code>go2_mujoco_bridge/Go2BridgeSystem</code>.</p>
+<p>The bridge plays the motor drivers. The plugin is the controller manager's side of that link:</p>
+<pre><code>controller_manager (250 Hz, wall clock)                 go2_mujoco_bridge (sim thread, 500 Hz physics)
+  read():  spin own node -&gt; copy newest /joint_states   &lt;-  /joint_states 125 Hz
+  update(): joint_trajectory_controller writes q*
+  write(): publish q*, dq*, tau_ff on /joint_commands   -&gt;  servo  tau = tau_ff + Kp (q* - q) + Kd (dq* - dq)  every 2 ms
+                                                             (only while the goal 'manual' owns the actuators)
+</code></pre>
+<p>Three details took thought.</p>
+<ol>
+<li>In Humble a hardware component gets no node from the controller manager. The plugin makes its own (<code>go2_bridge_system</code>,
+   with <code>use_global_arguments(false)</code> so remappings meant for the manager do not move its topics) and spins it with
+   <code>spin_some(0)</code> inside <code>read()</code>, so the newest state is copied exactly once per update, on the update thread.</li>
+<li><code>on_activate</code> waits up to 3 s for a complete <code>/joint_states</code> and starts with $q^* = q$, so a controller never starts from a
+   posture the robot is not in.</li>
+<li><code>write()</code> publishes only while a controller has claimed command interfaces (<code>perform_command_mode_switch</code>). Without this,
+   the plugin published its activation posture all the time. A posture from launch time, delivered the moment <code>manual</code> takes
+   ownership, makes every joint jump to where it was at launch. For the same reason the launch file loads <code>leg_controller</code>
+   inactive: send the <code>manual</code> goal first, then activate the controller, which then holds the posture the robot has now.</li>
+</ol>
+<p>Measured (the first passing run of <code>test_ros2_control_manual</code>, which prints its metrics): <code>joint_trajectory_controller</code> drove the robot through the plugin for 6 s,
+1496 commands at 249.2 Hz, write-to-bridge latency (the plugin stamps each message with the update time; the bridge subtracts
+it on receipt) 0.34 ms median and 4.37 ms p99. In the attempt before it, a two-point trajectory that bent thighs by 0.3 rad and calves by -0.6 rad and back
+lowered the base from 0.295 m to 0.170 m and brought it back to 0.274 m: 2.1 cm short, because $K_p$ = 60 N·m/rad with no gravity
+feed-forward sags under the robot's weight. The test now uses 0.2 and -0.4 rad and asserts more than 3 cm down and back within
+4 cm. During a <code>manual</code> goal the bridge's tick is cheap (0.9 to 1.2 ms median, RTF 1.00, in a separate 6 s <code>manual</code> goal sent
+from the command line with its tick log), so here the controller manager's wall
+clock and the simulated clock agree.</p>
+<p>What a real driver has and this one does not, precisely:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Missing</th>
+<th>Consequence</th>
+<th>What would add it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>per-joint gains as command interfaces (the Unitree low-level command carries kp, kd per motor)</td>
+<td>gains fixed at the bridge parameters <code>manual_kp</code> = 60, <code>manual_kd</code> = 2</td>
+<td>two more command interfaces per joint, carried in the message</td>
+</tr>
+<tr>
+<td>IMU and foot-force state interfaces</td>
+<td>only joint-space controllers can run on it; a locomotion controller under <code>ros2_control</code> would have no attitude</td>
+<td>a sensor component (or extra state interfaces) fed from <code>/imu/data</code> and the contact forces</td>
+</tr>
+<tr>
+<td>real-time-safe <code>write()</code></td>
+<td><code>rclcpp</code> publish on the update thread can allocate and block</td>
+<td><code>realtime_tools::RealtimePublisher</code> (installed)</td>
+</tr>
+<tr>
+<td>shared clock</td>
+<td>the manager updates on wall time; if the simulation slows (a skill at RTF 0.52), trajectory time and robot time diverge</td>
+<td><code>use_sim_time</code> on the manager, or keep <code>manual</code> cheap as now</td>
+</tr>
+<tr>
+<td>automatic hand-over</td>
+<td>a person sends the <code>manual</code> goal, then activates the controller</td>
+<td>a small node doing both and deactivating on goal end</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="tests">Tests</h3>
+<p><code>ROS_DOMAIN_ID=61 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 /usr/bin/python3 -m pytest -q src/go2_mujoco_bridge/test</code> with Humble and
+this package sourced and the module venv's site-packages on <code>PYTHONPATH</code>. One bridge process serves the tests in file order;
+each test leaves the robot to locomotion and the next checks that first. The last two runs: 13 passed in 66.8 s and in 73.0 s (5 core tests, 8 below).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Sets up</th>
+<th>Asserts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_success</code></td>
+<td><code>crouch_and_rise</code></td>
+<td>status SUCCEEDED, <code>success</code>, feedback phases stopping then running, owner <code>skill</code> throughout, back to <code>locomotion</code>/idle with <code>last_status</code> success</td>
+</tr>
+<tr>
+<td><code>test_ownership_rejection</code></td>
+<td>goal running; a second goal; a <code>DriveOnHeading</code> goal; 1 s of <code>/cmd_vel</code> at 0.6 m/s</td>
+<td>both goals rejected, ≥ 15 <code>/cmd_vel</code> refused, base moved &lt; 3 cm; after handback <code>/cmd_vel</code> accepted again</td>
+</tr>
+<tr>
+<td><code>test_cancel</code></td>
+<td>cancel 0.8 s after "running"</td>
+<td>CANCELED, status cancelled, a holding phase before handback, locomotion back within 3 s of the request</td>
+</tr>
+<tr>
+<td><code>test_timeout</code></td>
+<td>goal timeout 1 s</td>
+<td>ABORTED with status timeout; stop plus run time between 1 and 2.1 s (timeout, then the 1 s hold)</td>
+</tr>
+<tr>
+<td><code>test_safe_stop_on_handover</code></td>
+<td>walk at 0.5 m/s, then a goal</td>
+<td>success, <code>stop_time</code> ≥ 0.5 s</td>
+</tr>
+<tr>
+<td><code>test_safe_stop_on_fault</code></td>
+<td><code>min_base_height</code> 0.29 m, above the crouch depth</td>
+<td>ABORTED with a height reason, owner <code>recovery</code>, then locomotion with <code>/safety_state.ok</code></td>
+</tr>
+<tr>
+<td><code>test_manual_owner</code></td>
+<td><code>/joint_commands</code> before and during a <code>manual</code> goal</td>
+<td>refused before (counter rises), success, &gt; 100 commands applied, latency &lt; 5 ms</td>
+</tr>
+<tr>
+<td><code>test_ros2_control_manual</code></td>
+<td><code>ros2_control.launch.py</code>, <code>manual</code> goal, activate <code>leg_controller</code>, trajectory</td>
+<td>base down &gt; 3 cm and back within 4 cm, &gt; 100 Hz, latency &lt; 5 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>Latencies from the demo run, wall clock at the client:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>goal sent to accepted</td>
+<td>17.3 ms and 21.3 ms (the first goal, sent while walking, polled at 50 ms: ≤ 50 ms)</td>
+</tr>
+<tr>
+<td>goal sent to first feedback (stopping)</td>
+<td>19.6, 23.4, 26.2 ms</td>
+</tr>
+<tr>
+<td>goal sent to running, robot walking at 0.4 m/s</td>
+<td>2.77 s (stop 0.528 s wall, planning 2.24 s wall)</td>
+</tr>
+<tr>
+<td>cancel request to holding feedback</td>
+<td>4.8 ms</td>
+</tr>
+<tr>
+<td>cancel request to result</td>
+<td>1.657 s (the 1 s abort hold at RTF about 0.6)</td>
+</tr>
+<tr>
+<td>cancel request to locomotion owning again</td>
+<td>1.661 s</td>
+</tr>
+<tr>
+<td><code>crouch_and_rise</code> goal, sent to result</td>
+<td>8.31 s wall for 0.516 + 0.532 + 2.704 s simulated (stop, plan, skill)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="pitfalls-i-hit-and-how-each-showed-itself">Pitfalls I hit, and how each showed itself</h3>
+<ul>
+<li><code>ros2 run go2_mujoco_bridge bridge</code> printed <code>No executable found</code> after the switch to ament_cmake. With <code>--symlink-install</code>
+  the installed script is a symlink to the file CMake generated, and <code>file(WRITE)</code> makes it mode 644. <code>file(CHMOD)</code> in
+  <code>CMakeLists.txt</code> fixes it; <code>ls -la</code> on the symlink target shows the mode.</li>
+<li><code>pytest</code> from the module venv refuses to start with <code>Plugin 'launch_testing' ... Argument(s) {'path'} are declared in the
+  hookimpl but can not be found in the hookspec</code>: Humble's <code>launch_testing</code> plugin targets an older pytest.
+  <code>PYTEST_DISABLE_PLUGIN_AUTOLOAD=1</code> skips plugin loading; the tests do not need it.</li>
+<li>The skill tests reported "1 skipped" when run together with <code>test_core.py</code>. That file inserted the source directory at the
+  front of <code>sys.path</code>, which hides the installed package and its generated <code>action</code> and <code>msg</code> modules. It now appends.</li>
+<li><code>latency_ms_median</code> came out as 1.8e12 ms: my test client sent <code>/joint_commands</code> without a stamp, so the bridge subtracted
+  zero from the epoch time. The bridge now ignores messages with a zero stamp for the latency statistic.</li>
+<li>A test read <code>/safety_state</code> one second after publishing <code>/cmd_vel</code> and found 0 refusals. The bridge had refused them; the
+  state topic had not been published yet, because it is published by the sim thread every 0.1 s of simulated time, and
+  simulated time was running at RTF 0.24 while the skill planned. Tests that read state published on simulated time must
+  wait for the condition, not for a fixed wall time.</li>
+<li>Planning freeze, stand-gait drift and the stale controller posture: above, each with its number.</li>
+</ul>
+<h3 id="limits">Limits</h3>
+<p>The composite mission of the specification (navigate, stop, greet, return to standing, approach and climb a step, resume,
+return) is not run here; each piece it needs from ROS 2 (preemption of Nav2, the safe stop, a skill result a behaviour tree can
+branch on) is in place and tested, the mission itself is not. Skill execution runs at RTF 0.52 and planning at 0.15 to 0.24 in
+this Python process; the numbers above are from one machine at load 13 to 14 and will differ on a quieter one. Only
+<code>crouch_and_rise</code> exists in <code>skills/library</code> today, so every live test uses it.</p>
+<h2 id="references">References</h2>
+<ul>
+<li>ROS 2 Humble documentation, "About Quality of Service settings" (policies, request/offer compatibility), "Executors"
+  and "Using callback groups" (mutually exclusive and reentrant groups, multi-threaded executor), "Recording and playing back
+  data" (<code>ros2 bag</code>), docs.ros.org/en/humble.</li>
+<li>ROS design article "Managed nodes" (lifecycle states and transitions), design.ros2.org/articles/node_lifecycle.html.</li>
+<li>REP 103 "Standard Units of Measure and Coordinate Conventions"; REP 105 "Coordinate Frames for Mobile Platforms" (<code>odom</code>,
+  <code>base_link</code>); REP 145 "Conventions for IMU Sensor Drivers" (accelerometer includes gravity, covariance −1).</li>
+<li>Message definitions as printed by <code>ros2 interface show</code>: <code>nav_msgs/msg/Odometry</code> (twist in <code>child_frame_id</code>),
+  <code>sensor_msgs/msg/Imu</code> (covariance element 0 = −1 means "not provided"), <code>nav2_msgs/action/DriveOnHeading</code> (goal <code>target</code>,
+  <code>speed</code>, <code>time_allowance</code>; result <code>total_elapsed_time</code>; feedback <code>distance_traveled</code>).</li>
+<li>rclpy (Humble) source read for this module: <code>rclpy/time_source.py</code> (clock subscription, best effort depth 1),
+  <code>rclpy/lifecycle/publisher.py</code> and <code>managed_entity.py</code> (publish dropped while not enabled), <code>rclpy/qos.py</code>
+  (<code>qos_profile_sensor_data</code> = best effort, keep last 5, volatile), <code>rclpy/node.py</code> (the <code>executor</code> setter removes the node from
+  its previous executor); <code>tf2_ros/transform_broadcaster.py</code> (depth 100), <code>static_transform_broadcaster.py</code> (transient local,
+  depth 1), <code>transform_listener.py</code> (subscribes reliable, depth 100; <code>spin_thread</code>), <code>buffer.py</code> (<code>can_transform</code> polls every
+  20 ms on the system clock).</li>
+<li><code>ros2 bag play --help</code> (Humble): <code>-r</code>, <code>--clock</code>, <code>-d</code>.</li>
+<li>Python documentation, <code>sys.setswitchinterval</code> (default 0.005 s); D. Beazley, "Understanding the Python GIL", PyCon 2010 (the
+  forced switch request of the new GIL).</li>
+<li>D. V. Lindley, "The theory of queues with a single server", Proc. Cambridge Philosophical Society 48 (1952): the waiting-time
+  recursion of Theory 1. L. Kleinrock, <em>Queueing Systems</em>, vol. 1 (1975), section 5.2: residual life $\mathbb E[c^2]/2\mathbb E[c]$
+  of Theory 8.</li>
+<li>Linux kernel documentation, <code>Documentation/scheduler/sched-rt-group.rst</code> (<code>sched_rt_runtime_us</code>, <code>sched_rt_period_us</code>);
+  <code>man 1 chrt</code>, <code>man 7 sched</code> (<code>SCHED_FIFO</code>, <code>RLIMIT_RTPRIO</code>).</li>
+<li>MuJoCo documentation, "Computation" chapter (the order of forward dynamics, sensor evaluation and integration in <code>mj_step</code>)
+  and API reference for <code>mj_objectVelocity</code>.</li>
+<li>G. F. Franklin, J. D. Powell, A. Emami-Naeini, <em>Feedback Control of Dynamic Systems</em>, chapter 3 (dynamic response of
+  second-order systems, partial-fraction inversion).</li>
+<li>Module 09 README (controller, gains, <code>ACC</code>), module 06 README (sensor model), module 11 README (leg-velocity measurement).</li>
+</ul><p class="source">Source: <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/modules/m18_ros2/README.md">modules/m18_ros2/README.md</a></p></article></div>
+</main>
+<footer class="site"><div class="wrap">Simulation only. Source and issues on <a href="https://github.com/Armanasq/go2-nav-sim">GitHub</a>.</div></footer>
+<script type="module" src="../../static/js/site.js"></script>
+</body>
+</html>

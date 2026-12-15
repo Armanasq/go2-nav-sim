@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dynamics · go2-nav-sim</title>
+<meta name="description" content="Dynamics">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../static/css/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%230a6a9c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})"></script>
+</head>
+<body data-root="../../">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="inner">
+<a class="brand" href="../../index.html">go2-nav-sim</a>
+<nav aria-label="Main"><a href="../../tutorial/00-overview.html">Learn</a><a href="../../modules/index.html" aria-current="page">Deep dives</a><a href="../../reference.html">Reference</a></nav>
+<button class="theme-toggle" type="button" aria-label="Colour theme: auto">Theme: auto</button>
+</div></header>
+<main id="main">
+<div class="wrap doc"><details class="side" open><summary>Dynamics</summary><nav aria-label="Contents"><ol class="parts"><li class="open"><a class="part" href="../index.html">All deep dives</a><ol><li><a href="../m00_math/index.html"><span class="n">00</span><span>Mathematical foundations</span></a></li><li><a href="../m01_anatomy/index.html"><span class="n">01</span><span>Robot anatomy</span></a></li><li><a href="../m02_description/index.html"><span class="n">02</span><span>Robot description</span></a></li><li><a href="../m03_simulation/index.html"><span class="n">03</span><span>Simulation</span></a></li><li><a href="../m04_kinematics/index.html"><span class="n">04</span><span>Kinematics (single leg)</span></a></li><li><a href="../m05_dynamics/index.html" aria-current="page"><span class="n">05</span><span>Dynamics</span></a><ul class="sections"><li><a href="#objective">Objective</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#theory">Theory</a></li><li><a href="#implementation">Implementation</a></li><li><a href="#experiment">Experiment</a></li><li><a href="#validation">Validation</a></li><li><a href="#failure-analysis">Failure analysis</a></li><li><a href="#pitfalls-and-checks">Pitfalls and checks</a></li><li><a href="#references">References</a></li></ul></li><li><a href="../m06_sensors/index.html"><span class="n">06</span><span>Sensors</span></a></li><li><a href="../m07_control/index.html"><span class="n">07</span><span>Low-level control</span></a></li><li><a href="../m08_balance/index.html"><span class="n">08</span><span>Balance and stability</span></a></li><li><a href="../m09_locomotion/index.html"><span class="n">09</span><span>Locomotion</span></a></li><li><a href="../m10_mpc/index.html"><span class="n">10</span><span>Motion control (MPC)</span></a></li><li><a href="../m11_estimation/index.html"><span class="n">11</span><span>State estimation</span></a></li><li><a href="../m11_state_estimation/index.html"><span class="n">11</span><span>appendix · The scan registration step of lidar_odom.py</span></a></li><li><a href="../m12_perception/index.html"><span class="n">12</span><span>Perception</span></a></li><li><a href="../m13_slam/index.html"><span class="n">13</span><span>Localization and mapping</span></a></li><li><a href="../m14_planning/index.html"><span class="n">14</span><span>Motion planning</span></a></li><li><a href="../m15_navigation/index.html"><span class="n">15</span><span>Autonomous navigation</span></a></li><li><a href="../m16_learning/index.html"><span class="n">16</span><span>learning-based locomotion</span></a></li><li><a href="../m17_validation/index.html"><span class="n">17</span><span>System validation</span></a></li><li><a href="../m18_ros2/index.html"><span class="n">18</span><span>ROS 2 system integration</span></a></li></ol></li></ol></nav></details><article class="prose"><p class="where">Deep dive · module 05</p><h1>Dynamics</h1><h2 id="objective">Objective</h2>
+<p>Compute the joint torques that produce a given motion of the Go2 (inverse dynamics), its joint-space mass matrix, and the
+motion that given torques produce (forward dynamics), written from first principles with spatial vector algebra and checked
+against Pinocchio and MuJoCo. The fundamental level does this for one leg with the base welded, and derives the thigh-calf
+chain by Lagrange's equations as an independent check. The intermediate level extends the same three algorithms (RNEA, CRBA,
+ABA) to the floating-base robot with 18 degrees of freedom, uses RNEA for computed-torque control and integrates a free-flying
+robot with its own ABA. The advanced level adds rigid point contacts: the robot standing and squatting on four feet is solved
+as a KKT system, and the contact forces are compared with MuJoCo's. Afterwards the reader can write the equations of motion
+of a legged robot in any of the three forms (Newton-Euler recursion, Lagrangian, constrained KKT), knows which conventions
+differ between MuJoCo and Pinocchio, and knows which parts of MuJoCo's contact model a rigid point-contact model leaves out.</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<p><a href="../m04_kinematics/index.html">Module 04</a> (leg geometry, Jacobians, statics $\tau = J^\top f$) and
+<a href="../m00_math/index.html">module 00</a> (rotations, skew matrices). <a href="../m03_simulation/index.html">Module 03</a> covers MuJoCo's
+integrators and soft contacts, which explain two of the failures below. Newton-Euler equations of a rigid body, Lagrange's
+equations, and the KKT conditions of an equality-constrained quadratic program. Python with NumPy; MuJoCo, Pinocchio and SciPy
+only for checking.</p>
+<p>In the tutorial, <a href="../../tutorial/01-legged-robot-foundations.html#32-compare-champ-with-other-controllers">chapter 1, task 3.2</a>
+places the controllers that use these equations (MPC with a whole-body controller on the full model) next to CHAMP, which
+drives the Gazebo robot from inverse kinematics and joint PID without any model of the robot's dynamics.</p>
+<h2 id="theory">Theory</h2>
+<h3 id="spatial-vectors">Spatial vectors</h3>
+<p>Velocities and forces are 6-vectors in body coordinates, in Featherstone's order: a motion vector is
+$\hat v = [\omega;\, v]$ (angular velocity, velocity of the point at the frame origin), a force vector is
+$\hat f = [n;\, f]$ (moment about the origin, force). For a frame $B$ whose origin sits at $p$ and whose axes are the columns
+of $R$, both in frame $A$, motion vectors transform with</p>
+<p>$$ {}^B X_A = \begin{bmatrix} R^\top &amp; 0 \\ -R^\top [p]_\times &amp; R^\top \end{bmatrix}, \qquad
+{}^B \hat f = {}^A X_B^{\top}\, {}^A \hat f ,$$</p>
+<p>where $[p]_\times$ is the skew matrix of $p$. The two cross products are</p>
+<p>$$ \hat v \times = \begin{bmatrix} [\omega]_\times &amp; 0 \\ [v]_\times &amp; [\omega]_\times \end{bmatrix}, \qquad
+\hat v \times^* = -(\hat v \times)^\top .$$</p>
+<p>A body with mass $m$, centre of mass $c$ and rotational inertia $\bar I_c$ about the centre of mass (both in body coordinates)
+has the spatial inertia</p>
+<p>$$ I = \begin{bmatrix} \bar I_c + m [c]_\times [c]_\times^\top &amp; m [c]_\times \\ m [c]_\times^\top &amp; m\, \mathbf 1 \end{bmatrix} .$$</p>
+<p>The MJCF gives $\bar I_c$ as principal moments and a quaternion for the principal axes: $\bar I_c = R_i \operatorname{diag}(I_1, I_2, I_3) R_i^\top$.</p>
+<h3 id="the-tree">The tree</h3>
+<p>The Go2 has 13 bodies: the base and, per leg, hip, thigh and calf. Body $i$ has a parent $\lambda(i)$, a fixed offset
+$(R_i, p_i)$ in the parent (<code>body_quat</code>, <code>body_pos</code>), and one joint at its origin. A hinge about the unit axis $a_i$ has the
+motion subspace $S_i = [a_i;\, 0]$ and adds the rotation $\mathrm{Rot}(a_i, q_i)$ after the offset, so</p>
+<p>$$ {}^iX_{\lambda(i)} = X\!\left(R_i\, \mathrm{Rot}(a_i, q_i),\ p_i\right) .$$</p>
+<p>The floating base is a 6-dof joint from the world. Its velocity coordinates are those of Pinocchio's free flyer,
+$\nu_b = [v_b;\, \omega_b]$, both in the base frame, so $S_\text{base} = \begin{bmatrix} 0 &amp; \mathbf 1 \\ \mathbf 1 &amp; 0\end{bmatrix}$
+only reorders them, and ${}^bX_0 = X(R, p)$ comes from the base pose. Both subspaces are constant in body coordinates, which
+keeps the recursions below the same for the base and the legs. The generalised velocity is
+$\nu = [v_b;\, \omega_b;\, \dot q] \in \mathbb R^{18}$. The derivative of body-coordinate velocity components is the spatial
+acceleration in body coordinates ($\tfrac{d}{dt}{}^B\hat v = {}^B\hat a$, because $\dot X = -(\hat v\times) X$ and
+$\hat v \times \hat v = 0$), so $\dot\nu$ is what the algorithms take as the base acceleration.</p>
+<p>MuJoCo's <code>qvel</code> differs in one block: its linear base velocity is in the world frame. With $T = \operatorname{diag}(R, \mathbf 1, \mathbf 1)$,</p>
+<p>$$ \dot q_\text{mj} = T \nu,\qquad \tau_\text{mj} = T^{-\top} \tau,\qquad M_\text{mj} = T^{-\top} M\, T^{-1},\qquad
+\ddot q_\text{mj, lin} = R\,(\dot v_b + \omega_b \times v_b) .$$</p>
+<p>The force and mass-matrix maps follow from power and kinetic energy being the same in both coordinates. The last term is why
+$\dot J \nu$ from this code and MuJoCo's <code>mj_jacDot</code> times <code>qvel</code> differ by $R(\omega_b \times v_b)$ for any point on the robot.
+Pinocchio takes the quaternion as $(x, y, z, w)$, MuJoCo as $(w, x, y, z)$.</p>
+<h3 id="inverse-dynamics-recursive-newton-euler-rnea">Inverse dynamics: recursive Newton-Euler (RNEA)</h3>
+<p>Gravity enters as a fictitious upward acceleration of the world, $\hat a_0 = [0;\, -g]$. A forward pass gives the velocity
+and acceleration of every body, and the force it needs:</p>
+<p>$$ \hat v_i = {}^iX_{\lambda(i)} \hat v_{\lambda(i)} + S_i \dot q_i ,\qquad
+\hat a_i = {}^iX_{\lambda(i)} \hat a_{\lambda(i)} + S_i \ddot q_i + \hat v_i \times S_i \dot q_i ,\qquad
+\hat f_i = I_i \hat a_i + \hat v_i \times^* I_i \hat v_i .$$</p>
+<p>A backward pass sums the forces toward the root and projects them on the joint axes:</p>
+<p>$$ \tau_i = S_i^\top \hat f_i + b_i \ddot q_i ,\qquad \hat f_{\lambda(i)} \mathrel{+}= {}^iX_{\lambda(i)}^\top \hat f_i ,$$</p>
+<p>with $b_i$ the rotor inertia (<code>armature</code> = 0.01 kg m² on every Go2 joint). The result is
+$\tau = M(q)\ddot q + C(q, \dot q)\dot q + g(q)$; the bias $h = C\dot q + g$ is the same call with $\ddot q = 0$, and $g$ the
+call with $\dot q = \ddot q = 0$. For the floating base the first six entries of $\tau$ are the wrench the base would need,
+in base coordinates: zero for a motion the robot can make without external forces.</p>
+<h3 id="mass-matrix-composite-rigid-bodies-crba">Mass matrix: composite rigid bodies (CRBA)</h3>
+<p>Let $I^c_i$ be the inertia of body $i$ and everything below it, rigidly locked:
+$I^c_{\lambda(i)} \mathrel{+}= {}^iX_{\lambda(i)}^\top I^c_i\, {}^iX_{\lambda(i)}$, summed from the leaves. Column $i$ of $M$
+is the generalised force that a unit acceleration of joint $i$ needs from the robot at rest without gravity, which is the
+force $F = I^c_i S_i$ carried up the chain:</p>
+<p>$$ M_{ii} = S_i^\top I^c_i S_i + b_i ,\qquad M_{ji} = M_{ij}^\top = S_j^\top F ,\quad F \leftarrow {}^kX_{\lambda(k)}^\top F
+\ \text{ for } k = i, \lambda(i), \dots \text{ up to } j .$$</p>
+<p>Entries between joints on different legs are zero because no body of another leg lies in the subtree of joint $i$. The
+force $F = I^c_i S_i$ is carried up only through the ancestors of joint $i$ (its own leg and the base), so it is never
+projected onto the $S_j$ of another leg. The figure below shows this block structure.</p>
+<h3 id="forward-dynamics-two-ways">Forward dynamics: two ways</h3>
+<p>With $M$ and $h$, $\ddot q = M^{-1}(\tau - h)$ by a Cholesky factorisation ($M$ is symmetric positive definite). The
+articulated-body algorithm (ABA) gets the same answer in $O(n)$ without forming $M$. With $c_i = \hat v_i \times S_i \dot q_i$,
+$I^A_i = I_i$ and $p^A_i = \hat v_i \times^* I_i \hat v_i$ initially, a backward pass computes</p>
+<p>$$ U_i = I^A_i S_i,\quad D_i = S_i^\top U_i + b_i,\quad u_i = \tau_i - S_i^\top p^A_i ,$$
+$$ I^a = I^A_i - U_i D_i^{-1} U_i^\top ,\quad p^a = p^A_i + I^a c_i + U_i D_i^{-1} u_i ,\quad
+I^A_{\lambda(i)} \mathrel{+}= {}^iX_{\lambda(i)}^\top I^a\, {}^iX_{\lambda(i)} ,\quad p^A_{\lambda(i)} \mathrel{+}= {}^iX_{\lambda(i)}^\top p^a ,$$</p>
+<p>and a forward pass</p>
+<p>$$ \hat a'_i = {}^iX_{\lambda(i)} \hat a_{\lambda(i)} + c_i ,\qquad \ddot q_i = D_i^{-1}(u_i - U_i^\top \hat a'_i) ,\qquad
+\hat a_i = \hat a'_i + S_i \ddot q_i .$$</p>
+<p>For the base, $D$ is the 6×6 articulated inertia of the whole robot seen from the base.</p>
+<h3 id="lagrangian-of-the-thigh-calf-chain">Lagrangian of the thigh-calf chain</h3>
+<p>With the hip abduction held at zero, the thigh and calf of one leg move in the sagittal $x$-$z$ plane of the thigh joint,
+both rotating about $+y$. Let $\theta_1$ be the thigh angle, $\theta_2$ the knee angle, $l_1$ the thigh length, $m_k$ the link
+masses, $c_k = (c_{kx}, c_{kz})$ the centres of mass in each link's own frame and $I_k$ the $yy$ entry of $\bar I_c$ of link
+$k$. A rotation about $+y$ acts on $(x, z)$ as</p>
+<p>$$ R(\theta) = \begin{bmatrix} \cos\theta &amp; \sin\theta \\ -\sin\theta &amp; \cos\theta \end{bmatrix},\qquad
+\tfrac{d}{d\theta}R(\theta)\,u = R(\theta)\,Ju,\quad J(x, z) = (z, -x) .$$</p>
+<p>The centres of mass are $p_1 = R(\theta_1) c_1$ and $p_2 = R(\theta_1)(0, -l_1) + R(\theta_1 + \theta_2) c_2$, so</p>
+<p>$$ \dot p_1 = \dot\theta_1 R(\theta_1) J c_1 ,\qquad
+\dot p_2 = \dot\theta_1 R(\theta_1) J (0, -l_1) + (\dot\theta_1 + \dot\theta_2) R(\theta_1 + \theta_2) J c_2 .$$</p>
+<p>$J$ preserves length, so $|\dot p_1|^2 = \dot\theta_1^2 |c_1|^2$. The cross term of $|\dot p_2|^2$ is
+$2\dot\theta_1(\dot\theta_1 + \dot\theta_2)\,k(\theta_2)$ with</p>
+<p>$$ k(\theta_2) = \langle J(0, -l_1),\ R(\theta_2) J c_2 \rangle = l_1 \left( c_{2x}\sin\theta_2 - c_{2z}\cos\theta_2 \right) .$$</p>
+<p>The kinetic energy $T = \tfrac12 m_1|\dot p_1|^2 + \tfrac12 I_1\dot\theta_1^2 + \tfrac12 m_2|\dot p_2|^2 + \tfrac12 I_2(\dot\theta_1 + \dot\theta_2)^2 + \tfrac12 b(\dot\theta_1^2 + \dot\theta_2^2)$
+is $\tfrac12 \dot\theta^\top M(\theta)\dot\theta$ with</p>
+<p>$$ M = \begin{bmatrix} I_1 + m_1|c_1|^2 + I_2 + m_2\left(l_1^2 + |c_2|^2 + 2k\right) + b &amp; I_2 + m_2\left(|c_2|^2 + k\right) \\
+I_2 + m_2\left(|c_2|^2 + k\right) &amp; I_2 + m_2 |c_2|^2 + b \end{bmatrix} .$$</p>
+<p>Only $\theta_2$ appears, through $k$. With $\beta = m_2 k'(\theta_2) = m_2 l_1 (c_{2x}\cos\theta_2 + c_{2z}\sin\theta_2)$, the
+Christoffel symbols of $M$ give</p>
+<p>$$ C(\theta, \dot\theta) = \begin{bmatrix} \beta\dot\theta_2 &amp; \beta(\dot\theta_1 + \dot\theta_2) \\ -\beta\dot\theta_1 &amp; 0 \end{bmatrix},\qquad
+\dot M - 2C = \begin{bmatrix} 0 &amp; -\beta(2\dot\theta_1 + \dot\theta_2) \\ \beta(2\dot\theta_1 + \dot\theta_2) &amp; 0\end{bmatrix} ,$$</p>
+<p>skew-symmetric as it must be (the property passivity-based controllers rely on). The potential energy
+$V = g(m_1 z_1 + m_2 z_2)$ with $z_1 = -c_{1x}\sin\theta_1 + c_{1z}\cos\theta_1$ and
+$z_2 = -l_1\cos\theta_1 - c_{2x}\sin\theta_{12} + c_{2z}\cos\theta_{12}$, $\theta_{12} = \theta_1 + \theta_2$, gives</p>
+<p>$$ g_2 = -m_2 g \left(c_{2x}\cos\theta_{12} + c_{2z}\sin\theta_{12}\right),\qquad
+g_1 = -m_1 g\left(c_{1x}\cos\theta_1 + c_{1z}\sin\theta_1\right) + m_2 g\, l_1 \sin\theta_1 + g_2 ,$$</p>
+<p>and $\tau = M\ddot\theta + C\dot\theta + g$. The planar model is exact for these two joints: with
+$\omega = (0, \omega_y, 0)$ the $y$ component of $\omega \times \bar I_c\omega$ is $\omega_z L_x - \omega_x L_z = 0$, and the
+$y$ moment of a force in the $x$-$z$ plane does not depend on the lever arm's $y$ component. So the lateral COM offsets and the
+off-diagonal inertia entries of the real links drop out, and RNEA's thigh and calf torques must equal these expressions to
+rounding.</p>
+<p><img width="1075" height="602" loading="lazy" alt="Planar thigh-calf chain" src="figures/two_link_diagram.png" /></p>
+<h3 id="worked-example-the-fl-leg-and-the-whole-robot-at-the-standing-pose">Worked example: the FL leg and the whole robot at the standing pose</h3>
+<p>Parameters from <code>assets/unitree_go2/go2.xml</code> (<code>fundamental.worked</code> in <code>results.json</code>): $l_1$ = 0.213 m, $m_1$ = 1.152 kg,
+$m_2$ = 0.241352 kg, $c_1$ = (−0.00374, −0.0327) m, $c_2$ = (0.00630, −0.1414) m, $I_1$ = 0.00580 kg m², $I_2$ = 0.00149 kg m²,
+$b$ = 0.01 kg m². At the standing angles $\theta = (0.9, -1.8)$ rad:</p>
+<p>$$ M = \begin{bmatrix} 0.03039 &amp; 0.00436 \\ 0.00436 &amp; 0.01633 \end{bmatrix} \text{kg m}^2,\qquad
+g = \begin{bmatrix} 0.439 \\ -0.272 \end{bmatrix} \text{N m (leg hanging, base level)} .$$</p>
+<p>The armature is 33% of $M_{11}$ and 61% of $M_{22}$: on the calf the rotor inertia reflected through the gearbox outweighs
+the link. RNEA and CRBA on the full 3-dof leg give the same 2×2 block and add the hip row
+$(0.03357, 0.00423, -0.00264)$ kg m² and $g_\text{hip}$ = 1.065 N m.</p>
+<p>For the floating robot at the keyframe pose (<code>intermediate.M_stand</code>), the top-left block is $m\mathbf 1$ with
+$m$ = 15.2064 kg, and $M_{v\omega} = m[c]^\top_\times$ holds the whole-robot COM in the base frame: $M_{0,4}$ = −0.3255 and
+$M_{1,5}$ = −0.0330 give $c_z$ = −21.4 mm and $c_x$ = −2.2 mm, which equals MuJoCo's <code>subtree_com</code> of the base
+minus the base position (−2.17, 0, −21.41) mm. The rotational block has diagonal (0.177, 0.491, 0.535) kg m²: about the base origin the roll inertia is
+36% of the pitch inertia.</p>
+<p><img width="1055" height="542" loading="lazy" alt="Mass matrix at the standing pose" src="figures/mass_matrix.png" /></p>
+<h3 id="contact-constrained-dynamics-as-a-kkt-system">Contact-constrained dynamics as a KKT system</h3>
+<p>With $k$ feet in contact at points $p_c$, the equations of motion gain the contact forces $\lambda \in \mathbb R^{3k}$ (world
+frame, from the ground on the feet), and a rigid no-slip contact keeps each contact point's acceleration at zero:</p>
+<p>$$ M \dot\nu + h = S^\top \tau + J_c^\top \lambda ,\qquad J_c \dot\nu + \dot J_c \nu = 0 ,$$</p>
+<p>where $S^\top\tau = [0_6;\ \tau_\text{joints}]$, $J_c$ stacks the 3×18 point Jacobians
+$J_p = R_i\left(J_{i,v} - [r]_\times J_{i,\omega}\right)$ (body Jacobian of the calf, lever arm $r$ in calf coordinates) and
+$\dot J_c\nu$ is the point acceleration with $\dot\nu = 0$ and gravity off,
+$R_i\left(a_{i,v} + a_{i,\omega} \times r + \omega_i \times (v_i + \omega_i \times r)\right)$. As one linear system:</p>
+<p>$$ \begin{bmatrix} M &amp; -J_c^\top \\ J_c &amp; 0 \end{bmatrix} \begin{bmatrix} \dot\nu \\ \lambda \end{bmatrix} =
+\begin{bmatrix} S^\top\tau - h \\ -\dot J_c\nu \end{bmatrix} .$$</p>
+<p>These are the KKT conditions of Gauss's principle of least constraint,
+$\min_{\dot\nu} \tfrac12 (\dot\nu - \dot\nu_\text{free})^\top M (\dot\nu - \dot\nu_\text{free})$ subject to the contact
+constraint, with $\lambda$ the multiplier. Eliminating $\dot\nu$ gives the Schur complement form used as a check,</p>
+<p>$$ \lambda = \left(J_c M^{-1} J_c^\top\right)^{-1} \left(-\dot J_c\nu - J_c M^{-1}(S^\top\tau - h)\right) ,$$</p>
+<p>which needs $J_c$ to have full row rank (12 for four feet, true away from leg singularities). Standing still,
+$\nu = 0$, so $h = g$ and $\dot J_c\nu = 0$. Unilateral contact ($\lambda_z \ge 0$) and the friction cone are not imposed;
+they are checked afterwards. This is the model a whole-body controller inverts. MuJoCo's contact model differs in two ways
+that matter below: its contacts are soft (a constraint force pulls the contact acceleration toward a reference
+$-b\,v - k\,r$ instead of zero, module 03), and the Menagerie feet have <code>condim="6"</code>, which adds torsional and rolling
+friction torques that a point force cannot represent.</p>
+<h3 id="computed-torque-control-and-mujocos-implicit-damping">Computed-torque control and MuJoCo's implicit damping</h3>
+<p>RNEA as a controller: with $e = q_d - q$,</p>
+<p>$$ \tau = M(q)\left(\ddot q_d + k_p e + k_d \dot e\right) + h(q, \dot q) + B\dot q $$</p>
+<p>cancels the dynamics and the joint damping $B$ (2 N m s/rad per joint) and leaves $\ddot e + k_d \dot e + k_p e = 0$
+for every joint. MuJoCo's Euler integrator treats damping implicitly: it solves $(M + \Delta t\, B)\,\ddot q = f$
+with $f$ the explicit forces. The controller above makes $f = M a_c$, so the robot accelerates at
+$(M + \Delta t B)^{-1} M a_c$, not $a_c$. For the calf, $\Delta t\, b / M_{22}$ = 0.002 × 2 / 0.0163 = 0.25 at the standing
+pose: about 20% less acceleration than commanded. Adding $\Delta t\, B a_c$ to $\tau$ cancels it exactly. What remains is the
+error of a first-order integrator: semi-implicit Euler advances $q_{k+1} = q_k + \Delta t\,\dot q_k + \Delta t^2 \ddot q_k$
+where the exact flow has $\tfrac12 \Delta t^2 \ddot q$, a per-step defect proportional to $\Delta t^2$ that the feedback turns
+into a tracking error proportional to $\Delta t$.</p>
+<p>The second error is removable by changing what the controller compares, not the plant. Euler gives $\dot q_{k+1} = \dot q_k + \Delta t\,a_k$
+and $q_{k+1} = q_k + \Delta t\,\dot q_{k+1}$, so $\dot q_{k+1} = (q_{k+1} - q_k)/\Delta t$ is the mean velocity over the step, which
+equals the true velocity at the step's midpoint to $O(\Delta t^2)$: the velocity MuJoCo reports at $t_k$ is the one at
+$t_k - \Delta t/2$. A controller that subtracts $\dot q_d(t_k)$ from it sees a velocity error $\tfrac12 \Delta t\,\ddot q_d$ that is
+not there, and the damping term turns it into a force $k_d \tfrac12 \Delta t\,\ddot q_d$, a steady disturbance of the tracking loop of
+size $e \approx k_d \Delta t\,\ddot q_d / (2 k_p)$. For the calf, $\ddot q_d$ peaks at 0.6 × (2π 1.5)² = 53 rad/s², which at 2 ms gives
+$40 \times 0.002 \times 53 / (2 \times 400)$ = 5.3e-3 rad, the observed order. Using $\dot q_d(t_k - \Delta t/2)$ in the velocity
+error removes this term; what is left is $O(\Delta t^2)$.</p>
+<h2 id="implementation">Implementation</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What</th>
+<th>Equations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dynamics.py</code> <code>Tree</code></td>
+<td>tree read from any MJCF (hinge, free and welded bodies); <code>kinematics</code>, <code>rnea</code>, <code>bias</code>, <code>gravity_torque</code>, <code>crba</code>, <code>fd</code> (CRBA + Cholesky), <code>aba</code></td>
+<td>spatial vectors, RNEA, CRBA, ABA above</td>
+</tr>
+<tr>
+<td><code>Tree.point_jacobian</code>, <code>point_bias_acceleration</code></td>
+<td>$J_p$ and $\dot J_p \nu$ for a point fixed to a body</td>
+<td>KKT section</td>
+</tr>
+<tr>
+<td><code>Tree.contact_kkt</code>, <code>contact_schur</code></td>
+<td>the KKT solve, and the Schur complement as a check</td>
+<td>KKT section</td>
+</tr>
+<tr>
+<td><code>from_mj_vel</code>, <code>from_mj_acc</code>, <code>to_mj_acc</code>, <code>to_mj_force</code>, <code>to_mj_matrix</code>, <code>to_pin_q</code></td>
+<td>MuJoCo and Pinocchio conventions</td>
+<td>conversion formulas</td>
+</tr>
+<tr>
+<td><code>TwoLink</code></td>
+<td>closed-form $M$, $C$, $g$ of the thigh-calf chain</td>
+<td>Lagrangian section</td>
+</tr>
+<tr>
+<td><code>validate.py</code></td>
+<td>the experiment, the reference models (MjSpec single leg, Pinocchio reduced model, welded robot) and the figures</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Design choices and their reasons:</p>
+<ul>
+<li>One algorithm for the fixed and the floating base. The base is a joint with a constant 6×6 subspace, so the single-leg
+  model (base welded, no joint) and the 18-dof robot run through the same code; the fixed-base leg is the floating code with
+  zero base rows and uses no second implementation.</li>
+<li>Native velocity coordinates are Pinocchio's ($v_b$ in the base frame). With them the motion subspace of the base is
+  constant and the recursions need no special case. The MuJoCo comparison pays for this with the explicit conversions above.</li>
+<li>Rotor inertia is part of the model (<code>dof_armature</code>). Joint damping and friction loss are not rigid-body terms; the checks
+  against MuJoCo turn them off (<code>dof_damping = 0</code>, all constraints disabled), and the controllers add $B\dot q$ themselves.</li>
+<li><code>dynamics.py</code> reads masses, offsets and axes from the compiled MuJoCo model and never calls a MuJoCo or Pinocchio dynamics
+  function. Pinocchio builds its own model from the same MJCF (<code>buildModelFromMJCF</code>), so the comparison also checks that
+  both libraries read the file the same way.</li>
+<li>The KKT system is solved with <code>numpy.linalg.solve</code> on the full 30×30 matrix; at this size a structured solver would save
+  nothing measurable.</li>
+</ul>
+<h2 id="experiment">Experiment</h2>
+<pre><code class="language-bash">.venv-modules/bin/python modules/m05_dynamics/validate.py              # 500 random states per check, about 3.5 min
+.venv-modules/bin/python modules/m05_dynamics/validate.py --no-media   # same numbers, no video
+.venv-modules/bin/python modules/m05_dynamics/validate.py --pitfalls-only   # only the broken-on-purpose runs, 5 to 7 s
+.venv-modules/bin/python -m pytest -q modules/m05_dynamics             # 9 tests, 16 to 18 s at load average 3
+</code></pre>
+<p>Videos need an X display (<code>MUJOCO_GL=glfw</code>). When the first <code>sim.Recorder</code> fails, <code>validate.py</code> skips the later ones (a
+second GL context attempt after a failed one aborts the process), still writes <code>results.json</code>, and reports
+<code>media_mp4_under_6MB</code> as not evaluated (<code>not_evaluated</code> in <code>results.json</code>).</p>
+<p>All random draws come from <code>numpy.random.default_rng(0)</code>; the tests use seeds 10 and 11 and smaller samples.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Inputs</th>
+<th>Measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Single leg (FL, base welded at the origin)</td>
+<td>500 states: $q$ uniform in the joint limits, $\dot q \sim N(0, 2^2)$ rad/s, $\ddot q \sim N(0, 5^2)$ rad/s², $\tau \sim N(0, 3^2)$ N m</td>
+<td>RNEA, CRBA, ABA, CRBA+Cholesky against Pinocchio (<code>buildReducedModel</code> locking the free flyer and the other 9 joints) and MuJoCo (<code>MjSpec</code> model with the other legs deleted; <code>mj_inverse</code>, <code>mj_fullM</code>, <code>mj_forward</code>)</td>
+</tr>
+<tr>
+<td>Lagrangian</td>
+<td>500 states with $q_\text{hip} = \dot q_\text{hip} = \ddot q_\text{hip} = 0$</td>
+<td><code>TwoLink</code> against RNEA/CRBA rows 2-3; $x^\top(\dot M - 2C)x$ with $\dot M$ by central differences ($h$ = 1e-6)</td>
+</tr>
+<tr>
+<td>Floating base</td>
+<td>500 states: base position $N(0,1)$ m, random unit quaternion, base velocity $N(0,1)$, joints as above</td>
+<td>the same against Pinocchio (<code>rnea</code>, <code>crba</code>, <code>aba</code>) and MuJoCo; foot Jacobian and $\dot J\nu$ against <code>mj_jac</code>, <code>mj_jacDot</code>; wall time per call</td>
+</tr>
+<tr>
+<td>Trajectory torques</td>
+<td>welded robot, every joint $q_\text{stand} + s(t)\,A \sin(2\pi\, 1.5\,t + \phi)$, $A$ = (0.25, 0.5, 0.6) rad, 1 s minimum-jerk ramp $s$, 4 s at 10 ms</td>
+<td>own RNEA, Pinocchio <code>rnea</code>, MuJoCo <code>mj_inverse</code>; split into $M\ddot q$, $C\dot q$, $g$</td>
+</tr>
+<tr>
+<td>Computed torque</td>
+<td>same trajectory, welded base at 0.6 m, 4 s at 2 ms, $k_p$ = 400 s⁻², $k_d$ = 40 s⁻¹</td>
+<td>joint error RMS and max for $t$ &gt; 1 s: computed torque, computed torque + $\Delta t B a_c$, the same with the staggered velocity reference ("discretisation-aware"), and PD + gravity with the same per-joint stiffness ($\operatorname{diag} M(q_\text{stand})\,k_p$), each with friction loss off and on; step sweep 2, 1, 0.5 ms</td>
+</tr>
+<tr>
+<td>Free flight</td>
+<td>zero gravity, no constraints, base at 0.6 m, joint PD (20 N m/rad, 0.5 N m s/rad) to swinging targets, 3 s</td>
+<td>own ABA + semi-implicit Euler + <code>mju_quatIntegrate</code>-equivalent update against <code>mj_step</code>, both from the same state</td>
+</tr>
+<tr>
+<td>Standing</td>
+<td><code>sim.stand(settle=2.0)</code> (joint PD 60 / 2), friction loss off and on</td>
+<td>KKT forces from the applied actuator torques and damping, against <code>sim.foot_forces</code></td>
+</tr>
+<tr>
+<td>Squat</td>
+<td>friction loss off, joint PD (80 / 3) to thigh +0.35, calf −0.7 rad at 0.75 Hz, 4 s; feet <code>condim</code> 6 (MJCF) and 3</td>
+<td>at every 2 ms step, after <code>mj_forward</code> at the current state: KKT forces against MuJoCo's; residual of the equations of motion with MuJoCo's own $\ddot q$ and foot forces</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="validation">Validation</h2>
+<p><code>results.json</code> holds every number below; <code>checks.&lt;key&gt;</code> has value, threshold, pass flag and whether the check was added
+post-hoc. all 35 pre-registered checks pass (<code>passed_pre_registered</code>) and so do the three post-hoc ones, 38 of 38 in total. The one
+earlier miss, <code>ct_rms_no_friction_rad</code> (9.8e-3 rad against 1e-3), is fixed in the controller, not in the threshold; see the first
+note under Failure analysis.</p>
+<h3 id="fundamental-one-leg-and-the-lagrangian">Fundamental: one leg and the Lagrangian</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Measured</th>
+<th>Acceptance</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RNEA vs Pinocchio <code>rnea</code>, max abs. error over 500 states</td>
+<td>7.8e-16 N m</td>
+<td>&lt; 1e-10 N m</td>
+<td><code>leg_rnea_vs_pinocchio_max_Nm</code></td>
+</tr>
+<tr>
+<td>RNEA vs MuJoCo <code>mj_inverse</code></td>
+<td>1.1e-15 N m</td>
+<td>&lt; 1e-10 N m</td>
+<td><code>leg_rnea_vs_mujoco_max_Nm</code></td>
+</tr>
+<tr>
+<td>CRBA vs Pinocchio <code>crba</code></td>
+<td>2.1e-17 kg m²</td>
+<td>&lt; 1e-12</td>
+<td><code>leg_crba_vs_pinocchio_max</code></td>
+</tr>
+<tr>
+<td>CRBA vs MuJoCo <code>mj_fullM</code></td>
+<td>4.2e-17 kg m²</td>
+<td>&lt; 1e-12</td>
+<td><code>leg_crba_vs_mujoco_max</code></td>
+</tr>
+<tr>
+<td>ABA vs Pinocchio <code>aba</code></td>
+<td>2.3e-13 rad/s²</td>
+<td>&lt; 1e-9</td>
+<td><code>leg_aba_vs_pinocchio_max</code></td>
+</tr>
+<tr>
+<td>ABA vs MuJoCo <code>mj_forward</code> <code>qacc</code></td>
+<td>4.5e-13 rad/s²</td>
+<td>&lt; 1e-9</td>
+<td><code>leg_aba_vs_mujoco_max</code></td>
+</tr>
+<tr>
+<td>ABA vs CRBA + Cholesky</td>
+<td>1.7e-13 rad/s²</td>
+<td>&lt; 1e-9</td>
+<td><code>leg_aba_vs_cholesky_max</code></td>
+</tr>
+<tr>
+<td>Smallest eigenvalue of $M$ over the 500 states</td>
+<td>0.0123 kg m²</td>
+<td>&gt; 0</td>
+<td><code>leg_M_min_eigenvalue</code></td>
+</tr>
+<tr>
+<td>Lagrangian $\tau$ vs RNEA (thigh, calf)</td>
+<td>4.4e-16 N m</td>
+<td>&lt; 1e-12 N m</td>
+<td><code>lagrange_tau_vs_rnea_max_Nm</code></td>
+</tr>
+<tr>
+<td>Lagrangian $M$ vs CRBA block</td>
+<td>1.4e-17 kg m²</td>
+<td>&lt; 1e-13</td>
+<td><code>lagrange_M_vs_crba_max</code></td>
+</tr>
+<tr>
+<td>$\lvert x^\top(\dot M - 2C)x\rvert$, $\dot M$ by central differences</td>
+<td>5.7e-11</td>
+<td>&lt; 1e-7</td>
+<td><code>lagrange_skew_max</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="intermediate-floating-base-computed-torque-free-flight">Intermediate: floating base, computed torque, free flight</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Measured</th>
+<th>Acceptance</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RNEA vs Pinocchio, 18 rows, 500 states</td>
+<td>1.1e-13</td>
+<td>&lt; 1e-9 (N, N m)</td>
+<td><code>float_rnea_vs_pinocchio_max</code></td>
+</tr>
+<tr>
+<td>RNEA vs MuJoCo <code>qfrc_inverse</code> (after $T^{-\top}$)</td>
+<td>3.7e-13</td>
+<td>&lt; 1e-9</td>
+<td><code>float_rnea_vs_mujoco_max</code></td>
+</tr>
+<tr>
+<td>CRBA vs Pinocchio</td>
+<td>5.3e-15</td>
+<td>&lt; 1e-12</td>
+<td><code>float_crba_vs_pinocchio_max</code></td>
+</tr>
+<tr>
+<td>CRBA vs MuJoCo <code>mj_fullM</code> (after $T^{-\top} M T^{-1}$)</td>
+<td>2.5e-14</td>
+<td>&lt; 1e-12</td>
+<td><code>float_crba_vs_mujoco_max</code></td>
+</tr>
+<tr>
+<td>ABA vs Pinocchio</td>
+<td>2.3e-13</td>
+<td>&lt; 1e-8</td>
+<td><code>float_aba_vs_pinocchio_max</code></td>
+</tr>
+<tr>
+<td>ABA vs MuJoCo <code>qacc</code></td>
+<td>7.4e-13</td>
+<td>&lt; 1e-8</td>
+<td><code>float_aba_vs_mujoco_max</code></td>
+</tr>
+<tr>
+<td>ABA vs CRBA + Cholesky</td>
+<td>3.4e-13</td>
+<td>&lt; 1e-8</td>
+<td><code>float_aba_vs_cholesky_max</code></td>
+</tr>
+<tr>
+<td>$M_{0:3,0:3}$ vs $m\mathbf 1$</td>
+<td>5.3e-15 kg</td>
+<td>&lt; 1e-12 kg</td>
+<td><code>float_M_mass_block_err_kg</code></td>
+</tr>
+<tr>
+<td>Foot-point Jacobian vs <code>mj_jac</code>, 4 feet</td>
+<td>1.8e-15</td>
+<td>&lt; 1e-12</td>
+<td><code>foot_jac_vs_mujoco_max</code></td>
+</tr>
+<tr>
+<td>$\dot J\nu$ vs <code>mj_jacDot</code> · <code>qvel</code> + $R(\omega_b\times v_b)$</td>
+<td>4.4e-14 m/s²</td>
+<td>&lt; 1e-10</td>
+<td><code>foot_jacdot_v_vs_mujoco_max</code></td>
+</tr>
+<tr>
+<td>Trajectory torques vs Pinocchio, max over 12 joints and 400 samples</td>
+<td>1.1e-15 N m</td>
+<td>&lt; 1e-10 N m</td>
+<td><code>traj_torque_vs_pinocchio_max_Nm</code></td>
+</tr>
+<tr>
+<td>Trajectory torques vs MuJoCo</td>
+<td>2.7e-15 N m</td>
+<td>&lt; 1e-10 N m</td>
+<td><code>traj_torque_vs_mujoco_max_Nm</code></td>
+</tr>
+<tr>
+<td>Computed torque (discretisation-aware), friction loss off, RMS joint error</td>
+<td>4.2e-6 rad (plain controller: 9.8e-3)</td>
+<td>&lt; 1e-3 rad</td>
+<td><code>ct_rms_no_friction_rad</code></td>
+</tr>
+<tr>
+<td>Computed torque (discretisation-aware), friction loss on (MJCF), RMS joint error</td>
+<td>0.0129 rad (plain controller: 0.0190)</td>
+<td>&lt; 0.02 rad</td>
+<td><code>ct_rms_friction_rad</code></td>
+</tr>
+<tr>
+<td>PD + gravity RMS / computed torque RMS, friction loss on</td>
+<td>6.82 (plain controller: 4.64)</td>
+<td>≥ 3</td>
+<td><code>pdg_over_ct_rms_ratio_friction</code></td>
+</tr>
+<tr>
+<td>Order in $\Delta t$ of the residual with $\Delta t B a_c$ only (post-hoc)</td>
+<td>0.998</td>
+<td>≥ 0.9</td>
+<td><code>ct_error_order_in_dt</code></td>
+</tr>
+<tr>
+<td>Order in $\Delta t$ of the discretisation-aware residual, step sweep 2, 1, 0.5 ms (post-hoc)</td>
+<td>2.10</td>
+<td>≥ 1.8</td>
+<td><code>ct_discrete_error_order_in_dt</code></td>
+</tr>
+<tr>
+<td>Free flight, own ABA vs <code>mj_step</code>, max base position difference over 3 s</td>
+<td>4.3e-16 m</td>
+<td>&lt; 1e-8 m</td>
+<td><code>flight_base_pos_dev_max_m</code></td>
+</tr>
+<tr>
+<td>Free flight, max joint difference</td>
+<td>6.7e-16 rad</td>
+<td>&lt; 1e-8 rad</td>
+<td><code>flight_joint_dev_max_rad</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Diagnostics without a threshold: the base orientations differ by at most 1.2e-14 rad over 3 s
+(<code>flight_base_rot_dev_max_rad</code>, the angle of $q_\text{mj}^{-1} q_\text{own}$ as $2\,\mathrm{atan2}(\lVert\mathrm{vec}\rVert, |w|)$,
+which resolves about 1e-16 rad), and the swinging legs turn the floating base by 10.7° in 3 s with zero angular momentum
+(<code>flight_base_rotation_final_deg</code>). The dashed line in the free-flight figure is the threshold for base position and joints
+only. Wall time per call in Python, 500 floating-base states on the shared machine: RNEA 1.7 ms, CRBA 2.0 ms, ABA 2.7 ms,
+CRBA + Cholesky 4.0 ms (<code>timing_ms_per_call</code>).
+Tracking RMS for every controller is under <code>intermediate.tracking</code>: computed torque + $\Delta t B a_c$ reaches 2.4e-3 rad with
+friction loss off and 0.0129 rad with it on; the discretisation-aware controller 4.2e-6 and 0.0129 rad; PD + gravity 0.087 and 0.088 rad.</p>
+<p><img width="962" height="962" loading="lazy" alt="Inverse dynamics along the swing" src="figures/torque_comparison.png" /></p>
+<p>The top panel overlays the three inverse-dynamics results; the middle one shows that on the calf the inertial term
+$M\ddot q$ dominates at 1.5 Hz, with gravity a third of it and the velocity term smaller; the bottom one shows the
+differences at the rounding level, five orders below the threshold.</p>
+<p><img width="1084" height="1112" loading="lazy" alt="Computed-torque tracking" src="figures/computed_torque.png" /></p>
+<p><a href="media/computed_torque.mp4">Video: computed-torque control of the welded robot, friction loss on</a></p>
+<p><img width="960" height="540" loading="lazy" alt="Computed torque, still" src="media/computed_torque.png" /></p>
+<p><img width="962" height="452" loading="lazy" alt="Free flight" src="figures/flight_deviation.png" /></p>
+<p><a href="media/flight.mp4">Video: free flight in zero gravity, integrated with the own ABA</a></p>
+<p><img width="960" height="540" loading="lazy" alt="Free flight, still" src="media/flight.png" /></p>
+<h3 id="advanced-contact-constrained-dynamics">Advanced: contact-constrained dynamics</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Measured</th>
+<th>Acceptance</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KKT vs Schur complement, standing, max over $\lambda$ and $\dot\nu$</td>
+<td>8.8e-14</td>
+<td>&lt; 1e-9</td>
+<td><code>kkt_vs_schur_max_N</code></td>
+</tr>
+<tr>
+<td>Standing, KKT vs MuJoCo foot forces, max component, friction loss off</td>
+<td>0.021 N</td>
+<td>&lt; 0.1 N</td>
+<td><code>stand_kkt_vs_mujoco_max_N</code></td>
+</tr>
+<tr>
+<td>Standing, $\lvert\sum \lambda_z / (m g) - 1\rvert$</td>
+<td>9.1e-5</td>
+<td>&lt; 1e-3</td>
+<td><code>stand_weight_ratio_err</code></td>
+</tr>
+<tr>
+<td>Standing, max $\lvert\dot\nu\rvert$ from the KKT solve</td>
+<td>0.0118</td>
+<td>&lt; 0.1 (m/s², rad/s²)</td>
+<td><code>stand_kkt_acc_max</code></td>
+</tr>
+<tr>
+<td>Squat, RMS over steps and feet of $\lVert\lambda - F_\text{mj}\rVert$ / $mg$</td>
+<td>0.0127 (1.89 N)</td>
+<td>&lt; 0.02</td>
+<td><code>squat_force_rms_over_mg</code></td>
+</tr>
+<tr>
+<td>Squat, max of the same / $mg$</td>
+<td>0.0246 (3.67 N)</td>
+<td>&lt; 0.1</td>
+<td><code>squat_force_max_over_mg</code></td>
+</tr>
+<tr>
+<td>Squat with feet <code>condim</code> 3, equations of motion with MuJoCo's $\ddot q$ and forces, max residual (post-hoc)</td>
+<td>1.8e-13</td>
+<td>&lt; 1e-9</td>
+<td><code>squat_condim3_eom_residual_max</code></td>
+</tr>
+<tr>
+<td>MP4 files written in this run under 6 MB</td>
+<td>computed torque 365, flight 273, squat 473 kB</td>
+<td>&lt; 6 MB (not evaluated without video)</td>
+<td><code>media_mp4_under_6MB</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Standing with friction loss off, the KKT forces are FL/FR (1.27, ∓6.93, 33.34) N and RL/RR (−1.27, ∓9.80, 41.24) N
+(<code>advanced.stand_frictionloss_off.F_kkt_N</code>); the largest tangential-to-normal ratio is 0.24 against the foot friction
+coefficient 0.8, so the unchecked friction cone holds. The lateral components are not zero: the ground pushes each foot toward the
+body's centre line. These internal forces are set by the standing PD controller's joint torques, and the KKT system
+reproduces them from the torques alone.</p>
+<p><img width="1056" height="482" loading="lazy" alt="Standing forces" src="figures/standing_forces.png" /></p>
+<p><img width="1030" height="962" loading="lazy" alt="Squat forces" src="figures/squat_forces.png" /></p>
+<p><a href="media/squat.mp4">Video: squat with MuJoCo's contact forces drawn</a></p>
+<p><img width="960" height="540" loading="lazy" alt="Squat, still" src="media/squat.png" /></p>
+<h2 id="failure-analysis">Failure analysis</h2>
+<h3 id="computed-torque-missed-its-threshold-by-a-factor-of-10-fixed-in-the-controller">Computed torque missed its threshold by a factor of 10: fixed in the controller</h3>
+<p>The check <code>ct_rms_no_friction_rad</code> (friction loss off, so the controller's model equals the plant; threshold 1e-3 rad RMS) read
+9.8e-3 rad with the textbook law $\tau = \mathrm{RNEA}(q, \dot q, a_c) + B\dot q$. The controller's inverse dynamics equals
+<code>mj_inverse</code> to 2.7e-15 N m (<code>traj_torque_vs_mujoco_max_Nm</code>), so the model was right; the error was how MuJoCo's Euler step
+turns torque into motion, in two layers, each measured.</p>
+<ol>
+<li>Implicit damping. MuJoCo solves $(M + \Delta t B)\,\ddot q = f$, so a torque built for $a_c$ yields $(M + \Delta t B)^{-1} M a_c$,
+   about 20% too little on the calf. Adding $\Delta t B a_c$ cancels it: 9.8e-3 -&gt; 2.4e-3 rad (<code>ct_implicit_no_friction</code>). The residual
+   halves with the step, 2.42e-3, 1.21e-3, 6.07e-4 rad at 2, 1, 0.5 ms (slope 0.998): first order, so a property of the scheme.</li>
+<li>Velocity sampled half a step late (derived under Computed-torque control). The controller subtracts $\dot q_d(t_k)$ from a
+   velocity that is the mean over $[t_k - \Delta t, t_k]$. The false error $\tfrac12 \Delta t\,\ddot q_d$ times $k_d$ is a disturbance
+   $e \approx k_d \Delta t\,\ddot q_d / 2k_p$ = 5.3e-3 rad at the calf's peak, the size of the residual above. Replacing $\dot q_d(t_k)$
+   by $\dot q_d(t_k - \Delta t/2)$ (<code>computed_torque(mode='ct_discrete')</code>) gives 4.2e-6, 1.0e-6, 2.3e-7 rad at 2, 1, 0.5 ms: the
+   slope is 2.10 (<code>ct_discrete_error_order_in_dt</code>, post-hoc, threshold 1.8), second order as the derivation predicts. Halving
+   the step alone needs 0.8 ms or less to reach 1e-3 rad (first order); correcting the reference reaches it at 2 ms with 240x margin.</li>
+</ol>
+<p>With friction loss on the same controller gives 0.0129 rad (plain: 0.0190) and PD + gravity is 6.8 times worse instead of 4.6
+times. What remains is static friction, which the model does not contain (0.2 N m per joint in the MJCF), and shows as dips at
+velocity reversals. The headline checks now measure the discretisation-aware controller; the plain and $\Delta t B a_c$-only
+runs stay in <code>intermediate.tracking</code> and in the figure as the reference for the two effects.</p>
+<h3 id="point-contacts-leave-out-the-menagerie-feets-friction-torques">Point contacts leave out the Menagerie feet's friction torques</h3>
+<p>The squat criteria pass, but the KKT forces differ from MuJoCo's by 1.89 N RMS and 3.67 N at most, with a pattern that
+repeats every cycle (red curve, middle panel of the squat figure). Inserting MuJoCo's own accelerations and foot forces into
+the equations of motion leaves a residual of up to 1.69 (N, N m) (<code>squat_eom_residual_max</code>): MuJoCo applies something at the
+feet that is not a point force. The feet have <code>condim="6"</code> with torsional friction 0.02 and rolling friction 0.01, so each
+contact carries up to about 0.01 m × 41 N ≈ 0.4 N m of rolling resistance while the feet roll during the squat. Rerunning the
+squat with <code>condim</code> 3 on the feet (<code>squat_condim3_*</code>): the residual drops to 1.8e-13, the RMS force error to 0.14 N and
+the RMS net-force error from 7.4 N to 0.52 N. A whole-body controller built on point contacts would see these torques as an
+unmodelled disturbance of the order of 2 to 4 N per foot in this motion.</p>
+<h3 id="what-remains-with-point-contacts-is-the-soft-constraint">What remains with point contacts is the soft constraint</h3>
+<p>With <code>condim</code> 3 the force error is still 0.14 N RMS and 2.73 N at the first steps, when the controller switches from the
+standing PD gains to the squat gains (<code>squat_condim3_force_max_N</code>). MuJoCo's contacts are soft: the contact points
+accelerate at up to 4.3 m/s² (0.24 m/s² RMS, <code>squat_condim3_contact_point_acc_max</code>, feet <code>condim</code> 3) where the rigid
+model imposes zero, and the force needed to stop that acceleration is the difference. It is largest when the commanded
+torques jump.</p>
+<h3 id="static-friction-is-invisible-to-the-kkt-system">Static friction is invisible to the KKT system</h3>
+<p>Standing with friction loss on (the MJCF default), the KKT error grows from 0.021 N to 0.30 N, mostly in the lateral
+components (right panel of the standing figure, <code>stand_frictionloss_on_kkt_vs_mujoco_max_N</code>). At rest the joints carry up
+to 0.081 N m of static friction (<code>joint_friction_force_max_Nm</code>) that the controller's torque does not show; the KKT system
+assigns that torque to the contact forces. A friction-loss force at rest is indeterminate within ±0.2 N m, so no rigid model
+of the joint can predict it; it can only be estimated.</p>
+<h3 id="smaller-approximations">Smaller approximations</h3>
+<ul>
+<li>The contact point is fixed to the calf at MuJoCo's contact position. A sphere foot rolls, and a material point at the
+  contact has a centripetal acceleration $\lvert\omega\rvert^2 r$ along the normal. In the squat the calf turns at up to
+  0.97 rad/s, a bound of 0.021 m/s² (<code>squat_rolling_normal_acc_bound</code>), 0.2% of $g$.</li>
+<li>The implementation is plain Python: 1.7 ms per RNEA call on 18 dof. A 1 kHz controller that needs $M$, $h$ and a KKT solve
+  per tick (about 4 ms here) would not keep up; Pinocchio's C++ was not timed here.</li>
+</ul>
+<h2 id="pitfalls-and-checks">Pitfalls and checks</h2>
+<p>The mass matrix, the bias force and the contact KKT system of this module are what a model-predictive or whole-body controller
+inverts at every tick (<a href="../m10_mpc/index.html">module 10</a> builds one). An error in them shows up there as a robot that sags,
+lags or leans, with no hint that the model is the cause. This section lists the conventions to fix first, the checks that find
+the usual mistakes, and two mistakes made on purpose.</p>
+<h3 id="conventions-to-fix-before-writing-code">Conventions to fix before writing code</h3>
+<ul>
+<li>Velocity coordinates. Here $\nu = [v_b;\ \omega_b;\ \dot q]$ with $v_b$ in the base frame, as in Pinocchio's free flyer.
+  MuJoCo's <code>qvel</code> has the base linear velocity in the world frame and its <code>qacc</code> the world-frame acceleration of the base
+  origin. Convert with <code>from_mj_vel</code> and <code>from_mj_acc</code> before calling <code>rnea</code>, <code>aba</code> or <code>contact_kkt</code>, and back with <code>to_mj_*</code>.
+  The first experiment below shows why a test at the standing pose does not find this mistake.</li>
+<li>Spatial vector order. Inside the recursions a motion vector is $[\omega;\ v]$ (Featherstone). Pinocchio's <code>Motion</code> stores the
+  linear part first. Only the generalised velocity is shared, so compare $\tau$, $M$ and $\ddot q$ with Pinocchio, not
+  internal spatial vectors.</li>
+<li>Quaternion order. MuJoCo stores $(w, x, y, z)$, Pinocchio $(x, y, z, w)$ (<code>to_pin_q</code>). A swapped quaternion that is still
+  normalised gives a valid but wrong orientation, so nothing raises an error.</li>
+<li>Gravity. RNEA puts gravity in as an upward acceleration of the world, $\hat a_0 = [0;\ -g]$ with $g = (0, 0, -9.81)$ m/s².
+  With the sign flipped, the thigh and calf gravity torques of the FL leg at the standing pose come out as $(-0.439, +0.272)$
+  N m instead of $(0.439, -0.272)$ N m (worked example).</li>
+<li>Units and what is in $M$. Armature (reflected rotor inertia) is in kg m² and belongs on the diagonal of $M$. Joint damping
+  (N m s/rad) and friction loss (N m) are not rigid-body terms; turn them off when comparing with Pinocchio or <code>mj_inverse</code>, and
+  add $B\dot q$ in a controller.</li>
+<li>Contact forces. $\lambda$ is the force of the ground on each foot, in the world frame; standing, every $\lambda_z$ is
+  positive and they sum to $mg$.</li>
+<li>MuJoCo's integrator. Its Euler step treats damping implicitly, so a computed-torque controller must add $\Delta t\,B a_c$ to
+  reach the commanded acceleration (Theory, computed torque).</li>
+</ul>
+<h3 id="quick-sanity-checks-in-this-order">Quick sanity checks, in this order</h3>
+<ol>
+<li>$M$ is symmetric with a positive smallest eigenvalue (0.0123 kg m² over 500 single-leg states, <code>leg_M_min_eigenvalue</code>).</li>
+<li>The top-left 3×3 block of the floating-base $M$ is $m\mathbf 1$ with $m$ = 15.2064 kg, and $M_{v\omega} = m[c]^\top_\times$
+   returns the whole-robot centre of mass, (−2.2, 0, −21.4) mm from the base origin at the keyframe (worked example).</li>
+<li>Entries of $M$ between joints of different legs are exactly zero (<code>mass_matrix</code> figure). A non-zero entry there means a
+   force was carried through a body that is not an ancestor.</li>
+<li>RNEA with $\dot q = \ddot q = 0$ equals the gravity torque, and for the FL leg at the standing pose it is
+   $(1.065, 0.439, -0.272)$ N m (hip, thigh, calf).</li>
+<li>Forward and inverse dynamics agree: ABA and CRBA + Cholesky give the same acceleration to 1.7e-13 rad/s²
+   (<code>leg_aba_vs_cholesky_max</code>), and RNEA at that acceleration has to return the applied torque.</li>
+<li>Compare with Pinocchio at random states with random base orientation and velocity, not at the standing pose.</li>
+<li>Standing on four feet, the KKT forces satisfy $\sum\lambda_z = mg$ = 149.2 N (<code>stand_weight_ratio_err</code>, 9.1e-5) and every
+   $\lambda_z &gt; 0$.</li>
+<li>In free flight with zero gravity, the base turns (10.7° in 3 s here) although the angular momentum is zero. A base that does
+   not turn while the legs swing means the base rows of $M$ are missing.</li>
+</ol>
+<h3 id="healthy-and-broken-plots">Healthy and broken plots</h3>
+<ul>
+<li><code>computed_torque</code>, lower right panel. A healthy computed-torque error halves when the time step halves (slope 0.998 here,
+  <code>ct_error_order_in_dt</code>; 2.10 for the discretisation-aware controller, <code>ct_discrete_error_order_in_dt</code>). An error that does not shrink with the step is a model error, such as the missing armature below;
+  an error that shrinks with the step is the integrator.</li>
+<li><code>squat_forces</code>, middle panel. A difference between the KKT forces and MuJoCo's that repeats every squat cycle is an
+  unmodelled force with the same period, here the rolling friction torques of <code>condim</code> 6. Random scatter would point at noise or
+  at the soft contact instead.</li>
+<li><code>mass_matrix</code>. Four 3×3 leg blocks coupled only to the 6 base rows and columns. Anything else in the off-diagonal leg
+  blocks is a bug in the tree.</li>
+</ul>
+<h3 id="break-it-on-purpose">Break it on purpose</h3>
+<p><code>validate.py --pitfalls-only</code> reruns the two experiments below in 5 to 7 s and adds the key <code>pitfalls</code> to <code>results.json</code>
+without changing the other keys; a full run computes it too. <code>test_pitfalls_frame_and_armature</code> in <code>test_dynamics.py</code> asserts
+both effects.</p>
+<h4 id="mujocos-velocity-fed-to-rnea-as-the-native-one">MuJoCo's velocity fed to RNEA as the native one</h4>
+<p>I passed MuJoCo's <code>qvel</code> and <code>qacc</code> to <code>rnea</code> without <code>from_mj_vel</code> and <code>from_mj_acc</code>. With $R$ the base orientation,
+MuJoCo's linear parts are</p>
+<p>$$\dot q_\text{mj,lin} = R\,v_b,\qquad \ddot q_\text{mj,lin} = R\,(\dot v_b + \omega_b \times v_b),$$</p>
+<p>so RNEA receives $v_b' = R v_b$ and $\dot v_b' = R(\dot v_b + \omega_b\times v_b)$ instead of $v_b$ and $\dot v_b$. RNEA forms the
+base's classical acceleration in body coordinates as $\dot v_b + \omega_b \times v_b$, so the base acceleration it uses is off by</p>
+<p>$$\delta a = \big(R(\dot v_b + \omega_b\times v_b) + \omega_b \times R v_b\big) - \big(\dot v_b + \omega_b\times v_b\big),$$</p>
+<p>and for a robot whose joints are at rest the base force is off by $m\,\delta a$, applied at the centre of mass. Two special cases
+follow. With $R = I$ and $\omega_b = 0$, $\delta a = 0$: a level robot at zero yaw that does not rotate shows no error at all,
+whatever it does along a straight line. With $R = I$ and a steady turn ($\dot v_b = 0$), $\delta a = \omega_b \times v_b$: the
+centripetal acceleration is counted twice.</p>
+<p>What I measured (<code>pitfalls.mujoco_qvel_as_nu.cases</code>, standing joint angles, joints at rest):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>Base force error</th>
+<th>Base moment error</th>
+<th>Largest joint torque error</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>level, yaw 0, accelerating 1 m/s² forward</td>
+<td>(0, 0, 0) N</td>
+<td>(0, 0, 0) N m</td>
+<td>0</td>
+</tr>
+<tr>
+<td>the same, base turned 90° in yaw</td>
+<td>(15.21, 15.21, 0) N</td>
+<td>(0.326, −0.326, −0.033) N m</td>
+<td>0.072 N m</td>
+</tr>
+<tr>
+<td>level, 1 m/s forward, turning at 1 rad/s</td>
+<td>(0, 15.21, 0) N</td>
+<td>(0.326, 0, −0.033) N m</td>
+<td>0.072 N m</td>
+</tr>
+</tbody>
+</table></div>
+<p>15.21 N is $m$ = 15.2064 kg times 1 m/s². In the yawed case MuJoCo's world-frame (1, 0, 0) m/s² is (0, −1, 0) m/s² in the
+base frame, so $\delta a = (1, 1, 0)$ m/s². In the turn, $\delta a = \omega_b\times v_b = (0, 1, 0)$ m/s². The moment errors are
+$m\,c \times \delta a$ with the centre of mass $c$ = (−2.2, 0, −21.4) mm. Over 200 random floating-base states (base velocities
+$N(0, 1)$, accelerations $N(0, 5^2)$, random orientation) the base wrench error had a median of 121 and a maximum of 464 (N or
+N m), and the joint torque error a median of 0.96 N m and a maximum of 3.6 N m, against 3.7e-13 for the converted call
+(<code>float_rnea_vs_mujoco_max</code>).</p>
+<p>The first row is the trap: every check at the standing pose, at yaw 0, passes with the mistake in place. I would test any
+new dynamics code at a random yaw first.</p>
+<h4 id="rotor-inertia-left-out-of-the-controller">Rotor inertia left out of the controller</h4>
+<p>I removed the armature (0.01 kg m² per joint) from the model inside the computed-torque controller, the variant with
+$\Delta t\,B a_c$, and left it in MuJoCo. Intuition: the controller now believes the calf is a light link and asks for too
+little torque to accelerate it, so the calf falls behind on every swing.</p>
+<p>For one joint, with the controller's inertia $\hat M = M - b$, the plant $M\ddot q + h = \tau$ and the controller
+$\tau = \hat M a_c + h$ with $a_c = \ddot q_d + k_p e + k_d\dot e$ give</p>
+<p>$$\ddot q = \alpha\,a_c,\quad \alpha = \frac{\hat M}{M}
+\quad\Rightarrow\quad \ddot e + \alpha k_d\,\dot e + \alpha k_p\,e = (1 - \alpha)\,\ddot q_d .$$</p>
+<p>The gains shrink by $\alpha$, and the missing feed-forward $(1 - \alpha)\ddot q_d$ drives the error. For $q_d = A\sin\omega t$ the
+error amplitude is</p>
+<p>$$\lvert e\rvert = \frac{(1 - \alpha)\,A\,\omega^2}{\big\lvert \alpha k_p - \omega^2 + j\,\alpha k_d\,\omega\big\rvert} .$$</p>
+<p>At the standing pose the FL diagonal of $M$ is (0.03357, 0.03039, 0.01633) kg m² (<code>M_diag_FL_stand_kg_m2</code>), so $\alpha$ = 0.702,
+0.671 and 0.388 for hip, thigh and calf: on the calf the rotor is 61% of the inertia. With $\omega = 2\pi \times 1.5$ = 9.42 rad/s,
+$k_p$ = 400, $k_d$ = 40 and the amplitudes (0.25, 0.5, 0.6) rad, the formula gives 0.020, 0.047 and 0.203 rad. The damping ratio
+$\sqrt{\alpha}\,k_d/(2\sqrt{k_p})$ also drops from 1 to 0.62 on the calf.</p>
+<p>What I measured (<code>pitfalls.no_armature_in_controller</code>, friction loss off, $t$ &gt; 1 s):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Controller model</th>
+<th>Friction loss</th>
+<th>RMS error, 12 joints</th>
+<th>Max error</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>with armature</td>
+<td>off</td>
+<td>2.42e-3 rad</td>
+<td>4.34e-3 rad</td>
+</tr>
+<tr>
+<td>without armature</td>
+<td>off</td>
+<td>0.0506 rad</td>
+<td>0.123 rad</td>
+</tr>
+<tr>
+<td>with armature</td>
+<td>on</td>
+<td>0.0129 rad</td>
+<td>0.0274 rad</td>
+</tr>
+<tr>
+<td>without armature</td>
+<td>on</td>
+<td>0.0547 rad</td>
+<td>0.135 rad</td>
+</tr>
+</tbody>
+</table></div>
+<p>With friction loss off the RMS error grew 21 times. The calf carries most of it: maximum 0.123 rad against 0.029 and 0.045 rad
+for hip and thigh, RMS 0.083 rad against 0.016 and 0.024 rad (<code>rms_by_joint_rad</code>, <code>max_by_joint_rad</code>). The
+one-joint formula matches the thigh (0.047 against 0.045 rad) but overestimates the calf by 65% (0.203 against 0.123 rad) and
+underestimates the hip (0.020 against 0.029 rad). It leaves out the off-diagonal entries of $M$, which the controller still
+models; I expect that coupling is the difference but did not separate it. Without armature the computed-torque controller is
+still better than PD + gravity (0.087 rad RMS, <code>intermediate.tracking</code>), but it has lost most of its advantage.</p>
+<p>On a real geared motor the reflected rotor inertia grows with the square of the gear ratio, so on a light distal link it can
+outweigh the link, as here. When a model-based controller lags on the lightest joint and not on the others, check the armature
+first.</p>
+<h3 id="how-to-debug-a-dynamics-mismatch">How to debug a dynamics mismatch</h3>
+<ol>
+<li>Turn off damping, friction loss and contacts (<code>no_passive</code>), and compare RNEA with <code>mj_inverse</code> at one random state.</li>
+<li>If they differ, compare $M$ first (no velocity, no gravity), then $g$ ($\dot q = 0$, $\ddot q = 0$), then the velocity terms.
+   The first one that differs names the bug.</li>
+<li>If only the base rows differ, check the velocity convention (experiment above) and the quaternion order.</li>
+<li>If only one leg differs, check the mirrored offsets and the body inertia rotation $R_i \operatorname{diag}(I) R_i^\top$.</li>
+<li>For contact, solve the KKT system at rest and check $\sum\lambda_z = mg$ before comparing component by component with
+   MuJoCo, whose soft contact and <code>condim</code> 6 feet differ from point contacts (Failure analysis).</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li>R. Featherstone, <em>Rigid Body Dynamics Algorithms</em>, Springer, 2008: ch. 2 (spatial vector algebra, Plücker transforms,
+  spatial inertia), ch. 4 (kinematic trees, joint models), ch. 5 (recursive Newton-Euler), ch. 6 (composite-rigid-body
+  algorithm and Cholesky), ch. 7 (articulated-body algorithm), ch. 9 (floating bases), ch. 11 (contact).</li>
+<li>B. Siciliano, L. Sciavicco, L. Villani, G. Oriolo, <em>Robotics: Modelling, Planning and Control</em>, Springer, 2009: ch. 7
+  (Lagrange formulation, the two-link planar arm, skew symmetry of $\dot B - 2C$, $B$ being their mass matrix), ch. 8 (inverse dynamics control).</li>
+<li>K. M. Lynch and F. C. Park, <em>Modern Robotics: Mechanics, Planning, and Control</em>, Cambridge University Press, 2017, ch. 8
+  (Lagrangian and Newton-Euler dynamics of open chains; constrained dynamics).</li>
+<li>E. Todorov, T. Erez, Y. Tassa, "MuJoCo: a physics engine for model-based control", IROS, 2012; MuJoCo documentation,
+  Computation chapter (Euler integrator with implicit damping, soft constraints, contact dimensionality <code>condim</code>).</li>
+<li>J. Carpentier et al., "The Pinocchio C++ library", IEEE/SICE SII, 2019.</li>
+<li>MuJoCo Menagerie, <code>unitree_go2</code> model (masses, inertias, armature, damping, friction loss, foot contact parameters).</li>
+</ul><p class="source">Source: <a href="https://github.com/Armanasq/go2-nav-sim/blob/main/modules/m05_dynamics/README.md">modules/m05_dynamics/README.md</a></p></article></div>
+</main>
+<footer class="site"><div class="wrap">Simulation only. Source and issues on <a href="https://github.com/Armanasq/go2-nav-sim">GitHub</a>.</div></footer>
+<script type="module" src="../../static/js/site.js"></script>
+</body>
+</html>
